@@ -381,6 +381,55 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   // ==========================================
+  // Testimonials Animation
+  // ==========================================
+
+  const testimonialCards = document.querySelectorAll('.testimonial-card');
+  
+  // Intersection Observer for fade-in animation
+  const testimonialObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry, index) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+        }, index * 100);
+      }
+    });
+  }, {
+    threshold: 0.1,
+    rootMargin: '50px'
+  });
+
+  // Initial state for testimonials
+  testimonialCards.forEach((card) => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(30px)';
+    card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+    testimonialObserver.observe(card);
+  });
+
+  // Add hover effect for testimonial stars
+  testimonialCards.forEach((card) => {
+    const stars = card.querySelectorAll('.star');
+    
+    card.addEventListener('mouseenter', () => {
+      stars.forEach((star, index) => {
+        setTimeout(() => {
+          star.style.transform = 'scale(1.2) rotate(10deg)';
+          star.style.transition = 'transform 0.3s ease';
+        }, index * 50);
+      });
+    });
+
+    card.addEventListener('mouseleave', () => {
+      stars.forEach((star) => {
+        star.style.transform = 'scale(1) rotate(0deg)';
+      });
+    });
+  });
+
+  // ==========================================
   // Initialize Page
   // ==========================================
 
