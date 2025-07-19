@@ -125,18 +125,18 @@
             <!-- Language Selector -->
             <div class="language-selector">
               <button class="lang-button" aria-label="Select language">
-                <span class="lang-icon">🌐</span>
+                <span class="lang-flag-icon">🇬🇧</span>
                 <span class="lang-code">EN</span>
                 <svg class="lang-arrow" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
                   <path d="M3 5L6 8L9 5" stroke="currentColor" stroke-width="1.5" fill="none"/>
                 </svg>
               </button>
               <div class="lang-dropdown">
-                <a href="/" class="lang-option active" data-lang="en">
+                <a href="#" class="lang-option active" data-lang="en">
                   <span class="lang-flag">🇬🇧</span>
                   <span>English</span>
                 </a>
-                <a href="/id" class="lang-option" data-lang="id">
+                <a href="#" class="lang-option" data-lang="id">
                   <span class="lang-flag">🇮🇩</span>
                   <span>Indonesian</span>
                 </a>
@@ -1109,14 +1109,35 @@
     <!-- Language Selector Script -->
     <script is:inline>
       // Handle language selection
-      const langButton = document.querySelector('.lang-button');
       const langCode = document.querySelector('.lang-code');
+      const langFlagIcon = document.querySelector('.lang-flag-icon');
       const langOptions = document.querySelectorAll('.lang-option');
       
-      // Set current language from URL or default to EN
-      const currentPath = window.location.pathname;
-      const currentLang = currentPath.startsWith('/id') ? 'ID' : 'EN';
+      // Language flags mapping
+      const languageFlags = {
+        'en': '🇬🇧',
+        'id': '🇮🇩'
+      };
+      
+      // Get current language from localStorage or default to EN
+      const savedLang = localStorage.getItem('selectedLanguage') || 'en';
+      const currentLang = savedLang === 'en' ? 'EN' : 'ID';
       langCode.textContent = currentLang;
+      langFlagIcon.textContent = languageFlags[savedLang];
+      
+      // Update active state
+      function updateActiveLanguage(lang) {
+        langOptions.forEach(opt => {
+          if (opt.dataset.lang === lang) {
+            opt.classList.add('active');
+          } else {
+            opt.classList.remove('active');
+          }
+        });
+      }
+      
+      // Set initial active state
+      updateActiveLanguage(savedLang);
       
       // Handle language change
       langOptions.forEach(option => {
@@ -1124,20 +1145,30 @@
           e.preventDefault();
           const lang = option.dataset.lang;
           
-          // Update URL based on language selection
-          if (lang === 'en') {
-            window.location.href = '/';
-          } else {
-            window.location.href = '/id';
-          }
+          // Save to localStorage
+          localStorage.setItem('selectedLanguage', lang);
+          
+          // Update UI
+          langCode.textContent = lang === 'en' ? 'EN' : 'ID';
+          langFlagIcon.textContent = languageFlags[lang];
+          updateActiveLanguage(lang);
+          
+          // Dispatch custom event for other components to listen to
+          window.dispatchEvent(new CustomEvent('languageChanged', { 
+            detail: { language: lang } 
+          }));
+          
+          // Optional: Reload page to apply language changes
+          // window.location.reload();
         });
       });
       
-      // Close dropdown when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('.language-selector')) {
-          // This is handled by CSS hover, but you could add JS control here if needed
-        }
+      // Initialize language on page load
+      window.addEventListener('DOMContentLoaded', () => {
+        const event = new CustomEvent('languageChanged', { 
+          detail: { language: savedLang } 
+        });
+        window.dispatchEvent(event);
       });
     </script>
 
