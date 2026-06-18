@@ -1,0 +1,79 @@
+---
+// Copy-to-clipboard button. Either copies a literal `text`, or fetches
+// `targetUrl` and copies its body (used for theme files). Pure JS, no deps.
+interface Props {
+  text?: string;
+  targetUrl?: string;
+  label?: string;
+  variant?: "primary" | "secondary";
+}
+const { text, targetUrl, label = "Copy", variant = "secondary" } = Astro.props;
+---
+
+<button
+  class:list={["copy-btn", `btn`, `btn-${variant}`]}
+  type="button"
+  data-text={text}
+  data-url={targetUrl}
+  data-label={label}
+>
+  <svg
+    class="copy-icon"
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+  </svg>
+  <span class="copy-label">{label}</span>
+</button>
+
+<script>
+  document.querySelectorAll(".copy-btn").forEach((el) => {
+    const btn = el as HTMLButtonElement;
+    btn.addEventListener("click", async () => {
+      const labelEl = btn.querySelector(".copy-label");
+      const original = btn.dataset.label || "Copy";
+      try {
+        let payload = btn.dataset.text || "";
+        if (btn.dataset.url) {
+          const res = await fetch(btn.dataset.url);
+          payload = await res.text();
+        }
+        await navigator.clipboard.writeText(payload);
+        if (labelEl) labelEl.textContent = "Copied!";
+        btn.classList.add("copied");
+      } catch (e) {
+        if (labelEl) labelEl.textContent = "Failed";
+      }
+      setTimeout(() => {
+        if (labelEl) labelEl.textContent = original;
+        btn.classList.remove("copied");
+      }, 2000);
+    });
+  });
+</script>
+
+<style>
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    padding: 0.5rem 0.9rem;
+  }
+  .copy-btn.copied {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .copy-icon {
+    flex-shrink: 0;
+  }
+</style>
