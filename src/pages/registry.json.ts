@@ -2,8 +2,8 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 
 // Static machine-readable registry served at /registry.json.
-// One source of truth shared by the website gallery and by AI coding
-// agents / the (future) `npx get-wish-themes` CLI. Absolute URLs are
+// One source of truth shared by the website catalog and by AI coding
+// agents / the (future) `npx wish-themes` CLI. Absolute URLs are
 // built from `site` in astro.config.mjs so external fetchers get full links.
 export const GET: APIRoute = async ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";

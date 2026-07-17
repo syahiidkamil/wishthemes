@@ -1,0 +1,1039 @@
+---
+// The unified catalog: published themes (real screenshots, link to their
+// pages) and the rest of the inventory (placeholder thumbnails while each is
+// in development) in one grid with one search. Search JS is lazy-loaded on
+// first interaction.
+import ThemeCard from "./ThemeCard.astro";
+import backlog from "../data/backlog.json";
+
+interface LiveTheme {
+  slug: string;
+  title: string;
+  category: string;
+  description: string;
+  frameworks: string[];
+  tags: string[];
+  thumbnail: string;
+}
+interface PlannedItem {
+  id: string;
+  name: string;
+  group: string;
+  tier: number;
+  type: string;
+  description: string;
+}
+interface Props {
+  themes: LiveTheme[];
+  /** Standalone /catalog page: show everything, no "See all" link. */
+  standalone?: boolean;
+}
+const { themes, standalone = false } = Astro.props;
+
+// Tier first, then themes → components → assets, then stable id order.
+const TYPE_ORDER: Record<string, number> = { theme: 0, component: 1, asset: 2 };
+const planned = (backlog as PlannedItem[])
+  .slice()
+  .sort(
+    (a, b) =>
+      a.tier - b.tier ||
+      TYPE_ORDER[a.type] - TYPE_ORDER[b.type] ||
+      a.id.localeCompare(b.id)
+  );
+
+// Live themes join the same filter model as planned items.
+const LIVE_BUCKET: Record<string, string> = {
+  landing: "marketing",
+  dashboard: "dashboards",
+};
+// Search-index group for a live theme (reuses the backlog group vocabulary).
+const LIVE_GROUP: Record<string, string> = {
+  landing: "marketing/saas",
+  dashboard: "dashboards/horizontal",
+};
+
+const counts = {
+  all: themes.length + planned.length,
+  theme: themes.length + planned.filter((i) => i.type === "theme").length,
+  component: planned.filter((i) => i.type === "component").length,
+  asset: planned.filter((i) => i.type === "asset").length,
+};
+
+// Which wireframe skeleton a planned card draws, derived from its group.
+const kind = (g: string) => {
+  if (g.startsWith("marketing/")) return "land";
+  if (g.startsWith("shops/")) return "shop";
+  if (g.startsWith("dashboards/")) return "dash";
+  if (g === "components/inputs") return "input";
+  if (g === "components/data") return "table";
+  if (g === "components/nav") return "nav";
+  if (g === "components/overlay") return "modal";
+  if (g === "components/content") return "content";
+  return "asset";
+};
+
+// Filter bucket: top-level for themes, sub-group for components/assets.
+const bucket = (it: PlannedItem) =>
+  it.type === "theme" ? it.group.split("/")[0] : it.group.split("/")[1];
+
+const GROUP_CHIPS: Record<string, string[]> = {
+  theme: ["marketing", "shops", "dashboards"],
+  component: ["inputs", "data", "nav", "overlay", "content"],
+  asset: ["empty-states", "scenes", "blobs-bg", "spot-vertical", "decorative"],
+};
+
+// Payload for the lazily-loaded search module.
+const searchData = [
+  ...themes.map((t) => ({
+    id: t.slug,
+    name: t.title,
+    group: LIVE_GROUP[t.category] || "marketing/saas",
+    extra: `${t.description} ${t.tags.join(" ")} ${t.category}`,
+  })),
+  ...planned.map((i) => ({
+    id: i.id,
+    name: i.name,
+    group: i.group,
+    extra: i.description,
+  })),
+];
+---
+
+<section id="gallery" class="catalog-section">
+  <div class="container">
+    <header class="cat-head">
+      <h2 class="section-title">Browse the catalog</h2>
+      <p class="section-sub">
+        {counts.all} use cases. Every one ships as single-file HTML paired
+        with a <code>design.md</code> spec. Search by what you're building.
+      </p>
+    </header>
+
+    <div class="cat-controls">
+      <div class="search-wrap">
+        <svg
+          class="search-icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="M21 21l-4.35-4.35"></path>
+        </svg>
+        <input
+          type="search"
+          id="cat-search"
+          placeholder='Try "login", "online shop", "crm"…'
+          aria-label="Search the catalog"
+          autocomplete="off"
+        />
+      </div>
+      <div class="cat-tabs" role="group" aria-label="Filter by type">
+        <button class="chip active" data-tab="all" type="button">
+          All <span class="n">{counts.all}</span>
+        </button>
+        <button class="chip" data-tab="theme" type="button">
+          Themes <span class="n">{counts.theme}</span>
+        </button>
+        <button class="chip" data-tab="component" type="button">
+          Components <span class="n">{counts.component}</span>
+        </button>
+        <button class="chip" data-tab="asset" type="button">
+          Assets <span class="n">{counts.asset}</span>
+        </button>
+      </div>
+    </div>
+
+    {
+      Object.entries(GROUP_CHIPS).map(([tab, groups]) => (
+        <div
+          class="cat-groups"
+          data-for={tab}
+          role="group"
+          aria-label="Filter by group"
+          hidden
+        >
+          <button class="chip sm active" data-bucket="all" type="button">
+            all
+          </button>
+          {groups.map((g) => (
+            <button class="chip sm" data-bucket={g} type="button">
+              {g}
+            </button>
+          ))}
+        </div>
+      ))
+    }
+
+    <div class="cat-grid" id="cat-grid" data-show-all={standalone ? "true" : "false"}>
+      {
+        themes.map((t) => (
+          <div
+            class="cat-item live"
+            data-id={t.slug}
+            data-type="theme"
+            data-bucket={LIVE_BUCKET[t.category] || "marketing"}
+          >
+            <ThemeCard theme={t} />
+          </div>
+        ))
+      }
+      {
+        planned.map((it) => {
+          const k = kind(it.group);
+          return (
+            <div
+              class="cat-item"
+              data-id={it.id}
+              data-type={it.type}
+              data-bucket={bucket(it)}
+            >
+              <article class="wl-card">
+                <div class="wl-frame">
+                  <div class="wl-chrome" aria-hidden="true">
+                    <span class="chrome-dots"><i></i><i></i><i></i></span>
+                    <span class="chrome-url">wishthemes.com/{it.group}</span>
+                  </div>
+                  <div class={`wl-thumb wf-${k}`} aria-hidden="true">
+                  {k === "land" && (
+                    <>
+                      <i class="l1" />
+                      <i class="l2" />
+                      <i class="cta" />
+                      <span class="feat">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </>
+                  )}
+                  {k === "shop" && (
+                    <>
+                      <span class="nv">
+                        <b />
+                        <i />
+                        <i />
+                      </span>
+                      <i class="hband" />
+                      <span class="prods">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </>
+                  )}
+                  {k === "dash" && (
+                    <>
+                      <span class="sb">
+                        <b />
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span class="mn">
+                        <span class="stats">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        <i class="row" />
+                        <i class="row" />
+                        <i class="row" />
+                      </span>
+                    </>
+                  )}
+                  {k === "input" && (
+                    <span class="formc">
+                      <i class="lb" />
+                      <i class="fd" />
+                      <i class="lb" />
+                      <i class="fd" />
+                      <i class="bt" />
+                    </span>
+                  )}
+                  {k === "table" && (
+                    <>
+                      <i class="thead" />
+                      <i class="trow" />
+                      <i class="trow" />
+                      <i class="trow" />
+                      <i class="trow" />
+                    </>
+                  )}
+                  {k === "nav" && (
+                    <>
+                      <span class="sb">
+                        <b />
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span class="mn">
+                        <i class="tp" />
+                        <i class="bd" />
+                      </span>
+                    </>
+                  )}
+                  {k === "modal" && (
+                    <span class="mdl">
+                      <i class="t" />
+                      <i class="p" />
+                      <i class="b" />
+                    </span>
+                  )}
+                  {k === "content" && (
+                    <>
+                      <i class="t" />
+                      <i class="p" />
+                      <i class="p short" />
+                      <i class="media" />
+                    </>
+                  )}
+                  {k === "asset" && (
+                    <>
+                      <span class="blob" />
+                      <i class="spark s1">✦</i>
+                      <i class="spark s2">✦</i>
+                    </>
+                  )}
+                  </div>
+                </div>
+                <div class="wl-meta">
+                  <h3 class="wl-name">{it.name}</h3>
+                  <p class="wl-desc">{it.description}</p>
+                  <div class="wl-row">
+                    <span class="wl-group">/{it.group}</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          );
+        })
+      }
+    </div>
+
+    <p class="cat-empty" id="cat-empty" hidden>
+      Nothing matches. <a href="/wishlist">Make a wish</a> and we'll build it.
+    </p>
+
+    <div class="cat-more-wrap">
+      <span class="cat-count" id="cat-count" aria-live="polite"></span>
+      {
+        !standalone && (
+          <a class="btn btn-secondary" id="cat-more" href="/catalog">
+            See all {counts.all} in the catalog
+          </a>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<script
+  type="application/json"
+  id="cat-search-data"
+  set:html={JSON.stringify(searchData)}
+/>
+
+<script>
+  // Eager code is dependency-free and tiny: tab/chip/show-more filtering.
+  // The search engine (synonyms + BM25 + typo tolerance) lives in a separate
+  // chunk that loads on first interaction with the search box.
+  const LIMIT = 9; // 3×3 before "Show all"
+  const grid = document.getElementById("cat-grid");
+  const emptyEl = document.getElementById("cat-empty");
+  const countEl = document.getElementById("cat-count");
+  const moreLink = document.getElementById("cat-more") as HTMLAnchorElement | null;
+  const searchInput = document.getElementById(
+    "cat-search"
+  ) as HTMLInputElement | null;
+  const tabs = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".cat-tabs .chip")
+  );
+  const groupRows = Array.from(
+    document.querySelectorAll<HTMLElement>(".cat-groups")
+  );
+
+  if (grid) {
+    const items = Array.from(grid.querySelectorAll<HTMLElement>(".cat-item"));
+
+    let tab = "all";
+    let bucket = "all";
+    // The standalone /catalog page shows everything; the landing section
+    // collapses to LIMIT and links to /catalog for the rest.
+    const showAll = grid.dataset.showAll === "true";
+    /** id -> rank when a query is active, else null */
+    let ranks: Map<string, number> | null = null;
+
+    type SearchFn = (q: string) => { id: string; score: number }[];
+    let searchFn: SearchFn | null = null;
+    let searchLoading: Promise<SearchFn> | null = null;
+
+    function loadSearch(): Promise<SearchFn> {
+      if (searchFn) return Promise.resolve(searchFn);
+      searchLoading ??= import("../scripts/catalog-search").then((mod) => {
+        const dataEl = document.getElementById("cat-search-data");
+        const docs = JSON.parse(dataEl?.textContent || "[]");
+        searchFn = mod.createSearch(docs);
+        return searchFn;
+      });
+      return searchLoading;
+    }
+
+    function apply() {
+      const visible = items.filter((el) => {
+        if (tab !== "all" && el.dataset.type !== tab) return false;
+        if (bucket !== "all" && el.dataset.bucket !== bucket) return false;
+        if (ranks && !ranks.has(el.dataset.id || "")) return false;
+        return true;
+      });
+
+      // A live query shows every match ranked by relevance; landing browse
+      // mode collapses to LIMIT and defers the rest to /catalog.
+      const shown = ranks || showAll ? visible : visible.slice(0, LIMIT);
+      const shownSet = new Set(shown);
+      items.forEach((el) => {
+        const isShown = shownSet.has(el);
+        el.style.display = isShown ? "" : "none";
+        el.style.order = isShown && ranks ? String(ranks.get(el.dataset.id!)) : "";
+      });
+
+      if (emptyEl) emptyEl.hidden = visible.length !== 0;
+      if (countEl) {
+        countEl.textContent = visible.length
+          ? `showing ${shown.length} of ${visible.length}`
+          : "";
+      }
+      if (moreLink) {
+        moreLink.hidden = shown.length >= visible.length;
+        moreLink.textContent = `See all ${visible.length} in the catalog`;
+      }
+    }
+
+    function setGroupRow() {
+      groupRows.forEach((row) => {
+        row.hidden = row.dataset.for !== tab;
+        row.querySelectorAll(".chip").forEach((c, i) => {
+          c.classList.toggle("active", i === 0);
+        });
+      });
+    }
+
+    tabs.forEach((t) =>
+      t.addEventListener("click", () => {
+        tabs.forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        tab = t.dataset.tab || "all";
+        bucket = "all";
+        setGroupRow();
+        apply();
+      })
+    );
+
+    groupRows.forEach((row) =>
+      row.addEventListener("click", (e) => {
+        const chip = (e.target as HTMLElement).closest<HTMLButtonElement>(
+          ".chip"
+        );
+        if (!chip) return;
+        row.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        bucket = chip.dataset.bucket || "all";
+        apply();
+      })
+    );
+
+    // Prewarm the search chunk as soon as the user shows intent.
+    searchInput?.addEventListener("focus", () => void loadSearch(), {
+      passive: true,
+    });
+
+    let pending = 0;
+    searchInput?.addEventListener("input", async () => {
+      const q = searchInput.value.trim();
+      const ticket = ++pending;
+      if (!q) {
+        ranks = null;
+        apply();
+        return;
+      }
+      const fn = await loadSearch();
+      if (ticket !== pending) return; // a newer keystroke superseded this one
+      ranks = new Map(fn(q).map((r, i) => [r.id, i]));
+      apply();
+    });
+
+    apply();
+  }
+</script>
+
+<style>
+  .catalog-section {
+    background: var(--surface-gallery);
+    padding: 1.75rem 0 5rem;
+    position: relative;
+    z-index: 1;
+  }
+  .cat-head {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .section-title {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+  }
+  .section-sub {
+    color: var(--text-secondary);
+    margin: 0.5rem auto 0;
+    max-width: 62ch;
+  }
+  .section-sub code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+  }
+
+  .cat-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+    max-width: 360px;
+  }
+  .search-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  #cat-search {
+    width: 100%;
+    padding: 0.7rem 1rem 0.7rem 2.5rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+  }
+  #cat-search:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .cat-tabs,
+  .cat-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .cat-groups {
+    margin-bottom: 0.75rem;
+  }
+  .cat-groups[hidden] {
+    display: none;
+  }
+  .chip {
+    font-size: 0.8rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: var(--font-body);
+  }
+  .chip .n {
+    opacity: 0.65;
+    font-size: 0.72rem;
+    margin-left: 0.15rem;
+  }
+  .chip.sm {
+    font-size: 0.72rem;
+    padding: 0.3rem 0.7rem;
+  }
+  .chip:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+  .chip.active .n {
+    opacity: 0.85;
+  }
+
+  /* Uniform 3-column grid — every card the same size, live or not */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .cat-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .cat-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .wl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    text-decoration: none;
+    color: var(--text);
+    border-radius: 12px;
+    padding: 0.5rem;
+    border: 1px solid transparent;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+    height: 100%;
+  }
+  .wl-card:hover {
+    border-color: var(--border);
+    transform: translateY(-3px);
+  }
+
+  /* ---- browser-chrome frame (mirrors ThemeCard so all cards match) ---- */
+  .wl-frame {
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface-gallery);
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 24px var(--shadow);
+  }
+  .wl-chrome {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    height: 32px;
+    padding: 0 0.75rem;
+    background: var(--chrome-bar);
+    border-bottom: 1px solid var(--border);
+  }
+  .chrome-dots {
+    display: inline-flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .chrome-dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--chrome-dot);
+  }
+  .chrome-url {
+    flex: 1;
+    height: 18px;
+    line-height: 18px;
+    padding: 0 0.6rem;
+    background: var(--surface-2);
+    border-radius: 9999px;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--font-body);
+  }
+
+  /* ---- wireframe interior ---- */
+  .wl-thumb {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    background: var(--surface);
+    overflow: hidden;
+    padding: 9%;
+    display: flex;
+    flex-direction: column;
+    gap: 6%;
+  }
+  .wl-thumb i,
+  .wl-thumb b {
+    display: block;
+    border-radius: 3px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wl-card {
+      transition: none;
+    }
+    .wl-card:hover {
+      transform: none;
+    }
+  }
+
+  /* landing skeleton */
+  .wf-land {
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-land .l1 {
+    width: 62%;
+    height: 8%;
+    background: var(--border-strong);
+    border: none;
+  }
+  .wf-land .l2 {
+    width: 42%;
+    height: 5%;
+  }
+  .wf-land .cta {
+    width: 26%;
+    height: 9%;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .wf-land .feat {
+    display: flex;
+    gap: 5%;
+    width: 84%;
+    height: 22%;
+  }
+  .wf-land .feat i {
+    flex: 1;
+    height: 100%;
+  }
+
+  /* shop skeleton */
+  .wf-shop {
+    padding: 0;
+    gap: 0;
+  }
+  .wf-shop .nv {
+    height: 16%;
+    display: flex;
+    align-items: center;
+    gap: 4%;
+    padding: 0 5%;
+    border-bottom: 1px solid var(--border);
+  }
+  .wf-shop .nv b {
+    width: 16%;
+    height: 28%;
+    background: var(--border-strong);
+    border: none;
+  }
+  .wf-shop .nv i {
+    width: 9%;
+    height: 20%;
+  }
+  .wf-shop .hband {
+    height: 42%;
+    border: none;
+    border-radius: 0;
+    background: var(--accent-soft);
+  }
+  .wf-shop .prods {
+    flex: 1;
+    display: flex;
+    gap: 4%;
+    padding: 5%;
+  }
+  .wf-shop .prods i {
+    flex: 1;
+    height: 100%;
+  }
+
+  /* dashboard skeleton */
+  .wf-dash {
+    flex-direction: row;
+    padding: 0;
+    gap: 0;
+  }
+  .wf-dash .sb {
+    width: 26%;
+    display: flex;
+    flex-direction: column;
+    gap: 8%;
+    padding: 6% 4%;
+    border-right: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .wf-dash .sb b,
+  .wf-dash .sb i {
+    height: 7%;
+    border: none;
+  }
+  .wf-dash .sb b {
+    background: var(--accent);
+    width: 70%;
+  }
+  .wf-dash .sb i {
+    background: var(--border-strong);
+  }
+  .wf-dash .mn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 7%;
+    padding: 6%;
+  }
+  .wf-dash .stats {
+    display: flex;
+    gap: 6%;
+    height: 24%;
+  }
+  .wf-dash .stats i {
+    flex: 1;
+    height: 100%;
+  }
+  .wf-dash .row {
+    height: 9%;
+  }
+
+  /* form / input skeleton */
+  .wf-input {
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-input .formc {
+    width: 58%;
+    display: flex;
+    flex-direction: column;
+    gap: 7%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6%;
+    height: 84%;
+  }
+  .wf-input .lb {
+    width: 38%;
+    height: 6%;
+    border: none;
+    background: var(--border-strong);
+  }
+  .wf-input .fd {
+    height: 14%;
+    background: var(--surface);
+  }
+  .wf-input .bt {
+    height: 15%;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    margin-top: auto;
+  }
+
+  /* table skeleton */
+  .wf-table {
+    justify-content: center;
+  }
+  .wf-table .thead {
+    height: 12%;
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+  }
+  .wf-table .trow {
+    height: 10%;
+  }
+
+  /* nav skeleton */
+  .wf-nav {
+    flex-direction: row;
+    padding: 0;
+    gap: 0;
+  }
+  .wf-nav .sb {
+    width: 30%;
+    display: flex;
+    flex-direction: column;
+    gap: 7%;
+    padding: 6% 5%;
+    border-right: 1.5px dashed var(--border-strong);
+    background: var(--surface-2);
+  }
+  .wf-nav .sb b {
+    height: 8%;
+    background: var(--accent);
+    border: none;
+    width: 65%;
+  }
+  .wf-nav .sb i {
+    height: 6%;
+    border: none;
+    background: var(--border-strong);
+  }
+  .wf-nav .mn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6%;
+    padding: 5%;
+  }
+  .wf-nav .tp {
+    height: 12%;
+  }
+  .wf-nav .bd {
+    flex: 1;
+  }
+
+  /* modal skeleton */
+  .wf-modal {
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+  }
+  .wf-modal .mdl {
+    width: 56%;
+    height: 62%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 9%;
+    padding: 7%;
+  }
+  .wf-modal .t {
+    width: 55%;
+    height: 11%;
+    background: var(--border-strong);
+    border: none;
+  }
+  .wf-modal .p {
+    height: 8%;
+  }
+  .wf-modal .b {
+    width: 34%;
+    height: 16%;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    margin-top: auto;
+    margin-left: auto;
+  }
+
+  /* content skeleton */
+  .wf-content {
+    justify-content: center;
+  }
+  .wf-content .t {
+    width: 52%;
+    height: 9%;
+    background: var(--border-strong);
+    border: none;
+  }
+  .wf-content .p {
+    height: 6%;
+  }
+  .wf-content .p.short {
+    width: 70%;
+  }
+  .wf-content .media {
+    height: 36%;
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  /* asset skeleton */
+  .wf-asset {
+    align-items: center;
+    justify-content: center;
+  }
+  .wf-asset .blob {
+    width: 46%;
+    height: 62%;
+    background: var(--accent-soft);
+    border: 1.5px dashed var(--accent);
+    border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
+  }
+  .wf-asset .spark {
+    position: absolute;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-style: normal;
+    font-size: 0.7rem;
+    opacity: 0.7;
+  }
+  .wf-asset .s1 {
+    top: 18%;
+    right: 22%;
+  }
+  .wf-asset .s2 {
+    bottom: 16%;
+    left: 20%;
+    font-size: 0.5rem;
+  }
+
+  /* ---- meta ---- */
+  .wl-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0 0.15rem;
+  }
+  .wl-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .wl-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .wl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .wl-group {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cat-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 3rem 0 1rem;
+  }
+  .cat-empty a {
+    color: var(--accent);
+  }
+
+  .cat-more-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 2.25rem;
+  }
+  .cat-count {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+  #cat-more[hidden] {
+    display: none;
+  }
+</style>
