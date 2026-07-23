@@ -24,7 +24,7 @@ The previous decision log framed the 276-item backlog as "the wishlist."
 
 Reference was cruip.com's hero: floating pill navbar, soft gradient wash,
 trust pills, bold left-aligned display headline, tilted screenshot collage.
-Implemented with WishThemes tokens only (iris accent adapts light/dark via
+Implemented with Wish Themes tokens only (iris accent adapts light/dark via
 `color-mix` on `--accent` — no hardcoded cruip colors):
 
 - Navbar → floating rounded pill (`public/styles.css`), and fixed a

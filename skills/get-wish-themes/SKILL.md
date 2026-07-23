@@ -1,11 +1,11 @@
 ---
 name: get-wish-themes
-description: Browse and pull free, open-source single-file HTML themes (landing pages, dashboards, pricing, auth, and more) with their design.md specs from WishThemes. Use when the user wants a production-ready starting design or template for a UI surface, or asks for a theme/template to copy, adapt, or regenerate.
+description: Browse and pull free, open-source single-file HTML themes (landing pages, dashboards, pricing, auth, and more) with their design.md specs from Wish Themes. Use when the user wants a production-ready starting design or template for a UI surface, or asks for a theme/template to copy, adapt, or regenerate.
 ---
 
 # Get Wish Themes
 
-WishThemes is a free, open-source registry of single-file HTML themes. Each theme
+Wish Themes is a free, open-source registry of single-file HTML themes. Each theme
 ships with a `design.md` spec — design tokens, layout, and components — written so
 an AI coding agent can regenerate it in any framework.
 

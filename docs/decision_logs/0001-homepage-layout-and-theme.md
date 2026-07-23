@@ -7,7 +7,7 @@
 
 ## Context
 
-WishThemes is pivoting from "sell themes for $2" to **free + open-source + donation**. The
+Wish Themes is pivoting from "sell themes for $2" to **free + open-source + donation**. The
 meta-goal of the homepage is GitHub stars + portfolio credibility to land Upwork/Wellfound/remote
 work. Two coupled forks needed deciding before any rebuild:
 
@@ -56,7 +56,7 @@ site that *is what we are becoming* (getdesign.md) is dark.
 ## Grounding
 
 - getdesign.md (direct analog) and dev-tool/registry peers (shadcn, Linear, Vercel) = dark default
-  + toggle. Generic template marketplaces = light. WishThemes is a **design.md registry + skill/CLI
+  + toggle. Generic template marketplaces = light. Wish Themes is a **design.md registry + skill/CLI
   + AI-native** product (dev-tool identity) that is *browsed* like a marketplace.
 - Most real landing/dashboard themes are light-on-light → framed browser-chrome cards needed so the
   canvas color does not fight the thumbnails.

@@ -31,11 +31,11 @@ export const GET: APIRoute = async ({ site }) => {
     .map((i) => `- ${i.name} (\`${i.group}\`, ${i.type})`)
     .join("\n");
 
-  const body = `# WishThemes
+  const body = `# Wish Themes
 
 > Free, open-source, human-curated design systems for AI coding agents. Every theme is a single-file HTML page paired with a design.md spec (tokens, layout, components, and the reasoning) so an agent can rebuild the design in any framework: React, Vue, Svelte, Laravel, anything. MIT licensed, donation-supported, never gated.
 
-WishThemes exists because LLMs hold design knowledge without design experience: they can build anything but can't tell good from generic. The catalog encodes human taste, information density, and vertical nuance in files an agent can read.
+Wish Themes exists because LLMs hold design knowledge without design experience: they can build anything but can't tell good from generic. The catalog encodes human taste, information density, and vertical nuance in files an agent can read.
 
 ## Published themes
 

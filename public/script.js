@@ -1,5 +1,5 @@
 // ==========================================
-// WishThemes — global background + nav behaviors
+// Wish Themes — global background + nav behaviors
 // Component-specific JS (gallery search, copy buttons, theme toggle)
 // lives scoped inside its Astro component.
 // ==========================================
