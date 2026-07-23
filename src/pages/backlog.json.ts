@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import backlog from "../data/backlog.json";
 
 // Static machine-readable wishlist served at /backlog.json — the planned
-// counterpart to /registry.json (live themes). Consumed by the (future)
+// counterpart to /registry.json (published themes). Consumed by the (future)
 // `npx wish-themes` CLI and by agents deciding what to wish for.
 export const GET: APIRoute = ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";

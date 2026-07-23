@@ -25,7 +25,7 @@ export const GET: APIRoute = async ({ site }) => {
       (t) =>
         `- [${t.data.title}](${base}/themes/${t.id}): ${t.data.description} Files: [index.html](${base}${t.data.files.html}), [design.md](${base}${t.data.files.design})`
     )
-    .join("\n");
+    .join("\n") || "No theme bundles are currently published.";
 
   const tier1Lines = tier1
     .map((i) => `- ${i.name} (\`${i.group}\`, ${i.type})`)
@@ -37,30 +37,31 @@ export const GET: APIRoute = async ({ site }) => {
 
 WishThemes exists because LLMs hold design knowledge without design experience: they can build anything but can't tell good from generic. The catalog encodes human taste, information density, and vertical nuance in files an agent can read.
 
-## Themes (live)
+## Published themes
 
 ${themeLines}
 
 ## Machine access
 
-- [Registry (JSON)](${base}/registry.json): every live theme with tags, files, and absolute URLs. Fetch this first
+- [Registry (JSON)](${base}/registry.json): published theme metadata and absolute file URLs; currently empty
 - CLI (coming soon): \`npx wish-themes search "<query>"\`, \`npx wish-themes add <slug>\`
 - Agent skill (coming soon): \`npx wish-themes add design-skill\`
 
 ## Catalog (in development)
 
-Beyond the live themes, the catalog covers ${counts.theme} themes, ${counts.component} components, and ${counts.asset} SVG assets, prioritized in four tiers. Full machine-readable list: [backlog.json](${base}/backlog.json). Tier-1 (shipping first):
+The planned catalog covers ${counts.theme} themes, ${counts.component} components, and ${counts.asset} SVG assets, prioritized in four tiers. Full machine-readable list: [backlog.json](${base}/backlog.json). Tier-1 (shipping first):
 
 ${tier1Lines}
 
 ## Wishlist
 
-Anyone can wish a theme into existence: wishes are [GitHub issues](https://github.com/syahiidkamil/wishthemes/issues), votes are reactions, and granted wishes link to the shipped theme. Browse: [wishlist](${base}/wishlist).
+Anyone can wish a theme into existence: wishes are [GitHub issues](https://github.com/syahiidkamil/wishthemes/issues), votes are reactions, and future granted wishes will link to the shipped theme. Browse: [wishlist](${base}/wishlist).
 
 ## Project
 
 - [Homepage](${base}/): browse and search the full catalog
 - [Catalog](${base}/catalog): all use cases with search and filters
+- [Docs](${base}/docs): tutorials, workflows, bundle reference, and release status
 - [Hall of Fame](${base}/hall-of-fame): supporters who keep the project free
 - [About](${base}/about): mission and model
 - [License (MIT)](${base}/license): free for commercial and personal use

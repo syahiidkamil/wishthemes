@@ -27,13 +27,12 @@ Examples:
 
 ```
 $ npx wish-themes search "crm dashboard"
-  LIVE     ink-dashboard        Analytics dashboard — sidebar, KPI cards…
+  PLANNED  analytics-dashboard     Analytics dashboard — sidebar, KPI cards…
   PLANNED  T119  CRM dashboard     dashboards/business-ops  T1
   PLANNED  T124  Helpdesk app      dashboards/business-ops  T2
 
-$ npx wish-themes add accent-landing
-  ✦ wishthemes/accent-landing/index.html
-  ✦ wishthemes/accent-landing/design.md
+$ npx wish-themes add design-skill
+  ✦ wishthemes/design-skill/SKILL.md
   done — hand design.md to your agent, or open index.html
 ```
 
