@@ -45,7 +45,7 @@ ${themeLines}
 
 - [Registry (JSON)](${base}/registry.json): every live theme with tags, files, and absolute URLs. Fetch this first
 - CLI (coming soon): \`npx wish-themes search "<query>"\`, \`npx wish-themes add <slug>\`
-- Agent skill (coming soon): \`npx skills add wishthemes\`
+- Agent skill (coming soon): \`npx wish-themes add design-skill\`
 
 ## Catalog (in development)
 
