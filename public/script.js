@@ -10,7 +10,7 @@
   let shootingInterval = null;
 
   function isDark() {
-    return document.documentElement.getAttribute("data-theme") !== "light";
+    return document.documentElement.getAttribute("data-theme") === "dark";
   }
 
   function clearStars() {

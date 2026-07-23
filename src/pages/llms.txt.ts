@@ -43,7 +43,7 @@ ${themeLines}
 
 ## Machine access
 
-- [Registry (JSON)](${base}/registry.json): published theme metadata and absolute file URLs; currently empty
+- [Registry (JSON)](${base}/registry.json): published theme metadata and absolute file URLs
 - CLI (coming soon): \`npx wish-themes search "<query>"\`, \`npx wish-themes add <slug>\`
 - Agent skill (coming soon): \`npx wish-themes add design-skill\`
 

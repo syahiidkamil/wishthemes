@@ -1,12 +1,15 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
 
-// Theme metadata is authored here (validated at build time); the actual
-// payload (index.html + design.md + thumbnail) lives under public/themes/<slug>/
-// so it is served raw for copy / download / live-iframe. The entry id (filename)
-// is the slug and must match the public/themes folder name.
+// Every theme is a self-contained bundle under src/content/themes/<slug>/.
+// Only index.md is loaded as metadata; sibling HTML, design.md, component
+// demos, and thumbnails are emitted by /theme-files/[slug]/[file].
 const themes = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/themes" }),
+  loader: glob({
+    pattern: "**/index.md",
+    base: "./src/content/themes",
+    generateId: ({ entry }) => entry.replace(/\/index\.md$/, ""),
+  }),
   schema: z.object({
     title: z.string(),
     category: z.enum([
