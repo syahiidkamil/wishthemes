@@ -188,7 +188,7 @@ The product answers four operational questions:
 3. Which items are low, expiring, quarantined, or unavailable?
 4. What should staff receive, transfer, count, or reorder next?
 
-The primary surface is a products table rather than an executive analytics dashboard. Summary cards orient the user, but product search, filters, stock rows, and exception states carry the work. “Products” is the main menu because staff maintain a shared product catalog; stock quantity, batches, and expiry remain attributes of each product at a location.
+The primary surface is a products table rather than an executive analytics dashboard. Summary cards orient the user, but product search, filters, stock rows, and exception states carry the work. “Inventory” is the main menu because staff maintain a shared product catalog; stock quantity, batches, and expiry remain attributes of each product at a location.
 
 ### Business and organizational context
 
