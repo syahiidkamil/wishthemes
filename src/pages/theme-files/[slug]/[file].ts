@@ -47,7 +47,9 @@ export const GET: APIRoute = async ({ props }) => {
   return new Response(body, {
     headers: {
       "Content-Type": props.contentType,
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": props.contentType.startsWith("text/html")
+        ? "no-store"
+        : "public, max-age=0, must-revalidate",
     },
   });
 };

@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ site }) => {
   const themeLines = themes
     .map(
       (t) =>
-        `- [${t.data.title}](${base}/themes/${t.id}): ${t.data.description} Files: [ZIP bundle](${base}${t.data.files.bundle}), [index.html](${base}${t.data.files.html}), [design.md](${base}${t.data.files.design})`
+        `- [${t.data.title}](${base}/themes/${t.id}): ${t.data.description} Files: [ZIP bundle](${base}${t.data.files.bundle}), [index.html](${base}${t.data.files.html}), [components.html](${base}${t.data.files.components}), [design.md](${base}${t.data.files.design})`
     )
     .join("\n") || "No theme bundles are currently published.";
 

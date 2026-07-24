@@ -28,6 +28,7 @@ const themes = defineCollection({
     thumbnail: z.string(),
     files: z.object({
       html: z.string(),
+      components: z.string(),
       design: z.string(),
       bundle: z.string(),
     }),

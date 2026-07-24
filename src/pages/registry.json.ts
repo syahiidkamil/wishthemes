@@ -23,6 +23,7 @@ export const GET: APIRoute = async ({ site }) => {
       thumbnail: abs(t.data.thumbnail),
       files: {
         html: abs(t.data.files.html),
+        components: abs(t.data.files.components),
         design: abs(t.data.files.design),
         bundle: abs(t.data.files.bundle),
       },

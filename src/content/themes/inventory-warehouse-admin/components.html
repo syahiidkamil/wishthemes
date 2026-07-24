@@ -22,7 +22,7 @@
     }
     * { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; color: var(--ink); background: var(--canvas); }
-    button, input { font: inherit; }
+    button, input, select { font: inherit; }
     a { color: inherit; }
     button { color: inherit; }
     svg { display: block; }
@@ -73,6 +73,7 @@
     .input::placeholder { color: #91a19e; }
     .input:hover { border-color: #bfd3cf; }
     .input:focus { border-color: #70aaa3; box-shadow: 0 0 0 3px rgb(18 108 99 / 10%); }
+    select.input { appearance: none; padding-right: 38px; background-image: linear-gradient(45deg, transparent 50%, #718581 50%), linear-gradient(135deg, #718581 50%, transparent 50%); background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; cursor: pointer; }
     .field.error .input { border-color: var(--red); box-shadow: 0 0 0 3px rgb(178 59 59 / 7%); }
     .field.error small { color: var(--red); }
 
@@ -119,12 +120,16 @@
     .page-btn:disabled { color: #b5c0be; background: #f7f9f9; cursor: not-allowed; }
 
     dialog { width: min(480px, calc(100% - 32px)); padding: 0; border: 0; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 28px 80px rgb(8 35 32 / 28%); }
+    dialog.form-dialog { width: min(660px, calc(100% - 32px)); }
     dialog::backdrop { background: rgb(12 37 34 / 50%); backdrop-filter: blur(3px); }
     .dialog-head { padding: 20px 22px 16px; display: flex; align-items: flex-start; gap: 13px; border-bottom: 1px solid var(--line-soft); }
     .dialog-icon { width: 39px; height: 39px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 11px; color: var(--amber); background: var(--amber-bg); }
+    .dialog-icon.create { color: var(--teal); background: var(--teal-soft); }
     .dialog-head h2 { margin: 0; font-size: 17px; }
     .dialog-head p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
     .dialog-body { padding: 20px 22px; }
+    .dialog-body .form-grid { gap: 14px; }
+    .required { color: var(--red); }
     .item-summary { padding: 13px; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line-soft); }
     .item-summary strong { font-size: 12px; }
     .item-summary span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
@@ -191,7 +196,7 @@
     <div class="showcase-grid">
       <section class="panel wide" aria-labelledby="buttons-title">
         <div class="panel-head"><div><h2 id="buttons-title">Actions</h2><p class="panel-desc">One strong primary per context; quiet secondary controls for routine operations.</p></div><code class="spec">radius 10 · height 42</code></div>
-        <div class="row"><span class="row-label">Default</span><button class="btn primary" type="button" data-toast="Add product action"><svg class="icon"><use href="#i-plus"/></svg>Add product</button><button class="btn" type="button" data-toast="Bulk product upload opened"><svg class="icon"><use href="#i-upload"/></svg>Bulk upload</button><button class="btn" type="button" data-toast="Export requested"><svg class="icon"><use href="#i-download"/></svg>Export list</button></div>
+        <div class="row"><span class="row-label">Default</span><button class="btn primary" type="button" id="openProductDialog"><svg class="icon"><use href="#i-plus"/></svg>Add product</button><button class="btn" type="button" data-toast="Bulk product upload opened"><svg class="icon"><use href="#i-upload"/></svg>Bulk upload</button><button class="btn" type="button" data-toast="Export requested"><svg class="icon"><use href="#i-download"/></svg>Export list</button></div>
         <div class="row"><span class="row-label">States</span><button class="btn loading" type="button" aria-busy="true"><svg class="icon"><use href="#i-loader"/></svg>Saving</button><button class="btn danger" type="button" id="openDialog"><svg class="icon"><use href="#i-trash"/></svg>Remove stock</button><button class="btn" type="button" disabled>Unavailable</button></div>
       </section>
 
@@ -239,6 +244,22 @@
     </div>
   </main>
 
+  <dialog class="form-dialog" id="productDialog" aria-labelledby="product-dialog-title">
+    <form id="productForm">
+      <div class="dialog-head"><span class="dialog-icon create"><svg class="icon"><use href="#i-plus"/></svg></span><div><h2 id="product-dialog-title">Add pharmacy product</h2><p>Create the product record first. Batch quantities are received separately.</p></div><button class="close-icon" type="button" data-close-product aria-label="Close add product dialog"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="field full"><label for="product-name">Product name <span class="required" aria-hidden="true">*</span></label><input class="input" id="product-name" name="productName" placeholder="e.g. Amoxicillin 500 mg" required><small>Use the name staff see on supplier packaging</small></div>
+          <div class="field"><label for="product-sku">SKU <span class="required" aria-hidden="true">*</span></label><input class="input" id="product-sku" name="sku" placeholder="RX-AMX-500-24" required><small>Must be unique in this inventory</small></div>
+          <div class="field"><label for="product-category">Category <span class="required" aria-hidden="true">*</span></label><select class="input" id="product-category" name="category" required><option value="">Select category</option><option>Prescription</option><option>Over the counter</option><option>Cold chain</option><option>Medical supplies</option></select><small>Controls storage and reporting rules</small></div>
+          <div class="field"><label for="product-warehouse">Default warehouse</label><select class="input" id="product-warehouse" name="warehouse"><option>Central warehouse</option><option>Northside pharmacy</option><option>Riverside pharmacy</option></select><small>Can be changed during receiving</small></div>
+          <div class="field"><label for="reorder-point">Reorder point</label><input class="input" id="reorder-point" name="reorderPoint" type="number" min="0" value="20"><small>Alert when availability falls below this</small></div>
+        </div>
+      </div>
+      <div class="dialog-actions"><button class="btn" type="button" data-close-product>Cancel</button><button class="btn primary" type="submit"><svg class="icon"><use href="#i-plus"/></svg>Add product</button></div>
+    </form>
+  </dialog>
+
   <dialog id="stockDialog" aria-labelledby="dialog-title">
     <div class="dialog-head"><span class="dialog-icon"><svg class="icon"><use href="#i-alert"/></svg></span><div><h2 id="dialog-title">Remove stock from availability?</h2><p>This records a controlled adjustment; it does not delete the batch history.</p></div><button class="close-icon" type="button" data-close-dialog aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <div class="dialog-body"><div class="item-summary"><div><strong>Insulin glargine pens</strong><span>Batch IGL8821 · Central warehouse · COLD-02</span></div><div class="qty">14 packs</div></div></div>
@@ -258,11 +279,18 @@
       option.addEventListener("keydown", event => { if (event.key === "ArrowDown") { event.preventDefault(); options[(index + 1) % options.length].focus(); } if (event.key === "ArrowUp") { event.preventDefault(); options[(index - 1 + options.length) % options.length].focus(); } if (event.key === "Home") { event.preventDefault(); options[0].focus(); } if (event.key === "End") { event.preventDefault(); options.at(-1).focus(); } });
     });
 
-    const dialog = document.getElementById("stockDialog");
-    document.getElementById("openDialog").addEventListener("click", () => dialog.showModal());
-    document.querySelectorAll("[data-close-dialog]").forEach(button => button.addEventListener("click", () => dialog.close()));
-    dialog.addEventListener("click", event => { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); });
-    document.getElementById("confirmRemove").addEventListener("click", () => { dialog.close(); showToast("Adjustment workflow opened"); });
+    const productDialog = document.getElementById("productDialog");
+    const productForm = document.getElementById("productForm");
+    document.getElementById("openProductDialog").addEventListener("click", () => { productDialog.showModal(); requestAnimationFrame(() => document.getElementById("product-name").focus()); });
+    document.querySelectorAll("[data-close-product]").forEach(button => button.addEventListener("click", () => productDialog.close()));
+    productDialog.addEventListener("click", event => { const rect = productDialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) productDialog.close(); });
+    productForm.addEventListener("submit", event => { event.preventDefault(); if (!productForm.reportValidity()) return; productDialog.close(); showToast("Product record added"); productForm.reset(); });
+
+    const stockDialog = document.getElementById("stockDialog");
+    document.getElementById("openDialog").addEventListener("click", () => stockDialog.showModal());
+    document.querySelectorAll("[data-close-dialog]").forEach(button => button.addEventListener("click", () => stockDialog.close()));
+    stockDialog.addEventListener("click", event => { const rect = stockDialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) stockDialog.close(); });
+    document.getElementById("confirmRemove").addEventListener("click", () => { stockDialog.close(); showToast("Adjustment workflow opened"); });
 
     const toast = document.getElementById("toast"); let toastTimer;
     function showToast(message) { toast.querySelector("span").textContent = message; toast.classList.add("visible"); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("visible"), 2200); }

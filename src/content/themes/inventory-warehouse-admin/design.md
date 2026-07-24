@@ -293,7 +293,7 @@ Do not turn standard buttons into pills. Full rounding is a semantic cue for com
 
 ### App shell and collapsible sidebar
 
-The active navigation row uses a teal-tinted surface, teal label, and a 3px leading indicator. Expanded and collapsed states must retain the same item order. In expanded mode the logo sits left and the collapse chevron sits inside the brand row; in collapsed mode the logo disappears and a centered expand chevron becomes the first clear affordance. At widths below 820px the sidebar becomes a modal drawer with a scrim, Escape-to-close behavior, and focusable controls.
+The active navigation row uses a teal-tinted surface, teal label, and a 3px leading indicator. Expanded and collapsed states must retain the same item order. Navigation groups use labelled accordion controls with rotating chevrons; the navigation region scrolls independently when its content exceeds the available height, while the brand and profile remain fixed. In expanded mode the logo sits left and the collapse chevron sits inside the brand row; in collapsed mode the logo disappears and a centered expand chevron becomes the first clear affordance. At widths below 820px the sidebar becomes a modal drawer with a scrim, Escape-to-close behavior, and focusable controls.
 
 ### Page header
 
@@ -305,7 +305,7 @@ Metrics provide orientation, not analysis. Each card contains one icon tile, upp
 
 ### Search and custom dropdowns
 
-Search covers item name, SKU, and batch. Custom dropdowns show their current value in the trigger, a rotating chevron, checked selected option, hover/focus state, and a dismissible popup. Selecting a filter resets pagination to page one and creates a visible removable filter chip.
+Search covers item name, SKU, and batch. Custom dropdowns show their current value in the trigger, a rotating chevron, checked selected option, hover/focus state, and a dismissible popup. Selecting a filter resets pagination to page one and creates a visible removable filter chip. Active filter chips use a compact 28px height, balanced 9px row padding, an 8px inter-chip gap, and a dedicated 20px close target so labels and icons share one baseline.
 
 Dropdowns must support keyboard entry, visible focus, and Escape. Never rely on placeholder text to communicate a selected scope.
 
@@ -317,7 +317,7 @@ Rows are 58px with quiet dividers and a tonal hover. Avoid zebra stripes; the co
 
 ### Pagination
 
-The footer states the visible range and total, lets users select rows per page, and provides First, Previous, bounded page numbers, Next, and Last. Use ellipses when the page set is long. Filters and page-size changes reset to page one; moving pages preserves filters.
+The footer states the visible range and total, defaults to 5 rows per page, and provides First, Previous, bounded page numbers, Next, and Last. Page-size options are 5, 10, and 20. Use ellipses when the page set is long. Filters and page-size changes reset to page one; moving pages preserves filters.
 
 ### Status badges
 
@@ -327,13 +327,13 @@ Badges combine a colored dot and explicit text. Allowed stock states in the refe
 
 - **Empty filtered result**: explain that filters—not missing inventory—caused the empty state, and offer Clear filters.
 - **Toast**: short confirmation for prototype actions, `role="status"`, auto-dismissed without blocking work.
-- **Dialog**: reserved for destructive or scope-changing confirmation; title the consequence, identify the item, and provide a clear escape.
+- **Dialog**: use for destructive or scope-changing confirmation, or a focused create form with no more than six fields. Title the outcome, identify the affected record, preserve visible labels and helper text, and provide a clear escape. Longer workflows belong on a dedicated page.
 - **Loading**: use row-shaped skeletons if integrated into a real data source; preserve table geometry.
 - **Error**: keep the user's filters, explain what failed, and expose Retry.
 
 ### Selective component showcase
 
-`components.html` demonstrates the reusable visual grammar outside the main products screen: buttons, form fields, open dropdown, badges, notices, empty state, dialog treatment, and pagination. It is intentionally selective. Do not expand it into an exhaustive design-system site; new components should be documented only when the actual product requires them.
+`components.html` demonstrates the reusable visual grammar outside the main products screen: buttons, form fields, open dropdown, badges, notices, empty state, pagination, a focused Add product form dialog, and a destructive stock-adjustment dialog. It is intentionally selective. Do not expand it into an exhaustive design-system site; new components should be documented only when the actual product requires them.
 
 ## Do's and Don'ts
 

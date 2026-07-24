@@ -14,6 +14,7 @@ description: "A responsive pharmacy warehouse admin with a compact product table
 thumbnail: "/theme-files/inventory-warehouse-admin/thumbnail.png"
 files:
   html: "/theme-files/inventory-warehouse-admin/index.html"
+  components: "/theme-files/inventory-warehouse-admin/components.html"
   design: "/theme-files/inventory-warehouse-admin/design.md"
   bundle: "/theme-files/inventory-warehouse-admin/bundle.zip"
 links:
