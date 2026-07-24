@@ -1,6 +1,6 @@
 ---
 title: "Inventory / Warehouse Admin"
-category: "dashboard"
+category: "admin"
 tags:
   - inventory
   - warehouse
@@ -15,6 +15,7 @@ thumbnail: "/theme-files/inventory-warehouse-admin/thumbnail.png"
 files:
   html: "/theme-files/inventory-warehouse-admin/index.html"
   design: "/theme-files/inventory-warehouse-admin/design.md"
+  bundle: "/theme-files/inventory-warehouse-admin/bundle.zip"
 links:
   preview: "/themes/inventory-warehouse-admin/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/inventory-warehouse-admin"

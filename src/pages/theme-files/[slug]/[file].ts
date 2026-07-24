@@ -10,6 +10,7 @@ const contentTypes: Record<string, string> = {
   ".webp": "image/webp",
   ".svg": "image/svg+xml; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".zip": "application/zip",
 };
 
 export const getStaticPaths: GetStaticPaths = async () => {

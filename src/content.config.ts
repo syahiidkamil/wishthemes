@@ -15,6 +15,7 @@ const themes = defineCollection({
     category: z.enum([
       "landing",
       "dashboard",
+      "admin",
       "saas",
       "portfolio",
       "ecommerce",
@@ -28,6 +29,7 @@ const themes = defineCollection({
     files: z.object({
       html: z.string(),
       design: z.string(),
+      bundle: z.string(),
     }),
     links: z
       .object({
