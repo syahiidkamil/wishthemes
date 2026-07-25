@@ -7,6 +7,8 @@ interface Donor {
   date?: string;
   via?: string;
   comment?: string;
+  amount?: number;
+  dummy?: boolean;
 }
 
 interface Props {
@@ -21,10 +23,27 @@ const byDateAsc = [...donors].sort((a, b) =>
 );
 const byDateDesc = [...byDateAsc].reverse();
 const visibleDonors = standalone ? byDateAsc : byDateDesc.slice(0, 3);
-const supporterColumns: Donor[][] = Array.from({ length: 3 }, () => []);
-byDateDesc.forEach((donor, index) => {
-  supporterColumns[index % supporterColumns.length].push(donor);
-});
+
+// Roster (home preview): three category columns so a supporter can see the
+// different ways a name lands on the wall — newest, biggest, or a random
+// spotlight. Columns stay disjoint so every name shown is a distinct person:
+// "however you support, your name gets a place."
+const rosterUsed = new Set(byDateDesc.slice(0, 3).map((d) => d.name));
+const latestColumn = byDateDesc.slice(3, 8);
+latestColumn.forEach((d) => rosterUsed.add(d.name));
+const topColumn = donors
+  .filter((d) => !rosterUsed.has(d.name))
+  .sort((a, b) => (b.amount || 0) - (a.amount || 0))
+  .slice(0, 5);
+topColumn.forEach((d) => rosterUsed.add(d.name));
+// Deterministic pseudo-random order (SSR-safe: no Math.random / Date).
+const seedOrder = (s: string) =>
+  [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const spotlightColumn = donors
+  .filter((d) => !rosterUsed.has(d.name))
+  .sort((a, b) => seedOrder(a.name) - seedOrder(b.name))
+  .slice(0, 5);
+
 const foundingNames = new Set(byDateAsc.slice(0, 12).map((d) => d.name));
 const channelCount = new Set(donors.map((d) => d.via).filter(Boolean)).size;
 const commentCount = donors.filter((d) => d.comment).length;
@@ -58,6 +77,37 @@ const fmtDate = (iso?: string) => {
     timeZone: "UTC",
   });
 };
+
+const fmtAmount = (amount?: number) =>
+  typeof amount === "number"
+    ? `$${amount.toLocaleString("en-US")}`
+    : "Supporter";
+
+// Each roster column is a category; `meta` is the secondary line that makes the
+// grouping legible (date · amount · channel).
+const rosterCategories = [
+  {
+    kicker: "Latest",
+    title: "Recently joined",
+    note: "The next names after the top three.",
+    donors: latestColumn,
+    meta: (d: Donor) => fmtDate(d.date),
+  },
+  {
+    kicker: "Top",
+    title: "Biggest supporters",
+    note: "Ranked by total contributed.",
+    donors: topColumn,
+    meta: (d: Donor) => fmtAmount(d.amount),
+  },
+  {
+    kicker: "Spotlight",
+    title: "Community spotlight",
+    note: "A rotating random pick.",
+    donors: spotlightColumn,
+    meta: (d: Donor) => viaLabel[d.via || ""] || "Supporter",
+  },
+];
 ---
 
 <section
@@ -147,6 +197,7 @@ const fmtDate = (iso?: string) => {
                   ) : (
                     <span class="supporter-name">{donor.name}</span>
                   )}
+                  {donor.dummy && <span class="dummy-chip">Dummy</span>}
                 </div>
 
                 {donor.comment ? (
@@ -181,6 +232,10 @@ const fmtDate = (iso?: string) => {
             <div>
               <span class="wall-kicker">All supporters</span>
               <h3 id="all-supporters-title">Every supporter, always visible</h3>
+              <p class="roster-sub">
+                However you support — recently, generously, or at random — your
+                name gets a place on the wall.
+              </p>
             </div>
             <span class="roster-count">
               {donors.length} {donors.length === 1 ? "name" : "names"}
@@ -188,37 +243,47 @@ const fmtDate = (iso?: string) => {
           </div>
 
           <div class="roster-columns">
-            {supporterColumns.map((column, columnIndex) => (
-              <ul aria-label={`Supporters, column ${columnIndex + 1}`}>
-                {column.map((donor) => {
-                  const originalIndex = byDateAsc.findIndex(
-                    (candidate) => candidate.name === donor.name
-                  );
-                  const hue = (245 + Math.max(originalIndex, 0) * 47) % 360;
-                  return (
-                    <li style={`--avatar-hue: ${hue}`}>
-                      <span class="roster-avatar" aria-hidden="true">
-                        {initials(donor.name)}
-                      </span>
-                      <span class="roster-identity">
-                        {donor.url ? (
-                          <a
-                            href={donor.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {donor.name}
-                            <span aria-hidden="true">↗</span>
-                          </a>
-                        ) : (
-                          <strong>{donor.name}</strong>
-                        )}
-                        <small>{viaLabel[donor.via || ""] || "Supporter"}</small>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+            {rosterCategories.map((category) => (
+              <div class="roster-col">
+                <div class="roster-col-head">
+                  <span class="roster-col-kicker">{category.kicker}</span>
+                  <strong class="roster-col-title">{category.title}</strong>
+                  <span class="roster-col-note">{category.note}</span>
+                </div>
+                <ul aria-label={category.title}>
+                  {category.donors.map((donor) => {
+                    const originalIndex = byDateAsc.findIndex(
+                      (candidate) => candidate.name === donor.name
+                    );
+                    const hue = (245 + Math.max(originalIndex, 0) * 47) % 360;
+                    return (
+                      <li style={`--avatar-hue: ${hue}`}>
+                        <span class="roster-avatar" aria-hidden="true">
+                          {initials(donor.name)}
+                        </span>
+                        <span class="roster-identity">
+                          {donor.url ? (
+                            <a
+                              href={donor.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {donor.name}
+                              <span aria-hidden="true">↗</span>
+                            </a>
+                          ) : (
+                            <strong>{donor.name}</strong>
+                          )}
+                          <small>
+                            {category.meta(donor)}
+                            {donor.dummy && <span class="roster-dummy"> · dummy</span>}
+                          </small>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             ))}
           </div>
         </section>
@@ -496,6 +561,10 @@ const fmtDate = (iso?: string) => {
   }
   .supporter-identity {
     margin-top: 1rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
   .supporter-name {
     display: inline-flex;
@@ -553,6 +622,18 @@ const fmtDate = (iso?: string) => {
     letter-spacing: 0.03em;
     text-transform: uppercase;
   }
+  /* Honest marker on placeholder/sample entries so no one is misled. */
+  .dummy-chip {
+    padding: 0.12rem 0.45rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--text-muted) 14%, transparent);
+    color: var(--text-muted);
+    font-size: 0.58rem;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
   .wall-note {
     margin: 1rem 0 0;
     color: var(--text-muted);
@@ -565,7 +646,7 @@ const fmtDate = (iso?: string) => {
   }
   .roster-head {
     display: flex;
-    align-items: end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
     margin-bottom: 1.25rem;
@@ -573,6 +654,16 @@ const fmtDate = (iso?: string) => {
   .roster-head h3 {
     margin-top: 0.35rem;
     font-size: clamp(1.35rem, 3vw, 1.9rem);
+  }
+  .roster-sub {
+    margin: 0.45rem 0 0;
+    max-width: 62ch;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+    line-height: 1.6;
+  }
+  .roster-dummy {
+    font-style: italic;
   }
   .roster-count {
     flex: 0 0 auto;
@@ -586,29 +677,60 @@ const fmtDate = (iso?: string) => {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
+    align-items: start;
   }
-  .roster-columns ul {
-    margin: 0;
-    padding: 0 1.1rem;
+  .roster-col {
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--border);
     border-radius: 16px;
     background: var(--surface);
-    list-style: none;
     transition: transform 0.2s ease, border-color 0.2s ease;
   }
-  .roster-columns ul:hover {
+  .roster-col:hover {
     transform: translateY(-3px);
     border-color: var(--border-strong);
   }
-  .roster-columns li {
+  .roster-col-head {
+    padding: 1.05rem 1.15rem 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .roster-col-kicker {
+    display: block;
+    color: var(--accent);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  .roster-col-title {
+    display: block;
+    margin-top: 0.28rem;
+    color: var(--text);
+    font-size: 0.98rem;
+    font-weight: 650;
+  }
+  .roster-col-note {
+    display: block;
+    margin-top: 0.22rem;
+    color: var(--text-muted);
+    font-size: 0.66rem;
+    line-height: 1.45;
+  }
+  .roster-col ul {
+    margin: 0;
+    padding: 0.15rem 1.15rem 0.45rem;
+    list-style: none;
+  }
+  .roster-col li {
     display: flex;
     align-items: center;
     gap: 0.7rem;
     min-width: 0;
-    min-height: 72px;
-    padding: 0.85rem 0;
+    min-height: 60px;
+    padding: 0.7rem 0;
   }
-  .roster-columns li + li {
+  .roster-col li + li {
     border-top: 1px solid var(--border);
   }
   .roster-avatar {
@@ -816,12 +938,12 @@ const fmtDate = (iso?: string) => {
 
   @media (prefers-reduced-motion: reduce) {
     .supporter-card,
-    .roster-columns ul,
+    .roster-col,
     .support-option {
       transition: none;
     }
     .supporter-card:hover,
-    .roster-columns ul:hover,
+    .roster-col:hover,
     .support-option:hover {
       transform: none;
     }
