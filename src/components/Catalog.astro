@@ -192,7 +192,12 @@ const searchData = [
       ))
     }
 
-    <div class="cat-grid" id="cat-grid" data-show-all={standalone ? "true" : "false"}>
+    <div
+      class="cat-grid"
+      id="cat-grid"
+      data-show-all={standalone ? "true" : "false"}
+      data-live-bucket={JSON.stringify(LIVE_BUCKET)}
+    >
       {
         themes.map((t) => (
           <div
@@ -472,6 +477,28 @@ const searchData = [
       })
     );
 
+    // Deep link: /catalog?category=admin preselects the Web (theme) tab and
+    // that theme group, so a preview breadcrumb can jump straight to it.
+    const liveBucket: Record<string, string> = JSON.parse(
+      grid.dataset.liveBucket || "{}"
+    );
+    const deepCat = new URLSearchParams(location.search).get("category");
+    const deepBucket = deepCat ? liveBucket[deepCat] : undefined;
+    if (deepBucket) {
+      tab = "theme";
+      bucket = deepBucket;
+      tabs.forEach((x) =>
+        x.classList.toggle("active", x.dataset.tab === "theme")
+      );
+      setGroupRow();
+      const themeRow = groupRows.find((r) => r.dataset.for === "theme");
+      themeRow
+        ?.querySelectorAll<HTMLElement>(".chip")
+        .forEach((c) =>
+          c.classList.toggle("active", c.dataset.bucket === bucket)
+        );
+    }
+
     // Prewarm the search chunk as soon as the user shows intent.
     searchInput?.addEventListener("focus", () => void loadSearch(), {
       passive: true,
@@ -651,6 +678,12 @@ const searchData = [
     background: var(--surface-gallery);
     border: 1px solid var(--border);
     box-shadow: 0 8px 24px var(--shadow);
+  }
+  /* Dark mode: same subtle light ring as live theme cards, so every card image
+     keeps a clear boundary against the dark page background. */
+  :global(html[data-theme="dark"]) .wl-frame {
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 8px 24px var(--shadow), 0 0 0 1px rgba(255, 255, 255, 0.06);
   }
   .planned-watermark {
     position: absolute;
