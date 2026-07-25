@@ -25,3 +25,10 @@ date: "2026-07-23"
 ---
 
 Pharmacy product and inventory operations for internal, non-technical warehouse staff.
+
+## Files
+
+- `index.html`: the full application build and the ground truth for this theme. Your agent reads it to understand the design, and you can verify it by eye.
+- `components.html`: the same design's reusable components, standalone.
+- `design.md`: the tokens, layout, and reasoning, documented on top of `index.html`.
+- `index.md`: this file, the theme's metadata (title, category, tags, and the bundle paths above).

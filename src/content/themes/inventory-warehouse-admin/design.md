@@ -175,6 +175,8 @@ components:
 
 Inventory / Warehouse Admin is an internal pharmacy retail operations interface for tracking stock across a central warehouse and store locations. It is built for focused, interruption-heavy work: people compare physical labels with table rows, filter large lists, investigate exceptions, and take small operational actions throughout a shift.
 
+The base implementation is `index.html`, a single self-contained HTML/CSS file that renders this design in full. `components.html` isolates the reusable components. Both are what an agent reads to build, and this document explains the tokens, layout, and reasoning behind them.
+
 **Personality**: precise, calm, dependable, operational, quietly distinctive.
 
 **Style direction**: **Clinical Control**—mineral teal, cool clinical surfaces, restrained ambient depth, compact information, and highly explicit status language. It must never resemble a bank portal with pharmacy nouns pasted into it, nor a futuristic command center disconnected from everyday warehouse work.
