@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wharf Road depot, Thursday 3 December | Drayline</title>
+<meta name="description" content="Drayline is a dispatcher's screen for one depot and one day: a transit-style line map of eight vans, the same day as a timeline, one sentence in place of KPI cards, and manifests you can rebalance by moving a stop to another van.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;600&family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Drayline: tokens. Every colour, radius, space and duration used
+   below is declared here and mirrored in design.md.
+   ------------------------------------------------------------------ */
+:root {
+  /* colour */
+  --sky: #DCE9F3;
+  --on-sky: #10243A;
+  --plate: #F8FBFD;
+  --on-plate: #10243A;
+  --wash: #EAF1F7;
+  --on-wash: #10243A;
+  --ink: #10243A;
+  --on-ink: #F8FBFD;
+  --muted: #4C6177;
+  --line: #9DB3C6;
+  --field-border: #6A7F94;
+  --late: #EB5F14;
+  --on-late: #10243A;
+  --idle: #808E9E;
+  --on-idle: #10243A;
+  --select: #FFD43B;
+  --on-select: #10243A;
+
+  /* strengths: finished stretches are ink at reduced strength */
+  --driven-strength: 0.34;
+  --dim-strength: 0.28;
+
+  /* shape */
+  --radius-plate: 6px;
+  --radius-roundel: 999px;
+
+  /* type */
+  --font-sans: "Overpass", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Overpass Mono", ui-monospace, Menlo, Consolas, monospace;
+  --text-sentence: clamp(26px, 2.9vw, 40px);
+  --text-heading: 18px;
+  --text-title: 22px;
+  --text-body: 15px;
+  --text-small: 13px;
+  --text-figure: 15px;
+  --text-mono: 13px;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-heavy: 800;
+  --track-sentence: -0.015em;
+
+  /* space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --row: 40px;
+  --gutter: 16px;
+  --panel-pad: 20px;
+
+  /* layout */
+  --page-max: 1360px;
+  --page-pad: 24px;
+  --topbar-height: 60px;
+  --list-width: 432px;
+  --control-height: 36px;
+  --roundel-size: 30px;
+  --measure: 70ch;
+
+  /* marks */
+  --stroke-route: 7px;
+  --stroke-casing: 18px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* motion */
+  --duration-select: 160ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--on-sky);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ol, ul, dl, dd, figure, fieldset, table { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+legend { padding: 0; }
+button, select { font: inherit; color: inherit; }
+svg { display: block; }
+a { color: inherit; }
+:focus { outline: none; }
+:focus-visible { outline: var(--focus-width) solid var(--ink); outline-offset: var(--focus-offset); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.skip {
+  position: absolute; left: var(--gutter); top: -100px; z-index: 10;
+  background: var(--ink); color: var(--on-ink); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-plate); text-decoration: none; font-weight: var(--weight-semibold);
+}
+.skip:focus { top: var(--space-2); }
+.wrap { max-width: calc(var(--page-max) + 2 * var(--page-pad)); margin-inline: auto; padding-inline: var(--page-pad); }
+.mono { font-family: var(--font-mono); font-size: var(--text-mono); font-variant-numeric: tabular-nums; }
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------------- top bar */
+.topbar { background: var(--plate); border-bottom: 1px solid var(--line); }
+.topbar-row { display: flex; align-items: center; gap: var(--space-5); min-height: var(--topbar-height); }
+.brand {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  text-decoration: none; font-weight: var(--weight-heavy); font-size: var(--text-title); letter-spacing: -0.02em;
+}
+.brand-mark { width: 34px; height: 26px; }
+.brand-mark .bm-plate { fill: var(--ink); }
+.brand-mark .bm-line { fill: none; stroke: var(--select); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.brand-mark .bm-stop { fill: var(--ink); stroke: var(--select); stroke-width: 2; }
+.workspace {
+  padding-left: var(--space-5); border-left: 1px solid var(--line);
+  color: var(--muted); font-weight: var(--weight-semibold); font-size: var(--text-small); white-space: nowrap;
+}
+.screens { margin-right: auto; }
+.screens ul { display: flex; gap: var(--space-1); }
+.screens a {
+  display: block; padding: var(--space-2) var(--space-3); border-radius: var(--radius-plate);
+  text-decoration: none; font-weight: var(--weight-semibold); font-size: var(--text-small); color: var(--muted);
+}
+.screens a:hover { background: var(--wash); color: var(--ink); }
+.screens a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); border-radius: var(--radius-plate) var(--radius-plate) 0 0; }
+.clock { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; color: var(--muted); }
+.clock time:last-child { font-size: var(--text-heading); font-weight: var(--weight-semibold); color: var(--ink); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control-height); padding: 0 var(--space-3);
+  border-radius: var(--radius-plate); border: 1.5px solid var(--field-border); background: var(--plate);
+  font-weight: var(--weight-semibold); font-size: var(--text-small); line-height: 1; text-decoration: none;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color var(--duration-select) ease, border-color var(--duration-select) ease;
+}
+.btn:hover { background: var(--wash); border-color: var(--ink); }
+.btn:active { background: var(--sky); }
+.btn:disabled { color: var(--muted); border-style: dashed; cursor: not-allowed; background: var(--plate); }
+.btn-ink { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.btn-ink:hover { background: var(--muted); border-color: var(--muted); }
+.btn-ink:active { background: var(--ink); }
+.count-pill {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: var(--radius-roundel); background: var(--select); color: var(--on-select);
+  font-family: var(--font-mono); font-weight: var(--weight-semibold); font-size: 12px;
+}
+.btn-ink[data-empty="true"] .count-pill { background: var(--plate); color: var(--on-plate); }
+
+/* ---------------------------------------------------------------- intro */
+.intro { padding-top: var(--space-5); padding-bottom: var(--space-5); }
+.intro-grid { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3) var(--space-6); align-items: end; }
+.dateline { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.dateline h1 { font-size: var(--text-title); font-weight: var(--weight-heavy); letter-spacing: -0.01em; line-height: 1.2; }
+.dateline .mono { color: var(--muted); }
+.sentence {
+  max-width: 36ch; font-size: var(--text-sentence); font-weight: var(--weight-heavy);
+  line-height: 1.12; letter-spacing: var(--track-sentence); text-wrap: balance;
+}
+.say {
+  display: inline; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-align: left;
+  text-decoration-line: underline; text-decoration-thickness: 4px; text-underline-offset: 0.16em;
+  text-decoration-skip-ink: none;
+}
+.say-late { text-decoration-color: var(--late); text-decoration-style: dashed; }
+.say-idle { text-decoration-color: var(--idle); }
+.say:hover { background: var(--plate); }
+.say[aria-pressed="true"] { background: var(--select); color: var(--on-select); }
+
+/* filter: sign plates */
+.filter { display: flex; gap: var(--space-1); padding: var(--space-1); background: var(--plate); border: 1px solid var(--line); border-radius: calc(var(--radius-plate) + 4px); }
+.filter label { position: relative; }
+.filter input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.filter span {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height);
+  padding: 0 var(--space-3); border-radius: var(--radius-plate); font-weight: var(--weight-semibold);
+  font-size: var(--text-small); white-space: nowrap; cursor: pointer;
+  transition: background-color var(--duration-select) ease;
+}
+.filter b { font-family: var(--font-mono); font-weight: var(--weight-semibold); color: var(--muted); }
+.filter label:hover span { background: var(--wash); }
+.filter input:checked + span { background: var(--ink); color: var(--on-ink); }
+.filter input:checked + span b { color: var(--select); }
+.filter input:focus-visible + span { outline: var(--focus-width) solid var(--ink); outline-offset: var(--focus-offset); }
+.key-late, .key-idle, .key-ok { width: 10px; height: 10px; border-radius: var(--radius-roundel); flex: none; }
+.key-ok { background: var(--ink); }
+.key-late { background: var(--late); box-shadow: 0 0 0 1.5px var(--ink); }
+.key-idle { background: var(--idle); box-shadow: 0 0 0 1.5px var(--ink); }
+.filter input:checked + span .key-ok { background: var(--on-ink); }
+
+/* ---------------------------------------------------------------- panels */
+.panel { background: var(--plate); color: var(--on-plate); border: 1px solid var(--line); border-radius: var(--radius-plate); }
+.panel-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--gutter);
+  padding: var(--gutter) var(--panel-pad) var(--space-3);
+}
+.panel-head h2 { font-size: var(--text-heading); font-weight: var(--weight-heavy); line-height: 1.25; }
+.panel-head .note { color: var(--muted); font-size: var(--text-small); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--gutter); color: var(--muted); font-size: var(--text-small); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { width: 26px; height: 12px; }
+.lg-driven { stroke: var(--ink); stroke-opacity: var(--driven-strength); stroke-width: 5; }
+.lg-togo { stroke: var(--ink); stroke-width: 5; }
+.lg-late { stroke: var(--late); stroke-width: 5; stroke-dasharray: 7 4; }
+.lg-idle { stroke: var(--idle); stroke-width: 5; }
+.lg-tick { stroke: var(--ink); stroke-width: 2.5; }
+.lg-stop { fill: var(--plate); stroke: var(--ink); stroke-width: 2.5; }
+
+.board { display: grid; grid-template-columns: minmax(0, 1fr) var(--list-width); gap: var(--gutter); align-items: stretch; }
+
+/* ---------------------------------------------------------------- line map */
+.map-panel { display: flex; flex-direction: column; }
+.map-wrap { flex: 1; display: grid; align-content: center; padding: 0 var(--space-3) var(--space-3); }
+#map { width: 100%; height: auto; }
+#map text { font-family: var(--font-sans); }
+.river { fill: none; stroke: var(--sky); stroke-width: 20; stroke-linejoin: round; }
+.river-label { fill: var(--muted); font-family: var(--font-mono) !important; font-size: 12px; }
+.depot-plate { fill: var(--ink); }
+.depot-text { fill: var(--on-ink); font-weight: var(--weight-heavy); font-size: 14px; }
+.route { cursor: pointer; transition: opacity var(--duration-select) ease; }
+.route.is-dim { opacity: var(--dim-strength); }
+.casing { fill: none; stroke: var(--select); stroke-width: var(--stroke-casing); stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity var(--duration-select) ease; }
+.route.is-selected .casing { opacity: 1; }
+.hit { fill: none; stroke: transparent; stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; }
+.seg { fill: none; stroke-width: var(--stroke-route); stroke-linecap: round; stroke-linejoin: round; }
+.seg-driven { stroke: var(--ink); stroke-opacity: var(--driven-strength); }
+.seg-togo { stroke: var(--ink); }
+.seg-late { stroke: var(--late); stroke-dasharray: 10 6; stroke-linecap: butt; }
+.seg-idle { stroke: var(--idle); }
+.tick { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-opacity: 0.55; }
+.stop { fill: var(--plate); stroke: var(--ink); stroke-width: 2.5; }
+.stop-late { fill: var(--late); }
+.stop-idle { stroke: var(--ink); }
+.roundel-bg { fill: var(--ink); stroke: var(--plate); stroke-width: 3; }
+.roundel-num { fill: var(--on-ink); font-weight: var(--weight-heavy); font-size: 15px; }
+.route.st-late .roundel-bg { fill: var(--late); }
+.route.st-late .roundel-num { fill: var(--on-late); }
+.route.st-idle .roundel-bg { fill: var(--idle); }
+.route.st-idle .roundel-num { fill: var(--on-idle); }
+.route.is-selected .roundel-bg { fill: var(--select); stroke: var(--ink); stroke-width: 2.5; }
+.route.is-selected .roundel-num { fill: var(--on-select); }
+.route:focus-visible, .trow:focus-visible { outline: none; }
+.focus-ring { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: 0; }
+.route:focus-visible .focus-ring { opacity: 1; }
+.term-plate { fill: var(--plate); stroke: var(--ink); stroke-width: 1.5; }
+.route.is-selected .term-plate { fill: var(--select); }
+.term-num { fill: var(--ink); }
+.term-num-text { fill: var(--on-ink); font-weight: var(--weight-heavy); font-size: 12px; }
+.term-text { fill: var(--on-plate); font-weight: var(--weight-semibold); font-size: 14px; }
+.tag-late { fill: var(--late); stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 2.5; }
+.tag-idle { fill: var(--idle); }
+.tag-text { fill: var(--on-late); font-family: var(--font-mono) !important; font-weight: var(--weight-semibold); font-size: 12px; }
+.next-label { fill: var(--on-plate); font-weight: var(--weight-semibold); font-size: 12px; paint-order: stroke; stroke: var(--plate); stroke-width: 4px; stroke-linejoin: round; }
+
+/* ---------------------------------------------------------------- van list */
+.vans-panel { display: flex; flex-direction: column; }
+.vans { padding: 0 var(--space-2) var(--space-2); }
+.van {
+  display: grid; grid-template-columns: var(--roundel-size) minmax(0, 1fr) auto; gap: 2px var(--space-3); align-items: center;
+  padding: 10px var(--space-3) 10px 9px; border-radius: var(--radius-plate); border-left: 3px solid transparent;
+  cursor: pointer; transition: background-color var(--duration-select) ease;
+}
+.van + .van { margin-top: 2px; }
+.van:hover { background: var(--wash); }
+.van[aria-selected="true"] { background: var(--sky); border-left-color: var(--ink); }
+.van[hidden] { display: none; }
+.roundel {
+  grid-row: span 2; display: inline-grid; place-items: center; width: var(--roundel-size); height: var(--roundel-size);
+  border-radius: var(--radius-roundel); background: var(--ink); color: var(--on-ink);
+  font-weight: var(--weight-heavy); font-size: var(--text-figure); line-height: 1; padding-top: 2px;
+}
+.roundel.st-late { background: var(--late); color: var(--on-late); }
+.roundel.st-idle { background: var(--idle); color: var(--on-idle); }
+.van[aria-selected="true"] .roundel { background: var(--select); color: var(--on-select); box-shadow: 0 0 0 2px var(--ink); }
+.van-line1 { display: flex; align-items: baseline; gap: var(--space-3); min-width: 0; }
+.van-driver { font-weight: var(--weight-semibold); font-size: 16px; line-height: 1.2; }
+.drops { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.pips { display: inline-flex; gap: 2px; }
+.pip { width: 6px; height: 10px; border-radius: 1px; border: 1.5px solid var(--ink); }
+.pip.done { background: var(--ink); opacity: 0.45; border-color: transparent; }
+.pip.late { background: var(--late); }
+.van-next { grid-column: 2 / 4; min-width: 0; color: var(--muted); font-size: var(--text-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.van-next .mono { color: var(--ink); font-weight: var(--weight-semibold); }
+.status {
+  display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px 0; border-radius: var(--radius-plate);
+  border: 1.5px solid var(--field-border); background: var(--plate); color: var(--on-plate);
+  font-weight: var(--weight-semibold); font-size: 12px; white-space: nowrap; justify-self: end;
+}
+.status.st-late { background: var(--late); color: var(--on-late); border: 1.5px dashed var(--ink); }
+.status.st-idle { background: var(--idle); color: var(--on-idle); border-color: var(--idle); }
+.status.st-done { border-style: dotted; }
+.vans-empty { padding: var(--space-5) var(--panel-pad); color: var(--muted); }
+
+/* ---------------------------------------------------------------- timeline */
+.section { margin-top: var(--gutter); }
+.timeline-wrap { padding: 0 var(--panel-pad) var(--space-3); }
+#timeline { width: 100%; }
+#timeline text { font-family: var(--font-sans); }
+.axis-text { fill: var(--muted); font-family: var(--font-mono) !important; font-size: 12px; }
+.hour { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+.hour-major { stroke: var(--field-border); stroke-opacity: 0.45; }
+.trow { cursor: pointer; transition: opacity var(--duration-select) ease; }
+.trow.is-dim { opacity: var(--dim-strength); }
+.trow-band { fill: transparent; }
+.trow:hover .trow-band { fill: var(--wash); }
+.trow.is-selected .trow-band { fill: var(--sky); }
+.trow-sel { fill: var(--ink); opacity: 0; }
+.trow.is-selected .trow-sel { opacity: 1; }
+.trow-focus { fill: none; stroke: var(--ink); stroke-width: 2; opacity: 0; }
+.trow:focus-visible .trow-focus { opacity: 1; }
+.trow-name { fill: var(--on-plate); font-weight: var(--weight-semibold); font-size: 14px; }
+.t-roundel { fill: var(--ink); }
+.t-roundel.st-late { fill: var(--late); }
+.t-roundel.st-idle { fill: var(--idle); }
+.trow.is-selected .t-roundel { fill: var(--select); stroke: var(--ink); stroke-width: 2; }
+.t-roundel-num { fill: var(--on-ink); font-weight: var(--weight-heavy); font-size: 12px; }
+.t-roundel-num.on-light { fill: var(--on-late); }
+.bar-planned { fill: var(--field-border); }
+.bar-driven { fill: var(--ink); fill-opacity: var(--driven-strength); }
+.bar-expected { fill: var(--plate); stroke: var(--ink); stroke-width: 1.5; }
+.bar-expected.late { fill: var(--plate); stroke: var(--late); stroke-width: 2; stroke-dasharray: 6 3; }
+.bar-idle { fill: url(#hatch); stroke: var(--idle); stroke-width: 1.5; }
+.hatch-line { stroke: var(--idle); stroke-width: 2; }
+.t-tick { stroke: var(--ink); stroke-width: 2; }
+.t-stop { fill: var(--plate); stroke: var(--ink); stroke-width: 2; }
+.t-stop.late { fill: var(--late); }
+.t-failed { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.now-line { stroke: var(--ink); stroke-width: 2; }
+.now-plate { fill: var(--ink); }
+.now-text { fill: var(--on-ink); font-family: var(--font-mono) !important; font-weight: var(--weight-semibold); font-size: 12px; }
+.legend .lg-planned { fill: var(--field-border); }
+.legend .lg-bar-driven { fill: var(--ink); fill-opacity: var(--driven-strength); }
+.legend .lg-bar-exp { fill: var(--plate); stroke: var(--ink); stroke-width: 1.5; }
+.legend .lg-bar-late { fill: var(--plate); stroke: var(--late); stroke-width: 2; stroke-dasharray: 5 2.5; }
+.legend .lg-bar-idle { fill: url(#hatch-legend); stroke: var(--idle); stroke-width: 1.5; }
+
+/* ---------------------------------------------------------------- manifest and alerts */
+.lower { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gutter); }
+.manifest-head h2 { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.plate-no {
+  display: inline-block; padding: 3px 8px 1px; border: 1.5px solid var(--ink); border-radius: var(--radius-plate);
+  font-family: var(--font-mono); font-size: var(--text-mono); font-weight: var(--weight-semibold); letter-spacing: 0.04em;
+}
+.manifest-sum { padding: 0 var(--panel-pad) var(--space-3); max-width: var(--measure); color: var(--muted); text-wrap: pretty; }
+.manifest-sum strong { color: var(--ink); font-weight: var(--weight-semibold); }
+.notice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  margin: 0 var(--panel-pad) var(--space-3); padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-plate); background: var(--select); color: var(--on-select); font-size: var(--text-small);
+}
+.notice[hidden] { display: none; }
+.notice p { flex: 1 1 260px; }
+.notice .btn { min-height: 30px; border-color: var(--ink); background: var(--select); }
+.notice .btn:hover { background: var(--plate); }
+.table-wrap { padding: 0 var(--space-2) var(--space-2); }
+.manifest { width: 100%; border-collapse: collapse; font-size: 14px; }
+.manifest th {
+  text-align: left; font-weight: var(--weight-semibold); font-size: 12px; color: var(--muted);
+  padding: var(--space-2) var(--space-2); border-bottom: 2px solid var(--ink); white-space: nowrap;
+}
+.manifest td { padding: 0 var(--space-2); height: 56px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.manifest tr:last-child td { border-bottom: 0; }
+.manifest .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.manifest .t { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.manifest tr.is-done td { color: var(--muted); }
+.manifest tr.is-done .rcpt { color: var(--muted); font-weight: var(--weight-regular); }
+.seq {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-roundel);
+  border: 2px solid var(--ink); font-weight: var(--weight-heavy); font-size: 12px; padding-top: 2px; color: var(--ink); background: var(--plate);
+}
+tr.is-done .seq { border-color: var(--field-border); color: var(--muted); }
+.rcpt { display: block; font-weight: var(--weight-semibold); color: var(--ink); line-height: 1.25; }
+.addr { display: block; font-size: 12px; color: var(--muted); }
+.moved-from { display: inline-block; margin-left: 6px; padding: 1px 6px 0; border-radius: var(--radius-plate); background: var(--select); color: var(--on-select); font-size: 11px; font-weight: var(--weight-semibold); }
+.state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
+.state .icon { width: 16px; height: 16px; }
+.state.badge { padding: 2px 8px 0; border-radius: var(--radius-plate); min-height: 24px; font-weight: var(--weight-semibold); }
+.state.late { background: var(--late); color: var(--on-late); border: 1.5px dashed var(--ink); }
+.state.failed { border: 1.5px dashed var(--ink); color: var(--ink); }
+.move { display: flex; gap: var(--space-2); align-items: center; justify-content: flex-end; }
+.select {
+  min-height: var(--control-height); max-width: 170px; padding: 0 30px 0 10px; border-radius: var(--radius-plate);
+  border: 1.5px solid var(--field-border); background-color: var(--plate); font-size: var(--text-small); cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.select:hover { border-color: var(--ink); }
+.select[aria-invalid="true"] { border: 2px dashed var(--late); }
+.field-error { margin-top: var(--space-1); font-size: 12px; font-weight: var(--weight-semibold); text-align: right; }
+.field-error::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: var(--radius-roundel); background: var(--late); box-shadow: 0 0 0 1.5px var(--ink); }
+.field-error[hidden] { display: none; }
+.dash { color: var(--muted); }
+
+.alerts-head h2 { display: flex; align-items: center; gap: var(--space-2); }
+.alerts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 0 var(--space-2); }
+.alert {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; gap: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--panel-pad) var(--space-3); border-left: 1px solid var(--line);
+}
+.alert:first-child { border-left: 0; }
+.alert-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-plate); background: var(--sky); color: var(--ink); }
+.alert-icon.late { background: var(--late); color: var(--on-late); }
+.alert-icon.idle { background: var(--idle); color: var(--on-idle); }
+.alert-title { align-self: center; font-weight: var(--weight-semibold); line-height: 1.3; }
+.alert-body { grid-column: 1 / 3; color: var(--muted); font-size: var(--text-small); max-width: 52ch; }
+.alert-foot { grid-column: 1 / 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.alert-time { grid-column: 1 / 3; color: var(--muted); }
+.alert.is-acked .alert-title { color: var(--muted); font-weight: var(--weight-regular); }
+.alert.is-acked .alert-icon { background: var(--wash); color: var(--muted); }
+.acked-note { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--text-small); }
+.acked-note .icon { width: 16px; height: 16px; }
+.alerts-empty { display: flex; align-items: center; gap: var(--space-2); margin: 0 var(--panel-pad) var(--space-3); padding: var(--space-3); border: 1.5px dashed var(--field-border); border-radius: var(--radius-plate); color: var(--muted); }
+.alerts-empty[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- footer */
+.footer { margin-top: var(--space-6); padding-block: var(--space-5) var(--space-7); border-top: 1px solid var(--line); color: var(--muted); font-size: var(--text-small); }
+.footer p { max-width: var(--measure); }
+.footer a { color: var(--ink); text-underline-offset: 3px; }
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width: 1239px) {
+  .topbar-row { gap: var(--gutter); }
+  .workspace { display: none; }
+  .alerts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-3); }
+  .alert:nth-child(odd) { border-left: 0; }
+}
+@media (max-width: 1099px) {
+  .board { grid-template-columns: 1fr; }
+  .vans { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 2px var(--space-2); }
+  .van + .van { margin-top: 0; }
+  .intro-grid { grid-template-columns: 1fr; }
+  .filter { justify-self: start; }
+}
+@media (max-width: 899px) {
+  .screens { display: none; }
+  .clock { margin-left: auto; }
+  .manifest thead { display: none; }
+  .manifest, .manifest tbody { display: block; }
+  .manifest tr {
+    display: grid; grid-template-columns: 32px minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-2); border-bottom: 1px solid var(--line);
+  }
+  .manifest tr:last-child { border-bottom: 0; }
+  .manifest td { display: block; height: auto; padding: 0; border: 0; }
+  .manifest td.c-seq { grid-row: 1; }
+  .manifest td.c-rcpt { grid-column: 2 / 4; }
+  .manifest td.c-parcels { grid-column: 4; grid-row: 1; }
+  .manifest td.c-times { font-size: 13px; grid-row: 2; }
+  .manifest td:nth-child(3) { grid-column: 2; }
+  .manifest td:nth-child(4) { grid-column: 3; }
+  .manifest td:nth-child(5) { grid-column: 4; }
+  .manifest td.c-state, .manifest td.c-move { grid-column: 2 / 5; }
+  .manifest td.c-move:empty { display: none; }
+  .manifest .num::after { content: " parcels"; font-family: var(--font-sans); color: var(--muted); }
+  .move { justify-content: flex-start; flex-wrap: wrap; }
+  .field-error { text-align: left; }
+  .lbl { display: block !important; color: var(--muted); font-family: var(--font-sans); font-size: 12px; }
+  .exp { display: none; }
+}
+@media (min-width: 640px) and (max-width: 899px) {
+  .manifest td.c-state { grid-column: 2; align-self: center; }
+  .manifest td.c-move { grid-column: 3 / 5; }
+  .move { flex-wrap: nowrap; justify-content: flex-end; }
+  .field-error { text-align: right; }
+  .select { flex: 1 1 auto; max-width: 220px; }
+}
+@media (max-width: 639px) {
+  :root { --page-pad: 12px; --panel-pad: 14px; --gutter: 12px; }
+  .topbar-row { gap: var(--space-3); }
+  .brand { font-size: 19px; }
+  .brand-mark { width: 30px; height: 23px; }
+  .clock time:first-child { display: none; }
+  .alerts-link .lbl-long { display: none; }
+  .filter { width: 100%; display: grid; grid-template-columns: repeat(4, auto); }
+  .filter span { justify-content: center; padding: 0 var(--space-2); }
+  .vans { grid-template-columns: 1fr; }
+  .alerts { grid-template-columns: 1fr; row-gap: 0; }
+  .alert { border-left: 0; border-top: 1px solid var(--line); padding-top: var(--space-3); }
+  .alert:first-child { border-top: 0; }
+  .move { flex-wrap: nowrap; }
+  .map-wrap { padding: 0 var(--space-1) var(--space-2); }
+  .timeline-wrap { padding: 0 var(--space-2) var(--space-2); }
+  .select { max-width: none; flex: 1 1 auto; min-width: 0; }
+}
+.lbl { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<!-- Icons: Tabler Icons, copyright (c) 2020-2026 Pawel Kuna, MIT licence. https://tabler.io/icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/><path d="M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/></symbol>
+  <symbol id="i-circle-x" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M10 10l4 4m0 -4l-4 4"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2"/><path d="M7 10l0 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+  <symbol id="i-arrow-back" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to dispatch</a>
+
+<header class="topbar" id="top">
+  <div class="wrap topbar-row">
+    <a class="brand" href="#top" aria-label="Drayline, dispatch home">
+      <svg class="brand-mark" viewBox="0 0 34 26" aria-hidden="true">
+        <rect class="bm-plate" x="0" y="0" width="34" height="26" rx="6"/>
+        <path class="bm-line" d="M6 19h7l8 -9h7"/>
+        <circle class="bm-stop" cx="6" cy="19" r="2.6"/>
+        <circle class="bm-stop" cx="28" cy="10" r="2.6"/>
+      </svg>
+      <span>Drayline</span>
+    </a>
+    <span class="workspace">Pellham Freight</span>
+    <nav class="screens" aria-label="Screens">
+      <ul>
+        <li><a href="#top" aria-current="page">Today</a></li>
+        <li><a href="#routes">Routes</a></li>
+        <li><a href="#drivers">Drivers</a></li>
+        <li><a href="#vans">Vans</a></li>
+        <li><a href="#reports">Reports</a></li>
+      </ul>
+    </nav>
+    <div class="clock">
+      <time class="mono" datetime="2026-12-03">Thu 3 Dec 2026</time>
+      <time class="mono" datetime="2026-12-03T14:20">14:20</time>
+    </div>
+    <a class="btn btn-ink alerts-link" href="#alerts" id="alerts-link">
+      <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+      <span class="count-pill" id="alert-count">4</span>
+      <span class="lbl-long" id="alert-label">open alerts</span>
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap intro" aria-labelledby="page-title">
+    <div class="intro-grid">
+      <div>
+        <div class="dateline">
+          <h1 id="page-title">Wharf Road depot</h1>
+          <span class="mono">8 vans out since 07:29</span>
+        </div>
+        <p class="sentence" id="sentence">31 of 38 drops done. Two vans are late and one has been idle for 47 minutes.</p>
+      </div>
+      <fieldset class="filter" id="filter">
+        <legend class="sr-only">Show vans</legend>
+        <label><input type="radio" name="filter" value="all" checked><span>All <b data-count="all">8</b></span></label>
+        <label><input type="radio" name="filter" value="ok"><span><i class="key-ok" aria-hidden="true"></i>On time <b data-count="ok">5</b></span></label>
+        <label><input type="radio" name="filter" value="late"><span><i class="key-late" aria-hidden="true"></i>Late <b data-count="late">2</b></span></label>
+        <label><input type="radio" name="filter" value="idle"><span><i class="key-idle" aria-hidden="true"></i>Idle <b data-count="idle">1</b></span></label>
+      </fieldset>
+    </div>
+  </section>
+
+  <div class="wrap board">
+    <section class="panel map-panel" aria-labelledby="map-title">
+      <div class="panel-head">
+        <h2 id="map-title">Line map</h2>
+        <ul class="legend" aria-label="Map key">
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><path class="lg-driven" d="M2 6h22"/></svg>Driven</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><path class="lg-togo" d="M2 6h22"/></svg>To go</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><path class="lg-late" d="M2 6h22"/></svg>Late</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><path class="lg-idle" d="M2 6h22"/></svg>Idle</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><path class="lg-tick" d="M13 1v10"/></svg>Drop made</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><circle class="lg-stop" cx="13" cy="6" r="4"/></svg>Drop to make</li>
+        </ul>
+      </div>
+      <div class="map-wrap">
+        <svg id="map" viewBox="0 0 900 520" role="group" aria-label="Line map of the eight routes from Wharf Road depot. Each route is a button that selects its van."></svg>
+      </div>
+    </section>
+
+    <section class="panel vans-panel" aria-labelledby="vans-title">
+      <div class="panel-head">
+        <h2 id="vans-title">Vans</h2>
+        <span class="note" id="vans-note">8 shown, use arrow keys</span>
+      </div>
+      <ul class="vans" id="van-list" role="listbox" aria-labelledby="vans-title"></ul>
+      <p class="vans-empty" id="vans-empty" hidden>No van matches this filter.</p>
+    </section>
+  </div>
+
+  <section class="wrap section" aria-labelledby="day-title">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="day-title">The day, 06:00 to 20:00</h2>
+        <ul class="legend" aria-label="Timeline key">
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><rect class="lg-planned" x="1" y="4" width="24" height="4" rx="1"/></svg>Planned</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><rect class="lg-bar-driven" x="1" y="1" width="24" height="10" rx="2"/></svg>Driven</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><rect class="lg-bar-exp" x="1.5" y="1.5" width="23" height="9" rx="2"/></svg>Expected</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><rect class="lg-bar-late" x="1.5" y="1.5" width="23" height="9" rx="2"/></svg>Expected late</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><path class="t-failed" d="M9 2l8 8m0 -8l-8 8"/></svg>Failed try</li>
+          <li><svg viewBox="0 0 26 12" aria-hidden="true"><defs><pattern id="hatch-legend" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" class="hatch-line"/></pattern></defs><rect class="lg-bar-idle" x="1.5" y="1.5" width="23" height="9" rx="2"/></svg>Idle</li>
+        </ul>
+      </div>
+      <div class="timeline-wrap">
+        <svg id="timeline" role="group" aria-label="Timeline of the day for each van, 06:00 to 20:00, with the time now at 14:20. Each row is a button that selects its van."></svg>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap section lower">
+    <section class="panel" aria-labelledby="manifest-title" id="manifest">
+      <div class="panel-head manifest-head">
+        <h2 id="manifest-title">Manifest</h2>
+        <span class="note" id="manifest-note"></span>
+      </div>
+      <p class="manifest-sum" id="manifest-sum"></p>
+      <div class="notice" id="notice" hidden>
+        <p id="notice-text"></p>
+        <button class="btn" type="button" id="undo"><svg class="icon" aria-hidden="true"><use href="#i-arrow-back"/></svg>Undo</button>
+      </div>
+      <div class="table-wrap">
+        <table class="manifest">
+          <caption class="sr-only" id="manifest-caption">Stops in order</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Order</span></th>
+              <th scope="col">Recipient</th>
+              <th scope="col">Window</th>
+              <th scope="col">Planned</th>
+              <th scope="col">Actual or expected</th>
+              <th scope="col" class="num">Parcels</th>
+              <th scope="col">State</th>
+              <th scope="col"><span class="sr-only">Move to van</span></th>
+            </tr>
+          </thead>
+          <tbody id="manifest-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="alerts-title" id="alerts">
+      <div class="panel-head alerts-head">
+        <h2 id="alerts-title" tabindex="-1">Alerts <span class="count-pill" id="alerts-count">4</span></h2>
+        <span class="note">Newest first. Acknowledged alerts stay listed, greyed, until the end of the day.</span>
+      </div>
+      <p class="alerts-empty" id="alerts-empty" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>No open alerts. Everything raised today has been acknowledged.</p>
+      <ul class="alerts" id="alert-list"></ul>
+    </section>
+  </div>
+
+  <p class="sr-only" id="live" aria-live="polite"></p>
+</main>
+
+<footer class="wrap footer">
+  <p>Positions as of <span class="mono">14:20:05</span> on Thursday 3 December 2026, refreshed every 30 seconds. Drayline for Pellham Freight, Wharf Road depot. Questions about a route: <a href="mailto:dispatch@pellham-freight.example">dispatch@pellham-freight.example</a></p>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ------------------------------------------------------------ time */
+  const toMin = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const fmt = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.round(m % 60)).padStart(2, "0");
+  const NOW = toMin("14:20");
+  const MOVE_COST = 25;   // minutes a moved stop adds to the van that takes it
+  const MOVE_SAVING = 25; // minutes the giving van saves on its later stops
+
+  /* ------------------------------------------------------------ vans (fixed facts) */
+  const VANS = [
+    { id: 1, driver: "Odalys",  plate: "PF 71 HRZ", area: "Northgate",     plannedOut: "07:30", out: "07:34", plannedBack: "13:10", leg: 45 },
+    { id: 2, driver: "Bram",    plate: "PF 71 KXM", area: "Highfield",     plannedOut: "07:40", out: "07:40", plannedBack: "15:40", leg: 56, charge: 17 },
+    { id: 3, driver: "Senait",  plate: "PF 72 BNL", area: "Eastmoor",      plannedOut: "07:30", out: "07:52", plannedBack: "15:20", leg: 43 },
+    { id: 4, driver: "Wojtek",  plate: "PF 72 CTW", area: "Saltings",      plannedOut: "07:30", out: "07:31", plannedBack: "14:40", leg: 57 },
+    { id: 5, driver: "Ilse",    plate: "PF 73 DJE", area: "Brickfields",   plannedOut: "07:45", out: "07:47", plannedBack: "15:10", leg: 40, idleSince: "13:33", idleAt: "Brickfields Retail Park" },
+    { id: 6, driver: "Kwabena", plate: "PF 73 GSA", area: "Mill Lane",     plannedOut: "07:30", out: "07:30", plannedBack: "13:00", leg: 49, back: "12:41" },
+    { id: 7, driver: "Marit",   plate: "PF 74 MRY", area: "Fenwick Green", plannedOut: "07:30", out: "07:36", plannedBack: "13:20", leg: 40 },
+    { id: 8, driver: "Dev",     plate: "PF 74 VOL", area: "Long Ashby",    plannedOut: "07:30", out: "07:29", plannedBack: "14:20", leg: 75 }
+  ];
+  const vanById = (id) => VANS.find((v) => v.id === id);
+
+  /* ------------------------------------------------------------ the one data array: every drop of the day */
+  const S = (van, order, name, addr, parcels, from, to, planned, actual, expected, extra) =>
+    Object.assign({ id: "d" + van + "-" + order, van, order, name, addr, parcels, from, to, planned, actual, expected }, extra || {});
+  const INITIAL = [
+    S(1, 1, "Hollis & Daughter Bakery", "3 Corn Street", 6, "08:00", "10:00", "08:15", "08:12"),
+    S(1, 2, "Northgate Library", "Abbey Row", 11, "09:00", "12:00", "09:30", "09:41"),
+    S(1, 3, "Tenter Lane Tool Hire", "41 Tenter Lane", 4, "10:00", "13:00", "10:50", "11:02"),
+    S(1, 4, "Ridley & Shaw Opticians", "18 Market Hill", 3, "11:00", "14:00", "12:10", "12:31"),
+    S(1, 5, "Copperfield Mews Dental", "Unit 9, Copperfield Mews", 2, "14:30", "16:00", "12:50", null, "14:50", { failedAt: "13:05" }),
+
+    S(2, 1, "Highfield Primary School", "Kitchen door, Station Road", 9, "08:00", "09:30", "08:20", "08:18"),
+    S(2, 2, "Calder Print Works", "Unit 4, Calder Yard", 14, "09:00", "12:00", "09:35", "09:29"),
+    S(2, 3, "Fernlea Care Home", "Fernlea Avenue", 7, "10:00", "14:00", "11:10", "11:06"),
+    S(2, 4, "Kiln Street Hardware", "27 Kiln Street", 5, "11:00", "15:00", "12:40", "12:52"),
+    S(2, 5, "Highfield Sports Centre", "Goods in, Parade Road", 8, "14:00", "16:00", "14:30", null, "14:34"),
+
+    S(3, 1, "Eastmoor Health Centre", "Moor Lane", 12, "08:00", "11:00", "08:10", "08:39"),
+    S(3, 2, "Beck & Pallister Solicitors", "6 Quarry Hill", 3, "09:00", "12:00", "09:20", "10:06"),
+    S(3, 3, "Lindqvist Cold Store", "Wharfside, Bay 2", 18, "10:00", "14:00", "11:00", "12:24"),
+    S(3, 4, "Orchard Lane Pharmacy", "52 Orchard Lane", 6, "13:00", "15:00", "13:10", null, "14:41"),
+    S(3, 5, "Tanner Row Studios", "Tanner Row, rear gate", 2, "14:00", "15:30", "14:20", null, "15:47"),
+
+    S(4, 1, "Saltings Marina Chandlery", "Pontoon Road", 5, "08:00", "10:00", "08:05", "08:02"),
+    S(4, 2, "Harbour View Hotel", "The Esplanade", 16, "08:00", "11:00", "09:00", "09:08"),
+    S(4, 3, "Ropewalk Brewery", "Ropewalk", 22, "10:00", "13:00", "10:30", "10:44"),
+    S(4, 4, "Saltings Community Hall", "Gull Street", 4, "12:00", "15:00", "12:50", "13:41"),
+
+    S(5, 1, "Paint & Paper", "Unit 12, Brickfields Retail Park", 13, "08:30", "11:00", "08:40", "08:51"),
+    S(5, 2, "Moss & Kerr Garden Centre", "Kiln Road", 20, "09:00", "13:00", "09:50", "10:12"),
+    S(5, 3, "Tidy Home", "Unit 3, Brickfields Retail Park", 9, "11:00", "14:00", "11:30", "13:21"),
+    S(5, 4, "Kestrel Lane Vets", "8 Kestrel Lane", 3, "13:00", "17:00", "13:20", null, "15:05"),
+    S(5, 5, "Brickfields Allotment Society", "Gate B, Cinder Path", 2, "14:00", "17:00", "14:00", null, "15:40"),
+
+    S(6, 1, "Mill Lane Bakery", "1 Mill Lane", 8, "08:00", "09:30", "08:00", "07:58"),
+    S(6, 2, "Weir House Offices", "Weir House, Floor 2", 10, "08:30", "12:00", "08:50", "08:47"),
+    S(6, 3, "Cobden Street Launderette", "15 Cobden Street", 6, "09:00", "12:00", "09:40", "09:44"),
+    S(6, 4, "St Brigid's Parish Hall", "Chapel Walk", 4, "10:00", "13:00", "10:30", "10:36"),
+    S(6, 5, "Mill Lane Medical Practice", "Deliveries, side door", 9, "11:00", "14:00", "11:30", "11:52"),
+
+    S(7, 1, "Fenwick Green Post Office", "The Green", 15, "08:00", "10:00", "08:10", "08:22"),
+    S(7, 2, "Harlow & Sons Butchers", "4 Church Street", 4, "08:00", "11:00", "09:05", "09:30"),
+    S(7, 3, "The Fenwick Arms", "Cellar hatch, Green Lane", 12, "09:00", "12:00", "10:00", "10:58"),
+    S(7, 4, "Greenway Nursery School", "Greenway", 5, "10:00", "13:00", "11:00", "12:47"),
+    S(7, 5, "Fenwick Green Surgery", "Dispensary, Well Road", 7, "12:00", "14:00", "12:00", null, "14:35"),
+
+    S(8, 1, "Long Ashby Garage", "Ashby Road", 3, "08:00", "10:00", "08:15", "08:09"),
+    S(8, 2, "Ashby Mill Antiques", "The Old Mill", 2, "09:00", "12:00", "09:30", "09:26"),
+    S(8, 3, "Pound Lane Farm Shop", "Pound Lane", 17, "09:00", "13:00", "10:40", "10:51"),
+    S(8, 4, "Long Ashby Village Hall", "High Street", 6, "11:00", "15:00", "12:30", "13:16")
+  ];
+  const clone = (arr) => arr.map((s) => Object.assign({}, s));
+  let drops = clone(INITIAL);
+
+  const ALERTS = [
+    { id: "a1", van: 2, kind: "charge", icon: "i-battery", time: "14:12", title: "Van 2 is at 17% charge",
+      body: "Bram has one drop left and about 11 km to drive; the battery shows 19 km of range. Plug in at the depot before 15:30." },
+    { id: "a2", van: 7, kind: "late", icon: "i-clock", time: "14:01", title: "Van 7 is 35 minutes past a window",
+      body: "Fenwick Green Surgery closed its window at 14:00. Marit expects to arrive at 14:35 and has called ahead." },
+    { id: "a3", van: 5, kind: "idle", icon: "i-pause", time: "13:48", title: "Van 5 idle for 47 minutes",
+      body: "Stationary at Brickfields Retail Park since 13:33 with the engine off. Two drops still on board." },
+    { id: "a4", van: 1, kind: "failed", icon: "i-circle-x", time: "13:05", title: "Failed delivery on van 1",
+      body: "No answer at Copperfield Mews Dental. The practice asked for a retry between 14:30 and 16:00; Odalys is booked for 14:50." }
+  ];
+  const acked = new Map(); // alert id -> time acknowledged
+
+  /* ------------------------------------------------------------ state */
+  let selected = 3;
+  let filter = "all";
+  let lastMove = null; // { before, text }
+
+  /* ------------------------------------------------------------ derived */
+  const vanDrops = (id) => drops.filter((d) => d.van === id).sort((a, b) => a.order - b.order);
+  function summary(id) {
+    const v = vanById(id);
+    const list = vanDrops(id);
+    const done = list.filter((d) => d.actual);
+    const left = list.filter((d) => !d.actual);
+    const lateBy = left.reduce((m, d) => Math.max(m, toMin(d.expected) - toMin(d.to)), 0);
+    const lastTime = left.length ? toMin(left[left.length - 1].expected) : (done.length ? toMin(done[done.length - 1].actual) : NOW);
+    const idle = !!v.idleSince && left.length > 0;
+    let status = "ok";
+    if (lateBy > 0) status = "late"; else if (idle) status = "idle";
+    const backAt = v.back && !left.length ? toMin(v.back) : null;
+    const expectedBack = backAt === null ? Math.max(lastTime + v.leg, NOW) : null;
+    return { v, list, done, left, lateBy, status, idle, idleMins: idle ? NOW - toMin(v.idleSince) : 0, backAt, expectedBack };
+  }
+  const all = () => VANS.map((v) => summary(v.id));
+  const matches = (s) => filter === "all" || s.status === filter;
+  const statusWords = (s) => {
+    if (s.status === "late") return "Late " + s.lateBy + " min";
+    if (s.status === "idle") return "Idle " + s.idleMins + " min";
+    if (!s.left.length) return s.backAt !== null ? "At depot" : "Returning";
+    return "On time";
+  };
+
+  /* ------------------------------------------------------------ helpers */
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const live = (msg) => { const el = $("#live"); el.textContent = ""; requestAnimationFrame(() => { el.textContent = msg; }); };
+  const NUM = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
+
+  /* ------------------------------------------------------------ the sentence */
+  function renderSentence(sums) {
+    const total = drops.length;
+    const done = drops.filter((d) => d.actual).length;
+    const late = sums.filter((s) => s.status === "late");
+    const idle = sums.filter((s) => s.status === "idle");
+    const pressed = (f) => (filter === f ? "true" : "false");
+    let latePart, idlePart;
+    if (late.length) {
+      const words = NUM[late.length] + (late.length === 1 ? " van is late" : " vans are late");
+      latePart = '<button type="button" class="say say-late" data-filter="late" aria-pressed="' + pressed("late") + '">' + words + "</button>";
+    } else latePart = "No van is late";
+    if (idle.length === 1) {
+      idlePart = '<button type="button" class="say say-idle" data-filter="idle" aria-pressed="' + pressed("idle") + '">one has been idle for ' + idle[0].idleMins + " minutes.</button>";
+    } else if (idle.length > 1) {
+      idlePart = '<button type="button" class="say say-idle" data-filter="idle" aria-pressed="' + pressed("idle") + '">' + NUM[idle.length].toLowerCase() + " have been idle for over " + Math.min(...idle.map((s) => s.idleMins)) + " minutes.</button>";
+    }
+    let html = done + " of " + total + " drops done. " + latePart;
+    html += idlePart ? " and " + idlePart : (late.length ? " and none is idle." : " or idle.");
+    $("#sentence").innerHTML = html;
+  }
+
+  /* ------------------------------------------------------------ filter counts */
+  function renderCounts(sums) {
+    const c = { all: sums.length, ok: 0, late: 0, idle: 0 };
+    sums.forEach((s) => { c[s.status]++; });
+    document.querySelectorAll("[data-count]").forEach((b) => { b.textContent = c[b.dataset.count]; });
+  }
+
+  /* ------------------------------------------------------------ line map geometry */
+  // Each route leaves the depot and bends only at 0, 45 or 90 degrees. Two layouts: wide and tall.
+  const LAYOUTS = {
+    wide: {
+      viewBox: [900, 510], depot: { x: 380, y: 222, w: 140, h: 56 },
+      river: "M-20 488 H322 L356 454 H636 L670 488 H920", riverLabel: { x: 36, y: 492 },
+      routes: {
+        1: { pts: [[420, 222], [420, 150], [340, 70], [204, 70]], label: { x: 190, y: 70, anchor: "end" } },
+        2: { pts: [[480, 222], [480, 130], [540, 70], [690, 70]], label: { x: 704, y: 70, anchor: "start" } },
+        3: { pts: [[520, 238], [620, 238], [700, 158], [756, 158]], label: { x: 770, y: 158, anchor: "start" } },
+        4: { pts: [[520, 262], [640, 262], [720, 342], [762, 342]], label: { x: 776, y: 342, anchor: "start" } },
+        5: { pts: [[480, 278], [480, 350], [560, 430], [690, 430]], label: { x: 704, y: 430, anchor: "start" } },
+        6: { pts: [[420, 278], [420, 380], [370, 430], [244, 430]], label: { x: 230, y: 430, anchor: "end" } },
+        7: { pts: [[380, 262], [270, 262], [190, 342], [172, 342]], label: { x: 158, y: 342, anchor: "end" } },
+        8: { pts: [[380, 238], [280, 238], [200, 158], [172, 158]], label: { x: 158, y: 158, anchor: "end" } }
+      }
+    },
+    tall: {
+      viewBox: [400, 616], depot: { x: 136, y: 296, w: 128, h: 48 },
+      river: "M-20 452 H74 L106 420 H420", riverLabel: { x: 292, y: 456 },
+      routes: {
+        1: { pts: [[170, 296], [170, 214], [112, 156], [112, 92]], label: { x: 112, y: 76, anchor: "middle" } },
+        2: { pts: [[230, 296], [230, 194], [288, 136], [288, 92]], label: { x: 288, y: 76, anchor: "middle" } },
+        3: { pts: [[264, 308], [318, 308], [358, 268], [358, 214]], label: { x: 352, y: 196, anchor: "middle" } },
+        4: { pts: [[264, 332], [318, 332], [358, 372], [358, 410]], label: { x: 352, y: 428, anchor: "middle" } },
+        5: { pts: [[230, 344], [230, 476], [276, 522], [276, 552]], label: { x: 276, y: 570, anchor: "middle" } },
+        6: { pts: [[170, 344], [170, 476], [124, 522], [124, 552]], label: { x: 124, y: 570, anchor: "middle" } },
+        7: { pts: [[136, 332], [82, 332], [42, 372], [42, 410]], label: { x: 52, y: 428, anchor: "middle" } },
+        8: { pts: [[136, 308], [82, 308], [42, 268], [42, 214]], label: { x: 52, y: 196, anchor: "middle" } }
+      }
+    }
+  };
+  const narrow = window.matchMedia("(max-width: 639px)");
+  const layout = () => (narrow.matches ? LAYOUTS.tall : LAYOUTS.wide);
+
+  function lengths(pts) {
+    const segs = [];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      segs.push(l); total += l;
+    }
+    return { segs, total };
+  }
+  function at(pts, t) {
+    const { segs, total } = lengths(pts);
+    let d = Math.max(0, Math.min(1, t)) * total;
+    for (let i = 0; i < segs.length; i++) {
+      if (d <= segs[i] || i === segs.length - 1) {
+        const f = segs[i] ? Math.min(1, d / segs[i]) : 0;
+        const a = pts[i], b = pts[i + 1];
+        return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dx: (b[0] - a[0]) / segs[i], dy: (b[1] - a[1]) / segs[i] };
+      }
+      d -= segs[i];
+    }
+    return { x: pts[0][0], y: pts[0][1], dx: 1, dy: 0 };
+  }
+  function slice(pts, t0, t1) {
+    if (t1 <= t0) return "";
+    const { segs, total } = lengths(pts);
+    const out = [];
+    const s = at(pts, t0), e = at(pts, t1);
+    out.push([s.x, s.y]);
+    let acc = 0;
+    for (let i = 0; i < segs.length; i++) {
+      acc += segs[i];
+      const tv = acc / total;
+      if (tv > t0 && tv < t1) out.push(pts[i + 1]);
+    }
+    out.push([e.x, e.y]);
+    return "M" + out.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+  }
+  // Stops are spaced evenly like stations on a transit map, except the gap the van is driving
+  // through, which counts 2.4 times as long so the roundel never sits on the stop it is heading for.
+  const VAN_GAP = 2.4;
+  function stopTs(s) {
+    const n = s.list.length;
+    const k = s.done.length;
+    const gaps = [];
+    for (let i = 1; i < n; i++) gaps.push(s.left.length && i === k ? VAN_GAP : 1);
+    const units = gaps.reduce((a, b) => a + b, 0) || 1;
+    const first = s.left.length && k === 0 ? 0.36 : 0.16;
+    const ts = [first];
+    gaps.forEach((g) => ts.push(ts[ts.length - 1] + (g / units) * (1 - first)));
+    return ts;
+  }
+
+  let measureCtx = null;
+  function textWidth(text, font) {
+    if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d");
+    measureCtx.font = font;
+    return measureCtx.measureText(text).width;
+  }
+
+  function vanT(s) {
+    const n = s.list.length;
+    const k = s.done.length;
+    const ts = stopTs(s);
+    if (s.left.length) {
+      const prev = k ? ts[k - 1] : 0.06;
+      const next = ts[k];
+      return s.idle ? prev + (next - prev) * 0.3 : (prev + next) / 2;
+    }
+    if (s.backAt !== null) return 0.07;
+    const lastT = ts[n - 1];
+    const lastDone = toMin(s.done[n - 1].actual);
+    const frac = (s.expectedBack - NOW) / Math.max(1, s.expectedBack - lastDone);
+    return Math.max(0.12, Math.min(lastT, frac * lastT));
+  }
+
+  function renderMap(sums) {
+    const L = layout();
+    const svg = $("#map");
+    svg.setAttribute("viewBox", "0 0 " + L.viewBox[0] + " " + L.viewBox[1]);
+    const d = L.depot;
+    let html = '<path class="river" d="' + L.river + '"/>' +
+      '<text class="river-label" x="' + L.riverLabel.x + '" y="' + L.riverLabel.y + '">River Calder</text>';
+    const order = sums.slice().sort((a, b) => (a.v.id === selected) - (b.v.id === selected));
+    order.forEach((s) => { html += routeMarkup(s, L); });
+    html += '<rect class="depot-plate" x="' + d.x + '" y="' + d.y + '" width="' + d.w + '" height="' + d.h + '" rx="6"/>' +
+      '<text class="depot-text" x="' + (d.x + d.w / 2) + '" y="' + (d.y + d.h / 2 + 5) + '" text-anchor="middle">Wharf Road</text>';
+    svg.innerHTML = html;
+  }
+
+  function routeMarkup(s, L) {
+    const id = s.v.id;
+    const R = L.routes[id];
+    const pts = R.pts;
+    const n = s.list.length;
+    const t = vanT(s);
+    const sel = id === selected;
+    const full = "M" + pts.map((p) => p.join(" ")).join(" L");
+    const cls = ["route", "st-" + s.status, sel ? "is-selected" : "", matches(s) ? "" : "is-dim"].join(" ");
+    const label = "Van " + id + ", " + s.v.driver + ", " + s.v.area + ". " + statusWords(s) + ". " + s.done.length + " of " + n + " drops done.";
+    let g = '<g class="' + cls + '" data-van="' + id + '" tabindex="0" role="button" aria-pressed="' + sel + '" aria-label="' + esc(label) + '">';
+    g += '<path class="casing" d="' + full + '"/>';
+    // driven and still-to-go stretches
+    if (s.left.length) {
+      g += '<path class="seg seg-driven" d="' + slice(pts, 0, t) + '"/>';
+      const togo = s.status === "late" ? "seg-late" : s.status === "idle" ? "seg-idle" : "seg-togo";
+      g += '<path class="seg ' + togo + '" d="' + slice(pts, t, 1) + '"/>';
+    } else {
+      g += '<path class="seg seg-driven" d="' + full + '"/>';
+    }
+    // stops
+    const ts = stopTs(s);
+    s.list.forEach((dr, k) => {
+      const p = at(pts, ts[k]);
+      if (dr.actual) {
+        const nx = -p.dy * 7, ny = p.dx * 7;
+        g += '<line class="tick" x1="' + (p.x - nx).toFixed(1) + '" y1="' + (p.y - ny).toFixed(1) + '" x2="' + (p.x + nx).toFixed(1) + '" y2="' + (p.y + ny).toFixed(1) + '"/>';
+      } else {
+        const late = toMin(dr.expected) > toMin(dr.to);
+        const c = late ? "stop stop-late" : "stop";
+        g += '<circle class="' + c + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="6"/>';
+      }
+    });
+    // terminus plate: roundel number and area name
+    const fontPlate = "600 14px Overpass, 'Helvetica Neue', Arial, sans-serif";
+    const tw = textWidth(s.v.area, fontPlate);
+    const pw = Math.ceil(tw + 40), ph = 26;
+    let px = R.label.anchor === "end" ? R.label.x - pw : R.label.anchor === "middle" ? R.label.x - pw / 2 : R.label.x;
+    px = Math.max(4, Math.min(L.viewBox[0] - pw - 4, px));
+    const py = R.label.y - ph / 2;
+    g += '<rect class="term-plate" x="' + px + '" y="' + py + '" width="' + pw + '" height="' + ph + '" rx="6"/>';
+    g += '<circle class="term-num" cx="' + (px + 14) + '" cy="' + (py + 13) + '" r="9"/>';
+    g += '<text class="term-num-text" x="' + (px + 14) + '" y="' + (py + 17.5) + '" text-anchor="middle">' + id + "</text>";
+    g += '<text class="term-text" x="' + (px + 29) + '" y="' + (py + 18) + '">' + esc(s.v.area) + "</text>";
+    // status tag under the plate: late and idle are labelled, never colour alone
+    if (s.status === "late" || s.status === "idle") {
+      const words = statusWords(s);
+      const tagW = Math.ceil(textWidth(words, "600 12px 'Overpass Mono', monospace") + 16);
+      const above = L === LAYOUTS.tall && R.label.y < 300;
+      let tx = R.label.anchor === "end" ? px + pw - tagW : R.label.anchor === "middle" ? px + (pw - tagW) / 2 : px;
+      const ty = above ? py - 26 : py + ph + 4;
+      g += '<rect class="' + (s.status === "late" ? "tag-late" : "tag-idle") + '" x="' + tx + '" y="' + ty + '" width="' + tagW + '" height="22" rx="6"/>';
+      g += '<text class="tag-text" x="' + (tx + 8) + '" y="' + (ty + 15.5) + '">' + words + "</text>";
+    }
+    g += '<path class="hit" d="' + full + '"/>';
+    // the van itself
+    const vp = at(pts, t);
+    g += '<circle class="focus-ring" cx="' + vp.x.toFixed(1) + '" cy="' + vp.y.toFixed(1) + '" r="21"/>';
+    g += '<circle class="roundel-bg" cx="' + vp.x.toFixed(1) + '" cy="' + vp.y.toFixed(1) + '" r="15"/>';
+    g += '<text class="roundel-num" x="' + vp.x.toFixed(1) + '" y="' + (vp.y + 5.5).toFixed(1) + '" text-anchor="middle">' + id + "</text>";
+    g += "</g>";
+    return g;
+  }
+
+  /* ------------------------------------------------------------ van list */
+  function renderList(sums) {
+    const ul = $("#van-list");
+    let html = "";
+    let shown = 0;
+    sums.forEach((s) => {
+      const id = s.v.id;
+      const vis = matches(s);
+      if (vis) shown++;
+      const sel = id === selected;
+      const pips = s.list.map((d) => {
+        if (d.actual) return '<i class="pip done"></i>';
+        return '<i class="pip' + (toMin(d.expected) > toMin(d.to) ? " late" : "") + '"></i>';
+      }).join("");
+      let next;
+      if (s.left.length) {
+        const nd = s.left[0];
+        next = "Next " + esc(nd.name) + ' <span class="mono">' + nd.expected + "</span>";
+      } else if (s.backAt !== null) next = 'Back at depot <span class="mono">' + fmt(s.backAt) + "</span>";
+      else next = 'Returning, depot <span class="mono">' + fmt(s.expectedBack) + "</span>";
+      const stCls = s.status === "ok" ? (s.left.length ? "" : " st-done") : " st-" + s.status;
+      html += '<li class="van" role="option" id="van-' + id + '" data-van="' + id + '" aria-selected="' + sel + '" tabindex="-1"' + (vis ? "" : " hidden") + ">" +
+        '<span class="roundel st-' + s.status + '" aria-hidden="true">' + id + "</span>" +
+        '<span class="van-line1"><span class="van-driver"><span class="sr-only">Van ' + id + ", </span>" + esc(s.v.driver) + "</span>" +
+        '<span class="drops"><span class="pips" aria-hidden="true">' + pips + '</span><span class="mono">' + s.done.length + " of " + s.list.length + '</span><span class="sr-only"> drops done</span></span></span>' +
+        '<span class="status' + stCls + '">' + statusWords(s) + "</span>" +
+        '<span class="van-next">' + next + "</span></li>";
+    });
+    ul.innerHTML = html;
+    $("#vans-empty").hidden = shown > 0;
+    $("#vans-note").textContent = shown + (shown === 1 ? " shown" : " shown") + ", use arrow keys";
+    // roving tab stop: the selected van if visible, else the first visible
+    const items = [...ul.querySelectorAll(".van:not([hidden])")];
+    const stop = items.find((li) => +li.dataset.van === selected) || items[0];
+    if (stop) stop.tabIndex = 0;
+    ul.tabIndex = items.length ? -1 : 0;
+  }
+
+  /* ------------------------------------------------------------ timeline */
+  const DAY_FROM = toMin("06:00"), DAY_TO = toMin("20:00");
+  function renderTimeline(sums) {
+    const svg = $("#timeline");
+    const W = Math.max(280, Math.round(svg.parentElement.clientWidth - parseFloat(getComputedStyle(svg.parentElement).paddingLeft) * 2));
+    const compact = W < 560;
+    const labelW = compact ? 44 : 132;
+    const top = 30, padR = compact ? 10 : 14;
+    const rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--row")) || 40;
+    const H = top + sums.length * rowH + 6;
+    const x = (m) => labelW + ((m - DAY_FROM) / (DAY_TO - DAY_FROM)) * (W - labelW - padR);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", H);
+    let html = '<defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" class="hatch-line"/></pattern></defs>';
+    const step = compact ? 240 : W < 900 ? 120 : 60;
+    for (let m = DAY_FROM; m <= DAY_TO; m += 60) {
+      const major = (m - DAY_FROM) % step === 0;
+      if (compact && (m - DAY_FROM) % 120 !== 0) continue;
+      html += '<line class="hour' + (major ? " hour-major" : "") + '" x1="' + x(m).toFixed(1) + '" x2="' + x(m).toFixed(1) + '" y1="' + (top - 6) + '" y2="' + (H - 4) + '"/>';
+      const anchor = m === DAY_TO ? "end" : m === DAY_FROM && compact ? "start" : "middle";
+      if (major && Math.abs(m - NOW) > 40) html += '<text class="axis-text" x="' + x(m).toFixed(1) + '" y="16" text-anchor="' + anchor + '">' + fmt(m) + "</text>";
+    }
+    sums.forEach((s, i) => {
+      const id = s.v.id;
+      const y = top + i * rowH;
+      const sel = id === selected;
+      const cls = ["trow", sel ? "is-selected" : "", matches(s) ? "" : "is-dim"].join(" ");
+      const lbl = "Van " + id + ", " + s.v.driver + ". Out " + s.v.out + ", " + (s.backAt !== null ? "back " + fmt(s.backAt) : "expected back " + fmt(s.expectedBack)) + ". " + statusWords(s) + ".";
+      let g = '<g class="' + cls + '" data-van="' + id + '" tabindex="0" role="button" aria-pressed="' + sel + '" aria-label="' + esc(lbl) + '">';
+      g += '<rect class="trow-band" x="0" y="' + y + '" width="' + W + '" height="' + rowH + '" rx="4"/>';
+      g += '<rect class="trow-sel" x="0" y="' + (y + 4) + '" width="3" height="' + (rowH - 8) + '"/>';
+      g += '<rect class="trow-focus" x="1" y="' + (y + 1) + '" width="' + (W - 2) + '" height="' + (rowH - 2) + '" rx="4"/>';
+      const rc = s.status === "ok" ? "" : " st-" + s.status;
+      g += '<circle class="t-roundel' + rc + '" cx="' + (compact ? 20 : 22) + '" cy="' + (y + rowH / 2) + '" r="12"/>';
+      g += '<text class="t-roundel-num' + (s.status !== "ok" || sel ? " on-light" : "") + '" x="' + (compact ? 20 : 22) + '" y="' + (y + rowH / 2 + 4.5) + '" text-anchor="middle">' + id + "</text>";
+      if (!compact) g += '<text class="trow-name" x="42" y="' + (y + rowH / 2 + 5) + '">' + esc(s.v.driver) + "</text>";
+      const by = y + 9;
+      // planned
+      g += '<rect class="bar-planned" x="' + x(toMin(s.v.plannedOut)).toFixed(1) + '" y="' + by + '" width="' + (x(toMin(s.v.plannedBack)) - x(toMin(s.v.plannedOut))).toFixed(1) + '" height="4" rx="1"/>';
+      // driven
+      const drivenEnd = s.backAt !== null ? s.backAt : NOW;
+      const idleFrom = s.idle ? toMin(s.v.idleSince) : null;
+      const dEnd = idleFrom !== null ? idleFrom : drivenEnd;
+      g += '<rect class="bar-driven" x="' + x(toMin(s.v.out)).toFixed(1) + '" y="' + (by + 7) + '" width="' + (x(dEnd) - x(toMin(s.v.out))).toFixed(1) + '" height="14" rx="2"/>';
+      if (idleFrom !== null) g += '<rect class="bar-idle" x="' + x(idleFrom).toFixed(1) + '" y="' + (by + 7.75) + '" width="' + (x(NOW) - x(idleFrom)).toFixed(1) + '" height="12.5" rx="2"/>';
+      // expected
+      if (s.expectedBack !== null && s.expectedBack > NOW) {
+        g += '<rect class="bar-expected' + (s.status === "late" ? " late" : "") + '" x="' + (x(NOW) + 1).toFixed(1) + '" y="' + (by + 7.75) + '" width="' + (x(s.expectedBack) - x(NOW) - 1).toFixed(1) + '" height="12.5" rx="2"/>';
+      }
+      // drops
+      s.list.forEach((d) => {
+        if (d.actual) {
+          const xx = x(toMin(d.actual)).toFixed(1);
+          g += '<line class="t-tick" x1="' + xx + '" x2="' + xx + '" y1="' + (by + 5) + '" y2="' + (by + 23) + '"/>';
+        } else {
+          if (d.failedAt) {
+            const fx = x(toMin(d.failedAt)).toFixed(1);
+            g += '<path class="t-failed" d="M' + (fx - 4) + " " + (by + 10) + " l8 8 m0 -8 l-8 8" + '"/>';
+          }
+          g += '<circle class="t-stop' + (toMin(d.expected) > toMin(d.to) ? " late" : "") + '" cx="' + x(toMin(d.expected)).toFixed(1) + '" cy="' + (by + 14) + '" r="4.5"/>';
+        }
+      });
+      g += "</g>";
+      html += g;
+    });
+    // the now line
+    const nx = x(NOW).toFixed(1);
+    html += '<line class="now-line" x1="' + nx + '" x2="' + nx + '" y1="' + (top - 6) + '" y2="' + (H - 2) + '"/>';
+    html += '<rect class="now-plate" x="' + (nx - 24) + '" y="2" width="48" height="20" rx="6"/>';
+    html += '<text class="now-text" x="' + nx + '" y="16" text-anchor="middle">14:20</text>';
+    svg.innerHTML = html;
+  }
+
+  /* ------------------------------------------------------------ manifest */
+  function renderManifest(sums) {
+    const s = sums.find((x) => x.v.id === selected);
+    const v = s.v;
+    $("#manifest-title").innerHTML = "Manifest, van " + v.id + ", " + esc(v.driver) + ' <span class="plate-no">' + v.plate + "</span>";
+    $("#manifest-note").textContent = v.area + " route, out " + v.out + " (planned " + v.plannedOut + ")";
+    const onBoard = s.left.reduce((n, d) => n + d.parcels, 0);
+    let sum = "<strong>" + s.done.length + " of " + s.list.length + " drops done.</strong> ";
+    if (s.left.length) sum += onBoard + (onBoard === 1 ? " parcel" : " parcels") + " still on board. Expected back at the depot about <span class=\"mono\">" + fmt(s.expectedBack) + "</span>, planned " + '<span class="mono">' + v.plannedBack + "</span>.";
+    else if (s.backAt !== null) sum += "Back at the depot since <span class=\"mono\">" + fmt(s.backAt) + "</span>. The van is free for a late run.";
+    else sum += "Empty and returning, at the depot about <span class=\"mono\">" + fmt(s.expectedBack) + "</span>.";
+    $("#manifest-sum").innerHTML = sum;
+    $("#manifest-caption").textContent = "Stops of van " + v.id + " in order";
+    const others = VANS.filter((o) => o.id !== v.id);
+    let rows = "";
+    s.list.forEach((d, k) => {
+      const done = !!d.actual;
+      const late = !done && toMin(d.expected) > toMin(d.to);
+      let state;
+      if (done) state = '<span class="state"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Delivered</span>';
+      else if (late) state = '<span class="state badge late">Late ' + (toMin(d.expected) - toMin(d.to)) + " min</span>";
+      else if (d.failedAt) state = '<span class="state badge failed">Failed ' + d.failedAt + ", retry</span>";
+      else state = '<span class="state">On time</span>';
+      const moved = d.movedFrom ? '<span class="moved-from">from van ' + d.movedFrom + "</span>" : "";
+      let move = "";
+      if (!done) {
+        const opts = others.map((o) => {
+          const os = sums.find((x) => x.v.id === o.id);
+          const note = os.left.length ? os.left.length + " to go" : (os.backAt !== null ? "at depot" : "returning");
+          return '<option value="' + o.id + '">Van ' + o.id + ", " + o.driver + " (" + note + ")</option>";
+        }).join("");
+        move = '<div class="move"><select class="select" id="mv-' + d.id + '" aria-label="Move ' + esc(d.name) + ' to van"><option value="">Move to van</option>' + opts + '</select>' +
+          '<button class="btn" type="button" data-move="' + d.id + '" aria-label="Move ' + esc(d.name) + '">Move</button></div>' +
+          '<p class="field-error" id="err-' + d.id + '" hidden>Choose a van first.</p>';
+      }
+      rows += '<tr class="' + (done ? "is-done" : "") + '">' +
+        '<td class="c-seq"><span class="seq">' + (k + 1) + "</span></td>" +
+        '<td class="c-rcpt"><span class="rcpt">' + esc(d.name) + moved + '</span><span class="addr">' + esc(d.addr) + "</span></td>" +
+        '<td class="c-times t"><span class="lbl">Window </span>' + d.from + "&ndash;" + d.to + "</td>" +
+        '<td class="c-times t"><span class="lbl">Planned </span>' + d.planned + "</td>" +
+        '<td class="c-times t"><span class="lbl">' + (done ? "Actual " : "Expected ") + "</span>" + (done ? d.actual : '<span class="exp">exp </span>' + d.expected) + "</td>" +
+        '<td class="c-parcels num">' + d.parcels + "</td>" +
+        '<td class="c-state">' + state + "</td>" +
+        '<td class="c-move">' + move + "</td></tr>";
+    });
+    $("#manifest-body").innerHTML = rows;
+  }
+
+  /* ------------------------------------------------------------ alerts */
+  function renderAlerts() {
+    const open = ALERTS.filter((a) => !acked.has(a.id));
+    const done = ALERTS.filter((a) => acked.has(a.id));
+    const item = (a) => {
+      const ack = acked.get(a.id);
+      const kind = a.kind === "late" ? " late" : a.kind === "idle" ? " idle" : "";
+      return '<li class="alert' + (ack ? " is-acked" : "") + '" data-alert="' + a.id + '">' +
+        '<span class="alert-icon' + (ack ? "" : kind) + '" aria-hidden="true"><svg class="icon"><use href="#' + a.icon + '"/></svg></span>' +
+        '<p class="alert-title">' + esc(a.title) + "</p>" +
+        '<p class="alert-body">' + esc(a.body) + "</p>" +
+        '<p class="alert-time mono">Raised ' + a.time + "</p>" +
+        '<div class="alert-foot">' +
+        (ack
+          ? '<span class="acked-note"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Acknowledged <span class="mono">' + ack + "</span></span>"
+          : '<button class="btn btn-ink" type="button" data-ack="' + a.id + '">Acknowledge</button><button class="btn" type="button" data-show="' + a.van + '">Show van ' + a.van + "</button>") +
+        "</div></li>";
+    };
+    $("#alert-list").innerHTML = open.map(item).join("") + done.map(item).join("");
+    $("#alerts-empty").hidden = open.length > 0;
+    $("#alert-count").textContent = open.length;
+    $("#alerts-count").textContent = open.length;
+    $("#alert-label").textContent = open.length === 1 ? "open alert" : "open alerts";
+    $("#alerts-link").dataset.empty = open.length === 0 ? "true" : "false";
+    $("#alerts-link").setAttribute("aria-label", open.length + (open.length === 1 ? " open alert" : " open alerts") + ", go to alerts");
+  }
+
+  /* ------------------------------------------------------------ render all */
+  function render() {
+    const sums = all();
+    renderSentence(sums);
+    renderCounts(sums);
+    renderMap(sums);
+    renderList(sums);
+    renderTimeline(sums);
+    renderManifest(sums);
+  }
+
+  /* ------------------------------------------------------------ actions */
+  function select(id, from) {
+    if (id === selected) return;
+    selected = id;
+    render();
+    const s = summary(id);
+    live("Van " + id + ", " + s.v.driver + " selected. " + statusWords(s) + ".");
+    // keep focus on the control that was used, after the re-render
+    if (from === "list") document.getElementById("van-" + id)?.focus();
+    if (from === "map") $('#map [data-van="' + id + '"]')?.focus();
+    if (from === "timeline") $('#timeline [data-van="' + id + '"]')?.focus();
+  }
+
+  function setFilter(f) {
+    filter = f;
+    const r = document.querySelector('input[name="filter"][value="' + f + '"]');
+    if (r) r.checked = true;
+    render();
+    const n = all().filter(matches).length;
+    live(n + (n === 1 ? " van shown." : " vans shown."));
+  }
+
+  function moveDrop(dropId, toVan) {
+    const d = drops.find((x) => x.id === dropId);
+    if (!d || d.actual || d.van === toVan) return;
+    const before = clone(drops);
+    const fromVan = d.van;
+    const target = summary(toVan);
+    const base = target.left.length ? toMin(target.left[target.left.length - 1].expected) : NOW;
+    const expected = base + MOVE_COST;
+    // the giving van saves time on the drops that came after this one
+    drops.filter((x) => x.van === fromVan && !x.actual && x.order > d.order).forEach((x) => {
+      x.expected = fmt(Math.max(NOW + 10, toMin(x.expected) - MOVE_SAVING));
+    });
+    d.van = toVan;
+    d.order = Math.max(0, ...drops.filter((x) => x.van === toVan && x !== d).map((x) => x.order)) + 1;
+    d.expected = fmt(expected);
+    d.movedFrom = d.movedFrom === toVan ? undefined : (d.movedFrom || fromVan);
+    if (d.failedAt) d.failedAt = d.failedAt; // a failed drop keeps its history
+    const a = summary(fromVan), b = summary(toVan);
+    const text = d.name + " moved from van " + fromVan + " to van " + toVan + ", expected " + d.expected + ". Van " + fromVan + " now " + a.done.length + " of " + a.list.length + ", van " + toVan + " now " + b.done.length + " of " + b.list.length + ".";
+    lastMove = { before, text };
+    render();
+    $("#notice-text").textContent = text;
+    $("#notice").hidden = false;
+    const sums = all();
+    const late = sums.filter((x) => x.status === "late").length;
+    live(text + " " + (late ? NUM[late] + (late === 1 ? " van is" : " vans are") + " late." : "No van is late."));
+    // put focus somewhere sensible: the next move control in this manifest, else the undo button
+    const nextSel = document.querySelector("#manifest-body select");
+    (nextSel || $("#undo")).focus();
+  }
+
+  function undoMove() {
+    if (!lastMove) return;
+    drops = lastMove.before;
+    lastMove = null;
+    $("#notice").hidden = true;
+    render();
+    live("Move undone.");
+    $("#manifest-title").setAttribute("tabindex", "-1");
+    $("#manifest-title").focus();
+  }
+
+  function acknowledge(id) {
+    acked.set(id, fmt(NOW));
+    const list = [...document.querySelectorAll("[data-ack]")].map((b) => b.dataset.ack);
+    const idx = list.indexOf(id);
+    renderAlerts();
+    const open = ALERTS.filter((a) => !acked.has(a.id)).length;
+    live("Alert acknowledged. " + (open ? open + (open === 1 ? " open alert left." : " open alerts left.") : "No open alerts."));
+    const buttons = document.querySelectorAll("[data-ack]");
+    const next = buttons[Math.min(idx, buttons.length - 1)];
+    (next || $("#alerts-title")).focus();
+  }
+
+  /* ------------------------------------------------------------ events */
+  $("#filter").addEventListener("change", (e) => { if (e.target.name === "filter") setFilter(e.target.value); });
+  $("#sentence").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-filter]");
+    if (!b) return;
+    const f = b.dataset.filter;
+    setFilter(filter === f ? "all" : f);
+    $("#sentence [data-filter=\"" + f + "\"]")?.focus();
+  });
+
+  const svgActivate = (root, from) => {
+    root.addEventListener("click", (e) => {
+      const g = e.target.closest("[data-van]");
+      if (g) select(+g.dataset.van, from);
+    });
+    root.addEventListener("keydown", (e) => {
+      const g = e.target.closest("[data-van]");
+      if (!g) return;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(+g.dataset.van, from); }
+    });
+  };
+  svgActivate($("#map"), "map");
+  svgActivate($("#timeline"), "timeline");
+
+  const list = $("#van-list");
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest(".van");
+    if (li) select(+li.dataset.van, "list");
+  });
+  list.addEventListener("keydown", (e) => {
+    const items = [...list.querySelectorAll(".van:not([hidden])")];
+    if (!items.length) return;
+    const cur = items.indexOf(document.activeElement);
+    let next = null;
+    if (e.key === "ArrowDown") next = items[Math.min(items.length - 1, cur + 1)];
+    else if (e.key === "ArrowUp") next = items[Math.max(0, cur - 1)];
+    else if (e.key === "Home") next = items[0];
+    else if (e.key === "End") next = items[items.length - 1];
+    else if ((e.key === "Enter" || e.key === " ") && cur >= 0) { e.preventDefault(); select(+items[cur].dataset.van, "list"); return; }
+    if (next) {
+      e.preventDefault();
+      const id = +next.dataset.van;
+      if (id === selected) next.focus(); else select(id, "list");
+    }
+  });
+
+  $("#manifest-body").addEventListener("change", (e) => {
+    const sel = e.target.closest("select");
+    if (!sel || !sel.value) return;
+    sel.removeAttribute("aria-invalid");
+    const err = document.getElementById(sel.getAttribute("aria-describedby") || "");
+    if (err) err.hidden = true;
+  });
+  $("#manifest-body").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-move]");
+    if (!b) return;
+    const sel = document.getElementById("mv-" + b.dataset.move);
+    if (!sel.value) {
+      sel.setAttribute("aria-invalid", "true");
+      sel.setAttribute("aria-describedby", "err-" + b.dataset.move);
+      const err = document.getElementById("err-" + b.dataset.move);
+      err.hidden = false;
+      sel.focus();
+      live("Choose a van first.");
+      return;
+    }
+    moveDrop(b.dataset.move, +sel.value);
+  });
+  $("#undo").addEventListener("click", undoMove);
+
+  $("#alert-list").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-ack]");
+    if (a) { acknowledge(a.dataset.ack); return; }
+    const s = e.target.closest("[data-show]");
+    if (s) {
+      const id = +s.dataset.show;
+      if (filter !== "all") setFilter("all");
+      select(id);
+      $("#map").scrollIntoView({ block: "center" });
+      $('#map [data-van="' + id + '"]')?.focus({ preventScroll: true });
+    }
+  });
+  $("#alerts-link").addEventListener("click", (e) => {
+    e.preventDefault();
+    $("#alerts").scrollIntoView({ block: "start" });
+    $("#alerts-title").focus({ preventScroll: true });
+  });
+
+  narrow.addEventListener("change", () => renderMap(all()));
+  let rz = 0;
+  new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => renderTimeline(all())); }).observe($(".timeline-wrap"));
+
+  render();
+  renderAlerts();
+  // plate widths are measured from the font, so draw the map again once Overpass has arrived
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderMap(all()));
+})();
+</script>
+</body>
+</html>
