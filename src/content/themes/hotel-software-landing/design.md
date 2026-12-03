@@ -1,18 +1,18 @@
 ---
 version: alpha
 name: Hotel Software Landing / Fanlight
-description: A landing page for Fanlight, an invented booking engine and guest inbox for independent hotels and guesthouses of 8 to 60 rooms. A pale green-white ground, green-black ink, one pine green accent, a Literata serif for headlines over Figtree, and real photographs of rooms, breakfast tables and coastlines with the product's own interface floating over them.
+description: A landing page for Fanlight, an invented booking engine and guest inbox for independent hotels and guesthouses of 8 to 60 rooms. A pale green-white ground, green-black ink, one pine green accent, one grotesque, Onest, for headlines and text, and real photographs of rooms, breakfast tables and coastlines with the product's own interface floating over them.
 
 colors:
   mist: "#F3F6F1"
   on-mist: "#1A1F1C"
   card: "#FFFFFF"
   on-card: "#1A1F1C"
-  sand: "#EAE8DE"
+  sand: "#EDEDE6"
   on-sand: "#1A1F1C"
   sage: "#E0E8E1"
   on-sage: "#1A1F1C"
-  blush: "#F0E4DD"
+  blush: "#F2EAE5"
   on-blush: "#1A1F1C"
   wash: "#EBEFE9"
   on-wash: "#1A1F1C"
@@ -47,65 +47,71 @@ colors:
 
 typography:
   display:
-    fontFamily: "'Literata', 'Iowan Old Style', Georgia, serif"
-    fontSize: 60px
-    fontWeight: 400
-    lineHeight: 1.03
-    letterSpacing: -0.028em
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: 64px
+    fontWeight: 600
+    lineHeight: 1.04
+    letterSpacing: -0.032em
   heading:
-    fontFamily: "'Literata', 'Iowan Old Style', Georgia, serif"
-    fontSize: 54px
-    fontWeight: 400
-    lineHeight: 1.06
-    letterSpacing: -0.022em
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: 46px
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: -0.028em
   price:
-    fontFamily: "'Literata', 'Iowan Old Style', Georgia, serif"
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: 52px
-    fontWeight: 400
+    fontWeight: 600
     lineHeight: 1
-    letterSpacing: -0.025em
+    letterSpacing: -0.035em
   figure:
-    fontFamily: "'Literata', 'Iowan Old Style', Georgia, serif"
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: 40px
-    fontWeight: 400
+    fontWeight: 600
     lineHeight: 1.05
-    letterSpacing: -0.02em
+    letterSpacing: -0.03em
   quote:
-    fontFamily: "'Literata', 'Iowan Old Style', Georgia, serif"
-    fontSize: 29px
-    fontWeight: 400
-    lineHeight: 1.3
-    letterSpacing: -0.012em
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: 25px
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: -0.015em
   title:
-    fontFamily: "'Literata', 'Iowan Old Style', Georgia, serif"
-    fontSize: 26px
-    fontWeight: 400
-    lineHeight: 1.15
-    letterSpacing: -0.012em
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontSize: 22px
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: -0.018em
   lead:
-    fontFamily: "'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: 19px
     fontWeight: 400
     lineHeight: 1.6
     letterSpacing: 0em
   body:
-    fontFamily: "'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.6
     letterSpacing: 0em
   interface:
-    fontFamily: "'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: 13.5px
     fontWeight: 500
     lineHeight: 1.35
     letterSpacing: 0em
   label:
-    fontFamily: "'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    fontFamily: "'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif"
     fontSize: 12px
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: 0.08em
+  logotype:
+    fontFamily: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif"
+    fontSize: 19px
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: 0em
 
 rounded:
   tile: 8px
@@ -127,9 +133,11 @@ layout:
   header-height: 72px
   header-height-mobile: 64px
   columns: 12
-  hero-photo-height: 660px
+  hero-photo-height: 640px
   measure: 70ch
   target-min: 44px
+  breakpoint-hero-wide: 1400px
+  breakpoint-hero-cards: 1260px
   breakpoint-wide: 1240px
   breakpoint-bento: 1180px
   breakpoint-hero: 1120px
@@ -266,7 +274,7 @@ Everything else is conventional on purpose: a sticky header, a split hero, a log
 - The numbers reconcile. The hero booking (Fri 14 to Mon 17 May 2027, 3 nights, Harbour Double) is the bento's default selection: Fri and Sat at €142, Sun at €118, €402 for the room, €2.50 city tax per person per night for 2 guests (€15), €417 in total, and €68.34 kept (17 percent of the room rate, the typical travel-site commission). The arrivals schedule and the room calendar follow the same guest (Marta Eklund) on the same dates, and the calendar footer (31 of 42 nights booked, 74 percent, 18 direct) is the count of its bars.
 - Dates fall on the right weekdays for 2027. Mon 10 May 2027 is a Monday.
 - Prices are per room per month, in euros, excluding VAT: Guesthouse €5 (€4 annual, up to 15 rooms), Inn €7 (€5.60 annual), Hotel €9 (€7.20 annual). Annual is 20 percent off and selected by default. The estimate under each price is rate times rooms.
-- The serif is for headings, prices and figures only. Every control, label and table is set in the grotesque.
+- One family, Onest, sets everything. Headlines are weight 600 with tight tracking; text is 400 and 500. The only serif on the page is a system serif for the invented customers' own logotypes (the logo row, the proof brand and the hotel name in the booking engine), so they read as other companies' marks.
 
 ### Page order
 
@@ -289,7 +297,7 @@ The ground is `mist` (`#F3F6F1`), an off-white with a little green in it, so the
 
 The single accent is `accent` (`#2C5A49`), a pine green: the colour of a painted front door or a guesthouse sign. It marks direct bookings everywhere (booking confirmation dot, selected dates, the "direct" bars in the room calendar, the share-of-direct chart), so the accent carries meaning: green is money you kept. It is never used for decoration. `accent-tint` (`#D4E5DA`) with `on-accent-tint` (`#1F4537`) is the quiet version for chips and the "You keep" row.
 
-Three soft panel colours tint the bento cells: `sand` (`#EAE8DE`), `sage` (`#E0E8E1`) and `blush` (`#F0E4DD`). `sage` is a step darker than the ground so it still reads as a panel on it, while `sand` (an oat) and `blush` keep a little warmth against the cool ground so the four cells do not blur into one. They sit close to the ground so the page stays calm; the white cards inside them carry the contrast.
+Three soft panel colours tint the bento cells: `sand` (`#EDEDE6`), `sage` (`#E0E8E1`) and `blush` (`#F2EAE5`). `sage` is a step darker than the ground so it still reads as a panel on it, while `sand` (a pale stone) and `blush` keep a little warmth against the cool ground so the four cells do not blur into one. They sit close to the ground so the page stays calm; the white cards inside them carry the contrast.
 
 Two booking-source colours appear only in the product UI: `travel-site` (`#E9DDC7`) for bookings from travel sites, a dull tan that looks like money leaving, and `phone` (`#DCE3EA`) for phone and email. Each has an `on-` partner measured above 7:1.
 
@@ -299,12 +307,11 @@ The featured plan inverts to `ink` with `on-ink` text, `muted-on-ink` (`#CBD3CD`
 
 ## Typography
 
-Two Google families in one link: **Literata** (optical sizes 7 to 72, weights 400 and 500) and **Figtree** (400, 500, 600).
+One Google family in one link: **Onest** (400, 500, 600). The customer logotypes use `--font-logo`, a system serif stack (Iowan Old Style, Palatino Linotype, Georgia) that loads nothing.
 
-- Literata is the voice of the hotel: headings, the customer quote, prices and the three proof figures. Its display optical size has sturdy serifs and a large x-height, so at regular weight with tight tracking it reads like a well-set guidebook rather than a wedding invitation. It runs wider than most text serifs: at 60px "Keep the commission." measures about 585px, which is why the two hero lines are held with `white-space: nowrap` from 961px up.
-- Figtree is the voice of the software: every button, label, table, chip and form. Its round, open shapes keep it friendly next to the serif without looking like a bank, and its figures are clear at 11px inside the date picker.
-- The h1 is two sentences on two lines from 961px up (each sentence is a block span), and wraps naturally below that. It is 60px at most and 44px at least.
-- Tabular figures (the `.tnum` class) only where amounts line up in a column or change in place at text size: the booking summaries, the room calendar footer and the rooms input. The large serif plan prices and the standalone proof figures stay proportional, because Literata's tabular decimal point sets a figure-wide gap ("€5 .60") at 52px.
+- Headlines are Onest 600 with tracking between -0.018em (22px titles) and -0.035em (52px prices), the way SaaS templates set a single grotesque. Onest's open counters keep 11px date-picker figures and 12px labels clear, and its slightly rounded terminals keep it friendly rather than bank-like.
+- The h1 is two sentences on two lines from 961px up (each sentence is a block span with `white-space: nowrap`), and wraps naturally below that. It is 64px from 1400px up, where the hero copy column widens to 1.1fr against the photo's 0.9fr so "Keep the commission." (about 620px at 64px) fits; between 961 and 1399px it is 4.2vw, at most 58px; on phones it is 44px.
+- Figures are proportional everywhere. Onest's tabular figures put the 1 on a full-width slot ("€41 7.00"), which looks broken in prices. Amounts that change in place are right-aligned, so a changing width moves only their left edge.
 - Eyebrows are 12px uppercase with 0.08em tracking in `muted`.
 - Running text is capped at about 70 characters a line (`max-width` in em on every paragraph).
 
@@ -371,7 +378,7 @@ A schedule card over a photograph: four messages for one stay with their send da
 A seven-day tape chart for six rooms, bars coloured by source, with a legend and a footer that totals the bars. Below 600px it scrolls sideways inside a focusable, labelled region.
 
 ### Photo band, proof and testimonials
-Photo frames with a white chip card pinned to the bottom edge. The proof block pairs a photograph and a share-of-direct sparkline with a serif quote and three figures. Testimonials are three white cards with a portrait, name, place and room count.
+Photo frames with a white chip card pinned to the bottom edge. The proof block pairs a photograph and a share-of-direct sparkline with a quote and three figures. Testimonials are three white cards with a portrait, name, place and room count.
 
 ### Pricing
 A radiogroup toggle (Monthly, Annual with "Save 20%"); arrow keys switch it. A rooms stepper (8 to 60) clamps typed values and disables the button at each limit. Plan cards show the per-room price, an estimate for the chosen room count, a full-width button and a feature list; the middle plan is inverted to `ink` and its focus ring switches to `on-ink`.
@@ -387,7 +394,8 @@ A sage panel with the closing headline and both actions, beside a coastal photog
 Checked at 360, 375, 414, 480, 600, 640, 768, 900, 961, 1000, 1024, 1100, 1120, 1180, 1200, 1240, 1280, 1440, 1600 and 1920 with no horizontal overflow.
 - 1240px and below: the logo row moves under its caption. 1000px and below: three wordmarks per row; 560px and below: two.
 - 1180px and below: bento cells go full width.
-- 1120px and below: hero cards tighten and the booking card drops below the photo's bottom edge so it never covers the thread card; the customer story stacks, photograph first.
+- 1260px and below: hero cards tighten and the booking card drops below the photo's bottom edge so it never covers the thread card.
+- 1120px and below: the hero gap narrows to 48px; the customer story stacks, photograph first.
 - 1020px and below: plan cards stack in one column, 560px wide.
 - 960px and below: hero stacks and the menu button replaces the links; testimonials stack.
 - 760px and below: gutters 20px, sections 80px, header 64px.
@@ -397,7 +405,7 @@ Checked at 360, 375, 414, 480, 600, 640, 768, 900, 961, 1000, 1024, 1100, 1120, 
 
 - One `h1`, landmarks (`header`, `nav`, `main`, `footer`), a skip link that is the first tab stop, and `lang="en"`.
 - Focus is a 2px `accent` ring with a 3px offset (7.23:1 on `mist`), switched to `on-ink` inside the featured plan (15.33:1 on `ink`).
-- Measured text contrast (WCAG 2.x): `ink` on `mist` 15.33:1; `ink-soft` on `mist` 7.51:1; `muted` on `mist` 5.37:1, on `card` 5.85:1, on `sand` 4.76:1, on `sage` 4.68:1, on `blush` 4.69:1; `on-accent` on `accent` 7.88:1; `on-accent-tint` on `accent-tint` 8.15:1; `accent-ink` on `sage` 8.55:1; `on-travel-site` on `travel-site` 7.67:1; `on-phone` on `phone` 8.94:1; `muted-on-ink` on `ink` 10.93:1.
+- Measured text contrast (WCAG 2.x): `ink` on `mist` 15.33:1; `ink-soft` on `mist` 7.51:1; `muted` on `mist` 5.37:1, on `card` 5.85:1, on `sand` 4.98:1, on `sage` 4.68:1, on `blush` 4.93:1; `on-accent` on `accent` 7.88:1; `on-accent-tint` on `accent-tint` 8.15:1; `accent-ink` on `sage` 8.55:1; `on-travel-site` on `travel-site` 7.67:1; `on-phone` on `phone` 8.94:1; `muted-on-ink` on `ink` 10.93:1.
 - Below the 4.5:1 line on purpose: the customer wordmarks (`wordmark`, 4.35:1, logotypes) and the sold-out date (`disabled` and `disabled-label`, inactive controls).
 - Outlines in `rule` measure 1.44:1 on `mist`. No control depends on its outline to be found: every outlined button, the stepper and the FAQ toggles carry a text label or a filled icon at full contrast. If you remove a label, darken the outline to at least 3:1 (50 percent ink measures 3.17:1 on `mist`).
 - Text never sits directly on a photograph; it sits on a white card.
@@ -412,6 +420,6 @@ Inline SVG symbols from Lucide (ISC licence), declared once and referenced with 
 - Do keep the accent for direct bookings and primary actions. Don't use it for decoration or headings.
 - Do keep the product numbers reconciled when you change any of them.
 - Do keep interface pieces on white cards over photographs. Don't set text straight on an image.
-- Do keep the serif for headings, prices and figures. Don't use it for controls or tables.
+- Do keep one family. Don't bring a second webfont back for headings; the system serif is only for customer logotypes.
 - Don't add a second accent, gradients, glass effects or a dark mode that changes the green-white ground.
 - Don't use real hotel, travel-site or software brand names; the travel sites stay unnamed.
