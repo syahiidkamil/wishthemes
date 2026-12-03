@@ -8,6 +8,11 @@ const COLOR_VALUE =
 // `ch` is deliberate in monospace themes (Platen sets its horizontal rhythm in
 // characters); vw/vh appear in full-bleed layouts.
 const LENGTH_VALUE = /^-?\d*\.?\d+(px|rem|em|ch|vw|vh|%)?$/;
+// Wide or condensed display faces (Calque sets Archivo at 125%) state their
+// width; a percentage or a CSS width keyword.
+const STRETCH_VALUE =
+  /^(\d*\.?\d+%|normal|(ultra-|extra-|semi-)?(condensed|expanded))$/i;
+const TRANSFORM_VALUE = /^(none|uppercase|lowercase|capitalize)$/i;
 
 export interface Swatch {
   name: string;
@@ -24,6 +29,8 @@ export interface TypeStyle {
   fontWeight?: string;
   lineHeight?: string;
   letterSpacing?: string;
+  fontStretch?: string;
+  textTransform?: string;
 }
 
 export interface LengthToken {
@@ -33,6 +40,7 @@ export interface LengthToken {
 
 const asText = (v: unknown) =>
   typeof v === "string" || typeof v === "number" ? String(v).trim() : undefined;
+const matching = (v: string | undefined, pattern: RegExp) => (v && pattern.test(v) ? v : undefined);
 
 /**
  * Colour tokens as swatches. `on-x` tokens are not shown on their own: they
@@ -63,6 +71,10 @@ export function readTypeStyles(typography: Record<string, unknown> = {}): TypeSt
         fontWeight: asText(s.fontWeight),
         lineHeight: asText(s.lineHeight),
         letterSpacing: asText(s.letterSpacing),
+        // Optional; kept only when valid CSS, so absent or odd values leave the
+        // sample exactly as an entry without them renders.
+        fontStretch: matching(asText(s.fontStretch), STRETCH_VALUE),
+        textTransform: matching(asText(s.textTransform), TRANSFORM_VALUE),
       };
     });
 }
