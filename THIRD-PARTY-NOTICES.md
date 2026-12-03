@@ -9,8 +9,8 @@ the notice travels with the file when you copy it.
 
 ## Icons
 
-Tabler Icons is under the MIT licence, the same licence as this project. The MIT text is at the
-end of this file.
+Tabler Icons is under the MIT licence, the same licence as this project, and Lucide is under the
+ISC licence. Both texts are at the end of this file.
 
 ### Tabler Icons
 
@@ -19,6 +19,15 @@ Copyright (c) 2020-2026 Paweł Kuna. https://tabler.io/icons
 Used in:
 
 - `src/content/components/collapsible-sidebar-nav/`
+
+### Lucide
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All
+other copyright (c) for Lucide are held by Lucide Contributors 2022. https://lucide.dev
+
+Used in:
+
+- `src/content/themes/store-admin-dashboard/`
 
 Themes and components not listed here use no third-party icons. Their marks, illustrations and
 diagrams were drawn for this project and are covered by the project licence.
@@ -33,6 +42,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | Theme | Families |
 |---|---|
 | `inventory-warehouse-admin` | DM Sans |
+| `store-admin-dashboard` | Geist, Geist Mono |
 
 The standalone components and the SVG assets load no fonts.
 
@@ -79,3 +89,16 @@ NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPO
 NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## ISC licence text
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee
+is hereby granted, provided that the above copyright notice and this permission notice appear in
+all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.

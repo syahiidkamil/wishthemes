@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Counter admin</title>
+<meta name="description" content="Counter admin: the back office home of a homeware and kitchen goods shop. Revenue against the previous period, orders, top products, stock and activity, in light and dark.">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Apply the saved or system theme before first paint so the page never flashes the wrong mode.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("counter-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    try { if (localStorage.getItem("counter-sidebar") === "collapsed") document.documentElement.dataset.sidebar = "collapsed"; } catch (e) {}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Tokens ---------- */
+  :root {
+    --font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+    --bg: #F5F4F2;
+    --surface: #FFFFFF;
+    --surface-2: #FAF9F8;
+    --surface-3: #F0EEEB;
+    --tile: #EEECE8;
+    --line: #E7E4E0;
+    --line-strong: #D8D4CF;
+    --ink: #1C1A18;
+    --ink-2: #57524D;
+    --ink-3: #6F6963;
+    --accent: #1F6A83;
+    --accent-hover: #195870;
+    --accent-soft: #E6F0F3;
+    --accent-ink: #185A70;
+    --on-accent: #FFFFFF;
+    --series-2: #948D86;
+    --line-control: #948D86;
+    --pos: #17704A;
+    --pos-soft: #E7F4EC;
+    --neg: #B3261E;
+    --neg-soft: #FBECEA;
+    --warn: #935A06;
+    --warn-soft: #FCF1DD;
+    --warn-dot: #D08A1C;
+    --cat-1: #1F6A83;
+    --cat-2: #4A8CA4;
+    --cat-3: #7BAABD;
+    --cat-4: #A9C8D4;
+    --cat-5: #D2E3E9;
+    --ink-button: #1C1A18;
+    --on-ink-button: #FFFFFF;
+    /* text measured for each ground */
+    --on-bg: #1C1A18;
+    --on-surface: #1C1A18;
+    --on-surface-2: #1C1A18;
+    --on-surface-3: #1C1A18;
+    --on-accent-soft: #185A70;
+    --on-pos-soft: #17704A;
+    --on-neg-soft: #B3261E;
+    --on-warn-soft: #935A06;
+    --avatar-1: #E9E3D8;
+    --on-avatar-1: #5E513C;
+    --avatar-2: #DFE8E1;
+    --on-avatar-2: #3F5A47;
+    --avatar-3: #E5E2EA;
+    --on-avatar-3: #514A5F;
+    --avatar-4: #EADFDA;
+    --on-avatar-4: #6A4A3E;
+    --bulk: #1C1A18;
+    --on-bulk: #F2F0ED;
+    --bulk-muted: #BEB8B1;
+    --bulk-line: #3B3835;
+    --bulk-focus: #8AC6DA;
+    --scrim: rgba(17, 17, 16, 0.4);
+    --photo-blend: multiply;
+    --photo-filter: none;
+
+    --shadow-xs: 0 1px 2px rgba(28, 26, 24, 0.05);
+    --shadow-pop: 0 1px 2px rgba(28, 26, 24, 0.06), 0 10px 28px -6px rgba(28, 26, 24, 0.16);
+    --shadow-float: 0 12px 32px -8px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.15);
+    --ring: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-card: 14px;
+    --radius-pill: 999px;
+
+    --sidebar-w: 248px;
+    --sidebar-rail: 68px;
+    --topbar-h: 60px;
+    --gutter: 28px;
+    --gap: 16px;
+  }
+  [data-theme="dark"] {
+    --bg: #111110;
+    --surface: #1A1918;
+    --surface-2: #1E1D1B;
+    --surface-3: #282624;
+    --tile: #2A2826;
+    --line: #2C2A27;
+    --line-strong: #3B3835;
+    --ink: #F2F0ED;
+    --ink-2: #BEB8B1;
+    --ink-3: #979089;
+    --accent: #6DB6CE;
+    --accent-hover: #8AC6DA;
+    --accent-soft: #16303A;
+    --accent-ink: #92CDE0;
+    --on-accent: #0D1A1F;
+    --series-2: #736D67;
+    --line-control: #736D67;
+    --pos: #57C28F;
+    --pos-soft: #13281D;
+    --neg: #F07A6E;
+    --neg-soft: #33191A;
+    --warn: #E5AA52;
+    --warn-soft: #2E2414;
+    --warn-dot: #E5AA52;
+    --cat-1: #6DB6CE;
+    --cat-2: #4E97B0;
+    --cat-3: #3A7B92;
+    --cat-4: #2C5F71;
+    --cat-5: #234551;
+    --ink-button: #F2F0ED;
+    --on-ink-button: #1A1918;
+    --on-bg: #F2F0ED;
+    --on-surface: #F2F0ED;
+    --on-surface-2: #F2F0ED;
+    --on-surface-3: #F2F0ED;
+    --on-accent-soft: #92CDE0;
+    --on-pos-soft: #57C28F;
+    --on-neg-soft: #F07A6E;
+    --on-warn-soft: #E5AA52;
+    --avatar-1: #33302A;
+    --on-avatar-1: #D6CBB8;
+    --avatar-2: #26302A;
+    --on-avatar-2: #BFD3C4;
+    --avatar-3: #2E2C33;
+    --on-avatar-3: #CBC5D6;
+    --avatar-4: #33292A;
+    --on-avatar-4: #DCC3BA;
+    --bulk: #2B2927;
+    --scrim: rgba(0, 0, 0, 0.55);
+    --photo-blend: normal;
+    --photo-filter: brightness(0.86) contrast(1.04);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -6px rgba(0, 0, 0, 0.7);
+    --shadow-float: 0 0 0 1px #3B3835, 0 14px 36px -8px rgba(0, 0, 0, 0.8);
+    color-scheme: dark;
+  }
+
+  /* ---------- Base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font: 400 14px/20px var(--font);
+    color: var(--on-bg);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, p { margin: 0; }
+  ul, ol { margin: 0; padding: 0; list-style: none; }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+  img { display: block; max-width: 100%; }
+  table { border-collapse: collapse; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--font-mono); font-size: 13px; letter-spacing: -0.01em; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .skip {
+    position: absolute; left: 12px; top: -48px; z-index: 100;
+    background: var(--ink-button); color: var(--on-ink-button);
+    padding: 8px 12px; border-radius: var(--radius-md); font-weight: 500;
+  }
+  .skip:focus { top: 12px; }
+  .ic {
+    width: 16px; height: 16px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.75;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .ic-sm { width: 14px; height: 14px; }
+  .ic-xs { width: 12px; height: 12px; stroke-width: 2; }
+
+  /* ---------- Controls ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 36px; padding: 0 14px; border-radius: var(--radius-md);
+    font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; gap: 6px; }
+  .btn-xs { height: 28px; padding: 0 10px; font-size: 13px; gap: 6px; border-radius: 7px; }
+  .btn-primary { background: var(--ink-button); color: var(--on-ink-button); }
+  .btn-primary:hover { background: color-mix(in srgb, var(--ink-button) 86%, var(--surface)); }
+  .btn-secondary {
+    background: var(--surface); color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-xs);
+  }
+  .btn-secondary:hover { background: var(--surface-2); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled, .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-ghost { color: var(--ink-2); }
+  .btn-ghost:hover { background: var(--surface-3); color: var(--ink); }
+  .icon-btn {
+    display: inline-grid; place-items: center; width: 36px; height: 36px;
+    border-radius: var(--radius-md); color: var(--ink-2); position: relative;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .icon-btn:hover { background: var(--surface-3); color: var(--ink); }
+  .icon-btn-sm { width: 28px; height: 28px; border-radius: 7px; }
+  .kbd {
+    display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+    border-radius: 5px; border: 1px solid var(--line-strong); background: var(--surface-2);
+    font: 500 11px/1 var(--font-mono); color: var(--ink-3);
+  }
+  .field {
+    position: relative; display: flex; align-items: center;
+  }
+  .field .ic { position: absolute; left: 11px; color: var(--ink-3); pointer-events: none; }
+  .input {
+    width: 100%; height: 36px; padding: 0 12px 0 34px;
+    border-radius: var(--radius-md); border: 1px solid var(--line-strong);
+    background: var(--surface); color: var(--ink); font-size: 14px;
+    box-shadow: var(--shadow-xs);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .input::placeholder { color: var(--ink-3); }
+  .input:hover { border-color: color-mix(in srgb, var(--line-strong) 60%, var(--ink-3)); }
+  .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .input[aria-invalid="true"] { border-color: var(--neg); }
+  .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--neg) 20%, transparent); }
+  .input:disabled { background: var(--surface-2); color: var(--ink-3); cursor: not-allowed; }
+  .field-error { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--neg); }
+  .input-sm { height: 32px; font-size: 13px; }
+  .input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+  .segmented {
+    display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--surface-3);
+  }
+  .segmented button {
+    height: 26px; padding: 0 10px; border-radius: 6px;
+    font-size: 13px; font-weight: 500; color: var(--ink-2);
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .segmented button:hover { color: var(--ink); }
+  .segmented button[aria-pressed="true"] {
+    background: var(--surface); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--line), var(--shadow-xs);
+  }
+
+  .check {
+    appearance: none; -webkit-appearance: none; margin: 0; flex: none;
+    width: 16px; height: 16px; border-radius: 5px; cursor: pointer;
+    border: 1px solid var(--line-control); background: var(--surface);
+    box-shadow: var(--shadow-xs);
+    display: inline-grid; place-items: center;
+    transition: background-color .12s ease, border-color .12s ease;
+  }
+  .check:hover { border-color: var(--ink-2); }
+  .check:checked, .check:indeterminate { background: var(--accent); border-color: var(--accent); }
+  .check:checked::after {
+    content: ""; width: 9px; height: 5px; margin-top: -2px;
+    border: solid var(--on-accent); border-width: 0 0 2px 2px; transform: rotate(-45deg);
+  }
+  .check:indeterminate::after { content: ""; width: 8px; height: 2px; border-radius: 1px; background: var(--on-accent); }
+
+  .delta {
+    display: inline-flex; align-items: center; gap: 2px;
+    height: 20px; padding: 0 6px 0 4px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+  }
+  .delta.up { color: var(--on-pos-soft); background: var(--pos-soft); }
+  .delta.down { color: var(--on-neg-soft); background: var(--neg-soft); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 22px; padding: 0 8px; border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+    color: var(--ink-2); background: var(--surface-3);
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge[data-tone="pos"]::before { background: var(--pos); }
+  .badge[data-tone="warn"]::before { background: var(--warn-dot); }
+  .badge[data-tone="accent"]::before { background: var(--accent); }
+  .badge[data-tone="muted"]::before { background: var(--series-2); }
+  .badge[data-tone="muted"] { color: var(--ink-3); }
+  .badge[data-fill="warn"] { background: var(--warn-soft); color: var(--on-warn-soft); }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex: none; object-fit: cover;
+    background: var(--surface-3);
+  }
+  .avatar-sm { width: 28px; height: 28px; }
+  .avatar-xs { width: 24px; height: 24px; }
+  .initials {
+    display: inline-grid; place-items: center; font-size: 11px; font-weight: 600; letter-spacing: 0.02em;
+    color: var(--ink-2);
+  }
+  .initials[data-hue="1"] { background: var(--avatar-1); color: var(--on-avatar-1); }
+  .initials[data-hue="2"] { background: var(--avatar-2); color: var(--on-avatar-2); }
+  .initials[data-hue="3"] { background: var(--avatar-3); color: var(--on-avatar-3); }
+  .initials[data-hue="4"] { background: var(--avatar-4); color: var(--on-avatar-4); }
+
+  .thumb {
+    flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); overflow: hidden;
+    background: var(--tile); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 6%, transparent);
+    position: relative;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: var(--photo-blend); filter: var(--photo-filter); }
+  .thumb-sm { width: 36px; height: 36px; }
+  .thumb-xs { width: 26px; height: 26px; border-radius: 6px; }
+
+  /* ---------- App shell ---------- */
+  .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; }
+  [data-sidebar="collapsed"] .app { grid-template-columns: var(--sidebar-rail) minmax(0, 1fr); }
+
+  .sidebar { position: relative; z-index: 30; background: var(--bg); border-right: 1px solid var(--line); min-width: 0; }
+  .sidebar-inner {
+    position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 12px; overflow: hidden;
+  }
+  .ws { position: relative; }
+  .ws-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 6px; border-radius: var(--radius-lg); text-align: left;
+    transition: background-color .15s ease;
+  }
+  .ws-btn:hover { background: var(--surface-3); }
+  .logo {
+    flex: none; width: 32px; height: 32px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: var(--ink-button); color: var(--on-ink-button);
+  }
+  .logo svg { width: 18px; height: 18px; }
+  .ws-name { font-weight: 600; font-size: 14px; line-height: 18px; }
+  .ws-sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .ws-text { min-width: 0; flex: 1; }
+  .ws-btn > .ic { color: var(--ink-3); }
+
+  .nav { flex: 1; overflow-y: auto; overflow-x: hidden; margin: 0 -4px; padding: 0 4px; scrollbar-width: none; }
+  .nav-label {
+    padding: 18px 10px 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; margin: 1px 0;
+    border-radius: var(--radius-md); color: var(--ink-2); font-weight: 500; white-space: nowrap;
+    transition: background-color .15s ease, color .15s ease;
+  }
+  .nav-item:hover { background: var(--surface-3); color: var(--ink); }
+  .nav-item[aria-current="page"] {
+    background: var(--surface); color: var(--ink);
+    box-shadow: 0 0 0 1px var(--line), var(--shadow-xs);
+  }
+  .nav-item[aria-current="page"] .ic { color: var(--accent); }
+  .nav-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .nav-count { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .nav-count.is-attn {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill);
+    display: inline-grid; place-items: center; background: var(--accent-soft); color: var(--on-accent-soft); font-weight: 500;
+  }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warn-dot); }
+
+  .plan {
+    margin: 8px 0 4px; padding: 12px; border-radius: 12px;
+    background: var(--surface); box-shadow: 0 0 0 1px var(--line);
+  }
+  .plan-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .plan-name { font-size: 13px; font-weight: 600; }
+  .plan-meta { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .meter { height: 4px; border-radius: 4px; background: var(--surface-3); margin-top: 10px; overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+  .plan a { font-size: 12px; font-weight: 500; color: var(--accent-ink); }
+  .plan a:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+  .me {
+    display: flex; align-items: center; gap: 10px; padding: 8px 6px 2px;
+    border-top: 1px solid var(--line); margin-top: 4px;
+  }
+  .me-text { flex: 1; min-width: 0; }
+  .me-name { font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap; }
+  .me-role { font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
+
+  /* collapsed rail */
+  [data-sidebar="collapsed"] .sidebar-inner { padding-left: 10px; padding-right: 10px; }
+  [data-sidebar="collapsed"] .sidebar :is(.ws-text, .ws-btn > .ic, .label, .nav-count, .nav-dot, .plan, .me-text, .me .icon-btn) { display: none; }
+  [data-sidebar="collapsed"] .nav-label { height: 1px; padding: 0; margin: 12px 8px; background: var(--line); color: transparent; overflow: hidden; }
+  [data-sidebar="collapsed"] .nav-item { justify-content: center; padding: 0; width: 40px; margin-left: auto; margin-right: auto; }
+  [data-sidebar="collapsed"] .ws-btn { justify-content: center; }
+  [data-sidebar="collapsed"] .me { justify-content: center; padding-left: 0; padding-right: 0; }
+
+  .main-col { min-width: 0; display: flex; flex-direction: column; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    height: var(--topbar-h); padding: 0 var(--gutter) 0 calc(var(--gutter) - 8px);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid transparent;
+    transition: border-color .2s ease;
+  }
+  .topbar.is-scrolled { border-bottom-color: var(--line); }
+  .crumbs { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-3); white-space: nowrap; }
+  .crumbs strong { color: var(--ink); font-weight: 500; }
+  .crumbs .sep { color: var(--line-strong); }
+  .top-sep { width: 1px; height: 20px; background: var(--line); }
+  .search { position: relative; width: min(360px, 100%); }
+  .search .input { padding-right: 40px; background: var(--surface); }
+  .search .kbd { position: absolute; right: 9px; }
+  .top-spacer { flex: 1; }
+  .top-actions { display: flex; align-items: center; gap: 4px; }
+  .period-btn { gap: 8px; padding: 0 10px 0 12px; }
+  .period-btn .ic:last-child { color: var(--ink-3); }
+  .bell-dot {
+    position: absolute; top: 8px; right: 9px; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 2px var(--bg);
+  }
+  .avatar-btn { margin-left: 6px; border-radius: 50%; }
+  .theme-toggle .moon { display: none; }
+  [data-theme="dark"] .theme-toggle .moon { display: block; }
+  [data-theme="dark"] .theme-toggle .sun { display: none; }
+  .nav-toggle .menu-ic { display: none; }
+
+  .canvas { flex: 1; padding: 8px var(--gutter) 40px; width: 100%; max-width: 1680px; }
+
+  /* ---------- Page head ---------- */
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 14px 0 22px; flex-wrap: wrap; }
+  .page-head h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.015em; }
+  .page-head p { margin-top: 4px; color: var(--ink-2); }
+  .head-actions { display: flex; gap: 8px; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+    min-width: 0;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 0; min-height: 48px; }
+  .card-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .card-sub { font-size: 13px; color: var(--ink-3); margin-top: 1px; }
+  .card-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--ink-2); border-radius: 6px; }
+  .card-link:hover { color: var(--ink); }
+  .grid { display: grid; gap: var(--gap); margin-top: var(--gap); }
+  .row-main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .row-low { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* KPI strip */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpi { padding: 18px 20px 14px; min-width: 0; }
+  .kpi + .kpi { border-left: 1px solid var(--line); }
+  .kpi-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+  .kpi-value { margin-top: 8px; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.025em; }
+  .kpi-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+  .kpi-foot span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .spark { display: block; width: 100%; height: 40px; margin-top: 14px; overflow: visible; }
+
+  /* Revenue chart */
+  .legend { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .legend i { width: 10px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .legend i.prev { background: var(--series-2); }
+  .chart-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 10px 20px 0; }
+  .chart-total { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.025em; }
+  .chart-total .cents { color: var(--ink-3); }
+  .chart-vs { font-size: 13px; color: var(--ink-3); }
+  .chart-wrap { position: relative; height: 280px; margin: 8px 12px 12px 8px; border-radius: 8px; }
+  .chart-wrap > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart-wrap:focus-visible { outline-offset: 4px; }
+  .axis text { font-size: 11px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .grid-line { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+  .grid-line.base { stroke: var(--line-strong); }
+  .line-cur { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .line-prev { fill: none; stroke: var(--series-2); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .guide { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 3; shape-rendering: crispEdges; }
+  .dot-cur { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+  .dot-prev { fill: var(--surface); stroke: var(--series-2); stroke-width: 1.5; }
+  .tip {
+    position: absolute; top: 0; left: 0; z-index: 5; min-width: 196px; pointer-events: none;
+    padding: 10px 12px; border-radius: var(--radius-lg);
+    background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow-pop);
+    opacity: 0; transform: translateY(4px); transition: opacity .12s ease, transform .12s ease;
+  }
+  .tip.is-on { opacity: 1; transform: none; }
+  .tip-date { font-size: 12px; font-weight: 500; color: var(--ink-2); margin-bottom: 8px; }
+  .tip-row { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; }
+  .tip-row i { width: 10px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .tip-row i.prev { background: var(--series-2); }
+  .tip-row span { color: var(--ink-2); flex: 1; white-space: nowrap; }
+  .tip-row b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tip-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); }
+
+  /* Product lists */
+  .plist { padding: 6px 8px 10px; }
+  .prow { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius-lg); }
+  .prow:hover { background: var(--surface-2); }
+  .prow-text { flex: 1; min-width: 0; }
+  .prow-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prow-sub { font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prow-fig { text-align: right; white-space: nowrap; }
+  .prow-fig b { display: block; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .prow-fig span { font-size: 12px; line-height: 16px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .rank { width: 16px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; text-align: right; flex: none; }
+
+  /* Orders */
+  .orders .card-head { padding-bottom: 0; }
+  .toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 8px 20px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tabs { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; min-width: 0; max-width: 100%; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; position: relative;
+    font-size: 14px; font-weight: 500; color: var(--ink-3); white-space: nowrap;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ink); }
+  .tab-count {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill);
+    display: inline-grid; place-items: center; font-size: 12px; font-variant-numeric: tabular-nums;
+    background: var(--surface-3); color: var(--ink-2);
+  }
+  .tab[aria-selected="true"] .tab-count { background: var(--ink-button); color: var(--on-ink-button); }
+  .toolbar .field { width: 260px; margin-bottom: 8px; }
+  .table-scroll { overflow-x: auto; position: relative; container: orders / inline-size; }
+  .otable { width: 100%; min-width: 940px; }
+  .id-when { display: none; }
+  .otable th {
+    height: 40px; padding: 0 12px; text-align: left; white-space: nowrap;
+    font-size: 12px; font-weight: 500; color: var(--ink-3);
+    background: var(--surface-2); border-bottom: 1px solid var(--line);
+  }
+  .otable td { height: 60px; padding: 0 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .otable tbody tr { transition: background-color .12s ease; }
+  .otable tbody tr:hover { background: var(--surface-2); }
+  .otable tbody tr.is-selected { background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); }
+  .otable tbody tr:last-child td { border-bottom: 0; }
+  .otable .c-check { width: 48px; padding-left: 20px; padding-right: 4px; }
+  .otable .c-num { text-align: right; }
+  .otable .c-menu { width: 52px; padding-right: 16px; text-align: right; }
+  .sort {
+    display: inline-flex; align-items: center; gap: 4px; height: 26px; margin-left: -6px; padding: 0 6px;
+    border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--ink-3);
+  }
+  .sort:hover { color: var(--ink); background: var(--surface-3); }
+  .sort .ic { opacity: 0.55; }
+  th[aria-sort="ascending"] .sort, th[aria-sort="descending"] .sort { color: var(--ink); }
+  th[aria-sort="ascending"] .sort .ic, th[aria-sort="descending"] .sort .ic { opacity: 1; color: var(--accent); }
+  .c-num .sort { margin-left: 0; margin-right: -6px; }
+  .order-id { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .who-name { font-weight: 500; line-height: 18px; }
+  .who-sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+  .when { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .items { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+  .stack { display: flex; }
+  .stack .thumb { box-shadow: 0 0 0 2px var(--surface); }
+  .stack .thumb + .thumb { margin-left: -8px; }
+  tr:hover .stack .thumb { box-shadow: 0 0 0 2px var(--surface-2); }
+  .total { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .empty { padding: 40px 20px; text-align: center; color: var(--ink-2); }
+  .empty p + p { margin-top: 4px; color: var(--ink-3); font-size: 13px; }
+  .empty .btn { margin-top: 12px; }
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); flex-wrap: wrap; }
+  .pager-pages { display: flex; gap: 4px; }
+  .page-btn {
+    min-width: 32px; height: 32px; padding: 0 8px; border-radius: var(--radius-md);
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 13px; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums;
+  }
+  .page-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
+  .page-btn[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong), var(--shadow-xs); }
+  .page-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* Category */
+  .cat-total { padding: 10px 20px 0; display: flex; align-items: baseline; gap: 8px; }
+  .cat-total b { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .cat-total span { font-size: 13px; color: var(--ink-3); }
+  .cat-bar { display: flex; gap: 3px; height: 10px; margin: 14px 20px 6px; }
+  .cat-bar span { border-radius: 3px; min-width: 3px; transition: flex-grow .4s ease; }
+  .cat-list { padding: 4px 20px 16px; }
+  .cat-row { display: grid; grid-template-columns: 1fr auto 44px; align-items: center; gap: 12px; height: 38px; border-bottom: 1px solid var(--line); }
+  .cat-row:last-child { border-bottom: 0; }
+  .cat-name { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
+  .cat-name i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .cat-row b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+  .cat-row span.pct { color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Low stock */
+  .stock-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stock-row:last-child { border-bottom: 0; }
+  .stock-list { padding: 6px 20px 12px; }
+  .stock-meter { height: 4px; border-radius: 4px; background: var(--surface-3); margin-top: 6px; overflow: hidden; max-width: 140px; }
+  .stock-meter span { display: block; height: 100%; border-radius: inherit; background: var(--warn-dot); }
+  .stock-cover { font-size: 12px; color: var(--ink-3); text-align: right; white-space: nowrap; }
+  .stock-cover b { display: block; font-size: 13px; color: var(--warn); font-weight: 500; }
+
+  /* Activity */
+  .feed { padding: 10px 20px 16px; }
+  .feed li { display: flex; gap: 12px; position: relative; padding-bottom: 14px; }
+  .feed li:last-child { padding-bottom: 0; }
+  .feed li:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 32px; bottom: 2px; width: 1px; background: var(--line); }
+  .feed-ic {
+    flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface-3); color: var(--ink-2);
+  }
+  .feed-ic .ic { width: 14px; height: 14px; }
+  .feed-text { font-size: 13px; line-height: 18px; color: var(--ink-2); padding-top: 1px; min-width: 0; }
+  .feed-text b { color: var(--ink); font-weight: 500; }
+  .feed-meta { font-size: 12px; line-height: 16px; color: var(--ink-3); margin-top: 2px; }
+
+  .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 24px 0 0; font-size: 12px; color: var(--ink-3); }
+
+  /* ---------- Floating layers ---------- */
+  .menu {
+    position: fixed; z-index: 60; min-width: 200px; padding: 4px;
+    background: var(--surface); border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 1px var(--line), var(--shadow-pop);
+  }
+  .menu[hidden] { display: none; }
+  .menu-label { padding: 8px 10px 4px; font-size: 12px; color: var(--ink-3); font-weight: 500; }
+  .menu-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px;
+    border-radius: 7px; font-size: 13px; text-align: left; color: var(--ink);
+  }
+  .menu-item .ic { color: var(--ink-3); }
+  .menu-item:hover, .menu-item:focus-visible { background: var(--surface-3); outline: none; }
+  .menu-item[aria-checked="true"]::after { content: ""; margin-left: auto; width: 8px; height: 4px; border: solid var(--accent); border-width: 0 0 2px 2px; transform: rotate(-45deg) translateY(-2px); }
+  .menu-item.danger { color: var(--neg); }
+  .menu-item.danger .ic { color: var(--neg); }
+  .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+  .menu-item .meta { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+  .notes { width: 340px; padding: 4px 4px 6px; }
+  .note { display: flex; gap: 10px; padding: 10px; border-radius: 8px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+  .note b { color: var(--ink); font-weight: 500; }
+  .note .feed-meta { margin-top: 2px; }
+  .note.unread { background: var(--surface-2); }
+
+  .results { width: 100%; max-height: 380px; overflow-y: auto; }
+  .results .menu-item { height: auto; min-height: 40px; padding: 6px 10px; }
+  .results .menu-item[aria-selected="true"] { background: var(--surface-3); }
+  .results .r-sub { display: block; font-size: 12px; color: var(--ink-3); }
+  .results .empty-r { padding: 14px 10px; font-size: 13px; color: var(--ink-3); }
+
+  .bulkbar {
+    position: fixed; left: 50%; bottom: 24px; z-index: 50; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 16px;
+    background: var(--bulk); color: var(--on-bulk); border-radius: 12px;
+    box-shadow: var(--shadow-float);
+    max-width: calc(100vw - 24px);
+    animation: rise .18s ease;
+  }
+  .bulkbar[hidden] { display: none; }
+  .bulk-count { font-size: 13px; font-weight: 500; margin-right: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bulk-sep { width: 1px; height: 20px; background: var(--bulk-line); margin: 0 4px; }
+  .bulkbar .btn-ghost { color: var(--on-bulk); }
+  .bulkbar .btn-ghost:hover { background: color-mix(in srgb, var(--on-bulk) 10%, transparent); color: var(--on-bulk); }
+  .bulkbar .icon-btn { color: var(--bulk-muted); width: 32px; height: 32px; }
+  .bulkbar .icon-btn:hover { background: color-mix(in srgb, var(--on-bulk) 10%, transparent); color: var(--on-bulk); }
+  .bulkbar :focus-visible { outline-color: var(--bulk-focus); }
+  @keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  .toast {
+    position: fixed; right: 24px; bottom: 24px; z-index: 55; display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px; font-size: 13px;
+    background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow-pop);
+    animation: fade .2s ease;
+  }
+  .toast[hidden] { display: none; }
+  .toast .ic { color: var(--pos); }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .scrim { display: none; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1279px) {
+    .row-main { grid-template-columns: minmax(0, 1fr); }
+    .row-main .top-products .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+    .row-low { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .row-low .activity { grid-column: 1 / -1; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi:nth-child(3) { border-left: 0; }
+    .kpi:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 1023px) {
+    .app, [data-sidebar="collapsed"] .app { grid-template-columns: minmax(0, 1fr); }
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: min(300px, 86vw); height: 100%;
+      transform: translateX(-100%); transition: transform .24s cubic-bezier(.2, .8, .2, 1), visibility .24s;
+      visibility: hidden; box-shadow: var(--shadow-pop); background: var(--bg); z-index: 70;
+    }
+    [data-sidebar="collapsed"] .sidebar :is(.ws-text, .ws-btn > .ic, .label, .nav-count, .nav-dot, .plan, .me-text, .me .icon-btn) { display: revert; }
+    [data-sidebar="collapsed"] .sidebar .ws-text, [data-sidebar="collapsed"] .sidebar .label, [data-sidebar="collapsed"] .sidebar .me-text { display: block; }
+    [data-sidebar="collapsed"] .nav-label { height: auto; padding: 18px 10px 6px; margin: 0; background: none; color: var(--ink-3); }
+    [data-sidebar="collapsed"] .nav-item { justify-content: flex-start; padding: 0 10px; width: auto; }
+    [data-sidebar="collapsed"] .ws-btn { justify-content: flex-start; }
+    .sidebar-inner { position: static; height: 100%; }
+    .app.drawer-open .sidebar { transform: none; visibility: visible; }
+    .scrim { display: block; position: fixed; inset: 0; z-index: 65; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .app.drawer-open .scrim { opacity: 1; pointer-events: auto; }
+    .nav-toggle .menu-ic { display: block; }
+    .nav-toggle .panel-ic { display: none; }
+    .crumbs { display: none; }
+    .top-sep { display: none; }
+  }
+  @media (max-width: 767px) {
+    :root { --gutter: 16px; --gap: 12px; }
+    .topbar { gap: 8px; padding-left: 12px; }
+    .period-btn { display: none; }
+    .search .kbd { display: none; }
+    .search .input { padding-right: 12px; }
+    .row-low { grid-template-columns: minmax(0, 1fr); }
+    .row-main .top-products .plist { display: block; }
+    .page-head { padding: 8px 0 16px; align-items: flex-start; }
+    .head-actions { width: 100%; }
+    .head-actions .btn { flex: 1; }
+    .toolbar { padding: 4px 16px 0; }
+    .toolbar .field { width: 100%; order: -1; margin: 4px 0 4px; }
+    .card-head { padding: 14px 16px 0; }
+    .chart-summary { padding: 8px 16px 0; }
+    .chart-wrap { height: 220px; margin: 6px 6px 10px 2px; }
+    .chart-head-actions .legend { display: none; }
+    .kpi { padding: 14px 14px 12px; }
+    .kpi-value { font-size: 20px; line-height: 28px; }
+    .kpi-foot .vs { display: none; }
+    .spark { height: 32px; margin-top: 10px; }
+    .bulkbar { left: 12px; right: 12px; transform: none; bottom: 12px; flex-wrap: wrap; animation: none; }
+    .bulkbar .btn-ghost span { display: none; }
+    .pager { padding: 12px 16px; }
+    .foot { flex-direction: column; gap: 4px; }
+  }
+  @media (max-width: 639px) {
+    .tabs { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
+    .otable { min-width: 0; }
+    .otable thead tr { display: flex; align-items: center; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+    .otable thead th { height: 40px; border: 0; background: none; }
+    .otable thead :is(.c-id, .c-who, .c-items, .c-pay, .c-ful, .c-menu) { display: none; }
+    .otable thead .c-date { margin-left: auto; }
+    .otable thead .c-check { display: flex; align-items: center; padding: 0 0 0 16px; width: auto; }
+    .otable thead .c-total { padding-right: 16px; }
+    .otable tbody tr {
+      display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 32px; align-items: center;
+      column-gap: 8px; row-gap: 6px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--line);
+    }
+    .otable tbody tr:last-child { border-bottom: 0; }
+    .otable tbody td { height: auto; padding: 0; border: 0; }
+    .otable tbody .c-check { grid-row: 1 / span 3; align-self: start; padding: 8px 0 0; width: auto; }
+    .otable tbody .c-who { grid-column: 2; grid-row: 1; min-width: 0; }
+    .otable tbody .c-total { grid-column: 3; grid-row: 1; }
+    .otable tbody .c-menu { grid-column: 4; grid-row: 1; width: auto; padding: 0; }
+    .otable tbody .c-id { grid-column: 2; grid-row: 2; padding-left: 38px; }
+    .otable tbody .c-date { grid-column: 3 / span 2; grid-row: 2; text-align: right; font-size: 13px; }
+    .otable tbody .c-items { display: none; }
+    .otable tbody .c-pay { grid-column: 2; grid-row: 3; padding-left: 38px; }
+    .otable tbody .c-ful { grid-column: 3 / span 2; grid-row: 3; text-align: right; }
+  }
+  /* a narrow orders card (sidebar open at 1024, or tablet): the date moves under the order id and the items column goes */
+  @media (min-width: 640px) {
+    @container orders (max-width: 939px) {
+      .otable { min-width: 0; }
+      .otable :is(th, td).c-date, .otable :is(th, td).c-items { display: none; }
+      .otable td, .otable th { padding-left: 10px; padding-right: 10px; }
+      .otable .c-check { padding-left: 20px; }
+      .id-when { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-3); font-family: var(--font); }
+    }
+  }
+  @media (max-width: 480px) {
+    .stock-row .btn { display: none; }
+  }
+  @media (max-width: 420px) {
+    .topbar .avatar-btn { display: none; }
+    .chart-total { font-size: 24px; line-height: 32px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Icons: Lucide (https://lucide.dev), copyright (c) Lucide Icons and Contributors, ISC licence. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<!--ICONS-->
+<symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></symbol>
+<symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /><path d="M3.103 6.034h17.794" /><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol>
+<symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /><path d="M12 22V12" /><polyline points="3.29 7 12 12 20.71 7" /><path d="m7.5 4.27 9 5.15" /></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></symbol>
+<symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /><path d="M6 13h12" /><path d="M6 17h12" /></symbol>
+<symbol id="i-badge-percent" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" /><path d="m15 9-6 6" /><path d="M9 9h.01" /><path d="M15 15h.01" /></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" /><path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" /><path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" /></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></symbol>
+<symbol id="i-chart-line" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="m19 9-5 5-4-4-3 3" /></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+<symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+<symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></symbol>
+<symbol id="i-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+<symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+<symbol id="i-arrow-down-right" viewBox="0 0 24 24"><path d="m7 7 10 10" /><path d="M17 7v10H7" /></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+<symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /><rect x="6" y="14" width="12" height="8" rx="1" /></symbol>
+<symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></symbol>
+<symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+<symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+<symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol>
+<symbol id="i-package-check" viewBox="0 0 24 24"><path d="M12 22V12" /><path d="m16 17 2 2 4-4" /><path d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753" /><path d="M3.29 7 12 12l8.71-5" /><path d="m7.5 4.27 8.997 5.148" /></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="12" x2="12" y1="8" y2="12" /><line x1="12" x2="12.01" y1="16" y2="16" /></symbol>
+<!--/ICONS-->
+</svg>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+   <div class="sidebar-inner">
+    <div class="ws">
+      <button class="ws-btn" type="button" aria-haspopup="menu" aria-expanded="false" data-menu="ws-menu" title="Counter">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4.5 9.5h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 12.5h12a6 6 0 0 1-12 0Z" fill="currentColor"/></svg>
+        </span>
+        <span class="ws-text"><span class="ws-name" style="display:block">Counter</span><span class="ws-sub" style="display:block">Online store</span></span>
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav" aria-label="Main">
+      <p class="nav-label">Store</p>
+      <ul>
+        <li><a class="nav-item" href="#" aria-current="page" title="Overview"><svg class="ic" aria-hidden="true"><use href="#i-layout-dashboard"/></svg><span class="label">Overview</span></a></li>
+        <li><a class="nav-item" href="#orders" title="Orders"><svg class="ic" aria-hidden="true"><use href="#i-shopping-bag"/></svg><span class="label">Orders</span><span class="nav-count is-attn" id="navUnfulfilled" aria-label="unfulfilled orders"></span></a></li>
+        <li><a class="nav-item" href="#" title="Products"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg><span class="label">Products</span><span class="nav-count">126</span></a></li>
+        <li><a class="nav-item" href="#" title="Customers"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span class="label">Customers</span><span class="nav-count">2,318</span></a></li>
+        <li><a class="nav-item" href="#stock" title="Inventory"><svg class="ic" aria-hidden="true"><use href="#i-warehouse"/></svg><span class="label">Inventory</span><span class="nav-dot" aria-label="items below reorder point"></span></a></li>
+        <li><a class="nav-item" href="#" title="Discounts"><svg class="ic" aria-hidden="true"><use href="#i-badge-percent"/></svg><span class="label">Discounts</span></a></li>
+      </ul>
+      <p class="nav-label">Sales channels</p>
+      <ul>
+        <li><a class="nav-item" href="#" title="Online store"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span class="label">Online store</span></a></li>
+        <li><a class="nav-item" href="#" title="Market stall"><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg><span class="label">Market stall</span></a></li>
+        <li><a class="nav-item" href="#" title="Wholesale"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg><span class="label">Wholesale</span><span class="nav-count">3</span></a></li>
+      </ul>
+      <p class="nav-label">Reports</p>
+      <ul>
+        <li><a class="nav-item" href="#" title="Analytics"><svg class="ic" aria-hidden="true"><use href="#i-chart-line"/></svg><span class="label">Analytics</span></a></li>
+        <li><a class="nav-item" href="#" title="Payouts"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg><span class="label">Payouts</span></a></li>
+        <li><a class="nav-item" href="#" title="Settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="label">Settings</span></a></li>
+      </ul>
+    </nav>
+
+    <div class="plan">
+      <div class="plan-top"><span class="plan-name">Studio plan</span><a href="#">Compare plans</a></div>
+      <p class="plan-meta"><span class="num">126</span> of <span class="num">250</span> products used</p>
+      <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="250" aria-valuenow="126" aria-label="Products used"><span style="width:50.4%"></span></div>
+    </div>
+    <div class="me">
+      <img class="avatar" src="photo-avatar-owner.webp" width="160" height="160" alt="">
+      <div class="me-text"><p class="me-name">Ines Marlow</p><p class="me-role">Owner</p></div>
+      <button class="icon-btn icon-btn-sm" type="button" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false" data-menu="me-menu" data-align="start" data-side="top"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+    </div>
+   </div>
+  </aside>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+
+  <div class="main-col">
+    <header class="topbar" id="topbar">
+      <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse sidebar">
+        <svg class="ic panel-ic" aria-hidden="true"><use href="#i-panel-left"/></svg>
+        <svg class="ic menu-ic" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+      <span class="top-sep" aria-hidden="true"></span>
+      <div class="crumbs"><span>Counter</span><span class="sep">/</span><strong>Overview</strong></div>
+      <div class="top-spacer"></div>
+      <div class="search" role="search">
+        <div class="field">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <input class="input" id="globalSearch" type="search" placeholder="Search orders, products" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="searchResults" aria-autocomplete="list" aria-label="Search orders and products">
+          <span class="kbd" aria-hidden="true">/</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-secondary btn-sm period-btn" id="periodBtn" type="button" aria-haspopup="menu" aria-expanded="false" data-menu="period-menu" data-align="end">
+          <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+          <span id="periodLabel">Last 30 days</span>
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </button>
+        <button class="icon-btn" type="button" aria-label="Notifications, 2 unread" aria-haspopup="menu" aria-expanded="false" data-menu="notes-menu" data-align="end">
+          <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><span class="bell-dot" aria-hidden="true"></span>
+        </button>
+        <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode">
+          <svg class="ic sun" aria-hidden="true"><use href="#i-sun"/></svg>
+          <svg class="ic moon" aria-hidden="true"><use href="#i-moon"/></svg>
+        </button>
+        <button class="avatar-btn" type="button" aria-label="Ines Marlow, account" aria-haspopup="menu" aria-expanded="false" data-menu="me-menu" data-align="end">
+          <img class="avatar" src="photo-avatar-owner.webp" width="160" height="160" alt="">
+        </button>
+      </div>
+    </header>
+
+    <main class="canvas" id="main" tabindex="-1">
+      <div class="page-head">
+        <div>
+          <h1>Good morning, Ines</h1>
+          <p id="pageSub">Thursday, December 3. Here is how Counter did over the last 30 days.</p>
+        </div>
+        <div class="head-actions">
+          <a class="btn btn-secondary" href="#" data-toast="Opening counter.shop in a new tab"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>View store</a>
+          <button class="btn btn-primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add product</button>
+        </div>
+      </div>
+
+      <section class="card kpis" aria-label="Key figures" id="kpis">
+        <div class="kpi" data-kpi="revenue">
+          <p class="kpi-label">Revenue</p>
+          <p class="kpi-value" data-value></p>
+          <p class="kpi-foot"><span data-delta></span><span class="vs" data-vs></span></p>
+          <svg class="spark" data-spark aria-hidden="true"></svg>
+        </div>
+        <div class="kpi" data-kpi="orders">
+          <p class="kpi-label">Orders</p>
+          <p class="kpi-value" data-value></p>
+          <p class="kpi-foot"><span data-delta></span><span class="vs" data-vs></span></p>
+          <svg class="spark" data-spark aria-hidden="true"></svg>
+        </div>
+        <div class="kpi" data-kpi="aov">
+          <p class="kpi-label">Average order value</p>
+          <p class="kpi-value" data-value></p>
+          <p class="kpi-foot"><span data-delta></span><span class="vs" data-vs></span></p>
+          <svg class="spark" data-spark aria-hidden="true"></svg>
+        </div>
+        <div class="kpi" data-kpi="returning">
+          <p class="kpi-label">Returning customers</p>
+          <p class="kpi-value" data-value></p>
+          <p class="kpi-foot"><span data-delta></span><span class="vs" data-vs></span></p>
+          <svg class="spark" data-spark aria-hidden="true"></svg>
+        </div>
+      </section>
+
+      <div class="grid row-main">
+        <section class="card chart-card" aria-labelledby="revTitle">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="revTitle">Revenue</h2>
+            </div>
+            <div class="chart-head-actions" style="display:flex;align-items:center;gap:16px">
+              <div class="legend" aria-hidden="true"><span><i></i>This period</span><span><i class="prev"></i>Previous period</span></div>
+              <div class="segmented" role="group" aria-label="Chart period" id="periodSeg">
+                <button type="button" data-period="d7" aria-pressed="false">7D</button>
+                <button type="button" data-period="d30" aria-pressed="true">30D</button>
+                <button type="button" data-period="m12" aria-pressed="false">12M</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-summary">
+            <p class="chart-total" id="revTotal"></p>
+            <span id="revDelta"></span>
+            <span class="chart-vs" id="revVs"></span>
+          </div>
+          <div class="chart-wrap" id="revChart" tabindex="0" role="img" aria-roledescription="line chart" aria-describedby="revDesc">
+            <svg id="revSvg" aria-hidden="true"></svg>
+            <div class="tip" id="revTip" aria-hidden="true"></div>
+          </div>
+          <p class="sr-only" id="revDesc"></p>
+        </section>
+
+        <section class="card top-products" aria-labelledby="topTitle">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="topTitle">Top products</h2>
+              <p class="card-sub" id="topSub">By revenue, last 30 days</p>
+            </div>
+            <a class="card-link" href="#">View all<svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+          </div>
+          <ol class="plist" id="topList"></ol>
+        </section>
+      </div>
+
+      <section class="card orders" id="orders" aria-labelledby="ordersTitle" style="margin-top:var(--gap)">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title" id="ordersTitle">Recent orders</h2>
+            <p class="card-sub">Placed since Tuesday, Dec 1</p>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-secondary btn-sm" type="button" data-toast="24 orders exported to CSV"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Export</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="tabs" role="tablist" aria-label="Order status" id="tabs">
+            <button class="tab" role="tab" type="button" data-tab="all" aria-selected="true" aria-controls="ordersPanel">All<span class="tab-count" data-count></span></button>
+            <button class="tab" role="tab" type="button" data-tab="unfulfilled" aria-selected="false" aria-controls="ordersPanel" tabindex="-1">Unfulfilled<span class="tab-count" data-count></span></button>
+            <button class="tab" role="tab" type="button" data-tab="unpaid" aria-selected="false" aria-controls="ordersPanel" tabindex="-1">Unpaid<span class="tab-count" data-count></span></button>
+            <button class="tab" role="tab" type="button" data-tab="shipped" aria-selected="false" aria-controls="ordersPanel" tabindex="-1">Shipped<span class="tab-count" data-count></span></button>
+            <button class="tab" role="tab" type="button" data-tab="refunded" aria-selected="false" aria-controls="ordersPanel" tabindex="-1">Refunded<span class="tab-count" data-count></span></button>
+          </div>
+          <div class="field">
+            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <input class="input input-sm" id="orderSearch" type="search" placeholder="Filter by order, customer or item" aria-label="Filter orders" autocomplete="off">
+          </div>
+        </div>
+        <div id="ordersPanel" role="tabpanel" aria-labelledby="ordersTitle">
+          <div class="table-scroll">
+            <table class="otable" id="otable">
+              <caption class="sr-only">Recent orders. Column headers with buttons can be sorted.</caption>
+              <thead>
+                <tr>
+                  <th class="c-check" scope="col"><input class="check" type="checkbox" id="checkAll" aria-label="Select all orders on this page"></th>
+                  <th scope="col" class="c-id" data-sort="id" aria-sort="none"><button class="sort" type="button">Order<svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-up-down"/></svg></button></th>
+                  <th scope="col" class="c-who" data-sort="customer" aria-sort="none"><button class="sort" type="button">Customer<svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-up-down"/></svg></button></th>
+                  <th scope="col" class="c-date" data-sort="date" aria-sort="descending"><button class="sort" type="button">Date<svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-down"/></svg></button></th>
+                  <th scope="col" class="c-items">Items</th>
+                  <th scope="col" class="c-num c-total" data-sort="total" aria-sort="none"><button class="sort" type="button">Total<svg class="ic ic-sm" aria-hidden="true"><use href="#i-arrow-up-down"/></svg></button></th>
+                  <th scope="col" class="c-pay">Payment</th>
+                  <th scope="col" class="c-ful">Fulfilment</th>
+                  <th scope="col" class="c-menu"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="orows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="oempty" hidden>
+            <p>No orders match <b id="oemptyQ"></b>.</p>
+            <p>Try an order number, a customer name or a product.</p>
+            <button class="btn btn-secondary btn-sm" type="button" id="clearFilter">Clear filter</button>
+          </div>
+          <div class="pager">
+            <p id="pagerText" class="num"></p>
+            <nav class="pager-pages" aria-label="Pagination" id="pager"></nav>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid row-low">
+        <section class="card" aria-labelledby="catTitle">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="catTitle">Sales by category</h2>
+              <p class="card-sub" id="catSub">Last 30 days</p>
+            </div>
+            <button class="icon-btn icon-btn-sm" type="button" aria-label="Category options" aria-haspopup="menu" aria-expanded="false" data-menu="cat-menu" data-align="end"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg></button>
+          </div>
+          <div class="cat-total"><b id="catTotal"></b><span>across 5 categories</span></div>
+          <div class="cat-bar" id="catBar" aria-hidden="true"></div>
+          <ul class="cat-list" id="catList"></ul>
+        </section>
+
+        <section class="card" id="stock" aria-labelledby="stockTitle">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="stockTitle">Low stock</h2>
+              <p class="card-sub" id="stockSub"></p>
+            </div>
+            <a class="card-link" href="#">Inventory<svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+          </div>
+          <ul class="stock-list" id="stockList"></ul>
+        </section>
+
+        <section class="card activity" aria-labelledby="actTitle">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="actTitle">Activity</h2>
+              <p class="card-sub">Today and yesterday</p>
+            </div>
+            <a class="card-link" href="#">All activity<svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+          </div>
+          <ol class="feed" id="feed"></ol>
+        </section>
+      </div>
+
+      <footer class="foot">
+        <p>Figures as of Thursday, December 3, 2026, 10:00. Days run midnight to midnight, store time. Revenue is gross sales, before refunds.</p>
+        <p>Counter admin</p>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- Floating menus -->
+<div class="menu" id="ws-menu" role="menu" aria-label="Switch store" hidden>
+  <p class="menu-label">Stores</p>
+  <button class="menu-item" role="menuitemradio" aria-checked="true" type="button"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>Counter<span class="meta">Online</span></button>
+  <button class="menu-item" role="menuitemradio" aria-checked="false" type="button"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg>Counter Trade<span class="meta">Wholesale</span></button>
+  <div class="menu-sep" role="separator"></div>
+  <button class="menu-item" role="menuitem" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a store</button>
+</div>
+
+<div class="menu" id="me-menu" role="menu" aria-label="Account" hidden>
+  <p class="menu-label">Signed in as Ines Marlow</p>
+  <button class="menu-item" role="menuitem" type="button"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>Profile</button>
+  <button class="menu-item" role="menuitem" type="button"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>Store settings</button>
+  <button class="menu-item" role="menuitem" type="button"><svg class="ic" aria-hidden="true"><use href="#i-circle-help"/></svg>Help centre</button>
+  <div class="menu-sep" role="separator"></div>
+  <button class="menu-item" role="menuitem" type="button"><svg class="ic" aria-hidden="true"><use href="#i-log-out"/></svg>Sign out</button>
+</div>
+
+<div class="menu" id="period-menu" role="menu" aria-label="Reporting period" hidden>
+  <button class="menu-item" role="menuitemradio" type="button" data-period="d7" aria-checked="false">Last 7 days</button>
+  <button class="menu-item" role="menuitemradio" type="button" data-period="d30" aria-checked="true">Last 30 days</button>
+  <button class="menu-item" role="menuitemradio" type="button" data-period="m12" aria-checked="false">Last 12 months</button>
+</div>
+
+<div class="menu notes" id="notes-menu" role="menu" aria-label="Notifications" hidden>
+  <p class="menu-label">Notifications</p>
+  <div class="note unread" role="menuitem" tabindex="-1"><span class="feed-ic"><svg class="ic" aria-hidden="true"><use href="#i-wallet"/></svg></span><div><p><b>Payout of <span id="payoutAmt"></span></b> is on its way to the account ending 4471.</p><p class="feed-meta">Arrives Friday, December 4</p></div></div>
+  <div class="note unread" role="menuitem" tabindex="-1"><span class="feed-ic"><svg class="ic" aria-hidden="true"><use href="#i-circle-alert"/></svg></span><div><p><b>4 products</b> are below their reorder point.</p><p class="feed-meta">Today, 06:00</p></div></div>
+  <div class="note" role="menuitem" tabindex="-1"><span class="feed-ic"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg></span><div><p>Wholesale order from <b>Larder &amp; Loom</b> is ready to invoice.</p><p class="feed-meta">Yesterday, 16:40</p></div></div>
+</div>
+
+<div class="menu" id="cat-menu" role="menu" aria-label="Category options" hidden>
+  <button class="menu-item" role="menuitem" type="button"><svg class="ic" aria-hidden="true"><use href="#i-chart-line"/></svg>Open in Analytics</button>
+  <button class="menu-item" role="menuitem" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download CSV</button>
+</div>
+
+<div class="menu" id="row-menu" role="menu" aria-label="Order actions" hidden>
+  <button class="menu-item" role="menuitem" type="button" data-act="view"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>View order</button>
+  <button class="menu-item" role="menuitem" type="button" data-act="fulfil"><svg class="ic" aria-hidden="true"><use href="#i-package-check"/></svg>Mark as shipped</button>
+  <button class="menu-item" role="menuitem" type="button" data-act="print"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg>Print packing slip</button>
+  <div class="menu-sep" role="separator"></div>
+  <button class="menu-item danger" role="menuitem" type="button" data-act="refund"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg>Refund</button>
+</div>
+
+<div class="menu results" id="searchResults" role="listbox" aria-label="Search results" hidden></div>
+
+<div class="bulkbar" id="bulkbar" role="region" aria-label="Bulk actions" hidden>
+  <span class="bulk-count" id="bulkCount">0 selected</span>
+  <span class="bulk-sep" aria-hidden="true"></span>
+  <button class="btn btn-ghost btn-sm" type="button" id="bulkShip"><svg class="ic" aria-hidden="true"><use href="#i-package-check"/></svg><span>Mark as shipped</span></button>
+  <button class="btn btn-ghost btn-sm" type="button" id="bulkPrint"><svg class="ic" aria-hidden="true"><use href="#i-printer"/></svg><span>Print slips</span></button>
+  <button class="btn btn-ghost btn-sm" type="button" id="bulkExport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Export</span></button>
+  <span class="bulk-sep" aria-hidden="true"></span>
+  <button class="icon-btn" type="button" id="bulkClear" aria-label="Clear selection"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span id="toastText"></span></div>
+<p class="sr-only" id="live" aria-live="polite"></p>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= Data ================= */
+  // Every figure on the page is derived from the daily series and the order list below.
+  var DAY = 86400000;
+  var START = Date.UTC(2024, 11, 1);   // first day of history
+  var END = Date.UTC(2026, 11, 2);     // last complete day (today is Thu Dec 3, 2026)
+  var NOW = Date.UTC(2026, 11, 3, 10, 0);
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  var rnd = mulberry32(20261203);
+  var WEEK = [1.14, 0.92, 0.95, 0.98, 1.0, 1.03, 1.1];                // Sun..Sat
+  var SEASON = [0.8, 0.84, 0.94, 0.97, 1.0, 0.93, 0.88, 0.9, 0.98, 1.05, 1.18, 1.32]; // Jan..Dec
+  var EVENTS = { "2025-11-28": 2.4, "2025-11-29": 1.75, "2025-11-30": 1.45, "2025-12-01": 1.95,
+                 "2026-11-27": 2.45, "2026-11-28": 1.8, "2026-11-29": 1.5, "2026-11-30": 2.0 };
+  function iso(t) { return new Date(t).toISOString().slice(0, 10); }
+
+  var days = [];
+  for (var t = START, i = 0; t <= END; t += DAY, i++) {
+    var d = new Date(t);
+    var spike = EVENTS[iso(t)] || 1;
+    var base = 5.4 * Math.pow(1.17, i / 365) * WEEK[d.getUTCDay()] * SEASON[d.getUTCMonth()] * spike;
+    var orders = Math.max(2, Math.round(base * (0.8 + rnd() * 0.4)));
+    var aov = 71 + 4 * Math.sin(i / 23) + (rnd() - 0.5) * 9 - (spike > 1 ? 6 : 0);
+    days.push({
+      t: t,
+      orders: orders,
+      revenue: Math.round(orders * aov * 100),            // cents
+      returning: Math.round(orders * (0.33 + rnd() * 0.08))
+    });
+  }
+
+  var PRODUCTS = [
+    { id: "tea", name: "Kiln tea bowl", variant: "Iron glaze", cat: "Tableware", price: 38, photo: "photo-tea-bowl.webp", alt: "Dark iron glaze tea bowl with a russet rim", rate: 0.095, stock: 3, reorder: 12 },
+    { id: "shallow", name: "Ash glaze shallow bowl", variant: "22 cm", cat: "Tableware", price: 46, photo: "photo-shallow-bowl.webp", alt: "Shallow stoneware bowl in a straw coloured ash glaze", rate: 0.06, stock: 58 },
+    { id: "serve", name: "Porcelain serving bowl", variant: "White, 26 cm", cat: "Tableware", price: 64, photo: "photo-serving-bowl.webp", alt: "Deep white porcelain serving bowl on a grey ground", rate: 0.045, stock: 41 },
+    { id: "walnut", name: "Turned walnut bowl", variant: "Oiled, 24 cm", cat: "Wood and boards", price: 88, photo: "photo-walnut-bowl.webp", alt: "Round turned wooden bowl with a figured grain", rate: 0.03, stock: 2, reorder: 6 },
+    { id: "tumbler", name: "Facet tumblers", variant: "Set of 4", cat: "Glassware", price: 42, photo: "photo-tumbler.webp", alt: "Clear faceted drinking glass", rate: 0.07, stock: 120 },
+    { id: "carafe", name: "Ribbed water carafe", variant: "1 litre", cat: "Glassware", price: 36, photo: "photo-carafe.webp", alt: "Clear ribbed glass carafe with a narrow neck", rate: 0.065, stock: 74 },
+    { id: "jug", name: "Sea glass jug", variant: "Hand blown", cat: "Glassware", price: 58, photo: "photo-pitcher.webp", alt: "Pale aqua hand blown glass jug with applied trails", rate: 0.035, stock: 2, reorder: 6 },
+    { id: "napkin", name: "Linen napkins", variant: "Set of 4, natural", cat: "Linen", price: 32, photo: "photo-napkin.webp", alt: "Close view of a hemmed linen napkin with drawn thread stripes", rate: 0.08, stock: 3, reorder: 10 },
+    { id: "skillet", name: "Cast iron skillet", variant: "26 cm", cat: "Cookware", price: 72, photo: "photo-skillet.webp", alt: "Black cast iron skillet with a long handle", rate: 0.05, stock: 37 }
+  ];
+  var P = {}; PRODUCTS.forEach(function (p) { P[p.id] = p; });
+
+  var CATS = ["Tableware", "Glassware", "Cookware", "Linen", "Wood and boards"];
+  var CAT_WEIGHTS = { d7: [31, 25, 22, 12, 10], d30: [33, 23, 21, 13, 10], m12: [35, 21, 20, 14, 10] };
+
+  var CUSTOMERS = {
+    amara: { name: "Amara Osei", photo: "photo-avatar-1.webp", orders: 3 },
+    walter: { name: "Walter Brandt", photo: "photo-avatar-2.webp", orders: 6 },
+    daniel: { name: "Daniel Reyes", photo: "photo-avatar-3.webp", orders: 4 },
+    theo: { name: "Theo Marchetti", photo: "photo-avatar-4.webp", orders: 2 },
+    kenji: { name: "Kenji Mori", orders: 1 }, hannah: { name: "Hannah Kowalski", orders: 2 },
+    priya: { name: "Priya Raman", orders: 1 }, lucas: { name: "Lucas Ferreira", orders: 1 },
+    mei: { name: "Mei Tanaka", orders: 3 }, sofia: { name: "Sofia Lindgren", orders: 1 },
+    grace: { name: "Grace Achebe", orders: 1 }, omar: { name: "Omar Haddad", orders: 1 },
+    elena: { name: "Elena Petrova", orders: 2 }, ruth: { name: "Ruth Callahan", orders: 5 },
+    jonah: { name: "Jonah Feld", orders: 1 }, isabel: { name: "Isabel Duarte", orders: 1 },
+    nadia: { name: "Nadia Rahman", orders: 2 }, felix: { name: "Felix Wagner", orders: 1 },
+    claire: { name: "Claire Dubois", orders: 3 }, samuel: { name: "Samuel Okoye", orders: 1 },
+    lena: { name: "Lena Hoffmann", orders: 1 }, kofi: { name: "Kofi Mensah", orders: 2 }
+  };
+
+  // [id, customer, "MM-DD HH:MM" in December 2026, items, payment, fulfilment]
+  var RAW_ORDERS = [
+    [4150, "amara", "12-03 09:48", [["tea", 2], ["napkin", 1]], "Paid", "Unfulfilled"],
+    [4149, "kenji", "12-03 09:21", [["skillet", 1]], "Paid", "Unfulfilled"],
+    [4148, "hannah", "12-03 08:57", [["tumbler", 1], ["carafe", 1]], "Paid", "Unfulfilled"],
+    [4147, "walter", "12-03 08:12", [["walnut", 1]], "Pending", "Unfulfilled"],
+    [4146, "priya", "12-03 07:40", [["serve", 1], ["shallow", 4]], "Paid", "Unfulfilled"],
+    [4145, "lucas", "12-03 06:05", [["napkin", 2]], "Paid", "Unfulfilled"],
+    [4144, "daniel", "12-02 22:31", [["jug", 1], ["tumbler", 1]], "Paid", "Unfulfilled"],
+    [4143, "mei", "12-02 20:14", [["tea", 1]], "Paid", "Shipped"],
+    [4142, "theo", "12-02 18:47", [["skillet", 1], ["walnut", 1]], "Paid", "Shipped"],
+    [4141, "sofia", "12-02 16:02", [["shallow", 2], ["napkin", 1]], "Pending", "Unfulfilled"],
+    [4140, "grace", "12-02 14:25", [["carafe", 2]], "Paid", "Shipped"],
+    [4139, "omar", "12-02 12:10", [["serve", 1]], "Refunded", "Cancelled"],
+    [4138, "elena", "12-02 10:44", [["tumbler", 2]], "Paid", "Shipped"],
+    [4137, "ruth", "12-02 09:03", [["tea", 4]], "Paid", "Shipped"],
+    [4136, "jonah", "12-01 21:37", [["napkin", 1], ["carafe", 1]], "Paid", "Delivered"],
+    [4135, "isabel", "12-01 19:58", [["walnut", 1], ["shallow", 2]], "Paid", "Delivered"],
+    [4134, "nadia", "12-01 17:22", [["skillet", 1]], "Paid", "Delivered"],
+    [4133, "felix", "12-01 15:49", [["jug", 1]], "Refunded", "Cancelled"],
+    [4132, "claire", "12-01 13:30", [["serve", 2]], "Paid", "Delivered"],
+    [4131, "samuel", "12-01 11:15", [["tumbler", 1], ["napkin", 2]], "Pending", "Unfulfilled"],
+    [4130, "walter", "12-01 10:02", [["tea", 2]], "Paid", "Delivered"],
+    [4129, "mei", "12-01 09:12", [["shallow", 1]], "Paid", "Delivered"],
+    [4128, "lena", "12-01 08:40", [["carafe", 1], ["tumbler", 1]], "Paid", "Delivered"],
+    [4127, "kofi", "12-01 07:55", [["walnut", 1]], "Paid", "Delivered"]
+  ];
+  var SHIPPING = 650, FREE_FROM = 7500; // cents
+  var ORDERS = RAW_ORDERS.map(function (r) {
+    var mm = +r[2].slice(0, 2), dd = +r[2].slice(3, 5), hh = +r[2].slice(6, 8), mi = +r[2].slice(9, 11);
+    var subtotal = r[3].reduce(function (s, it) { return s + P[it[0]].price * 100 * it[1]; }, 0);
+    return {
+      id: r[0], customer: r[1], t: Date.UTC(2026, mm - 1, dd, hh, mi), items: r[3],
+      subtotal: subtotal, shipping: subtotal >= FREE_FROM ? 0 : SHIPPING,
+      total: subtotal + (subtotal >= FREE_FROM ? 0 : SHIPPING), pay: r[4], ful: r[5]
+    };
+  });
+  // The table holds every order since Dec 1, so the last two complete days of the series are
+  // counted from it: the chart, the KPIs and the table agree to the cent.
+  days.slice(-2).forEach(function (day) {
+    var placed = ORDERS.filter(function (o) { return o.t >= day.t && o.t < day.t + DAY; });
+    day.orders = placed.length;
+    day.revenue = sumBy(placed, "total");
+    day.returning = placed.filter(function (o) { return CUSTOMERS[o.customer].orders > 1; }).length;
+  });
+
+  /* ================= Periods ================= */
+  function sumBy(arr, k) { return arr.reduce(function (s, x) { return s + x[k]; }, 0); }
+  function monthly(fromY, fromM) {
+    var out = [];
+    for (var k = 0; k < 12; k++) {
+      var y = fromY + Math.floor((fromM + k) / 12), m = (fromM + k) % 12;
+      var rows = days.filter(function (x) { var dt = new Date(x.t); return dt.getUTCFullYear() === y && dt.getUTCMonth() === m; });
+      out.push({ t: Date.UTC(y, m, 1), month: true, orders: sumBy(rows, "orders"), revenue: sumBy(rows, "revenue"), returning: sumBy(rows, "returning") });
+    }
+    return out;
+  }
+  var PERIODS = {
+    d7: { label: "Last 7 days", short: "7 days", cur: days.slice(-7), prev: days.slice(-14, -7) },
+    d30: { label: "Last 30 days", short: "30 days", cur: days.slice(-30), prev: days.slice(-60, -30) },
+    m12: { label: "Last 12 months", short: "12 months", cur: monthly(2025, 11), prev: monthly(2024, 11) }
+  };
+
+  function totals(series) {
+    var revenue = sumBy(series, "revenue"), orders = sumBy(series, "orders"), returning = sumBy(series, "returning");
+    return { revenue: revenue, orders: orders, returning: returning, aov: revenue / orders };
+  }
+
+  // Largest remainder: split an integer total by weights so the parts add up exactly.
+  function apportion(total, weights) {
+    var w = weights.reduce(function (a, b) { return a + b; }, 0);
+    var raw = weights.map(function (x) { return total * x / w; });
+    var floor = raw.map(Math.floor), left = total - floor.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (x, i) { return [x - Math.floor(x), i]; }).sort(function (a, b) { return b[0] - a[0]; })
+      .slice(0, left).forEach(function (p) { floor[p[1]] += 1; });
+    return floor;
+  }
+
+  function productUnits(periodKey) {
+    var tot = totals(PERIODS[periodKey].cur).orders, r = mulberry32(periodKey.length * 977 + tot);
+    return PRODUCTS.map(function (p) {
+      var units = Math.round(tot * p.rate * (0.9 + r() * 0.2));
+      return { p: p, units: units, revenue: units * p.price * 100 };
+    });
+  }
+
+  /* ================= Formatting ================= */
+  var fmtMoney0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  var fmtMoney2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+  var fmtInt = new Intl.NumberFormat("en-US");
+  function money0(c) { return fmtMoney0.format(Math.round(c / 100)); }
+  function money2(c) { return fmtMoney2.format(c / 100); }
+  function pctChange(a, b) { return (a - b) / b * 100; }
+  function deltaHTML(v) {
+    var up = v >= 0;
+    return '<span class="delta ' + (up ? "up" : "down") + '"><svg class="ic ic-xs" aria-hidden="true"><use href="#i-' + (up ? "arrow-up-right" : "arrow-down-right") + '"/></svg>' +
+      '<span class="sr-only">' + (up ? "up " : "down ") + '</span>' + Math.abs(v).toFixed(1) + "%</span>";
+  }
+  function dayLabel(t, opts) { return new Date(t).toLocaleDateString("en-US", Object.assign({ timeZone: "UTC" }, opts)); }
+  function pointLabel(pt, long) {
+    if (pt.month) return dayLabel(pt.t, long ? { month: "long", year: "numeric" } : { month: "short" });
+    return dayLabel(pt.t, long ? { weekday: "short", month: "short", day: "numeric" } : { month: "short", day: "numeric" });
+  }
+  function rangeLabel(series) {
+    var a = series[0], b = series[series.length - 1];
+    if (a.month) return dayLabel(a.t, { month: "short", year: "numeric" }) + " to " + dayLabel(b.t, { month: "short", year: "numeric" });
+    return dayLabel(a.t, { month: "short", day: "numeric" }) + " to " + dayLabel(b.t, { month: "short", day: "numeric" });
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ================= Chart helpers ================= */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  // Monotone cubic (Fritsch and Carlson): smooth without overshooting the data.
+  function smoothPath(pts) {
+    var n = pts.length;
+    if (n < 2) return "";
+    var dx = [], dy = [], m = [], tg = [];
+    for (var i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; dy[i] = pts[i + 1][1] - pts[i][1]; m[i] = dy[i] / dx[i]; }
+    tg[0] = m[0]; tg[n - 1] = m[n - 2];
+    for (i = 1; i < n - 1; i++) tg[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (m[i] === 0) { tg[i] = tg[i + 1] = 0; continue; }
+      var a = tg[i] / m[i], b = tg[i + 1] / m[i], h = a * a + b * b;
+      if (h > 9) { var s = 3 / Math.sqrt(h); tg[i] = s * a * m[i]; tg[i + 1] = s * b * m[i]; }
+    }
+    var d = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1);
+    for (i = 0; i < n - 1; i++) {
+      var c = dx[i] / 3;
+      d += "C" + (pts[i][0] + c).toFixed(1) + "," + (pts[i][1] + tg[i] * c).toFixed(1) + " " +
+        (pts[i + 1][0] - c).toFixed(1) + "," + (pts[i + 1][1] - tg[i + 1] * c).toFixed(1) + " " +
+        pts[i + 1][0].toFixed(1) + "," + pts[i + 1][1].toFixed(1);
+    }
+    return d;
+  }
+  function niceScale(max, ticks) {
+    var rough = max / ticks, mag = Math.pow(10, Math.floor(Math.log10(rough))), norm = rough / mag;
+    var step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    return { step: step, top: Math.ceil(max / step) * step };
+  }
+  function axisMoney(cents) {
+    var v = cents / 100;
+    if (v === 0) return "$0";
+    if (v >= 1000) return "$" + (v / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "k";
+    return "$" + v;
+  }
+  var gradId = 0;
+  function areaGradient(svg) {
+    var id = "g" + (++gradId), defs = el("defs", {}, svg), g = el("linearGradient", { id: id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el("stop", { offset: "0%", "stop-color": "var(--accent)", "stop-opacity": 0.16 }, g);
+    el("stop", { offset: "100%", "stop-color": "var(--accent)", "stop-opacity": 0 }, g);
+    return id;
+  }
+
+  /* ================= State ================= */
+  var state = { period: "d30", tab: "all", q: "", sort: { key: "date", dir: "desc" }, page: 1, perPage: 8, selected: new Set(), hover: null };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var live = $("#live");
+  function announce(msg) { live.textContent = ""; setTimeout(function () { live.textContent = msg; }, 30); }
+
+  /* ================= KPIs ================= */
+  function sparkline(svg, values) {
+    var w = svg.clientWidth || 200, h = svg.clientHeight || 40;
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    svg.textContent = "";
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values), pad = 3;
+    var span = max - min || 1;
+    var pts = values.map(function (v, i) { return [i / (values.length - 1) * w, pad + (1 - (v - min) / span) * (h - pad * 2)]; });
+    var line = smoothPath(pts);
+    var id = areaGradient(svg);
+    el("path", { d: line + "L" + w + "," + h + "L0," + h + "Z", fill: "url(#" + id + ")" }, svg);
+    el("path", { d: line, fill: "none", stroke: "var(--accent)", "stroke-width": 1.5, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+  }
+  function renderKpis() {
+    var per = PERIODS[state.period], cur = totals(per.cur), prev = totals(per.prev);
+    var vs = "vs " + per.short + " before";
+    var defs = {
+      revenue: { v: money0(cur.revenue), d: pctChange(cur.revenue, prev.revenue), s: per.cur.map(function (x) { return x.revenue; }) },
+      orders: { v: fmtInt.format(cur.orders), d: pctChange(cur.orders, prev.orders), s: per.cur.map(function (x) { return x.orders; }) },
+      aov: { v: money2(Math.round(cur.aov)), d: pctChange(cur.aov, prev.aov), s: per.cur.map(function (x) { return x.revenue / x.orders; }) },
+      returning: { v: fmtInt.format(cur.returning), d: pctChange(cur.returning, prev.returning), s: per.cur.map(function (x) { return x.returning; }),
+        vs: (cur.returning / cur.orders * 100).toFixed(1) + "% of orders" }
+    };
+    $$(".kpi").forEach(function (k) {
+      var key = k.dataset.kpi, x = defs[key];
+      $("[data-value]", k).textContent = x.v;
+      $("[data-delta]", k).innerHTML = deltaHTML(x.d);
+      $("[data-vs]", k).textContent = x.vs || vs;
+      sparkline($("[data-spark]", k), x.s);
+    });
+  }
+
+  /* ================= Revenue chart ================= */
+  var chart = { wrap: $("#revChart"), svg: $("#revSvg"), tip: $("#revTip"), geo: null };
+  function renderRevenue() {
+    var per = PERIODS[state.period], cur = totals(per.cur), prev = totals(per.prev);
+    var dollars = money2(cur.revenue), cut = dollars.lastIndexOf(".");
+    $("#revTotal").innerHTML = esc(dollars.slice(0, cut)) + '<span class="cents">' + esc(dollars.slice(cut)) + "</span>";
+    $("#revDelta").innerHTML = deltaHTML(pctChange(cur.revenue, prev.revenue));
+    $("#revVs").textContent = "vs " + money2(prev.revenue) + " in " + rangeLabel(per.prev);
+    $("#revDesc").textContent = "Revenue for " + rangeLabel(per.cur) + ": " + money2(cur.revenue) + ", against " + money2(prev.revenue) +
+      " in the previous period. Focus the chart and use the left and right arrow keys to read each point.";
+    drawRevenue();
+  }
+  function drawRevenue() {
+    var per = PERIODS[state.period], svg = chart.svg;
+    var W = chart.wrap.clientWidth, H = chart.wrap.clientHeight;
+    var narrow = W < 520;
+    var m = { l: narrow ? 40 : 48, r: 12, t: 12, b: 28 };
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.textContent = "";
+    var cur = per.cur.map(function (x) { return x.revenue; }), prev = per.prev.map(function (x) { return x.revenue; });
+    var max = Math.max(Math.max.apply(null, cur), Math.max.apply(null, prev));
+    var sc = niceScale(max * 1.05, narrow ? 3 : 4);
+    var iw = W - m.l - m.r, ih = H - m.t - m.b, n = cur.length;
+    var x = function (i) { return m.l + (n === 1 ? iw / 2 : i / (n - 1) * iw); };
+    var y = function (v) { return m.t + (1 - v / sc.top) * ih; };
+
+    var axis = el("g", { class: "axis" }, svg);
+    for (var v = 0; v <= sc.top + 1; v += sc.step) {
+      var yy = Math.round(y(v)) + 0.5;
+      el("line", { class: "grid-line" + (v === 0 ? " base" : ""), x1: m.l, x2: W - m.r, y1: yy, y2: yy }, axis);
+      var tx = el("text", { x: m.l - 10, y: yy + 4, "text-anchor": "end" }, axis);
+      tx.textContent = axisMoney(v);
+    }
+    var every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / (narrow ? 56 : 72)))));
+    per.cur.forEach(function (pt, i) {
+      if (i % every !== 0 && i !== n - 1) return;
+      if (i !== n - 1 && x(n - 1) - x(i) < (narrow ? 58 : 66)) return; // keep the last label clear of its neighbour
+      var lx = el("text", { x: x(i), y: H - 8, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle" }, axis);
+      lx.textContent = pointLabel(pt, false);
+    });
+
+    var pPrev = prev.map(function (v, i) { return [x(i), y(v)]; });
+    var pCur = cur.map(function (v, i) { return [x(i), y(v)]; });
+    var id = areaGradient(svg);
+    var curLine = smoothPath(pCur);
+    el("path", { d: curLine + "L" + x(n - 1) + "," + y(0) + "L" + x(0) + "," + y(0) + "Z", fill: "url(#" + id + ")" }, svg);
+    el("path", { class: "line-prev", d: smoothPath(pPrev) }, svg);
+    el("path", { class: "line-cur", d: curLine }, svg);
+
+    var hover = el("g", { visibility: "hidden" }, svg);
+    var guide = el("line", { class: "guide", y1: m.t, y2: m.t + ih }, hover);
+    var dPrev = el("circle", { class: "dot-prev", r: 3.5 }, hover);
+    var dCur = el("circle", { class: "dot-cur", r: 4 }, hover);
+    chart.geo = { x: x, y: y, n: n, m: m, iw: iw, W: W, hover: hover, guide: guide, dPrev: dPrev, dCur: dCur };
+    if (state.hover != null) showPoint(Math.min(state.hover, n - 1), false);
+  }
+  function showPoint(i, speak) {
+    var g = chart.geo, per = PERIODS[state.period];
+    if (!g) return;
+    state.hover = i;
+    var c = per.cur[i], p = per.prev[i], gx = Math.round(g.x(i)) + 0.5;
+    g.hover.setAttribute("visibility", "visible");
+    g.guide.setAttribute("x1", gx); g.guide.setAttribute("x2", gx);
+    g.dCur.setAttribute("cx", g.x(i)); g.dCur.setAttribute("cy", g.y(c.revenue));
+    g.dPrev.setAttribute("cx", g.x(i)); g.dPrev.setAttribute("cy", g.y(p.revenue));
+    var ch = pctChange(c.revenue, p.revenue);
+    chart.tip.innerHTML =
+      '<p class="tip-date">' + esc(pointLabel(c, true)) + "</p>" +
+      '<p class="tip-row"><i></i><span>This period</span><b>' + money2(c.revenue) + "</b></p>" +
+      '<p class="tip-row"><i class="prev"></i><span>' + esc(pointLabel(p, true)) + "</span><b>" + money2(p.revenue) + "</b></p>" +
+      '<div class="tip-foot"><span class="num">' + fmtInt.format(c.orders) + " orders</span>" + deltaHTML(ch) + "</div>";
+    chart.tip.classList.add("is-on");
+    var tw = chart.tip.offsetWidth, th = chart.tip.offsetHeight;
+    var left = g.x(i) + 14;
+    if (left + tw > g.W - 4) left = g.x(i) - tw - 14;
+    var top = Math.max(0, Math.min(g.y(Math.max(c.revenue, p.revenue)) - th / 2, chart.wrap.clientHeight - th - 30));
+    chart.tip.style.transform = "translate(" + Math.max(0, left) + "px," + top + "px)";
+    if (speak) announce(pointLabel(c, true) + ", " + money2(c.revenue) + ", previous period " + money2(p.revenue) + ", " + (ch >= 0 ? "up " : "down ") + Math.abs(ch).toFixed(1) + " percent.");
+  }
+  function hidePoint() {
+    state.hover = null;
+    if (chart.geo) chart.geo.hover.setAttribute("visibility", "hidden");
+    chart.tip.classList.remove("is-on");
+  }
+  chart.wrap.addEventListener("pointermove", function (e) {
+    var g = chart.geo; if (!g) return;
+    var r = chart.wrap.getBoundingClientRect(), px = e.clientX - r.left;
+    var i = Math.round((px - g.m.l) / (g.iw / Math.max(1, g.n - 1)));
+    showPoint(Math.max(0, Math.min(g.n - 1, i)), false);
+  });
+  chart.wrap.addEventListener("pointerleave", function () { if (document.activeElement !== chart.wrap) hidePoint(); });
+  chart.wrap.addEventListener("focus", function () { showPoint(state.hover == null ? chart.geo.n - 1 : state.hover, true); });
+  chart.wrap.addEventListener("blur", hidePoint);
+  chart.wrap.addEventListener("keydown", function (e) {
+    var g = chart.geo, i = state.hover == null ? g.n - 1 : state.hover;
+    if (e.key === "ArrowRight") i = Math.min(g.n - 1, i + 1);
+    else if (e.key === "ArrowLeft") i = Math.max(0, i - 1);
+    else if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = g.n - 1;
+    else if (e.key === "Escape") { hidePoint(); return; }
+    else return;
+    e.preventDefault(); showPoint(i, true);
+  });
+
+  /* ================= Top products, categories, stock ================= */
+  function thumbHTML(p, cls) {
+    return '<span class="thumb ' + (cls || "") + '"><img src="' + p.photo + '" width="320" height="320" alt="' + esc(p.alt) + '" loading="lazy"></span>';
+  }
+  function renderTop() {
+    var per = PERIODS[state.period];
+    var list = productUnits(state.period).sort(function (a, b) { return b.revenue - a.revenue; }).slice(0, 6);
+    $("#topSub").textContent = "By revenue, " + per.label.toLowerCase();
+    $("#topList").innerHTML = list.map(function (x, i) {
+      return '<li class="prow"><span class="rank">' + (i + 1) + "</span>" + thumbHTML(x.p) +
+        '<div class="prow-text"><p class="prow-name">' + esc(x.p.name) + '</p><p class="prow-sub">' + esc(x.p.cat) + " · " + money2(x.p.price * 100) + "</p></div>" +
+        '<div class="prow-fig"><b>' + money0(x.revenue) + '</b><span>' + fmtInt.format(x.units) + " sold</span></div></li>";
+    }).join("");
+  }
+  function renderCategories() {
+    var per = PERIODS[state.period], total = totals(per.cur).revenue;
+    // split in whole dollars so the rows add up to the rounded total exactly
+    var parts = apportion(Math.round(total / 100), CAT_WEIGHTS[state.period]);
+    var pcts = apportion(100, parts);
+    $("#catSub").textContent = per.label;
+    $("#catTotal").textContent = money2(total);
+    $("#catBar").innerHTML = parts.map(function (c, i) { return '<span style="flex-grow:' + c + ";background:var(--cat-" + (i + 1) + ')"></span>'; }).join("");
+    $("#catList").innerHTML = parts.map(function (c, i) {
+      return '<li class="cat-row"><span class="cat-name"><i style="background:var(--cat-' + (i + 1) + ')"></i>' + CATS[i] +
+        "</span><b>" + fmtMoney0.format(c) + '</b><span class="pct">' + pcts[i] + "%</span></li>";
+    }).join("");
+    return { parts: parts, pcts: pcts };
+  }
+  function renderStock() {
+    var pace = productUnits("d30");
+    var low = PRODUCTS.filter(function (p) { return p.reorder && p.stock < p.reorder; });
+    $("#stockSub").textContent = low.length + " products below their reorder point";
+    $("#stockList").innerHTML = low.map(function (p) {
+      var units = pace.filter(function (x) { return x.p === p; })[0].units;
+      var cover = Math.max(1, Math.round(p.stock / (units / 30)));
+      return '<li class="stock-row">' + thumbHTML(p, "thumb-sm") +
+        '<div class="prow-text"><p class="prow-name">' + esc(p.name) + '</p><p class="prow-sub"><span class="num">' + p.stock + " left</span> · reorder at " + p.reorder + "</p>" +
+        '<div class="stock-meter" aria-hidden="true"><span style="width:' + Math.round(p.stock / p.reorder * 100) + '%"></span></div></div>' +
+        '<p class="stock-cover"><b class="num">' + cover + " " + (cover === 1 ? "day" : "days") + "</b>of cover</p>" +
+        '<button class="btn btn-secondary btn-xs" type="button" aria-label="Reorder ' + esc(p.name) + '">Reorder</button></li>';
+    }).join("");
+  }
+
+  /* ================= Orders ================= */
+  function initials(name) { return name.split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2); }
+  function hue(name) { var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 997; return (h % 4) + 1; }
+  function avatarHTML(c, cls) {
+    if (c.photo) return '<img class="avatar ' + (cls || "") + '" src="' + c.photo + '" width="160" height="160" alt="" loading="lazy">';
+    return '<span class="avatar initials ' + (cls || "") + '" data-hue="' + hue(c.name) + '" aria-hidden="true">' + initials(c.name) + "</span>";
+  }
+  function whenLabel(t) {
+    var d = Math.floor(t / DAY) - Math.floor(NOW / DAY);
+    var time = new Date(t).toISOString().slice(11, 16);
+    if (d === 0) return "Today, " + time;
+    if (d === -1) return "Yesterday, " + time;
+    return dayLabel(t, { month: "short", day: "numeric" }) + ", " + time;
+  }
+  function agoLabel(t) {
+    var min = Math.round((NOW - t) / 60000);
+    if (min < 60) return min + " min ago";
+    if (min < 60 * 24 && Math.floor(t / DAY) === Math.floor(NOW / DAY)) return Math.round(min / 60) + " h ago";
+    return whenLabel(t);
+  }
+  var TABS = {
+    all: function () { return true; },
+    unfulfilled: function (o) { return o.ful === "Unfulfilled"; },
+    unpaid: function (o) { return o.pay === "Pending"; },
+    shipped: function (o) { return o.ful === "Shipped"; },
+    refunded: function (o) { return o.pay === "Refunded"; }
+  };
+  var PAY_TONE = { Paid: "pos", Pending: "warn", Refunded: "muted" };
+  var FUL_TONE = { Unfulfilled: "warn", Shipped: "accent", Delivered: "pos", Cancelled: "muted" };
+  function matches(o, q) {
+    if (!q) return true;
+    q = q.toLowerCase().replace(/^#/, "");
+    var hay = [String(o.id), CUSTOMERS[o.customer].name].concat(o.items.map(function (it) { return P[it[0]].name; })).join(" ").toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+  function visibleOrders() {
+    var rows = ORDERS.filter(function (o) { return TABS[state.tab](o) && matches(o, state.q); });
+    var k = state.sort.key, dir = state.sort.dir === "asc" ? 1 : -1;
+    rows.sort(function (a, b) {
+      var va = k === "customer" ? CUSTOMERS[a.customer].name : k === "date" ? a.t : k === "total" ? a.total : a.id;
+      var vb = k === "customer" ? CUSTOMERS[b.customer].name : k === "date" ? b.t : k === "total" ? b.total : b.id;
+      return (va < vb ? -1 : va > vb ? 1 : 0) * dir || (b.t - a.t);
+    });
+    return rows;
+  }
+  function renderTabs() {
+    $$(".tab").forEach(function (tab) {
+      var n = ORDERS.filter(TABS[tab.dataset.tab]).length;
+      $("[data-count]", tab).textContent = n;
+    });
+    var unf = ORDERS.filter(TABS.unfulfilled).length;
+    $("#navUnfulfilled").textContent = unf;
+    $("#navUnfulfilled").setAttribute("aria-label", unf + " unfulfilled");
+  }
+  function renderOrders() {
+    var rows = visibleOrders(), pages = Math.max(1, Math.ceil(rows.length / state.perPage));
+    if (state.page > pages) state.page = pages;
+    var start = (state.page - 1) * state.perPage, pageRows = rows.slice(start, start + state.perPage);
+    $("#orows").innerHTML = pageRows.map(function (o) {
+      var c = CUSTOMERS[o.customer], sel = state.selected.has(o.id);
+      var qty = o.items.reduce(function (s, it) { return s + it[1]; }, 0);
+      var thumbs = o.items.slice(0, 3).map(function (it) { return thumbHTML(P[it[0]], "thumb-xs"); }).join("");
+      var itemNames = o.items.map(function (it) { return it[1] + " x " + P[it[0]].name; }).join(", ");
+      return '<tr data-id="' + o.id + '" class="' + (sel ? "is-selected" : "") + '">' +
+        '<td class="c-check"><input class="check" type="checkbox" data-row="' + o.id + '" ' + (sel ? "checked" : "") + ' aria-label="Select order ' + o.id + '"></td>' +
+        '<td class="c-id"><span class="order-id">#' + o.id + '</span><span class="id-when">' + whenLabel(o.t) + "</span></td>" +
+        '<td class="c-who"><div class="who">' + avatarHTML(c, "avatar-sm") + '<div><p class="who-name">' + esc(c.name) + '</p><p class="who-sub">' +
+          (c.orders === 1 ? "New customer" : c.orders + " orders") + "</p></div></div></td>" +
+        '<td class="c-date when">' + whenLabel(o.t) + "</td>" +
+        '<td class="c-items"><div class="items" title="' + esc(itemNames) + '"><span class="stack">' + thumbs + '</span><span class="num">' + qty + (qty === 1 ? " item" : " items") + "</span></div></td>" +
+        '<td class="c-num c-total total">' + money2(o.total) + "</td>" +
+        '<td class="c-pay"><span class="badge" data-tone="' + PAY_TONE[o.pay] + '"' + (o.pay === "Pending" ? ' data-fill="warn"' : "") + ">" + o.pay + "</span></td>" +
+        '<td class="c-ful"><span class="badge" data-tone="' + FUL_TONE[o.ful] + '">' + o.ful + "</span></td>" +
+        '<td class="c-menu"><button class="icon-btn icon-btn-sm" type="button" aria-label="Actions for order ' + o.id + '" aria-haspopup="menu" aria-expanded="false" data-menu="row-menu" data-align="end" data-order="' + o.id + '"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg></button></td>' +
+        "</tr>";
+    }).join("");
+    var empty = rows.length === 0;
+    $("#oempty").hidden = !empty;
+    $("#oemptyQ").textContent = state.q ? "“" + state.q + "”" : "this filter";
+    $(".table-scroll").hidden = empty;
+    $("#pagerText").textContent = empty ? "0 orders" : "Showing " + (start + 1) + " to " + (start + pageRows.length) + " of " + rows.length + " orders";
+    renderPager(pages);
+    syncChecks(pageRows);
+    renderBulk();
+  }
+  function renderPager(pages) {
+    var h = '<button class="page-btn" type="button" data-page="prev" aria-label="Previous page"' + (state.page === 1 ? " disabled" : "") + '><svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>';
+    for (var i = 1; i <= pages; i++) h += '<button class="page-btn" type="button" data-page="' + i + '"' + (i === state.page ? ' aria-current="page"' : "") + ' aria-label="Page ' + i + '">' + i + "</button>";
+    h += '<button class="page-btn" type="button" data-page="next" aria-label="Next page"' + (state.page === pages ? " disabled" : "") + '><svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>';
+    $("#pager").innerHTML = h;
+  }
+  function pageIds() { return $$("#orows tr").map(function (tr) { return +tr.dataset.id; }); }
+  function syncChecks() {
+    var ids = pageIds(), n = ids.filter(function (id) { return state.selected.has(id); }).length, all = $("#checkAll");
+    all.checked = ids.length > 0 && n === ids.length;
+    all.indeterminate = n > 0 && n < ids.length;
+  }
+  function renderBulk() {
+    var n = state.selected.size, bar = $("#bulkbar");
+    bar.hidden = n === 0;
+    $("#bulkCount").textContent = n + " selected";
+  }
+  function renderFeed() {
+    var ev = [];
+    ORDERS.slice(0, 3).forEach(function (o) {
+      ev.push({ t: o.t, ic: "shopping-bag", html: "<b>" + esc(CUSTOMERS[o.customer].name) + "</b> placed order <b>#" + o.id + "</b>", meta: money2(o.total) });
+    });
+    var refund = ORDERS.filter(function (o) { return o.id === 4139; })[0];
+    var jugOrder = ORDERS.filter(function (o) { return o.id === 4144; })[0];
+    ev.push({ t: jugOrder.t, ic: "circle-alert", html: "<b>Sea glass jug</b> fell below its reorder point", meta: P.jug.stock + " left" });
+    var shipped = ORDERS.filter(function (o) { return o.ful === "Shipped"; }).map(function (o) { return "#" + o.id; }).reverse();
+    ev.push({ t: Date.UTC(2026, 11, 3, 8, 30), ic: "truck", html: "<b>" + shipped.length + " orders</b> shipped with tracking", meta: shipped.slice(0, 2).join(", ") + " and " + (shipped.length - 2) + " more" });
+    ev.push({ t: Date.UTC(2026, 11, 2, 13, 18), ic: "rotate-ccw", html: "Refund issued for <b>#" + refund.id + "</b>", meta: money2(refund.total) });
+    ev.sort(function (a, b) { return b.t - a.t; });
+    $("#feed").innerHTML = ev.map(function (e) {
+      return '<li><span class="feed-ic"><svg class="ic" aria-hidden="true"><use href="#i-' + e.ic + '"/></svg></span><div class="feed-text"><p>' + e.html +
+        '</p><p class="feed-meta"><span class="num">' + esc(e.meta) + "</span> · " + agoLabel(e.t) + "</p></div></li>";
+    }).join("");
+  }
+
+  /* ================= Period ================= */
+  function setPeriod(p, quiet) {
+    state.period = p; state.hover = null;
+    var per = PERIODS[p];
+    $$("#periodSeg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.period === p)); });
+    $$("#period-menu [data-period]").forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.period === p)); });
+    $("#periodLabel").textContent = per.label;
+    $("#pageSub").textContent = "Thursday, December 3. Here is how Counter did over the " + per.label.toLowerCase() + ".";
+    chart.tip.classList.remove("is-on");
+    renderKpis(); renderRevenue(); renderTop(); renderCategories();
+    if (!quiet) announce("Showing " + per.label.toLowerCase() + ", " + rangeLabel(per.cur) + ". Revenue " + money2(totals(per.cur).revenue) + ".");
+  }
+  $$("#periodSeg button").forEach(function (b) { b.addEventListener("click", function () { setPeriod(b.dataset.period); }); });
+
+  /* ================= Menus ================= */
+  var openMenu = null;
+  function menuItems(menu) { return $$('[role^="menuitem"], [role="option"]', menu).filter(function (x) { return !x.hidden; }); }
+  function positionMenu(btn, menu) {
+    var r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight, vw = innerWidth, vh = innerHeight;
+    var left = btn.dataset.align === "end" ? r.right - mw : r.left;
+    left = Math.max(8, Math.min(left, vw - mw - 8));
+    var top = btn.dataset.side === "top" ? r.top - mh - 6 : r.bottom + 6;
+    if (top + mh > vh - 8) top = r.top - mh - 6;
+    menu.style.left = left + "px"; menu.style.top = Math.max(8, top) + "px";
+  }
+  function showMenu(btn, menu) {
+    closeMenu(false);
+    menu.hidden = false; positionMenu(btn, menu);
+    btn.setAttribute("aria-expanded", "true");
+    openMenu = { btn: btn, menu: menu };
+    var items = menuItems(menu), checked = items.filter(function (x) { return x.getAttribute("aria-checked") === "true"; })[0];
+    (checked || items[0]).focus();
+  }
+  function closeMenu(refocus) {
+    if (!openMenu) return;
+    openMenu.menu.hidden = true;
+    openMenu.btn.setAttribute("aria-expanded", "false");
+    if (refocus && document.contains(openMenu.btn)) openMenu.btn.focus();
+    openMenu = null;
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-menu]");
+    if (btn) {
+      var menu = document.getElementById(btn.dataset.menu);
+      if (openMenu && openMenu.btn === btn) { closeMenu(true); return; }
+      if (btn.dataset.order) menu.dataset.order = btn.dataset.order;
+      showMenu(btn, menu);
+      return;
+    }
+    if (openMenu && !openMenu.menu.contains(e.target)) closeMenu(false);
+  });
+  $$(".menu").forEach(function (menu) {
+    if (menu.id === "searchResults") return;
+    menu.addEventListener("keydown", function (e) {
+      var items = menuItems(menu), i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === "Home") { e.preventDefault(); items[0].focus(); }
+      else if (e.key === "End") { e.preventDefault(); items[items.length - 1].focus(); }
+      else if (e.key === "Tab") { closeMenu(false); }
+    });
+    menu.addEventListener("click", function (e) {
+      var item = e.target.closest('[role^="menuitem"]');
+      if (!item) return;
+      if (item.dataset.period) setPeriod(item.dataset.period);
+      if (item.getAttribute("role") === "menuitemradio" && !item.dataset.period) {
+        menuItems(menu).forEach(function (x) { if (x.getAttribute("role") === "menuitemradio") x.setAttribute("aria-checked", String(x === item)); });
+      }
+      if (menu.id === "row-menu") rowAction(item.dataset.act, +menu.dataset.order);
+      closeMenu(true);
+    });
+  });
+  window.addEventListener("resize", function () { if (openMenu) positionMenu(openMenu.btn, openMenu.menu); });
+  document.addEventListener("scroll", function () { if (openMenu && openMenu.menu.id === "row-menu") closeMenu(false); }, { passive: true });
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $("#toast"); $("#toastText").textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  // demo links go nowhere: keep the page in place, and say what would happen when a link carries a note
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest('a[href="#"], button[data-toast]');
+    if (!a) return;
+    if (a.tagName === "A") e.preventDefault();
+    if (a.dataset.toast) toast(a.dataset.toast);
+  });
+  function rowAction(act, id) {
+    var o = ORDERS.filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    if (act === "fulfil") {
+      if (o.ful === "Unfulfilled" && o.pay === "Paid") { o.ful = "Shipped"; renderTabs(); renderOrders(); toast("Order #" + id + " marked as shipped"); }
+      else toast(o.pay !== "Paid" ? "Order #" + id + " is not paid yet" : "Order #" + id + " is already " + o.ful.toLowerCase());
+    } else if (act === "refund") toast("Refund started for #" + id);
+    else if (act === "print") toast("Packing slip for #" + id + " sent to the printer");
+    else toast("Opening order #" + id);
+  }
+
+  /* ================= Table events ================= */
+  $$(".tab").forEach(function (tab, idx, all) {
+    tab.addEventListener("click", function () { selectTab(tab); });
+    tab.addEventListener("keydown", function (e) {
+      var j = all.indexOf(tab);
+      if (e.key === "ArrowRight") j = (j + 1) % all.length;
+      else if (e.key === "ArrowLeft") j = (j - 1 + all.length) % all.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = all.length - 1;
+      else return;
+      e.preventDefault(); all[j].focus(); selectTab(all[j]);
+    });
+  });
+  function selectTab(tab) {
+    $$(".tab").forEach(function (t) { var on = t === tab; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+    state.tab = tab.dataset.tab; state.page = 1;
+    renderOrders();
+    announce(visibleOrders().length + " " + tab.firstChild.textContent.trim().toLowerCase() + " orders");
+  }
+  var searchTimer;
+  $("#orderSearch").addEventListener("input", function (e) {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      state.q = e.target.value.trim(); state.page = 1; renderOrders();
+      announce(visibleOrders().length + " orders match");
+    }, 120);
+  });
+  $("#clearFilter").addEventListener("click", function () { $("#orderSearch").value = ""; state.q = ""; state.page = 1; renderOrders(); $("#orderSearch").focus(); });
+  $$("th[data-sort] .sort").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var th = b.closest("th"), key = th.dataset.sort;
+      var dir = state.sort.key === key ? (state.sort.dir === "asc" ? "desc" : "asc") : (key === "customer" ? "asc" : "desc");
+      state.sort = { key: key, dir: dir }; state.page = 1;
+      $$("th[data-sort]").forEach(function (h) {
+        var on = h === th;
+        h.setAttribute("aria-sort", on ? (dir === "asc" ? "ascending" : "descending") : "none");
+        $("use", h).setAttribute("href", on ? (dir === "asc" ? "#i-arrow-up" : "#i-arrow-down") : "#i-arrow-up-down");
+      });
+      renderOrders();
+      announce("Sorted by " + b.textContent.trim().toLowerCase() + ", " + (dir === "asc" ? "ascending" : "descending"));
+    });
+  });
+  $("#pager").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-page]"); if (!b || b.disabled) return;
+    var pages = Math.ceil(visibleOrders().length / state.perPage);
+    state.page = b.dataset.page === "prev" ? state.page - 1 : b.dataset.page === "next" ? state.page + 1 : +b.dataset.page;
+    state.page = Math.max(1, Math.min(pages, state.page));
+    renderOrders();
+    var cur = $('#pager [aria-current="page"]'); if (b.dataset.page !== "prev" && b.dataset.page !== "next" && cur) cur.focus();
+    announce("Page " + state.page + " of " + pages);
+  });
+  $("#orows").addEventListener("change", function (e) {
+    var cb = e.target.closest("[data-row]"); if (!cb) return;
+    var id = +cb.dataset.row;
+    if (cb.checked) state.selected.add(id); else state.selected.delete(id);
+    cb.closest("tr").classList.toggle("is-selected", cb.checked);
+    syncChecks(); renderBulk();
+  });
+  $("#checkAll").addEventListener("change", function (e) {
+    var ids = pageIds();
+    ids.forEach(function (id) { if (e.target.checked) state.selected.add(id); else state.selected.delete(id); });
+    renderOrders();
+  });
+  function clearSelection() { state.selected.clear(); renderOrders(); }
+  $("#bulkClear").addEventListener("click", function () { clearSelection(); $("#checkAll").focus(); });
+  $("#bulkShip").addEventListener("click", function () {
+    var n = 0, skipped = 0;
+    ORDERS.forEach(function (o) {
+      if (!state.selected.has(o.id)) return;
+      if (o.ful === "Unfulfilled" && o.pay === "Paid") { o.ful = "Shipped"; n++; } else skipped++;
+    });
+    state.selected.clear(); renderTabs(); renderOrders();
+    toast(n + (n === 1 ? " order" : " orders") + " marked as shipped" + (skipped ? ", " + skipped + " skipped" : ""));
+    $("#checkAll").focus();
+  });
+  $("#bulkPrint").addEventListener("click", function () { toast(state.selected.size + " packing slips sent to the printer"); });
+  $("#bulkExport").addEventListener("click", function () { toast(state.selected.size + " orders exported"); });
+
+  /* ================= Global search ================= */
+  var gs = $("#globalSearch"), results = $("#searchResults"), active = -1;
+  function searchItems(q) {
+    q = q.trim().toLowerCase().replace(/^#/, "");
+    if (!q) return [];
+    var out = [];
+    ORDERS.forEach(function (o) {
+      var c = CUSTOMERS[o.customer];
+      if ((String(o.id) + " " + c.name).toLowerCase().indexOf(q) !== -1)
+        out.push({ kind: "Order", label: "#" + o.id + " · " + c.name, sub: money2(o.total) + " · " + o.ful, q: String(o.id) });
+    });
+    PRODUCTS.forEach(function (p) {
+      if ((p.name + " " + p.cat).toLowerCase().indexOf(q) !== -1)
+        out.push({ kind: "Product", label: p.name, sub: p.cat + " · " + p.stock + " in stock", q: p.name, p: p });
+    });
+    return out.slice(0, 7);
+  }
+  function renderResults() {
+    var items = searchItems(gs.value);
+    active = items.length ? 0 : -1;
+    if (!gs.value.trim()) { results.hidden = true; gs.setAttribute("aria-expanded", "false"); return; }
+    results.innerHTML = items.length ? items.map(function (it, i) {
+      return '<div class="menu-item" role="option" id="sr-' + i + '" data-q="' + esc(it.q) + '" aria-selected="' + (i === 0) + '">' +
+        (it.p ? '<span class="thumb thumb-xs"><img src="' + it.p.photo + '" width="320" height="320" alt=""></span>' : '<svg class="ic" aria-hidden="true"><use href="#i-shopping-bag"/></svg>') +
+        '<span style="min-width:0"><span>' + esc(it.label) + '</span><span class="r-sub">' + esc(it.kind + " · " + it.sub) + "</span></span></div>";
+    }).join("") : '<p class="empty-r">Nothing found for “' + esc(gs.value.trim()) + '”</p>';
+    var r = gs.getBoundingClientRect();
+    results.style.left = r.left + "px"; results.style.top = r.bottom + 6 + "px"; results.style.width = Math.max(r.width, 300) + "px";
+    results.hidden = false; gs.setAttribute("aria-expanded", "true");
+    gs.setAttribute("aria-activedescendant", active >= 0 ? "sr-0" : "");
+  }
+  function moveActive(d) {
+    var opts = $$('[role="option"]', results); if (!opts.length) return;
+    active = (active + d + opts.length) % opts.length;
+    opts.forEach(function (o, i) { o.setAttribute("aria-selected", String(i === active)); });
+    gs.setAttribute("aria-activedescendant", "sr-" + active);
+    opts[active].scrollIntoView({ block: "nearest" });
+  }
+  function pickResult(opt) {
+    var q = opt.dataset.q;
+    closeResults();
+    gs.value = "";
+    $("#orderSearch").value = q; state.q = q; state.tab = "all"; state.page = 1;
+    $$(".tab").forEach(function (t) { var on = t.dataset.tab === "all"; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+    renderOrders();
+    $("#orders").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    $("#orderSearch").focus({ preventScroll: true });
+    announce(visibleOrders().length + " orders match " + q);
+  }
+  function closeResults() { results.hidden = true; gs.setAttribute("aria-expanded", "false"); gs.removeAttribute("aria-activedescendant"); }
+  gs.addEventListener("input", renderResults);
+  gs.addEventListener("focus", function () { if (gs.value.trim()) renderResults(); });
+  gs.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); moveActive(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveActive(-1); }
+    else if (e.key === "Enter") { var o = $$('[role="option"]', results)[active]; if (o && !results.hidden) { e.preventDefault(); pickResult(o); } }
+  });
+  results.addEventListener("mousedown", function (e) { var o = e.target.closest('[role="option"]'); if (o) { e.preventDefault(); pickResult(o); } });
+  gs.addEventListener("blur", function () { setTimeout(closeResults, 120); });
+
+  /* ================= Shell: sidebar, drawer, theme ================= */
+  var root = document.documentElement, app = $("#app"), navToggle = $("#navToggle"), mqDrawer = matchMedia("(max-width: 1023px)");
+  function syncToggle() {
+    if (mqDrawer.matches) {
+      var open = app.classList.contains("drawer-open");
+      navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      navToggle.setAttribute("aria-expanded", String(open));
+    } else {
+      var collapsed = root.dataset.sidebar === "collapsed";
+      navToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+      navToggle.setAttribute("aria-expanded", String(!collapsed));
+    }
+  }
+  function openDrawer() { app.classList.add("drawer-open"); syncToggle(); setTimeout(function () { $(".ws-btn").focus(); }, 60); }
+  function closeDrawer(refocus) { if (!app.classList.contains("drawer-open")) return; app.classList.remove("drawer-open"); syncToggle(); if (refocus) navToggle.focus(); }
+  navToggle.addEventListener("click", function () {
+    if (mqDrawer.matches) { app.classList.contains("drawer-open") ? closeDrawer(true) : openDrawer(); return; }
+    var collapsed = root.dataset.sidebar === "collapsed";
+    if (collapsed) delete root.dataset.sidebar; else root.dataset.sidebar = "collapsed";
+    try { localStorage.setItem("counter-sidebar", collapsed ? "expanded" : "collapsed"); } catch (e) {}
+    syncToggle();
+  });
+  $("#scrim").addEventListener("click", function () { closeDrawer(true); });
+  $$(".sidebar .nav-item").forEach(function (a) { a.addEventListener("click", function () { if (mqDrawer.matches) closeDrawer(false); }); });
+  mqDrawer.addEventListener("change", function () { app.classList.remove("drawer-open"); syncToggle(); });
+  $("#sidebar").addEventListener("keydown", function (e) {
+    if (e.key !== "Tab" || !app.classList.contains("drawer-open")) return;
+    var f = $$("#sidebar a, #sidebar button").filter(function (x) { return x.offsetParent !== null; });
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  });
+
+  var themeBtn = $("#themeToggle");
+  function syncTheme() { themeBtn.setAttribute("aria-label", root.dataset.theme === "dark" ? "Switch to light mode" : "Switch to dark mode"); }
+  themeBtn.addEventListener("click", function () {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("counter-theme", root.dataset.theme); } catch (e) {}
+    syncTheme();
+  });
+
+  /* ================= Keyboard ================= */
+  document.addEventListener("keydown", function (e) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+    if ((e.key === "/" && !typing) || (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey))) { e.preventDefault(); gs.focus(); gs.select(); return; }
+    if (e.key !== "Escape") return;
+    if (openMenu) { e.preventDefault(); closeMenu(true); return; }
+    if (!results.hidden) { closeResults(); return; }
+    if (app.classList.contains("drawer-open")) { closeDrawer(true); return; }
+    if (document.activeElement === gs || document.activeElement === $("#orderSearch")) { document.activeElement.blur(); return; }
+    if (state.selected.size) { clearSelection(); }
+  });
+
+  var topbar = $("#topbar");
+  document.addEventListener("scroll", function () { topbar.classList.toggle("is-scrolled", scrollY > 4); }, { passive: true });
+
+  /* ================= Boot ================= */
+  // Payout for the week of Nov 23 to 29: gross sales less card fees of 2.9% plus 30 cents an order.
+  var payWeek = days.filter(function (x) { return x.t >= Date.UTC(2026, 10, 23) && x.t <= Date.UTC(2026, 10, 29); });
+  var payout = Math.round(sumBy(payWeek, "revenue") * 0.971) - 30 * sumBy(payWeek, "orders");
+  $("#payoutAmt").textContent = money2(payout);
+  renderTabs(); renderOrders(); renderStock(); renderFeed(); setPeriod("d30", true); syncToggle(); syncTheme();
+  var ro = new ResizeObserver(function () { drawRevenue(); renderKpis(); });
+  ro.observe(chart.wrap);
+
+  // Exposed for the checks in the theme's test scripts; harmless in production.
+  window.Counter = { payout: payout, payWeek: payWeek, days: days, PERIODS: PERIODS, ORDERS: ORDERS, PRODUCTS: PRODUCTS, totals: totals, apportion: apportion, productUnits: productUnits, CAT_WEIGHTS: CAT_WEIGHTS, TABS: TABS, state: state };
+})();
+</script>
+</body>
+</html>
