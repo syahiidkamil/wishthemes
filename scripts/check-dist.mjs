@@ -295,3 +295,16 @@ test("every theme page uses its own 1200x630 card", () => {
   });
   assert.deepEqual(problems, [], "theme card problems");
 });
+
+// The contract's thumbnail is the first 1440x900 viewport. Catalog cards and
+// the social card are cut from it, so a smaller shot shows up soft in both.
+test("every theme thumbnail.png is exactly 1440x900", () => {
+  const r = readJson("registry.json");
+  const problems = r.themes.flatMap((t) => {
+    const built = distPathFor(t.thumbnail);
+    if (!built) return [`theme ${t.slug}: thumbnail ${t.thumbnail} was not built`];
+    const { width, height } = pngSize(built);
+    return width === 1440 && height === 900 ? [] : [`theme ${t.slug}: thumbnail.png is ${width}x${height}, not 1440x900`];
+  });
+  assert.deepEqual(problems, [], "theme thumbnail problems");
+});
