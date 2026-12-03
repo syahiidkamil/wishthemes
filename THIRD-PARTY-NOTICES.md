@@ -27,6 +27,7 @@ other copyright (c) for Lucide are held by Lucide Contributors 2022. https://luc
 
 Used in:
 
+- `src/content/themes/ai-receptionist-landing/`
 - `src/content/themes/apparel-store/`
 - `src/content/themes/hotel-software-landing/`
 - `src/content/themes/interior-studio-site/`
@@ -44,6 +45,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 
 | Theme | Families |
 |---|---|
+| `ai-receptionist-landing` | Instrument Sans |
 | `apparel-store` | Newsreader, Hanken Grotesk |
 | `hotel-software-landing` | Literata, Figtree |
 | `interior-studio-site` | Host Grotesk, Source Serif 4 |
