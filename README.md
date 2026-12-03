@@ -6,7 +6,41 @@ Every theme is one `index.html` with inline CSS and JS and no build step (the gr
 
 MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](https://wishthemes.com)**.
 
-<img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow inventory admin, a pharmacy inventory admin theme" width="560">
+## Themes
+
+Every brand, person and company in a theme is invented. The photographs are real, from stock libraries, and credited in each theme's `PHOTOS.md`.
+
+<!-- themes:start -->
+<table>
+<tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/interior-studio-site"><img src="src/content/themes/interior-studio-site/thumbnail.png" alt="Arden Lowe: Interior Studio Site"></a><br><b>Arden Lowe</b><br>Interior Studio Site</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/restaurant-booking-site"><img src="src/content/themes/restaurant-booking-site/thumbnail.png" alt="Brannick: Restaurant Booking Site"></a><br><b>Brannick</b><br>Restaurant Booking Site</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/coffee-subscription-store"><img src="src/content/themes/coffee-subscription-store/thumbnail.png" alt="Brimwell Coffee: Coffee Subscription Store"></a><br><b>Brimwell Coffee</b><br>Coffee Subscription Store</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/store-admin-dashboard"><img src="src/content/themes/store-admin-dashboard/thumbnail.png" alt="Counter: Store Admin Dashboard"></a><br><b>Counter</b><br>Store Admin Dashboard</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/hotel-software-landing"><img src="src/content/themes/hotel-software-landing/thumbnail.png" alt="Fanlight: Hotel Software Landing"></a><br><b>Fanlight</b><br>Hotel Software Landing</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/crm-dashboard"><img src="src/content/themes/crm-dashboard/thumbnail.png" alt="Ferrule CRM: CRM Dashboard"></a><br><b>Ferrule CRM</b><br>CRM Dashboard</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/ai-receptionist-landing"><img src="src/content/themes/ai-receptionist-landing/thumbnail.png" alt="Hollin: AI Receptionist Landing"></a><br><b>Hollin</b><br>AI Receptionist Landing</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/tech-conference-site"><img src="src/content/themes/tech-conference-site/thumbnail.png" alt="Joinery: Tech Conference Site"></a><br><b>Joinery</b><br>Tech Conference Site</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/mobile-app-landing"><img src="src/content/themes/mobile-app-landing/thumbnail.png" alt="Lacet: Mobile App Landing"></a><br><b>Lacet</b><br>Mobile App Landing</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/inventory-warehouse-admin"><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow: Inventory Admin"></a><br><b>Morrow</b><br>Inventory Admin</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/web-analytics-dashboard"><img src="src/content/themes/web-analytics-dashboard/thumbnail.png" alt="Plover: Web Analytics Dashboard"></a><br><b>Plover</b><br>Web Analytics Dashboard</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/apparel-store"><img src="src/content/themes/apparel-store/thumbnail.png" alt="Sable & Rye: Apparel Store"></a><br><b>Sable & Rye</b><br>Apparel Store</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/banking-dashboard"><img src="src/content/themes/banking-dashboard/thumbnail.png" alt="Tolvan: Business Banking Dashboard"></a><br><b>Tolvan</b><br>Business Banking Dashboard</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/photographer-portfolio"><img src="src/content/themes/photographer-portfolio/thumbnail.png" alt="Tove Brandel: Photographer Portfolio"></a><br><b>Tove Brandel</b><br>Photographer Portfolio</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/real-estate-agency-site"><img src="src/content/themes/real-estate-agency-site/thumbnail.png" alt="Vang & Holm: Real Estate Agency Site"></a><br><b>Vang & Holm</b><br>Real Estate Agency Site</td>
+</tr>
+</table>
+<!-- themes:end -->
+
+The gallery is generated: `node scripts/readme-gallery.mjs` rewrites it from the published themes.
 
 ## Why
 
@@ -89,7 +123,7 @@ The CLI lives in [`packages/cli/`](packages/cli/). Its search reuses the site's 
 ## Contribute a theme
 
 1. Pick a planned item from the [catalog](https://wishthemes.com/catalog) or [`backlog.json`](https://wishthemes.com/backlog.json) and note its id (`T003`).
-2. Create `src/content/themes/<slug>/` with `index.html`, `components.html`, and `design.md`. Follow [`inventory-warehouse-admin`](src/content/themes/inventory-warehouse-admin/) for the shape of `design.md`. Realistic content, no lorem ipsum, no external scripts.
+2. Create `src/content/themes/<slug>/` with `index.html`, `components.html`, and `design.md`. Follow [`inventory-warehouse-admin`](src/content/themes/inventory-warehouse-admin/) for the shape of `design.md`. Realistic content, no lorem ipsum, no external scripts. Invented brands and people only, with `.example` addresses. If the page uses photographs, ship them as `photo-*.webp` you may redistribute (CC0, public domain, or CC BY) and credit each one in a `PHOTOS.md`.
 3. Take the thumbnail: `node scripts/shot.mjs file://$PWD/src/content/themes/<slug>/ src/content/themes/<slug> 'thumbnail|index.html|1440|900'`.
 4. Write `index.md` last (copy an existing one and set `backlogId`). The site only sees a theme once `index.md` exists.
 5. `npm run build && npm run check`, then open a pull request.
@@ -100,4 +134,4 @@ Need a surface that is not here yet? [Open a wish](https://github.com/syahiidkam
 
 ## Licence
 
-MIT. Use the themes and assets in personal and commercial work, client projects, and products; modify and redistribute them. Keep the licence notice when you redistribute the files themselves. Attribution in your UI is appreciated, never required. Full text: [wishthemes.com/license](https://wishthemes.com/license). Icons from Tabler, Phosphor and Iconoir (all MIT) and the Google Fonts each theme loads are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+MIT. Use the themes and assets in personal and commercial work, client projects, and products; modify and redistribute them. Keep the licence notice when you redistribute the files themselves. Attribution in your UI is appreciated, never required. Full text: [wishthemes.com/license](https://wishthemes.com/license). The photographs inside a theme are the exception: each keeps its own licence (CC0 or CC BY), listed in that theme's `PHOTOS.md`. Icons from Tabler (MIT) and Lucide (ISC) and the Google Fonts each theme loads are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
