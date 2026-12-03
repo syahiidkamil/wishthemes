@@ -41,6 +41,7 @@ Used in:
 - `src/content/themes/photographer-portfolio/`
 - `src/content/themes/real-estate-agency-site/`
 - `src/content/themes/restaurant-booking-site/`
+- `src/content/themes/space-game-ui-kit/`
 - `src/content/themes/store-admin-dashboard/`
 - `src/content/themes/tech-conference-site/`
 - `src/content/themes/web-analytics-dashboard/`
@@ -72,6 +73,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `photographer-portfolio` | Archivo |
 | `real-estate-agency-site` | Schibsted Grotesk |
 | `restaurant-booking-site` | Fraunces, Albert Sans |
+| `space-game-ui-kit` | Barlow, Barlow Semi Condensed |
 | `store-admin-dashboard` | Geist, Geist Mono |
 | `tech-conference-site` | Bricolage Grotesque |
 | `web-analytics-dashboard` | IBM Plex Sans, IBM Plex Mono |
