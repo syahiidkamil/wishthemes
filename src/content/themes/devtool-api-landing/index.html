@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>platen(1): background jobs that finish</title>
   <meta name="description" content="Platen is durable background jobs and cron over HTTP. Enqueue from any language. Platen retries with backoff, dedupes with idempotency keys and logs every attempt.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F7F8F3'/%3E%3Crect y='8' width='32' height='8' fill='%23DCEBD9'/%3E%3Crect y='24' width='32' height='8' fill='%23DCEBD9'/%3E%3Cpath d='M9 6h8a6 6 0 0 1 0 12h-4v8H9z' fill='%23101410'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#F7F8F3">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F7F8F3'/%3E%3Crect y='8' width='32' height='8' fill='%23CFE5CB'/%3E%3Crect y='24' width='32' height='8' fill='%23CFE5CB'/%3E%3Cpath d='M9 6h8a6 6 0 0 1 0 12h-4v8H9z' fill='%23101410'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
@@ -18,17 +19,17 @@
       --paper: #F7F8F3;
       --ink: #101410;
       --muted: #566056;
-      --muted-on-band: #4A554A;
-      --band: #DCEBD9;
+      --muted-on-greenbar: #4A554A;
+      --greenbar: #CFE5CB;
       --rule: #C9CEC4;
-      --hole: #8D968B;
+      --feed-hole: #8D968B;
       --link: #1A3FD0;
       --ok: #1B6E2D;
-      --ok-on-band: #176227;
+      --ok-on-greenbar: #176227;
       --fail: #B42318;
-      --fail-on-band: #A51F15;
+      --fail-on-greenbar: #A51F15;
       --warn: #8A5A00;
-      --warn-on-band: #7A4F00;
+      --warn-on-greenbar: #7A4F00;
 
       /* type */
       --font: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -60,11 +61,19 @@
       --gap-para: var(--line);
       --half: calc(var(--line) / 2);
       --quarter: calc(var(--line) / 4);
+      --pad-control: 1ch;
+      --gap-inline: 2ch;
+      --col-label: 17ch;
+      --col-plan: 19ch;
+      --marker: 4ch;
+      --underline-offset: 0.2em;
 
       /* printout */
       --strip-lines: 26;
       --ev-lines: 2;
       --ev-gap: 2ch;
+      --col-time: 12ch;
+      --col-event: 9ch;
       --hole-margin: 2ch;
       --hole-radius: calc(var(--line) / 6);
       --strip-pad: 1ch;
@@ -90,11 +99,11 @@
     h1, h2, h3 { font-size: inherit; font-weight: var(--w-bold); }
     pre, code, kbd, button, table { font: inherit; }
     b, strong { font-weight: var(--w-bold); }
-    var { font-style: normal; text-decoration: underline; text-underline-offset: 0.2em; }
+    var { font-style: normal; text-decoration: underline; text-underline-offset: var(--underline-offset); }
     a {
       color: var(--link);
       text-decoration: underline;
-      text-underline-offset: 0.2em;
+      text-underline-offset: var(--underline-offset);
       text-decoration-thickness: var(--border);
     }
     a:hover { text-decoration-thickness: var(--border-heavy); }
@@ -119,7 +128,7 @@
     .manual { padding-block: var(--line) calc(var(--line) * 2); min-width: 0; }
     .side { display: none; }
 
-    .mast, .colophon { display: flex; justify-content: space-between; gap: 1ch; }
+    .mast, .colophon { display: flex; justify-content: space-between; gap: var(--pad-control); }
     .mast span:nth-child(2), .colophon span:nth-child(2) { text-align: center; }
     .colophon { margin-top: calc(var(--line) * 3); }
 
@@ -129,7 +138,7 @@
     .sb { padding-left: var(--indent); }
     .sb > * + * { margin-top: var(--gap-para); }
     .sb p, .sb dd { max-width: var(--measure); text-wrap: pretty; }
-    .sb p a { white-space: nowrap; }
+    .sb p a, .nb { white-space: nowrap; }
     .sub {
       margin-left: calc(var(--indent-sub) - var(--indent));
     }
@@ -145,7 +154,7 @@
     /* ---------- controls: brackets are the border ---------- */
     .btn {
       display: inline-block;
-      padding: var(--half) 1ch;
+      padding: var(--half) var(--pad-control);
       border: 0;
       border-radius: var(--radius);
       background: transparent;
@@ -155,34 +164,34 @@
       white-space: pre;
       cursor: pointer;
     }
-    .btn:hover { background: var(--band); text-decoration: none; }
+    .btn:hover { background: var(--greenbar); text-decoration: none; }
     .btn:active { background: var(--ink); color: var(--paper); }
     .btn-primary { background: var(--ink); color: var(--paper); font-weight: var(--w-bold); }
     .btn-primary:hover { background: var(--ink); text-decoration: underline; text-decoration-thickness: var(--border-heavy); }
-    .btn-primary:active { background: var(--band); color: var(--ink); }
+    .btn-primary:active { background: var(--greenbar); color: var(--ink); }
     .btn-tight { padding-block: var(--quarter); }
     .btn[aria-disabled="true"] { color: var(--muted); cursor: default; }
     .btn[aria-disabled="true"]:hover { background: transparent; }
     .btn-big {
       font-size: calc(var(--fs) * var(--scale-2));
       line-height: calc(var(--line) * var(--scale-2));
-      padding: var(--half) 0.5ch;
+      padding: var(--half) calc(var(--pad-control) / var(--scale-2));
     }
-    .actions { display: flex; flex-wrap: wrap; gap: 0 1ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0 var(--pad-control); }
 
-    .cmd { display: flex; justify-content: space-between; align-items: center; gap: 2ch; height: var(--line); }
-    .cmd .btn { margin-right: -1ch; }
+    .cmd { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-inline); height: var(--line); }
+    .cmd .btn { margin-right: calc(var(--pad-control) * -1); }
     .sig { white-space: nowrap; }
 
     /* ---------- listings: code with a head line and a rule above and below ---------- */
     .listing { border-bottom: var(--border) solid var(--rule); }
     .listing-head {
-      display: flex; align-items: center; gap: 2ch;
+      display: flex; align-items: center; gap: var(--gap-inline);
       height: calc(var(--line) * 2);
       border-bottom: var(--border) solid var(--ink);
     }
     .listing-head .file { color: var(--muted); }
-    .listing-head .copy { margin-left: auto; margin-right: -1ch; }
+    .listing-head .copy { margin-left: auto; margin-right: calc(var(--pad-control) * -1); }
     .hint { display: none; color: var(--muted); white-space: nowrap; margin-left: auto; }
     [data-overflow="true"] .hint { display: inline; }
     [data-overflow="true"] .hint + .copy { margin-left: 0; }
@@ -197,17 +206,16 @@
 
     .tabs { display: flex; align-self: stretch; min-width: 0; }
     .tab {
-      padding: 0 1ch;
+      padding: 0 var(--pad-control);
       border: 0;
       border-radius: var(--radius);
       background: transparent;
       color: var(--ink);
       cursor: pointer;
     }
-    .tab:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+    .tab:hover { text-decoration: underline; text-underline-offset: var(--underline-offset); }
     .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); font-weight: var(--w-bold); }
-    .tab:focus-visible { outline-offset: calc(var(--focus-offset) * -3); outline-color: var(--link); }
-    .tab[aria-selected="true"]:focus-visible { outline-color: var(--paper); box-shadow: 0 0 0 var(--focus-width) var(--link); }
+    .tab:focus-visible { position: relative; z-index: 1; }
     [hidden] { display: none !important; }
 
     .diagram pre { white-space: pre; line-height: var(--line); }
@@ -215,17 +223,17 @@
 
     /* ---------- tables: aligned text, alternate rows on the band ---------- */
     table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    tbody th { width: 17ch; }
-    th, td { padding: 0 2ch 0 1ch; text-align: left; font-weight: var(--w-regular); vertical-align: top; }
+    tbody th { width: var(--col-label); }
+    th, td { padding: 0 var(--gap-inline) 0 var(--pad-control); text-align: left; font-weight: var(--w-regular); vertical-align: top; }
     thead th { font-weight: var(--w-bold); border-bottom: var(--border) solid var(--ink); }
     tbody th { font-weight: var(--w-medium); }
-    .plans td, .plans thead th + th { width: 19ch; }
+    .plans td, .plans thead th + th { width: var(--col-plan); }
     .plans td:last-child, .plans thead th:last-child { width: auto; }
-    tbody tr:nth-child(odd) { background: var(--band); }
-    tbody tr:nth-child(odd) .dim { color: var(--muted-on-band); }
+    tbody tr:nth-child(odd) { background: var(--greenbar); }
+    tbody tr:nth-child(odd) .dim { color: var(--muted-on-greenbar); }
     .dim { color: var(--muted); }
-    .table-wrap { margin-left: -1ch; }
-    .table-hint { display: none; color: var(--muted); margin-left: 1ch; }
+    .table-wrap { margin-left: calc(var(--pad-control) * -1); }
+    .table-hint { display: none; color: var(--muted); margin-left: var(--pad-control); }
     [data-overflow="true"] > .table-hint { display: block; }
     .limits td { white-space: normal; }
 
@@ -233,7 +241,7 @@
     .opts dd { padding-left: var(--indent); }
     .opts dd + dt { margin-top: var(--gap-para); }
 
-    .refs { display: grid; grid-template-columns: 16ch 1fr; }
+    .refs { display: grid; grid-template-columns: calc(var(--col-label) - var(--pad-control)) 1fr; }
     .refs dt { font-weight: var(--w-medium); }
     .refs dd { min-width: 0; overflow-wrap: anywhere; }
 
@@ -254,8 +262,8 @@
       flex: none;
       padding-inline: var(--hole-margin);
       background-image:
-        radial-gradient(circle, var(--hole) 0, var(--hole) var(--hole-radius), transparent calc(var(--hole-radius) + 0.5px)),
-        radial-gradient(circle, var(--hole) 0, var(--hole) var(--hole-radius), transparent calc(var(--hole-radius) + 0.5px));
+        radial-gradient(circle, var(--feed-hole) 0, var(--feed-hole) var(--hole-radius), transparent calc(var(--hole-radius) + 0.5px)),
+        radial-gradient(circle, var(--feed-hole) 0, var(--feed-hole) var(--hole-radius), transparent calc(var(--hole-radius) + 0.5px));
       background-size: var(--hole-margin) var(--line);
       background-position: left top, right top;
       background-repeat: repeat-y;
@@ -273,15 +281,15 @@
     .ev {
       --c-muted: var(--muted); --c-ok: var(--ok); --c-fail: var(--fail); --c-warn: var(--warn);
       display: grid;
-      grid-template-columns: 12ch 9ch 1fr;
+      grid-template-columns: var(--col-time) var(--col-event) 1fr;
       column-gap: var(--ev-gap);
       align-content: start;
       padding-inline: var(--strip-pad);
       white-space: pre;
     }
     .paper > :nth-child(odd) {
-      background: var(--band);
-      --c-muted: var(--muted-on-band); --c-ok: var(--ok-on-band); --c-fail: var(--fail-on-band); --c-warn: var(--warn-on-band);
+      background: var(--greenbar);
+      --c-muted: var(--muted-on-greenbar); --c-ok: var(--ok-on-greenbar); --c-fail: var(--fail-on-greenbar); --c-warn: var(--warn-on-greenbar);
     }
     .ev .t { color: var(--c-muted); }
     .ev .e { font-weight: var(--w-medium); }
@@ -293,7 +301,7 @@
     .ev.half .b { display: none; }
 
     .panel {
-      display: flex; align-items: center; justify-content: space-between; gap: 1ch;
+      display: flex; align-items: center; justify-content: space-between; gap: var(--pad-control);
       height: calc(var(--line) * 2);
       padding-right: var(--hole-margin);
       border: var(--border) solid var(--ink);
@@ -304,22 +312,22 @@
     /* ---------- index: where you are in the manual ---------- */
     .index { position: sticky; top: calc(var(--line) * 2); }
     .index ol { margin-top: var(--line); }
-    .index a { display: block; padding-left: 4ch; position: relative; }
-    .index a[aria-current] { color: var(--ink); font-weight: var(--w-bold); text-decoration: none; }
-    .index a[aria-current]::before { content: "->"; position: absolute; left: 0; }
-    .index .btn { margin: var(--line) 0 0 3ch; padding-left: 1ch; }
+    .index ol a { display: block; padding-left: var(--marker); position: relative; }
+    .index ol a[aria-current] { color: var(--ink); font-weight: var(--w-bold); text-decoration: none; }
+    .index ol a[aria-current]::before { content: "->"; position: absolute; left: 0; }
+    .index .btn { margin: var(--line) 0 0 calc(var(--marker) - var(--pad-control)); }
 
     /* ---------- one-line events: when the strip is at least 66 characters wide ---------- */
-    @media (min-width: 44em) and (max-width: 79.98em) {
+    @media (min-width: 44em) and (max-width: 81.98em) {
       :root { --ev-lines: 1; --strip-lines: 13; }
-      .ev { grid-template-columns: 12ch 9ch max-content max-content; }
+      .ev { grid-template-columns: var(--col-time) var(--col-event) max-content max-content; }
       .ev .b { grid-column: auto; color: inherit; }
       .ev.att .a { order: 1; }
       .ev.half .b { display: inline; }
     }
 
     /* ---------- two tracks: 80ch manual, 44ch side, 4ch apart ---------- */
-    @media (min-width: 80em) {
+    @media (min-width: 82em) {
       .page {
         display: grid;
         grid-template-columns: var(--col-manual) var(--col-side);
@@ -343,19 +351,27 @@
     /* ---------- narrow: body indent 2ch, pre scrolls, diagram stands up ---------- */
     @media (max-width: 43.98em) {
       :root { --indent: 2ch; --indent-sub: 1ch; --strip-lines: 18; }
-      .opts dd { padding-left: 2ch; }
-      .diagram .wide { display: none; }
-      .diagram .narrow { display: block; }
+      .opts dd { padding-left: var(--indent); }
       .sig { white-space: normal; }
-      .listing-head.has-tabs { flex-wrap: wrap; height: auto; gap: 0 2ch; border-bottom: 0; }
+      .listing-head.has-tabs { flex-wrap: wrap; height: auto; gap: 0 var(--gap-inline); border-bottom: 0; }
       .has-tabs .tabs { flex: 0 0 100%; height: calc(var(--line) * 2); border-bottom: var(--border) solid var(--ink); }
       .has-tabs .hint { margin-left: 0; }
       .has-tabs .copy, [data-overflow="true"] .has-tabs .hint + .copy { margin-left: auto; }
       .limits, .limits tbody, .limits tr, .limits th, .limits td { display: block; }
-      .limits td { padding-left: 3ch; }
+      .limits td { padding-left: calc(var(--pad-control) + var(--indent)); }
+    }
+    /* the wide diagram is 64 columns: it needs 64 + 8ch indent + 4ch page padding = 76ch, 45.6em */
+    @media (max-width: 45.98em) {
+      .diagram .wide { display: none; }
+      .diagram .narrow { display: block; }
+    }
+    /* NAME at 2x until 3x holds "platen - background" (19 characters) on one line:
+       19 x 3 = 57ch of body + 2ch indent + 4ch page padding = 63ch, about 37.8em */
+    @media (max-width: 37.98em) {
+      :root { --name-scale: var(--scale-2); }
     }
     @media (max-width: 29.98em) {
-      :root { --fs: 0.875rem; --page-pad: 1ch; --ev-gap: 1ch; --name-scale: var(--scale-2); }
+      :root { --fs: 0.875rem; --page-pad: 1ch; --ev-gap: 1ch; }
       .printout { margin-inline: calc(var(--page-pad) * -1); }
       .feed { border-inline: 0; }
       .panel { border-inline: 0; padding-right: var(--page-pad); }
@@ -394,9 +410,9 @@
           </div>
           <p class="sig"><b>platen.enqueue</b>(<var>name</var>, <var>payload</var>, [<var>options</var>])</p>
           <div class="actions">
-            <a class="btn btn-primary" href="#pricing">[ Get an API key ]</a>
-            <a class="btn" href="#examples">[ Read the docs ]</a>
-            <button type="button" class="btn copy" data-copy="#setup-prompt">[ Copy setup prompt ]</button>
+            <a class="btn btn-primary" href="#pricing" aria-label="Get an API key">[ Get an API key ]</a>
+            <a class="btn" href="#examples" aria-label="Read the docs">[ Read the docs ]</a>
+            <button type="button" class="btn copy" data-copy="#setup-prompt" aria-label="Copy setup prompt for a coding agent">[ Copy setup prompt ]</button>
           </div>
         </div>
       </section>
@@ -423,7 +439,7 @@
           </div>
         </div>
         <div class="panel">
-          <button type="button" class="btn btn-tight" id="run">[ Run a job ]</button>
+          <button type="button" class="btn btn-tight" id="run" aria-label="Run a job">[ Run a job ]</button>
           <p id="run-state">ready</p>
         </div>
       </figure>
@@ -667,7 +683,7 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
             </div>
             <p class="table-hint" aria-hidden="true">scroll -&gt;</p>
           </div>
-          <p>A run is one job, however many attempts it takes. Retries are not billed. A Team project that finishes 725,000 runs in a month pays $25 + 9 x $1 = $34.</p>
+          <p>A run is one job, however many attempts it takes. Retries are not billed. A Team project that finishes 725,000 runs in a month pays <span class="nb">$25 + 9 x $1 = $34.</span></p>
           <p>On Hobby, jobs past 10,000 wait for the next month. Nothing is dropped.</p>
         </div>
       </section>
@@ -697,7 +713,7 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
 
       <div class="closing sb">
         <p>The first 10,000 runs of every month are free. No card.</p>
-        <a class="btn btn-primary btn-big" href="#pricing">[ Get an API key ]</a>
+        <a class="btn btn-primary btn-big" href="#pricing" aria-label="Get an API key">[ Get an API key ]</a>
       </div>
     </main>
 
@@ -720,7 +736,7 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
         <li><a href="#see-also">SEE ALSO</a></li>
         <li><a href="#bugs">BUGS</a></li>
       </ol>
-      <a class="btn btn-tight" href="#pricing">[ Get an API key ]</a>
+      <a class="btn btn-tight" href="#pricing" aria-label="Get an API key">[ Get an API key ]</a>
     </nav>
   </aside>
 </div>
@@ -864,21 +880,44 @@ Reference: https://docs.platen.example/llms.txt</pre>
   var indexLinks = Array.prototype.slice.call(document.querySelectorAll("#index-list a"));
   var sections = indexLinks.map(function (a) { return document.querySelector(a.getAttribute("href")); });
   var spyQueued = false;
-  function spy() {
-    spyQueued = false;
-    var line = window.innerHeight * 0.3;
-    var current = 0;
-    sections.forEach(function (sec, i) {
-      if (sec.getBoundingClientRect().top <= line) { current = i; }
-    });
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-      current = sections.length - 1;
-    }
+  var pinned = -1;       /* a section chosen from the index stays marked until the reader scrolls on */
+  var pinnedUntil = 0;
+  function mark(current) {
     indexLinks.forEach(function (a, i) {
       if (i === current) { a.setAttribute("aria-current", "location"); }
       else { a.removeAttribute("aria-current"); }
     });
   }
+  function spy() {
+    spyQueued = false;
+    if (pinned >= 0) {
+      if (Date.now() < pinnedUntil) { mark(pinned); return; }
+      pinned = -1;
+    }
+    /* A section becomes current when its name is four lines from the top. The last
+       sections can never scroll that far, so they share out what scrolling is left. */
+    var y = window.scrollY;
+    var room = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    var lineHeight = parseFloat(getComputedStyle(document.body).lineHeight);
+    var starts = sections.map(function (sec) { return sec.getBoundingClientRect().top + y - lineHeight * 4; });
+    starts[0] = 0;
+    var firstStuck = starts.length;
+    while (firstStuck > 1 && starts[firstStuck - 1] > room) { firstStuck -= 1; }
+    var base = Math.min(room, starts[firstStuck - 1] + lineHeight * 3);
+    for (var k = firstStuck; k < starts.length; k += 1) {
+      starts[k] = base + (room - base) * (k - firstStuck + 1) / (starts.length - firstStuck);
+    }
+    var current = 0;
+    starts.forEach(function (start, i) { if (y >= start - 1) { current = i; } });
+    mark(current);
+  }
+  indexLinks.forEach(function (a, i) {
+    a.addEventListener("click", function () {
+      pinned = i;
+      pinnedUntil = Date.now() + 250;
+      mark(i);
+    });
+  });
   window.addEventListener("scroll", function () {
     if (!spyQueued) { spyQueued = true; window.requestAnimationFrame(spy); }
   }, { passive: true });
