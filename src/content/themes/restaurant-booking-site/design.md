@@ -281,6 +281,10 @@ Mostly flat, made of steps in the ground colour: ground, surface, raised. Cards 
 
 Soft but not bubbly. Photographs take 16px (10px in the gallery so the gaps stay crisp). Buttons, tabs, the status chip, the stepper and the today tag are fully round. Day and time chips take 10px, inputs 6px, dietary marks 4px.
 
+## Motion
+
+Slow and small, like a room settling. Hovers and state changes take 160ms, the header fade 320ms, all on `cubic-bezier(0.2, 0.7, 0.2, 1)`. Sections fade up 16px over 600ms as they enter the viewport, but only after the script adds `js-reveal` to the root and only when reduced motion is not requested, so content is never hidden without JavaScript. Arrows in buttons and links slide 3px on hover; gallery photographs zoom to 1.03 over 700ms. Nothing moves on its own: no carousels, no autoplay, no parallax.
+
 ## Components
 
 - **Header**: logo with a small uppercase "Leith" tag, four anchor links, the phone number, a small Book a table button. Transparent over the hero; solid ground at 94% with a blur and a hairline once you scroll past 24px. Under 1024px the links collapse into a menu button that opens a panel; Escape closes it.
