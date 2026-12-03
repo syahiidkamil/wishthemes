@@ -60,7 +60,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const body = `# Wish Themes
 
-> Free, open-source, human-curated design for AI coding agents. Every theme is a single-file HTML page (index.html, the ground truth) with a design.md that documents its tokens, layout, components, and reasoning, so an agent can rebuild the design in any stack: React, Vue, Svelte, Laravel, anything. Components are single working HTML files with a component.md spec. Assets are recolorable SVG sets. MIT licensed, donation-supported, never gated.
+> Free, open-source, human-curated design for AI coding agents. Every theme is one HTML page (index.html, the ground truth, with inline CSS and JS and no build step) with a design.md that documents its tokens, layout, components, and reasoning, so an agent can rebuild the design in any stack: React, Vue, Svelte, Laravel, anything. Themes that use photographs ship them alongside as WebP files, with a PHOTOS.md that lists the credit and licence of each. Components are single working HTML files with a component.md spec. Assets are recolorable SVG sets. MIT licensed, donation-supported, never gated.
 
 Wish Themes exists because LLMs hold design knowledge without design experience: they can build anything but can't tell good from generic. The catalog encodes human taste, information density, and vertical nuance in files an agent can read.
 

@@ -2,7 +2,7 @@
 
 Free, open-source themes for real product surfaces, written so your AI coding agent can read them.
 
-Every theme is one self-contained `index.html` (the ground truth you can open and check by eye) paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are standalone components (one working HTML file plus a `component.md` spec each) and recolorable SVG assets: empty states, scenes, spot art, backgrounds, and decorative marks.
+Every theme is one `index.html` with inline CSS and JS and no build step (the ground truth you can open and check by eye), its photographs alongside, paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are standalone components (one working HTML file plus a `component.md` spec each) and recolorable SVG assets: empty states, scenes, spot art, backgrounds, and decorative marks.
 
 MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](https://wishthemes.com)**.
 
@@ -41,6 +41,7 @@ A theme lives in `src/content/themes/<slug>/`:
 | `index.html` | The whole page or app in one file: inline CSS and JS, no build step, no framework. Responsive from 360px to 1440px, keyboard accessible, WCAG AA contrast, reduced motion respected. The ground truth. |
 | `design.md` | YAML front matter with the tokens (`colors`, `typography`, `rounded`, `spacing`, `components`), then prose: overview, colours, type, layout, elevation, shapes, components, do's and don'ts. Documents `index.html`. |
 | `components.html` | The same design's components standalone: buttons, inputs, cards, table rows, nav, states. |
+| `photo-*.webp`, `PHOTOS.md` | The photographs the page uses, when it uses any, and a table with the creator, licence and source of each. Photographs keep their own licences (CC0 or CC BY); the MIT licence does not cover them. |
 | `thumbnail.png` | 1440 x 900 screenshot of the top of `index.html`. |
 | `index.md` | Metadata for the site: title, category, tags, description, file paths, `backlogId`. |
 
