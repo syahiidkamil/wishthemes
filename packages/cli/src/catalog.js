@@ -1,0 +1,208 @@
+import { CliError } from "./errors.js";
+import { wishUrlFor } from "./wish.js";
+
+/**
+ * One shape for everything the CLI shows, whatever registry version it came from.
+ * @typedef {{
+ *   id: string, kind: string, status: "published" | "planned", title: string,
+ *   group: string, description: string, tags: string[],
+ *   category?: string, assetKind?: string, tier?: number, backlogId?: string,
+ *   files: { name: string, url: string }[], page?: string, wishUrl?: string,
+ *   date?: string, raw: object
+ * }} Item
+ */
+
+/*
+ * Groups place an item in the catalog tree and feed search. The site gives a
+ * published item the group of the backlog item it fulfils, else a fallback by
+ * category or kind (src/lib/catalog.ts). The registry's own `group` field wins
+ * when present; these mirrors cover registries without it. A parity test
+ * keeps them equal to the site's maps.
+ */
+export const CATEGORY_GROUP = {
+  landing: "marketing/saas",
+  saas: "marketing/saas",
+  portfolio: "marketing/personal-content",
+  blog: "marketing/personal-content",
+  agency: "marketing/agency-services",
+  ecommerce: "shops/by-industry",
+  dashboard: "dashboards/horizontal",
+  admin: "admin/operations",
+};
+export const KIND_GROUP = {
+  "empty-state": "assets/empty-states",
+  scene: "assets/scenes",
+  background: "assets/blobs-bg",
+};
+const themeGroup = (t) => t.group || CATEGORY_GROUP[t.category] || "marketing/saas";
+const assetGroup = (a) => a.group || KIND_GROUP[a.kind] || "assets/decorative";
+
+const KIND_ORDER = { theme: 0, asset: 1, skill: 2 };
+
+/**
+ * Normalizes /registry.json (1.0.0 has only themes; 1.1.0 adds assets and skills).
+ * Relative file URLs are resolved against the registry URL.
+ *
+ * @param {any} registry  parsed JSON
+ * @param {{ registryUrl: string, base: string, warn: (m: string) => void }} ctx
+ * @returns {Item[]}
+ */
+export function normalizeRegistry(registry, { registryUrl, base, warn }) {
+  if (!registry || typeof registry !== "object" || !Array.isArray(registry.themes)) {
+    throw new CliError(`${registryUrl} is not a Wish Themes registry (no "themes" list)`, {
+      hint: "Check the --registry URL; it should be a Wish Themes site origin.",
+    });
+  }
+  const major = Number(String(registry.version || "1").split(".")[0]);
+  if (major > 1) {
+    warn(`registry version ${registry.version} is newer than this CLI knows; run npx wish-themes@latest.`);
+  }
+  const abs = (u) => (typeof u === "string" && u ? new URL(u, registryUrl).href : undefined);
+  const list = (v) => (Array.isArray(v) ? v : []);
+  // Records without a slug cannot be named or installed; skip rather than show "undefined".
+  const entries = (v) => list(v).filter((e) => e && typeof e.slug === "string" && e.slug);
+
+  const themes = entries(registry.themes).map((t) => ({
+    id: String(t.slug),
+    kind: "theme",
+    status: "published",
+    title: String(t.title ?? t.slug),
+    group: themeGroup(t),
+    category: t.category,
+    description: String(t.description ?? ""),
+    tags: list(t.tags).map(String),
+    backlogId: t.backlogId,
+    files: [
+      ["index.html", abs(t.files?.html)],
+      ["components.html", abs(t.files?.components)],
+      ["design.md", abs(t.files?.design)],
+    ]
+      .filter(([, url]) => url)
+      .map(([name, url]) => ({ name, url })),
+    page: new URL(`themes/${encodeURIComponent(t.slug)}`, base).href,
+    date: t.date,
+    raw: t,
+  }));
+
+  const assets = entries(registry.assets).map((a) => ({
+    id: String(a.slug),
+    kind: "asset",
+    status: "published",
+    title: String(a.title ?? a.slug),
+    group: assetGroup(a),
+    assetKind: a.kind,
+    description: String(a.description ?? ""),
+    tags: list(a.tags).map(String),
+    backlogId: a.backlogId,
+    files: fileList(a.files, abs),
+    page: new URL(`assets/${encodeURIComponent(a.slug)}`, base).href,
+    date: a.date,
+    raw: a,
+  }));
+
+  const skills = entries(registry.skills).map((s) => ({
+    id: String(s.slug),
+    kind: "skill",
+    status: "published",
+    title: String(s.title ?? s.slug),
+    group: "skills",
+    description: String(s.description ?? ""),
+    tags: list(s.tags).map(String),
+    files: fileList(s.files, abs),
+    raw: s,
+  }));
+
+  return [...themes, ...assets, ...skills];
+}
+
+/** Asset and skill files arrive as [{ name, url }]; names are validated at install time. */
+function fileList(files, abs) {
+  if (!Array.isArray(files)) return [];
+  return files.map((f) => ({ name: String(f?.name ?? ""), url: abs(f?.url) ?? "" }));
+}
+
+/**
+ * Normalizes /backlog.json into planned items, dropping any the registry
+ * already publishes (matched by backlogId), in case the site has not deduped.
+ *
+ * @param {any} backlog  parsed JSON: { items: [...] } or a bare array
+ * @param {Item[]} published
+ * @returns {Item[]}
+ */
+export function normalizeBacklog(backlog, published) {
+  const rows = Array.isArray(backlog) ? backlog : backlog?.items;
+  if (!Array.isArray(rows)) return [];
+  const done = new Set(published.map((p) => p.backlogId?.toUpperCase()).filter(Boolean));
+  return rows
+    .filter((r) => r && r.id && !done.has(String(r.id).toUpperCase()))
+    .sort(sitePlannedOrder)
+    .map((r) => {
+      const item = {
+        id: String(r.id),
+        kind: String(r.type || "theme"),
+        status: "planned",
+        title: String(r.name ?? r.id),
+        group: String(r.group ?? ""),
+        description: String(r.description ?? ""),
+        tags: [],
+        tier: r.tier,
+        files: [],
+        raw: r,
+      };
+      item.wishUrl = wishUrlFor(item);
+      return item;
+    });
+}
+
+/**
+ * Catalog.astro's planned order (tier, then theme/component/asset, then id).
+ * Search results with equal scores keep document order, so matching it keeps
+ * ties ranked the same on both surfaces.
+ */
+const TYPE_ORDER = { theme: 0, component: 1, asset: 2 };
+function sitePlannedOrder(a, b) {
+  return (
+    (a.tier ?? 0) - (b.tier ?? 0) ||
+    (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9) ||
+    String(a.id).localeCompare(String(b.id))
+  );
+}
+
+/**
+ * Finds what the user meant by a slug or id: a published slug (themes, then
+ * assets, then skills), a published item's backlog id, a planned id, then a
+ * planned item's slugified name ("crm-dashboard" finds "CRM dashboard").
+ *
+ * @param {string} input
+ * @param {Item[]} published
+ * @param {Item[]} planned
+ * @returns {Item | null}
+ */
+export function resolveItem(input, published, planned = []) {
+  const key = input.trim().toLowerCase();
+  const sorted = [...published].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+  return (
+    sorted.find((i) => i.id.toLowerCase() === key) ||
+    sorted.find((i) => i.backlogId && i.backlogId.toLowerCase() === key) ||
+    planned.find((i) => i.id.toLowerCase() === key) ||
+    planned.find((i) => slugify(i.title) === slugify(key)) ||
+    null
+  );
+}
+
+export function slugify(s) {
+  return String(s)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Published first, then tier, then id: the order list and search ties use. */
+export function compareItems(a, b) {
+  const status = (i) => (i.status === "published" ? 0 : 1);
+  return (
+    status(a) - status(b) ||
+    (a.tier ?? 0) - (b.tier ?? 0) ||
+    a.id.localeCompare(b.id)
+  );
+}

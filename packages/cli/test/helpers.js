@@ -1,0 +1,198 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+const BIN = fileURLToPath(new URL("../bin/wish-themes.js", import.meta.url));
+
+/** Backlog rows: T003 and A003 are fulfilled by published items in the v1.1 registry. */
+const BACKLOG = [
+  { id: "T003", name: "AI product landing page", group: "marketing/saas", tier: 1, type: "theme", description: "Model capabilities and a live demo section." },
+  { id: "T132", name: "CRM dashboard", group: "dashboards/business-ops", tier: 1, type: "theme", description: "Contacts, deal pipeline, activity feed, and sales reporting." },
+  { id: "T135", name: "POS dashboard", group: "dashboards/business-ops", tier: 1, type: "theme", description: "Register, shifts and sales for a point of sale." },
+  { id: "T081", name: "Developer portfolio", group: "marketing/personal-content", tier: 2, type: "theme", description: "Projects, writing and a CV for a developer." },
+  { id: "A003", name: "Empty state: 404 page", group: "assets/empty-states", tier: 1, type: "asset", description: "A friendly lost-page illustration." },
+];
+
+const file = (base, scenario, slug, name) => `${base}/files/${scenario}/${slug}/${name}`;
+
+function themeEntry(base, scenario, slug, extra) {
+  return {
+    slug,
+    frameworks: ["HTML"],
+    thumbnail: `${base}/theme-files/${slug}/thumbnail.png`,
+    files: {
+      html: file(base, scenario, slug, "index.html"),
+      components: file(base, scenario, slug, "components.html"),
+      design: file(base, scenario, slug, "design.md"),
+      bundle: file(base, scenario, slug, "bundle.zip"),
+    },
+    links: {},
+    featured: false,
+    date: "2026-12-03",
+    ...extra,
+  };
+}
+
+const INVENTORY = {
+  title: "Inventory / Warehouse Admin",
+  category: "admin",
+  tags: ["inventory", "warehouse", "pharmacy", "admin"],
+  description: "A pharmacy warehouse admin with a compact product table and expiry signals.",
+};
+
+/** Registries by scenario name; each is built per request so URLs carry the live port. */
+const SCENARIOS = {
+  v11: (base) => ({
+    version: "1.1.0",
+    count: 2,
+    themes: [
+      themeEntry(base, "v11", "inventory-warehouse-admin", INVENTORY),
+      themeEntry(base, "v11", "ai-product-landing", {
+        title: "AI Product Landing",
+        category: "landing",
+        tags: ["ai", "landing", "saas"],
+        description: "Landing page for an AI product with a live demo.",
+        backlogId: "T003",
+      }),
+    ],
+    assets: [
+      {
+        slug: "empty-state-404",
+        title: "Empty state: 404",
+        kind: "empty-state",
+        tags: ["404", "empty"],
+        description: "Lost-page illustration, recolorable.",
+        preview: file(base, "v11", "empty-state-404", "404.svg"),
+        files: [
+          { name: "404.svg", url: file(base, "v11", "empty-state-404", "404.svg") },
+          { name: "404-dark.svg", url: file(base, "v11", "empty-state-404", "404-dark.svg") },
+          { name: "usage.md", url: file(base, "v11", "empty-state-404", "usage.md") },
+        ],
+        backlogId: "A003",
+        date: "2026-12-03",
+      },
+    ],
+    skills: [
+      {
+        slug: "design-skill",
+        title: "Wish Themes design skill",
+        description: "Teaches your agent to pick and adapt Wish Themes.",
+        files: [
+          { name: "SKILL.md", url: file(base, "v11", "design-skill", "SKILL.md") },
+          { name: "reference.md", url: file(base, "v11", "design-skill", "reference.md") },
+        ],
+      },
+    ],
+  }),
+  v10: (base) => ({
+    version: "1.0.0",
+    count: 1,
+    themes: [themeEntry(base, "v10", "inventory-warehouse-admin", INVENTORY)],
+  }),
+  hostile: (base, server) => {
+    const asset = (slug, name) => ({
+      slug,
+      title: slug,
+      kind: "empty-state",
+      description: "hostile",
+      files: [
+        { name: "ok.svg", url: file(base, "hostile", slug, "ok.svg") },
+        { name, url: file(base, "hostile", slug, "payload") },
+      ],
+    });
+    return {
+      version: "1.1.0",
+      count: 1,
+      themes: [themeEntry(base, "hostile", "../escape", { title: "Escape", category: "landing", tags: [], description: "hostile" })],
+      assets: [
+        asset("dotdot-asset", "../evil.txt"),
+        asset("deep-asset", "../../../evil.txt"),
+        asset("nested-asset", "sub/evil.txt"),
+        asset("backslash-asset", "..\\evil.txt"),
+        asset("parent-asset", ".."),
+        asset("abs-asset", server.absoluteTarget ?? "/nonexistent/evil.txt"),
+      ],
+    };
+  },
+};
+
+/**
+ * Starts a local HTTP server that serves fixture registries per scenario:
+ *   /<scenario>/registry.json, /<scenario>/backlog.json, /files/<scenario>/<slug>/<name>
+ * Scenario "no-backlog" serves the v1.1 registry and 404s the backlog.
+ */
+export async function startServer() {
+  const server = { absoluteTarget: undefined, requests: [] };
+  const http = createServer((req, res) => {
+    server.requests.push(req.url);
+    const base = `http://127.0.0.1:${http.address().port}`;
+    const [, scenario, rest] = req.url.match(/^\/([^/]+)\/(.*)$/) ?? [];
+    const json = (body) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(body));
+    };
+    const registryFor = SCENARIOS[scenario === "no-backlog" ? "v11" : scenario];
+    if (registryFor && rest === "registry.json") return json(registryFor(base, server));
+    if (registryFor && rest === "backlog.json" && scenario !== "no-backlog") {
+      return json({ version: "1.0.0", count: BACKLOG.length, items: BACKLOG });
+    }
+    if (scenario === "files") {
+      res.writeHead(200, { "content-type": "text/plain" });
+      return res.end(`content of ${rest}\n`);
+    }
+    res.writeHead(404);
+    res.end("not found");
+  });
+  await new Promise((resolve) => http.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${http.address().port}`;
+  return Object.assign(server, {
+    base,
+    url: (scenario) => `${base}/${scenario}`,
+    close: () => new Promise((resolve) => http.close(resolve)),
+  });
+}
+
+/** A fresh empty folder; removed by the returned cleanup. */
+export async function tempDir(t) {
+  const dir = await mkdtemp(path.join(tmpdir(), "wish-themes-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/**
+ * Runs the real CLI as a child process. Async on purpose: the fixture server
+ * lives in this process, so a sync spawn would deadlock it.
+ *
+ * @returns {Promise<{ code: number, stdout: string, stderr: string }>}
+ */
+export async function runCli(args, { cwd, registry, cacheDir, env = {} }) {
+  const childEnv = {
+    PATH: process.env.PATH,
+    // A shell sets PWD to the logical cwd; the OS gives the child the resolved one.
+    PWD: cwd,
+    WISH_THEMES_CACHE_DIR: cacheDir,
+    ...(registry ? { WISH_THEMES_REGISTRY: registry } : {}),
+    ...env,
+  };
+  try {
+    const { stdout, stderr } = await execFileAsync(process.execPath, [BIN, ...args], { cwd, env: childEnv });
+    return { code: 0, stdout, stderr };
+  } catch (err) {
+    if (typeof err.code !== "number") throw err;
+    return { code: err.code, stdout: err.stdout, stderr: err.stderr };
+  }
+}
+
+/** Every file under dir, as sorted paths relative to dir. */
+export async function listFiles(dir) {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries
+    .filter((e) => e.isFile())
+    .map((e) => path.relative(dir, path.join(e.parentPath ?? e.path, e.name)))
+    .sort();
+}
