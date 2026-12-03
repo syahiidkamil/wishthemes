@@ -74,6 +74,8 @@
     --on-bulk: #F2F4F8;
     --bulk-muted: #AEB6C4;
     --bulk-line: #333A48;
+    --bulk-accent: #A1B8FF;
+    --bulk-pos: #7EE0B0;
     --scrim: rgba(13, 17, 26, 0.38);
 
     --shadow-xs: 0 1px 2px rgba(17, 22, 33, 0.05);
@@ -145,6 +147,8 @@
     --on-bulk: #F2F4F8;
     --bulk-muted: #A3ABBA;
     --bulk-line: #3D4555;
+    --bulk-accent: #A1B8FF;
+    --bulk-pos: #7EE0B0;
     --scrim: rgba(3, 5, 9, 0.62);
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -327,7 +331,8 @@
   .delta-flat { background: var(--surface-3); color: var(--ink-2); padding: 0 6px; }
 
   /* ---------- Shell ---------- */
-  .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; }
+  /* The sidebar is sticky at 100vh; the shell paints its column so a long page never shows a gap under it. */
+  .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; background: linear-gradient(90deg, var(--surface-2) calc(var(--sidebar-w) - 1px), var(--line) 0 var(--sidebar-w), transparent 0); }
   .sidebar {
     position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
     background: var(--surface-2); border-right: 1px solid var(--line); padding: 12px 12px 12px;
@@ -339,7 +344,7 @@
   }
   .ws:hover, .ws[aria-expanded="true"] { background: var(--surface-3); }
   .ws-logo { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex: none; }
-  .ws-logo svg { width: 18px; height: 18px; }
+  .ws .ws-logo .ic { width: 18px; height: 18px; margin: 0; color: var(--on-accent); }
   .ws-name { font-size: 14px; font-weight: 700; line-height: 18px; letter-spacing: -0.01em; }
   .ws-sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
   .ws .ic { margin-left: auto; color: var(--ink-3); }
@@ -536,7 +541,7 @@
   .table-tools { display: flex; align-items: center; gap: 8px; padding: 14px 0; flex-wrap: wrap; }
   .table-tools .field-icon { width: 280px; }
   .table-tools .spacer { flex: 1; }
-  .tbl-wrap { border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; background: var(--surface); }
+  .tbl-wrap { border: 1px solid var(--line); border-radius: var(--radius-card); overflow-x: auto; background: var(--surface); }
   .tbl { width: 100%; font-size: 14px; }
   .tbl th {
     height: 40px; padding: 0 12px; text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-3);
@@ -583,7 +588,7 @@
   .bulkbar button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--on-bulk); white-space: nowrap; }
   .bulkbar button:hover { background: var(--bulk-line); }
   .bulkbar button .ic { color: var(--bulk-muted); }
-  .bulkbar :focus-visible { outline-color: #A1B8FF; }
+  .bulkbar :focus-visible { outline-color: var(--bulk-accent); }
 
   /* ---------- Tasks and settings ---------- */
   .task-add { display: flex; gap: 8px; padding: 14px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -732,14 +737,16 @@
   .add-task .input { height: 32px; font-size: 13px; }
   .add-task .date { width: 150px; flex: none; }
 
-  .toasts { position: fixed; z-index: 160; left: 50%; bottom: 20px; transform: translateX(-50%); display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
+  .toasts { position: fixed; z-index: 160; right: 20px; bottom: 20px; display: grid; justify-items: end; gap: 8px; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; transition: bottom .16s ease; }
+  .bulkbar.is-on ~ .toasts { bottom: 84px; }
+  @media (max-width: 639px) { .toasts { right: 12px; left: 12px; width: auto; justify-items: stretch; } }
   .toast {
     display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 10px;
     background: var(--bulk); color: var(--on-bulk); box-shadow: var(--shadow-lift); font-size: 14px; pointer-events: auto;
     animation: rise .18s ease-out;
   }
-  .toast .ic { color: #7EE0B0; }
-  .toast button { height: 28px; padding: 0 10px; border-radius: 7px; font-weight: 600; color: #A1B8FF; }
+  .toast .ic { color: var(--bulk-pos); }
+  .toast button { height: 28px; padding: 0 10px; border-radius: 7px; font-weight: 600; color: var(--bulk-accent); }
   .toast button:hover { background: var(--bulk-line); }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   .scrim { position: fixed; inset: 0; z-index: 35; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
@@ -748,9 +755,15 @@
   @media (max-width: 1279px) {
     :root { --sidebar-w: 224px; --gutter: 24px; }
     .search-trigger { width: 240px; }
+    .settings-grid { grid-template-columns: minmax(0, 1fr); }
+    .tbl .c-hide-md { display: none; }
+    .tbl .who-sub { max-width: 170px; }
+    .tbl .cell-co { white-space: normal; line-height: 18px; }
   }
   @media (max-width: 1023px) {
-    .app { grid-template-columns: minmax(0, 1fr); }
+    .tbl td, .tbl th { padding-left: 8px; padding-right: 8px; }
+    .tbl .who-sub { max-width: 150px; }
+    .app { grid-template-columns: minmax(0, 1fr); background: none; }
     .sidebar {
       position: fixed; left: 0; top: 0; bottom: 0; width: 280px; height: auto; transform: translateX(-100%);
       transition: transform .24s cubic-bezier(.2, .8, .2, 1); box-shadow: var(--shadow-lift); visibility: hidden;
@@ -761,8 +774,6 @@
     .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kpi:nth-child(3) { border-left: 0; }
     .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
-    .settings-grid { grid-template-columns: minmax(0, 1fr); }
-    .tbl .c-hide-md { display: none; }
   }
   @media (max-width: 767px) {
     :root { --gutter: 16px; --column-w: 264px; }
@@ -863,7 +874,7 @@
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 7 10 10"/><path d="M17 7v10H7"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
   <symbol id="i-stage" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
-  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M7 4h10"/><path d="M7 20h10"/><rect x="5" y="8" width="14" height="8" rx="2"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></symbol>
 <!--/ICONS-->
 </svg>
 
@@ -1052,7 +1063,7 @@
     <div class="modal-body">
       <div><label class="label" for="nc-first">First name</label><input class="input" id="nc-first" required autocomplete="off"></div>
       <div><label class="label" for="nc-last">Last name</label><input class="input" id="nc-last" required autocomplete="off"></div>
-      <div class="full"><label class="label" for="nc-email">Work email</label><input class="input" id="nc-email" type="email" required autocomplete="off" placeholder="name@company.com"><p class="error" id="nc-err" hidden>Add a first name, a last name and a valid email.</p></div>
+      <div class="full"><label class="label" for="nc-email">Work email</label><input class="input" id="nc-email" type="email" required autocomplete="off" placeholder="name@company.example"><p class="error" id="nc-err" hidden>Add a first name, a last name and a valid email.</p></div>
       <div><label class="label" for="nc-company">Company</label><select class="select" id="nc-company"></select></div>
       <div><label class="label" for="nc-role">Job title</label><input class="input" id="nc-role" autocomplete="off" placeholder="Office manager"></div>
     </div>
@@ -1127,7 +1138,7 @@
     { id: "sofia", name: "Sofia Brandt", company: "kettle", title: "Head of operations", owner: "rafael", status: "Customer", photo: "contact-2", phone: "(312) 555-0176" },
     { id: "mateo", name: "Mateo Ruiz", company: "larchfield", title: "Studio manager", owner: "jordan", status: "Customer", photo: "contact-3", phone: "(847) 555-0131" },
     { id: "adaeze", name: "Adaeze Nwosu", company: "fathom", title: "Head of people", owner: "rafael", status: "Customer", photo: "contact-5", phone: "(312) 555-0190" },
-    { id: "lukas", name: "Lukas Brenner", company: "northpoint", title: "Operations lead", owner: "theo", status: "Customer", photo: "contact-6", phone: "(847) 555-0164" },
+    { id: "lukas", name: "Lukas Brenner", company: "northpoint", title: "Operations lead", owner: "theo", status: "Customer", phone: "(847) 555-0164" },
     { id: "peter", name: "Peter Okonkwo", company: "brightwater", title: "Managing partner", owner: "noor", status: "Customer", phone: "(312) 555-0107" },
     { id: "dana", name: "Dana Whitfield", company: "halvorsen", title: "Office manager", owner: "margit", status: "Customer", phone: "(312) 555-0153" },
     { id: "celia", name: "Celia Moreau", company: "wexley", title: "General manager", owner: "noor", status: "Customer", phone: "(312) 555-0129" },
@@ -1533,7 +1544,7 @@
     var meta = [];
     if (d) meta.push('<button class="linkish" type="button" data-open-deal="' + d.id + '">' + esc(company(d.company).name) + "</button>");
     else if (c) meta.push('<button class="linkish" type="button" data-open-contact="' + c.id + '">' + esc(c.name) + "</button>");
-    if (!compact || S.taskScope === "all") meta.push(esc(first(o.name)));
+    if (compact || S.taskScope === "all") meta.push(esc(first(o.name)));
     return '<div class="task' + (t.done ? " is-done" : "") + '"><input class="check check-round" type="checkbox" data-task="' + t.id + '" id="tk-' + t.id + (compact ? "-d" : "") + '"' + (t.done ? " checked" : "") + '><div class="task-body"><label class="task-title" for="tk-' + t.id + (compact ? "-d" : "") + '">' + esc(t.title) + "</label>" +
       (meta.length ? '<div class="task-meta">' + meta.join(" &middot; ") + "</div>" : "") + '</div><span class="task-due ' + (t.done ? "" : dueClass(t.due)) + '">' + (t.done ? "Done" : esc(dueLabel(t.due))) + "</span></div>";
   }
