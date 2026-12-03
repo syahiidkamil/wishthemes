@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date range picker · Plain Stock component</title>
+<meta name="description" content="Two date fields with a dialog showing two months, presets, range preview, min and max dates, and typed dates that are parsed and checked. Weeks start on Monday.">
+<style>
+/* component: start (tokens, then the date range picker) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-drp {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-drp *,
+.wt-drp *::before,
+.wt-drp *::after { box-sizing: border-box; }
+
+.wt-drp__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-drp__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-drp__field {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+.wt-drp__inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+}
+.wt-drp__input {
+  width: 13ch;
+  min-width: 0;
+  height: 36px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 2.5);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-drp__input::placeholder { color: var(--wt-muted); opacity: 1; }
+.wt-drp__input:hover { border-color: var(--wt-text); }
+.wt-drp__input:focus-visible,
+.wt-drp__button:focus-visible,
+.wt-drp__nav:focus-visible,
+.wt-drp__preset:focus-visible,
+.wt-drp__action:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-drp__input[aria-invalid="true"] { border-color: var(--wt-danger); }
+.wt-drp__input:disabled {
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-drp__sep { color: var(--wt-muted); }
+.wt-drp__button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-drp__button:hover,
+.wt-drp__button[aria-expanded="true"] { background: var(--wt-surface-2); }
+.wt-drp__button:disabled {
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-drp__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  max-width: 44ch;
+  margin: calc(var(--wt-space) * 1.5) 0 0;
+  color: var(--wt-danger);
+}
+.wt-drp__error[hidden] { display: none; }
+.wt-drp__error svg { flex: none; margin-top: 3px; }
+.wt-drp__nowrap { white-space: nowrap; }
+
+/* Dialog */
+.wt-drp__dialog {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  width: max-content;
+  max-width: calc(100vw - var(--wt-space) * 4);
+  padding: calc(var(--wt-space) * 4);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-drp__dialog[hidden],
+.wt-drp__backdrop[hidden] { display: none; }
+.wt-drp__dialog.is-above {
+  top: auto;
+  bottom: calc(100% + var(--wt-space));
+}
+.wt-drp__backdrop { display: none; }
+.wt-drp__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wt-space) calc(var(--wt-space) * 4);
+  margin-bottom: calc(var(--wt-space) * 3);
+}
+.wt-drp__title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.wt-drp__summary {
+  margin: 0;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wt-drp__body {
+  display: flex;
+  gap: calc(var(--wt-space) * 4);
+}
+.wt-drp__presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wt-space);
+  min-width: 128px;
+  padding-right: calc(var(--wt-space) * 4);
+  border-right: 1px solid var(--wt-border);
+}
+.wt-drp__preset {
+  min-height: 32px;
+  padding: 0 calc(var(--wt-space) * 2.5);
+  font: inherit;
+  text-align: left;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-drp__preset:hover { background: var(--wt-surface-2); }
+.wt-drp__preset[aria-pressed="true"] {
+  font-weight: 600;
+  background: var(--wt-surface-2);
+  box-shadow: inset 2px 0 0 var(--wt-accent);
+}
+.wt-drp__cal { position: relative; }
+.wt-drp__nav {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--wt-text);
+  background: transparent;
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-drp__nav--prev { left: 0; }
+.wt-drp__nav--next { right: 0; }
+.wt-drp__nav:hover { background: var(--wt-surface-2); }
+.wt-drp__nav[aria-disabled="true"] {
+  color: var(--wt-muted);
+  background: transparent;
+  border-color: transparent;
+  cursor: not-allowed;
+}
+.wt-drp__months {
+  display: flex;
+  gap: calc(var(--wt-space) * 6);
+}
+.wt-drp__month-title {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 14px;
+  line-height: 28px;
+  font-weight: 600;
+  text-align: center;
+}
+.wt-drp__grid {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.wt-drp__grid th {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--wt-muted);
+  text-align: center;
+}
+.wt-drp__grid td {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  text-align: center;
+}
+.wt-drp__grid td[data-day] { cursor: pointer; }
+.wt-drp__grid td:focus { outline: none; }
+.wt-drp__day {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+  border-radius: var(--wt-radius);
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-drp__grid td[data-day]:hover .wt-drp__day { background: var(--wt-surface-2); }
+.wt-drp__grid td:focus-visible .wt-drp__day {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+/* Today: a dot under the number, and aria-current="date". */
+.wt-drp__grid td.is-today .wt-drp__day { font-weight: 600; }
+.wt-drp__grid td.is-today .wt-drp__day::after {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  content: "";
+  background: currentColor;
+  border-radius: 50%;
+}
+/* The band behind a range (solid) or a preview (dashed); half-width on its two ends. */
+.wt-drp__grid td.is-band::before,
+.wt-drp__grid td.is-band-preview::before {
+  position: absolute;
+  inset: 2px 0;
+  content: "";
+}
+.wt-drp__grid td.is-band::before { background: var(--wt-surface-2); }
+.wt-drp__grid td.is-band-preview::before {
+  background: color-mix(in srgb, var(--wt-surface-2) 60%, transparent);
+  border-top: 1px dashed var(--wt-border-strong);
+  border-bottom: 1px dashed var(--wt-border-strong);
+}
+.wt-drp__grid td.is-lo::before { left: 50%; }
+.wt-drp__grid td.is-hi::before { right: 50%; }
+.wt-drp__grid td.is-lo.is-hi::before { display: none; }
+/* Chosen start and end: the only use of the accent in the calendar. */
+.wt-drp__grid td.is-endpoint .wt-drp__day,
+.wt-drp__grid td.is-endpoint:hover .wt-drp__day {
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+}
+.wt-drp__grid td.is-preview-end .wt-drp__day {
+  background: var(--wt-bg);
+  border: 1px dashed var(--wt-text);
+}
+.wt-drp__grid td[aria-disabled="true"] { cursor: not-allowed; }
+.wt-drp__grid td[aria-disabled="true"] .wt-drp__day {
+  color: var(--wt-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--wt-border-strong);
+}
+.wt-drp__grid td[aria-disabled="true"]:hover .wt-drp__day { background: transparent; }
+
+.wt-drp__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 3);
+  padding-top: calc(var(--wt-space) * 3);
+  border-top: 1px solid var(--wt-border);
+}
+.wt-drp__status-line {
+  margin: 0;
+  color: var(--wt-muted);
+}
+.wt-drp__actions {
+  display: flex;
+  gap: calc(var(--wt-space) * 2);
+  margin-left: auto;
+}
+.wt-drp__action {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.wt-drp__action--primary {
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border-color: var(--wt-accent);
+}
+
+.wt-drp__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Tablets: presets move above the months so the dialog fits in about 560px. */
+@media (max-width: 800px) {
+  .wt-drp__body { flex-direction: column; gap: calc(var(--wt-space) * 3); }
+  .wt-drp__presets {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-width: 0;
+    padding: 0 0 calc(var(--wt-space) * 3);
+    border-right: 0;
+    border-bottom: 1px solid var(--wt-border);
+  }
+  .wt-drp__preset { border: 1px solid var(--wt-border); }
+  .wt-drp__preset[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--wt-accent); }
+}
+/* Phones: the dialog becomes a sheet at the bottom, months stack, 44px targets. */
+@media (max-width: 600px) {
+  .wt-drp__input,
+  .wt-drp__button { height: 44px; }
+  .wt-drp__button { width: 44px; }
+  .wt-drp__backdrop {
+    position: fixed;
+    z-index: 29;
+    inset: 0;
+    display: block;
+    background: color-mix(in srgb, var(--wt-text) 32%, transparent);
+  }
+  .wt-drp__dialog,
+  .wt-drp__dialog.is-above {
+    position: fixed;
+    top: auto;
+    right: calc(var(--wt-space) * 2);
+    bottom: calc(var(--wt-space) * 2);
+    left: calc(var(--wt-space) * 2) !important;
+    width: auto;
+    max-height: calc(100dvh - var(--wt-space) * 4);
+    padding: calc(var(--wt-space) * 3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .wt-drp__preset { min-height: 44px; }
+  .wt-drp__months { flex-direction: column; gap: calc(var(--wt-space) * 4); }
+  .wt-drp__month { width: max-content; margin: 0 auto; }
+  .wt-drp__nav { width: 44px; height: 44px; top: -8px; }
+  .wt-drp__grid th { width: 44px; }
+  .wt-drp__grid td { width: 44px; height: 44px; }
+  .wt-drp__day { width: 40px; height: 40px; }
+  .wt-drp__action { min-height: 44px; }
+  /* Cancel and Apply stay in reach while the months scroll. */
+  .wt-drp__foot {
+    position: sticky;
+    z-index: 3;
+    bottom: calc(var(--wt-space) * -3);
+    margin: calc(var(--wt-space) * 3) calc(var(--wt-space) * -3) calc(var(--wt-space) * -3);
+    padding: calc(var(--wt-space) * 3);
+    background: var(--wt-surface);
+  }
+  .wt-drp__actions { width: 100%; }
+  .wt-drp__action { flex: 1; }
+}
+@media (pointer: coarse) and (min-width: 601px) {
+  .wt-drp__input { height: 44px; }
+  .wt-drp__button { width: 44px; height: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 62ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-live { min-height: 520px; }
+.sp-applied {
+  margin: calc(var(--wt-space) * 4) 0 0;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sp-applied strong { color: var(--wt-text); font-weight: 600; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 44%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8);
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--wide { grid-column: 1 / -1; min-height: 540px; }
+.sp-state--narrow .sp-frame {
+  width: 240px;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 900px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 800px) {
+  .sp-live { min-height: 600px; }
+  .sp-state--wide { min-height: 640px; }
+}
+@media (max-width: 600px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-live { min-height: 0; }
+  .sp-state--wide { min-height: 0; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Date range picker</h1>
+      <p>Two date fields and a calendar dialog with two months. Type a date or pick one; presets cover the common ranges. Today is Thursday 3 December 2026 and weeks start on Monday.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-drp__sr">Live example</h2>
+      <div class="sp-live">
+        <!-- component: start -->
+        <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03" data-start="2026-11-04" data-end="2026-12-03" data-open>
+          <div role="group" aria-labelledby="report-label" aria-describedby="report-hint">
+            <span class="wt-drp__label" id="report-label">Report period</span>
+            <p class="wt-drp__hint" id="report-hint">Type a date like 3 Dec 2026 or <span class="wt-drp__nowrap">2026-12-03</span>. Data starts on 1 Jan 2024.</p>
+            <div class="wt-drp__field">
+              <div class="wt-drp__inputs">
+                <label class="wt-drp__sr" for="report-start">Start date</label>
+                <input class="wt-drp__input" id="report-start" data-part="start" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Start date" aria-describedby="report-hint">
+                <span class="wt-drp__sep" aria-hidden="true">to</span>
+                <label class="wt-drp__sr" for="report-end">End date</label>
+                <input class="wt-drp__input" id="report-end" data-part="end" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="End date" aria-describedby="report-hint">
+                <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="report-dialog" aria-label="Choose report period"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+              </div>
+              <input type="hidden" name="from" data-part="start-value">
+              <input type="hidden" name="to" data-part="end-value">
+              <div class="wt-drp__backdrop" hidden></div>
+              <div class="wt-drp__dialog" id="report-dialog" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title" hidden>
+                <div class="wt-drp__head">
+                  <h2 class="wt-drp__title" id="report-dialog-title">Choose report period</h2>
+                  <p class="wt-drp__summary"></p>
+                </div>
+                <div class="wt-drp__body">
+                  <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                  <div class="wt-drp__cal">
+                    <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <div class="wt-drp__months"></div>
+                  </div>
+                </div>
+                <div class="wt-drp__foot">
+                  <p class="wt-drp__status-line"></p>
+                  <div class="wt-drp__actions">
+                    <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                    <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="wt-drp__error" id="report-error" hidden></p>
+          </div>
+          <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+        </div>
+        <!-- component: end -->
+        <p class="sp-applied" id="sp-applied" aria-live="polite"></p>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard, in the calendar</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Previous or next day</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Same day last or next week</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>Monday or Sunday of the week</td></tr>
+            <tr><th scope="row"><kbd>PgUp</kbd> <kbd>PgDn</kbd></th><td>Previous or next month; with <kbd>Shift</kbd>, year</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>Set the start, then the end</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close without changing anything</td></tr>
+            <tr><th scope="row"><kbd>Alt</kbd> <kbd>↓</kbd></th><td>In a date field, open the calendar</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>No range yet. Placeholders name each field.</span></figcaption>
+          <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03">
+            <div role="group" aria-labelledby="empty-label">
+              <span class="wt-drp__label" id="empty-label">Report period</span>
+              <div class="wt-drp__field">
+                <div class="wt-drp__inputs">
+                  <label class="wt-drp__sr" for="empty-start">Start date</label>
+                  <input class="wt-drp__input" id="empty-start" data-part="start" type="text" autocomplete="off" spellcheck="false" placeholder="Start date">
+                  <span class="wt-drp__sep" aria-hidden="true">to</span>
+                  <label class="wt-drp__sr" for="empty-end">End date</label>
+                  <input class="wt-drp__input" id="empty-end" data-part="end" type="text" autocomplete="off" spellcheck="false" placeholder="End date">
+                  <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="empty-dialog" aria-label="Choose report period"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="wt-drp__backdrop" hidden></div>
+                <div class="wt-drp__dialog" id="empty-dialog" role="dialog" aria-modal="true" aria-labelledby="empty-dialog-title" hidden>
+                  <div class="wt-drp__head">
+                    <h2 class="wt-drp__title" id="empty-dialog-title">Choose report period</h2>
+                    <p class="wt-drp__summary"></p>
+                  </div>
+                  <div class="wt-drp__body">
+                    <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                    <div class="wt-drp__cal">
+                      <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <div class="wt-drp__months"></div>
+                    </div>
+                  </div>
+                  <div class="wt-drp__foot">
+                    <p class="wt-drp__status-line"></p>
+                    <div class="wt-drp__actions">
+                      <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                      <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="wt-drp__error" id="empty-error" hidden></p>
+            </div>
+            <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Typed date not understood</strong> <span>Checked when the field loses focus or on Enter, never while typing.</span></figcaption>
+          <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03" data-typed-start="31/11/2026" data-typed-end="3 Dec 2026">
+            <div role="group" aria-labelledby="format-label">
+              <span class="wt-drp__label" id="format-label">Report period</span>
+              <div class="wt-drp__field">
+                <div class="wt-drp__inputs">
+                  <label class="wt-drp__sr" for="format-start">Start date</label>
+                  <input class="wt-drp__input" id="format-start" data-part="start" type="text" autocomplete="off" spellcheck="false" placeholder="Start date">
+                  <span class="wt-drp__sep" aria-hidden="true">to</span>
+                  <label class="wt-drp__sr" for="format-end">End date</label>
+                  <input class="wt-drp__input" id="format-end" data-part="end" type="text" autocomplete="off" spellcheck="false" placeholder="End date">
+                  <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="format-dialog" aria-label="Choose report period"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="wt-drp__backdrop" hidden></div>
+                <div class="wt-drp__dialog" id="format-dialog" role="dialog" aria-modal="true" aria-labelledby="format-dialog-title" hidden>
+                  <div class="wt-drp__head">
+                    <h2 class="wt-drp__title" id="format-dialog-title">Choose report period</h2>
+                    <p class="wt-drp__summary"></p>
+                  </div>
+                  <div class="wt-drp__body">
+                    <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                    <div class="wt-drp__cal">
+                      <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <div class="wt-drp__months"></div>
+                    </div>
+                  </div>
+                  <div class="wt-drp__foot">
+                    <p class="wt-drp__status-line"></p>
+                    <div class="wt-drp__actions">
+                      <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                      <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="wt-drp__error" id="format-error" hidden></p>
+            </div>
+            <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Outside min and max</strong> <span>Earlier than the first day of data. Out-of-range days are also struck through in the calendar.</span></figcaption>
+          <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03" data-typed-start="14 Dec 2023" data-typed-end="9 Jan 2024">
+            <div role="group" aria-labelledby="bounds-label">
+              <span class="wt-drp__label" id="bounds-label">Report period</span>
+              <div class="wt-drp__field">
+                <div class="wt-drp__inputs">
+                  <label class="wt-drp__sr" for="bounds-start">Start date</label>
+                  <input class="wt-drp__input" id="bounds-start" data-part="start" type="text" autocomplete="off" spellcheck="false" placeholder="Start date">
+                  <span class="wt-drp__sep" aria-hidden="true">to</span>
+                  <label class="wt-drp__sr" for="bounds-end">End date</label>
+                  <input class="wt-drp__input" id="bounds-end" data-part="end" type="text" autocomplete="off" spellcheck="false" placeholder="End date">
+                  <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="bounds-dialog" aria-label="Choose report period"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="wt-drp__backdrop" hidden></div>
+                <div class="wt-drp__dialog" id="bounds-dialog" role="dialog" aria-modal="true" aria-labelledby="bounds-dialog-title" hidden>
+                  <div class="wt-drp__head">
+                    <h2 class="wt-drp__title" id="bounds-dialog-title">Choose report period</h2>
+                    <p class="wt-drp__summary"></p>
+                  </div>
+                  <div class="wt-drp__body">
+                    <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                    <div class="wt-drp__cal">
+                      <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <div class="wt-drp__months"></div>
+                    </div>
+                  </div>
+                  <div class="wt-drp__foot">
+                    <p class="wt-drp__status-line"></p>
+                    <div class="wt-drp__actions">
+                      <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                      <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="wt-drp__error" id="bounds-error" hidden></p>
+            </div>
+            <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>End before start</strong> <span>Both dates are real, but the order is wrong. The end field carries the error.</span></figcaption>
+          <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03" data-typed-start="18 Nov 2026" data-typed-end="9 Nov 2026">
+            <div role="group" aria-labelledby="order-label">
+              <span class="wt-drp__label" id="order-label">Report period</span>
+              <div class="wt-drp__field">
+                <div class="wt-drp__inputs">
+                  <label class="wt-drp__sr" for="order-start">Start date</label>
+                  <input class="wt-drp__input" id="order-start" data-part="start" type="text" autocomplete="off" spellcheck="false" placeholder="Start date">
+                  <span class="wt-drp__sep" aria-hidden="true">to</span>
+                  <label class="wt-drp__sr" for="order-end">End date</label>
+                  <input class="wt-drp__input" id="order-end" data-part="end" type="text" autocomplete="off" spellcheck="false" placeholder="End date">
+                  <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="order-dialog" aria-label="Choose report period"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="wt-drp__backdrop" hidden></div>
+                <div class="wt-drp__dialog" id="order-dialog" role="dialog" aria-modal="true" aria-labelledby="order-dialog-title" hidden>
+                  <div class="wt-drp__head">
+                    <h2 class="wt-drp__title" id="order-dialog-title">Choose report period</h2>
+                    <p class="wt-drp__summary"></p>
+                  </div>
+                  <div class="wt-drp__body">
+                    <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                    <div class="wt-drp__cal">
+                      <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <div class="wt-drp__months"></div>
+                    </div>
+                  </div>
+                  <div class="wt-drp__foot">
+                    <p class="wt-drp__status-line"></p>
+                    <div class="wt-drp__actions">
+                      <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                      <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="wt-drp__error" id="order-error" hidden></p>
+            </div>
+            <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>The range is shown but cannot be changed.</span></figcaption>
+          <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03" data-start="2026-10-01" data-end="2026-10-31">
+            <div role="group" aria-labelledby="disabled-label" aria-describedby="disabled-hint">
+              <span class="wt-drp__label" id="disabled-label">Billing period</span>
+              <p class="wt-drp__hint" id="disabled-hint">Closed periods cannot be edited.</p>
+              <div class="wt-drp__field">
+                <div class="wt-drp__inputs">
+                  <label class="wt-drp__sr" for="disabled-start">Start date</label>
+                  <input class="wt-drp__input" id="disabled-start" data-part="start" type="text" autocomplete="off" spellcheck="false" placeholder="Start date" disabled>
+                  <span class="wt-drp__sep" aria-hidden="true">to</span>
+                  <label class="wt-drp__sr" for="disabled-end">End date</label>
+                  <input class="wt-drp__input" id="disabled-end" data-part="end" type="text" autocomplete="off" spellcheck="false" placeholder="End date" disabled>
+                  <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="disabled-dialog" aria-label="Choose billing period" disabled><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="wt-drp__backdrop" hidden></div>
+                <div class="wt-drp__dialog" id="disabled-dialog" role="dialog" aria-modal="true" aria-labelledby="disabled-dialog-title" hidden>
+                  <div class="wt-drp__head">
+                    <h2 class="wt-drp__title" id="disabled-dialog-title">Choose billing period</h2>
+                    <p class="wt-drp__summary"></p>
+                  </div>
+                  <div class="wt-drp__body">
+                    <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                    <div class="wt-drp__cal">
+                      <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <div class="wt-drp__months"></div>
+                    </div>
+                  </div>
+                  <div class="wt-drp__foot">
+                    <p class="wt-drp__status-line"></p>
+                    <div class="wt-drp__actions">
+                      <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                      <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="wt-drp__error" id="disabled-error" hidden></p>
+            </div>
+            <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. The fields wrap; the dialog keeps to the screen.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03" data-start="2026-11-27" data-end="2026-12-03">
+              <div role="group" aria-labelledby="narrow-label">
+                <span class="wt-drp__label" id="narrow-label">Shipped between</span>
+                <div class="wt-drp__field">
+                  <div class="wt-drp__inputs">
+                    <label class="wt-drp__sr" for="narrow-start">Start date</label>
+                    <input class="wt-drp__input" id="narrow-start" data-part="start" type="text" autocomplete="off" spellcheck="false" placeholder="Start date">
+                    <span class="wt-drp__sep" aria-hidden="true">to</span>
+                    <label class="wt-drp__sr" for="narrow-end">End date</label>
+                    <input class="wt-drp__input" id="narrow-end" data-part="end" type="text" autocomplete="off" spellcheck="false" placeholder="End date">
+                    <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="narrow-dialog" aria-label="Choose shipped between"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+                  </div>
+                  <div class="wt-drp__backdrop" hidden></div>
+                  <div class="wt-drp__dialog" id="narrow-dialog" role="dialog" aria-modal="true" aria-labelledby="narrow-dialog-title" hidden>
+                    <div class="wt-drp__head">
+                      <h2 class="wt-drp__title" id="narrow-dialog-title">Choose shipping dates</h2>
+                      <p class="wt-drp__summary"></p>
+                    </div>
+                    <div class="wt-drp__body">
+                      <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                      <div class="wt-drp__cal">
+                        <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        <div class="wt-drp__months"></div>
+                      </div>
+                    </div>
+                    <div class="wt-drp__foot">
+                      <p class="wt-drp__status-line"></p>
+                      <div class="wt-drp__actions">
+                        <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                        <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="wt-drp__error" id="narrow-error" hidden></p>
+              </div>
+              <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--wide">
+          <figcaption><strong>Choosing the end date</strong> <span>The start is set to 9 November. Pointing at or arrowing to another day previews the range with a dashed band before it is chosen.</span></figcaption>
+          <div class="wt-drp" data-wt-daterange data-today="2026-12-03" data-min="2024-01-01" data-max="2026-12-03" data-start="2026-10-05" data-end="2026-10-11" data-open data-anchor="2026-11-09" data-preview="2026-11-24">
+            <div role="group" aria-labelledby="preview-label">
+              <span class="wt-drp__label" id="preview-label">Campaign window</span>
+              <div class="wt-drp__field">
+                <div class="wt-drp__inputs">
+                  <label class="wt-drp__sr" for="preview-start">Start date</label>
+                  <input class="wt-drp__input" id="preview-start" data-part="start" type="text" autocomplete="off" spellcheck="false" placeholder="Start date">
+                  <span class="wt-drp__sep" aria-hidden="true">to</span>
+                  <label class="wt-drp__sr" for="preview-end">End date</label>
+                  <input class="wt-drp__input" id="preview-end" data-part="end" type="text" autocomplete="off" spellcheck="false" placeholder="End date">
+                  <button class="wt-drp__button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="preview-dialog" aria-label="Choose campaign window"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>
+                </div>
+                <div class="wt-drp__backdrop" hidden></div>
+                <div class="wt-drp__dialog" id="preview-dialog" role="dialog" aria-modal="true" aria-labelledby="preview-dialog-title" hidden>
+                  <div class="wt-drp__head">
+                    <h2 class="wt-drp__title" id="preview-dialog-title">Choose campaign window</h2>
+                    <p class="wt-drp__summary"></p>
+                  </div>
+                  <div class="wt-drp__body">
+                    <div class="wt-drp__presets" role="group" aria-label="Presets"></div>
+                    <div class="wt-drp__cal">
+                      <button class="wt-drp__nav wt-drp__nav--prev" type="button" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.75 3.5L5.25 7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <button class="wt-drp__nav wt-drp__nav--next" type="button" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M5.25 3.5L8.75 7l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                      <div class="wt-drp__months"></div>
+                    </div>
+                  </div>
+                  <div class="wt-drp__foot">
+                    <p class="wt-drp__status-line"></p>
+                    <div class="wt-drp__actions">
+                      <button class="wt-drp__action" type="button" data-action="cancel">Cancel</button>
+                      <button class="wt-drp__action wt-drp__action--primary" type="button" data-action="apply">Apply</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="wt-drp__error" id="preview-error" hidden></p>
+            </div>
+            <div class="wt-drp__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals, one instance per [data-wt-daterange]) */
+(() => {
+  "use strict";
+
+  /* ---------- calendar arithmetic on whole days (UTC day numbers, so no DST surprises) ---------- */
+
+  const MS_PER_DAY = 86400000;
+  const SHEET_QUERY = "(max-width: 600px)"; // keep in step with the CSS: the dialog is a bottom sheet here
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const MONTHS_SHORT = MONTHS.map((m) => m.slice(0, 3));
+  const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+  const dayOf = (y, m, d) => Date.UTC(y, m, d) / MS_PER_DAY;
+  function parts(day) {
+    const t = new Date(day * MS_PER_DAY);
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate(), weekday: (t.getUTCDay() + 6) % 7 };
+  }
+  const daysInMonth = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const monthKey = (day) => { const p = parts(day); return p.y * 12 + p.m; };
+  function addMonths(day, n) {
+    const p = parts(day);
+    const total = p.y * 12 + p.m + n;
+    const y = Math.floor(total / 12);
+    const m = total - y * 12;
+    return dayOf(y, m, Math.min(p.d, daysInMonth(y, m)));
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  function toIso(day) { const p = parts(day); return `${p.y}-${pad(p.m + 1)}-${pad(p.d)}`; }
+  function fromIso(s) {
+    const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+    return r ? dayOf(+r[1], +r[2] - 1, +r[3]) : null;
+  }
+  function todayDay() { const n = new Date(); return dayOf(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function short(day) { const p = parts(day); return `${p.d} ${MONTHS_SHORT[p.m]} ${p.y}`; }
+  function long(day) { const p = parts(day); return `${WEEKDAYS[p.weekday]} ${p.d} ${MONTHS[p.m]} ${p.y}`; }
+  /** "27 Nov to 3 Dec 2026", "1 to 3 Dec 2026", "14 Dec 2025 to 9 Jan 2026". */
+  function rangeText(a, b) {
+    const p = parts(a), q = parts(b);
+    if (a === b) return short(a);
+    if (p.y !== q.y) return `${short(a)} to ${short(b)}`;
+    if (p.m !== q.m) return `${p.d} ${MONTHS_SHORT[p.m]} to ${short(b)}`;
+    return `${p.d} to ${short(b)}`;
+  }
+  const dayCount = (a, b) => b - a + 1;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  /* ---------- typed input ---------- */
+
+  function monthFromName(name) {
+    const n = name.toLowerCase().replace(/\.$/, "");
+    if (n.length < 3) return -1;
+    return MONTHS.findIndex((m) => m.toLowerCase().startsWith(n) || (n === "sept" && m === "September"));
+  }
+
+  /**
+   * Accepts 2026-12-03, 3 Dec 2026, 3 December 2026, Dec 3 2026, Dec 3, 2026 and 3rd Dec.
+   * A missing year means the current year. All-number forms like 03/12/2026 are refused on
+   * purpose: they read differently in different countries.
+   * Returns { day } or { error: "format" | "invalid", text }.
+   */
+  function parseTyped(raw, defaultYear) {
+    const s = raw.trim().replace(/\s+/g, " ");
+    let y, m, d, r;
+    if ((r = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) {
+      [y, m, d] = [+r[1], +r[2] - 1, +r[3]];
+    } else if ((r = /^(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]+\.?),? ?(\d{4})?$/.exec(s))) {
+      [d, m, y] = [+r[1], monthFromName(r[2]), r[3] ? +r[3] : defaultYear];
+    } else if ((r = /^([A-Za-z]+\.?) (\d{1,2})(?:st|nd|rd|th)?,? ?(\d{4})?$/.exec(s))) {
+      [m, d, y] = [monthFromName(r[1]), +r[2], r[3] ? +r[3] : defaultYear];
+    } else {
+      return { error: "format" };
+    }
+    if (m < 0 || m > 11) return { error: "format" };
+    if (d < 1 || d > daysInMonth(y, m)) return { error: "invalid", text: `${d} ${MONTHS[m]} ${y}` };
+    return { day: dayOf(y, m, d) };
+  }
+
+  /* ---------- small DOM helpers ---------- */
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function alertIcon() {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
+    svg.setAttribute("viewBox", "0 0 14 14");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of ["M7 1.75l5.6 10H1.4z", "M7 5.6v2.6", "M7 10.1v.01"]) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "1.6");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else node.setAttribute(k, v);
+    }
+    node.append(...children);
+    return node;
+  }
+
+  let uid = 0;
+
+  class DateRangePicker {
+    constructor(root) {
+      this.root = root;
+      this.uid = ++uid;
+      const q = (s) => root.querySelector(s);
+      this.startInput = q("[data-part='start']");
+      this.endInput = q("[data-part='end']");
+      this.startValue = q("[data-part='start-value']");
+      this.endValue = q("[data-part='end-value']");
+      this.button = q(".wt-drp__button");
+      this.errorEl = q(".wt-drp__error");
+      this.backdrop = q(".wt-drp__backdrop");
+      this.dialog = q(".wt-drp__dialog");
+      this.summary = q(".wt-drp__summary");
+      this.presetsEl = q(".wt-drp__presets");
+      this.prevButton = q(".wt-drp__nav--prev");
+      this.nextButton = q(".wt-drp__nav--next");
+      this.monthsEl = q(".wt-drp__months");
+      this.statusLine = q(".wt-drp__status-line");
+      this.live = q(".wt-drp__sr[role='status']");
+      this.field = q(".wt-drp__field");
+      this.groupLabel = (q(".wt-drp__label") || {}).textContent || "dates";
+
+      const d = root.dataset;
+      this.today = fromIso(d.today) ?? todayDay();
+      this.min = fromIso(d.min);
+      this.max = fromIso(d.max);
+      this.disabled = this.button.disabled;
+      this.value = { start: fromIso(d.start), end: fromIso(d.end) };
+      if (this.value.start === null || this.value.end === null) this.value = { start: null, end: null };
+      this.draft = { ...this.value };
+      this.anchor = null; // the chosen start while the end is still being picked
+      this.preview = null;
+      this.focusDay = this.today;
+      this.viewKey = monthKey(this.today) - 1; // first of the two months shown
+      this.isOpen = false;
+      this.modal = false;
+      this.liveTimer = 0;
+      this.baseDescribedBy = {
+        start: this.startInput.getAttribute("aria-describedby") || "",
+        end: this.endInput.getAttribute("aria-describedby") || "",
+      };
+
+      this.presets = this.buildPresets();
+      this.renderPresetButtons();
+      this.bind();
+      this.writeInputs();
+
+      if (d.typedStart !== undefined || d.typedEnd !== undefined) {
+        this.startInput.value = d.typedStart || "";
+        this.endInput.value = d.typedEnd || "";
+        this.readInputs();
+      }
+      if ("open" in d && !this.disabled) {
+        this.open({ focus: false });
+        const anchor = fromIso(d.anchor);
+        if (anchor !== null) {
+          this.draft = { start: anchor, end: null };
+          this.anchor = anchor;
+          this.preview = fromIso(d.preview);
+          this.focusDay = this.preview ?? anchor;
+          this.showMonthOf(this.focusDay);
+          this.renderMonths();
+          this.paint();
+        }
+      }
+      root.wtDateRange = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- public API ---------- */
+
+    get range() {
+      return this.value.start === null ? null : { start: toIso(this.value.start), end: toIso(this.value.end) };
+    }
+
+    setRange(startIso, endIso) {
+      const a = fromIso(startIso), b = fromIso(endIso);
+      this.commit(a === null || b === null ? { start: null, end: null } : { start: Math.min(a, b), end: Math.max(a, b) });
+    }
+
+    /** Full check of the typed fields, for a form's submit handler. Shows the message; returns false on failure. */
+    validate() {
+      return this.readInputs({ strict: true });
+    }
+
+    /* ---------- bounds ---------- */
+
+    isOutside(day) {
+      return (this.min !== null && day < this.min) || (this.max !== null && day > this.max);
+    }
+    clamp(day) {
+      if (this.min !== null && day < this.min) return this.min;
+      if (this.max !== null && day > this.max) return this.max;
+      return day;
+    }
+
+    buildPresets() {
+      const t = this.today;
+      const p = parts(t);
+      const list = [
+        { label: "Last 7 days", start: t - 6, end: t },
+        { label: "Last 30 days", start: t - 29, end: t },
+        { label: "This month", start: dayOf(p.y, p.m, 1), end: dayOf(p.y, p.m, daysInMonth(p.y, p.m)) },
+      ];
+      // Clip each preset to min and max; drop one that falls entirely outside them.
+      return list
+        .map((x) => ({ ...x, start: this.clamp(x.start), end: this.clamp(x.end) }))
+        .filter((x) => !this.isOutside(x.start) && x.start <= x.end);
+    }
+
+    renderPresetButtons() {
+      this.presetsEl.replaceChildren(
+        ...this.presets.map((preset, i) =>
+          el("button", { class: "wt-drp__preset", type: "button", "data-preset": String(i), "aria-pressed": "false", text: preset.label })
+        )
+      );
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      this.button.addEventListener("click", () => (this.isOpen ? this.cancel() : this.open()));
+      for (const input of [this.startInput, this.endInput]) {
+        input.addEventListener("change", () => this.readInputs());
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            // Enter checks the typed date; it only reaches the form when everything is valid.
+            if (!this.readInputs({ strict: true })) e.preventDefault();
+          } else if (e.key === "ArrowDown" && e.altKey) {
+            e.preventDefault();
+            this.readInputs();
+            this.open();
+          }
+        });
+      }
+
+      this.presetsEl.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-preset]");
+        if (b) this.applyPreset(this.presets[Number(b.dataset.preset)]);
+      });
+      this.prevButton.addEventListener("click", () => this.stepMonth(-1));
+      this.nextButton.addEventListener("click", () => this.stepMonth(1));
+
+      this.monthsEl.addEventListener("click", (e) => {
+        const cell = e.target.closest("td[data-day]");
+        if (!cell) return;
+        this.engage();
+        const day = Number(cell.dataset.day);
+        this.focusDay = day;
+        this.choose(day);
+        this.focusCell();
+      });
+      this.monthsEl.addEventListener("keydown", (e) => this.onGridKey(e));
+      this.monthsEl.addEventListener("mouseover", (e) => {
+        const cell = e.target.closest("td[data-day]");
+        if (cell && this.anchor !== null) this.setPreview(Number(cell.dataset.day));
+      });
+      this.monthsEl.addEventListener("mouseleave", () => {
+        if (this.anchor === null) return;
+        this.setPreview(this.monthsEl.contains(document.activeElement) ? this.focusDay : null);
+      });
+      this.monthsEl.addEventListener("focusin", (e) => {
+        const cell = e.target.closest("td[data-day]");
+        if (cell && this.anchor !== null) this.setPreview(Number(cell.dataset.day));
+      });
+
+      this.dialog.addEventListener("click", (e) => {
+        const action = e.target.closest("[data-action]");
+        if (!action) return;
+        if (action.dataset.action === "apply") this.apply();
+        else this.cancel();
+      });
+      this.dialog.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          this.cancel();
+        } else if (e.key === "Tab") {
+          this.trapTab(e);
+        }
+      });
+      this.dialog.addEventListener("focusin", () => this.engage());
+      this.backdrop.addEventListener("click", () => this.cancel());
+      document.addEventListener("pointerdown", (e) => {
+        if (this.isOpen && this.modal && !this.root.contains(e.target)) this.cancel({ restoreFocus: false });
+      });
+      window.addEventListener("resize", () => this.isOpen && this.place());
+    }
+
+    onGridKey(e) {
+      const cell = e.target.closest("td[data-day]");
+      if (!cell) return;
+      const day = this.focusDay;
+      const p = parts(day);
+      let next = null;
+      switch (e.key) {
+        case "ArrowLeft": next = day - 1; break;
+        case "ArrowRight": next = day + 1; break;
+        case "ArrowUp": next = day - 7; break;
+        case "ArrowDown": next = day + 7; break;
+        case "Home": next = day - p.weekday; break;
+        case "End": next = day + (6 - p.weekday); break;
+        case "PageUp": next = addMonths(day, e.shiftKey ? -12 : -1); break;
+        case "PageDown": next = addMonths(day, e.shiftKey ? 12 : 1); break;
+        case "Enter":
+        case " ":
+          e.preventDefault();
+          this.choose(day);
+          return;
+        default:
+          return;
+      }
+      e.preventDefault();
+      const clamped = this.clamp(next);
+      if (clamped !== next && clamped === day) {
+        this.say(`${long(day)} is the ${this.max !== null && next > this.max ? "last" : "first"} day you can choose.`);
+        return;
+      }
+      this.moveFocus(clamped);
+    }
+
+    trapTab(e) {
+      const focusables = Array.from(
+        this.dialog.querySelectorAll("button:not([disabled]), td[tabindex='0']")
+      ).filter((n) => n.offsetParent !== null || n.getClientRects().length);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
+    /* ---------- open, close, commit ---------- */
+
+    open({ focus = true } = {}) {
+      if (this.disabled || this.isOpen) return;
+      // On phones the dialog is a full-width sheet; never put one up without someone asking.
+      if (!focus && window.matchMedia(SHEET_QUERY).matches) return;
+      this.isOpen = true;
+      this.draft = { ...this.value };
+      this.anchor = null;
+      this.preview = null;
+      this.focusDay = this.clamp(this.value.start ?? this.today);
+      this.viewKey = monthKey(this.value.end ?? this.focusDay) - 1;
+      this.showMonthOf(this.focusDay);
+      this.renderMonths();
+      this.paint();
+      this.dialog.hidden = false;
+      this.backdrop.hidden = !focus;
+      this.button.setAttribute("aria-expanded", "true");
+      this.place();
+      if (focus) {
+        this.engage();
+        this.focusCell();
+      } else {
+        // A preview opened without focus (as on this page) is not modal until someone uses it.
+        this.dialog.setAttribute("aria-modal", "false");
+      }
+    }
+
+    engage() {
+      if (this.modal || !this.isOpen) return;
+      this.modal = true;
+      this.dialog.setAttribute("aria-modal", "true");
+      this.backdrop.hidden = false;
+    }
+
+    close({ restoreFocus = true } = {}) {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      this.modal = false;
+      this.dialog.hidden = true;
+      this.backdrop.hidden = true;
+      this.button.setAttribute("aria-expanded", "false");
+      if (restoreFocus) this.button.focus();
+    }
+
+    cancel(opts) {
+      this.close(opts);
+    }
+
+    apply() {
+      let { start, end } = this.draft;
+      if (start !== null && end === null) end = start; // one chosen day is a one-day range
+      this.commit({ start, end });
+      this.close();
+      if (start !== null) this.say(`Applied ${rangeText(start, end)}, ${plural(dayCount(start, end), "day")}.`);
+    }
+
+    commit(range) {
+      this.value = { start: range.start, end: range.end };
+      this.clearError();
+      this.writeInputs();
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { range: this.range } }));
+    }
+
+    writeInputs() {
+      const { start, end } = this.value;
+      this.startInput.value = start === null ? "" : short(start);
+      this.endInput.value = end === null ? "" : short(end);
+      if (this.startValue) this.startValue.value = start === null ? "" : toIso(start);
+      if (this.endValue) this.endValue.value = end === null ? "" : toIso(end);
+      const label = this.groupLabel.trim().toLowerCase();
+      this.button.setAttribute(
+        "aria-label",
+        start === null ? `Choose ${label}` : `Choose ${label}, currently ${rangeText(start, end)}`
+      );
+    }
+
+    /**
+     * Reads both typed fields. A field left empty while its partner is filled is only an error
+     * in a strict check (Enter, or validate() before a submit), never on blur.
+     * Returns true when the fields hold a valid range (or are both empty).
+     */
+    readInputs({ strict = false } = {}) {
+      const year = parts(this.today).y;
+      const texts = { start: this.startInput.value.trim(), end: this.endInput.value.trim() };
+      const got = {};
+      for (const part of ["start", "end"]) {
+        if (!texts[part]) { got[part] = null; continue; }
+        const r = parseTyped(texts[part], year);
+        if (r.error === "format") return this.showError(part, `Enter the ${part} date like 3 Dec 2026 or 2026-12-03.`);
+        if (r.error === "invalid") return this.showError(part, `There is no ${r.text}. Check the day and month.`);
+        if (this.min !== null && r.day < this.min) return this.showError(part, `The ${part} date can't be before ${short(this.min)}.`);
+        if (this.max !== null && r.day > this.max) return this.showError(part, `The ${part} date can't be after ${short(this.max)}.`);
+        got[part] = r.day;
+      }
+      if (got.start === null && got.end === null) {
+        this.commit({ start: null, end: null });
+        return true;
+      }
+      if (got.start === null || got.end === null) {
+        const missing = got.start === null ? "start" : "end";
+        if (strict) return this.showError(missing, `Add the ${missing} date too.`);
+        this.clearError();
+        // Tidy the one valid field while the other is still to come.
+        const input = got.start === null ? this.endInput : this.startInput;
+        input.value = short(got.start ?? got.end);
+        return false;
+      }
+      if (got.end < got.start) return this.showError("end", `The end date is before the start date (${short(got.start)}).`);
+      this.commit({ start: got.start, end: got.end });
+      return true;
+    }
+
+    showError(part, message) {
+      this.clearError();
+      const input = part === "start" ? this.startInput : this.endInput;
+      // Keep ISO examples like 2026-12-03 on one line; browsers may break at the hyphens.
+      const text = el("span");
+      for (const piece of message.split(/(\d{4}-\d{2}-\d{2})/)) {
+        text.append(/^\d{4}-/.test(piece) ? el("span", { class: "wt-drp__nowrap", text: piece }) : piece);
+      }
+      this.errorEl.replaceChildren(alertIcon(), text);
+      this.errorEl.hidden = false;
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", [this.errorEl.id, this.baseDescribedBy[part]].filter(Boolean).join(" "));
+      return false;
+    }
+
+    clearError() {
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      for (const part of ["start", "end"]) {
+        const input = part === "start" ? this.startInput : this.endInput;
+        input.removeAttribute("aria-invalid");
+        if (this.baseDescribedBy[part]) input.setAttribute("aria-describedby", this.baseDescribedBy[part]);
+        else input.removeAttribute("aria-describedby");
+      }
+    }
+
+    /* ---------- choosing in the calendar ---------- */
+
+    choose(day) {
+      if (this.isOutside(day)) return;
+      if (this.anchor === null) {
+        this.anchor = day;
+        this.draft = { start: day, end: null };
+        this.preview = day;
+        this.say(`Start date ${long(day)}. Now choose the end date.`);
+      } else {
+        const a = Math.min(this.anchor, day), b = Math.max(this.anchor, day);
+        this.draft = { start: a, end: b };
+        this.anchor = null;
+        this.preview = null;
+        this.say(`${rangeText(a, b)} selected, ${plural(dayCount(a, b), "day")}. Apply to use it.`);
+      }
+      this.paint();
+    }
+
+    applyPreset(preset) {
+      this.engage();
+      this.draft = { start: preset.start, end: preset.end };
+      this.anchor = null;
+      this.preview = null;
+      this.focusDay = preset.start;
+      this.viewKey = monthKey(preset.end) - 1;
+      this.showMonthOf(this.focusDay);
+      this.renderMonths();
+      this.paint();
+      this.say(`${preset.label}: ${rangeText(preset.start, preset.end)}, ${plural(dayCount(preset.start, preset.end), "day")}.`);
+    }
+
+    setPreview(day) {
+      if (day === this.preview) return;
+      this.preview = day;
+      this.paint();
+    }
+
+    stepMonth(n) {
+      const button = n < 0 ? this.prevButton : this.nextButton;
+      if (button.getAttribute("aria-disabled") === "true") return;
+      this.engage();
+      this.viewKey += n;
+      this.clampView();
+      // Keep the focusable day inside the months on screen.
+      const shifted = this.clamp(addMonths(this.focusDay, n));
+      const key = monthKey(shifted);
+      this.focusDay = key < this.viewKey || key > this.viewKey + 1 ? this.clamp(this.firstDayOfView()) : shifted;
+      this.renderMonths();
+      this.paint();
+      const a = this.viewKey, b = this.viewKey + 1;
+      this.say(`${MONTHS[a % 12]} ${Math.floor(a / 12)} and ${MONTHS[b % 12]} ${Math.floor(b / 12)}.`);
+    }
+
+    moveFocus(day) {
+      this.focusDay = day;
+      const before = this.viewKey;
+      this.showMonthOf(day);
+      if (this.viewKey !== before) this.renderMonths();
+      this.paint();
+      this.focusCell();
+    }
+
+    focusCell() {
+      const cell = this.monthsEl.querySelector(`td[data-day="${this.focusDay}"]`);
+      if (cell) cell.focus();
+    }
+
+    firstDayOfView() {
+      return dayOf(Math.floor(this.viewKey / 12), this.viewKey % 12, 1);
+    }
+
+    /** Shift the two-month view just enough to include `day`. */
+    showMonthOf(day) {
+      const key = monthKey(day);
+      if (key < this.viewKey) this.viewKey = key;
+      else if (key > this.viewKey + 1) this.viewKey = key - 1;
+      this.clampView();
+    }
+
+    clampView() {
+      if (this.max !== null) this.viewKey = Math.min(this.viewKey, monthKey(this.max) - 1);
+      if (this.min !== null) this.viewKey = Math.max(this.viewKey, monthKey(this.min));
+    }
+
+    /* ---------- rendering ---------- */
+
+    renderMonths() {
+      const months = [this.viewKey, this.viewKey + 1].map((key) => this.renderMonth(Math.floor(key / 12), key % 12));
+      this.monthsEl.replaceChildren(...months);
+      const atMin = this.min !== null && this.viewKey <= monthKey(this.min);
+      const atMax = this.max !== null && this.viewKey + 1 >= monthKey(this.max);
+      this.prevButton.setAttribute("aria-disabled", String(atMin));
+      this.nextButton.setAttribute("aria-disabled", String(atMax));
+    }
+
+    renderMonth(y, m) {
+      const titleId = `wt-drp-${this.uid}-${y}-${m}`;
+      const title = el("h3", { class: "wt-drp__month-title", id: titleId, text: `${MONTHS[m]} ${y}` });
+      const headRow = el("tr", {}, ...WEEKDAYS.map((w) =>
+        el("th", { scope: "col" }, el("span", { "aria-hidden": "true", text: w.slice(0, 2) }), el("span", { class: "wt-drp__sr", text: w }))
+      ));
+      const body = el("tbody");
+      const first = dayOf(y, m, 1);
+      const lead = parts(first).weekday;
+      const total = daysInMonth(y, m);
+      let row = el("tr");
+      for (let i = 0; i < lead; i++) row.append(el("td"));
+      for (let d = 1; d <= total; d++) {
+        const day = first + d - 1;
+        const cell = el("td", { "data-day": String(day), tabindex: "-1" }, el("span", { class: "wt-drp__day", "aria-hidden": "true", text: String(d) }));
+        if (day === this.today) {
+          cell.classList.add("is-today");
+          cell.setAttribute("aria-current", "date");
+        }
+        if (this.isOutside(day)) cell.setAttribute("aria-disabled", "true");
+        row.append(cell);
+        if (row.children.length === 7) {
+          body.append(row);
+          row = el("tr");
+        }
+      }
+      if (row.children.length) {
+        while (row.children.length < 7) row.append(el("td"));
+        body.append(row);
+      }
+      const grid = el("table", { class: "wt-drp__grid", role: "grid", "aria-labelledby": titleId }, el("thead", {}, headRow), body);
+      return el("div", { class: "wt-drp__month" }, title, grid);
+    }
+
+    /** Update classes and ARIA on the existing cells; never rebuilds, so focus is kept. */
+    paint() {
+      const { start, end } = this.draft;
+      let lo = null, hi = null, previewing = false;
+      if (start !== null && end !== null) {
+        lo = start; hi = end;
+      } else if (this.anchor !== null) {
+        lo = this.anchor; hi = this.anchor;
+        if (this.preview !== null && !this.isOutside(this.preview)) {
+          lo = Math.min(this.anchor, this.preview);
+          hi = Math.max(this.anchor, this.preview);
+          previewing = this.preview !== this.anchor;
+        }
+      }
+      for (const cell of this.monthsEl.querySelectorAll("td[data-day]")) {
+        const day = Number(cell.dataset.day);
+        const inside = lo !== null && day >= lo && day <= hi;
+        const endpoint = previewing ? day === this.anchor : inside && (day === lo || day === hi);
+        cell.tabIndex = day === this.focusDay ? 0 : -1;
+        cell.classList.toggle("is-band", inside && !previewing);
+        cell.classList.toggle("is-band-preview", inside && previewing);
+        cell.classList.toggle("is-lo", inside && day === lo);
+        cell.classList.toggle("is-hi", inside && day === hi);
+        cell.classList.toggle("is-endpoint", endpoint);
+        cell.classList.toggle("is-preview-end", previewing && day === this.preview);
+        if (cell.getAttribute("aria-disabled") !== "true") {
+          cell.setAttribute("aria-selected", String(previewing ? day === this.anchor : inside));
+        }
+
+        let label = long(day);
+        if (day === this.today) label += ", today";
+        if (start !== null && day === start) label += end === null ? ", start date" : ", start of range";
+        if (end !== null && day === end) label += ", end of range";
+        if (this.isOutside(day)) label += ", unavailable";
+        cell.setAttribute("aria-label", label);
+      }
+      this.paintSummary();
+    }
+
+    paintSummary() {
+      const { start, end } = this.draft;
+      if (start !== null && end !== null) {
+        this.summary.textContent = `${rangeText(start, end)} · ${plural(dayCount(start, end), "day")}`;
+        this.statusLine.textContent = "";
+      } else if (start !== null) {
+        this.summary.textContent = `From ${short(start)}`;
+        this.statusLine.textContent = "Choose the end date, or Apply for a single day.";
+      } else {
+        this.summary.textContent = "No dates chosen";
+        this.statusLine.textContent = "Choose a start date.";
+      }
+      this.presetsEl.querySelectorAll("[data-preset]").forEach((b) => {
+        const p = this.presets[Number(b.dataset.preset)];
+        b.setAttribute("aria-pressed", String(p.start === start && p.end === end));
+      });
+    }
+
+    /** Below the field by default; above when that is the only side with room; nudged left at the screen edge. */
+    place() {
+      this.dialog.classList.remove("is-above");
+      this.dialog.style.left = "";
+      if (window.matchMedia(SHEET_QUERY).matches) return; // a bottom sheet there
+      const field = this.field.getBoundingClientRect();
+      const box = this.dialog.getBoundingClientRect();
+      const overflowRight = box.right - (document.documentElement.clientWidth - 8);
+      if (overflowRight > 0) this.dialog.style.left = `${-Math.min(overflowRight, Math.max(0, box.left - 8))}px`;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < box.height + 8 && field.top >= box.height + 8) this.dialog.classList.add("is-above");
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-daterange]").forEach((root) => {
+      if (!root.wtDateRange) new DateRangePicker(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and a readout; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const live = document.querySelector(".sp-live .wt-drp");
+  const out = document.getElementById("sp-applied");
+  const show = () => {
+    const r = live.wtDateRange.range;
+    out.replaceChildren("Value sent with the form: ");
+    const strong = document.createElement("strong");
+    strong.textContent = r ? `from=${r.start}, to=${r.end}` : "nothing yet";
+    out.append(strong);
+  };
+  live.addEventListener("wt-change", show);
+  // The component sets itself up on DOMContentLoaded; read the first value after that.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show);
+  else show();
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

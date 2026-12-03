@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-select combobox · Plain Stock component</title>
+<meta name="description" content="A text field that filters a multi-select listbox popup. Selected options become removable chips. Keyboard and screen reader complete, every state shown.">
+<style>
+/* component: start (tokens, then the combobox) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-combo {
+  --wt-combo-list-max: 264px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-combo *,
+.wt-combo *::before,
+.wt-combo *::after { box-sizing: border-box; }
+
+.wt-combo__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-combo__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-combo__field { position: relative; }
+
+.wt-combo__control {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wt-space);
+  min-height: 36px;
+  padding: 3px var(--wt-space) 3px 3px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: text;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-combo__control:hover { border-color: var(--wt-text); }
+.wt-combo__control:has(.wt-combo__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-combo__values {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space);
+  min-width: 0;
+}
+.wt-combo__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wt-space);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-combo__chips:empty { display: none; }
+
+.wt-combo__chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding-left: calc(var(--wt-space) * 2);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-combo__chip:has(.wt-combo__remove:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-combo__chip-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-combo__remove,
+.wt-combo__clear,
+.wt-combo__toggle {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-combo__remove {
+  width: 26px;
+  height: 26px;
+  margin-left: 2px;
+}
+.wt-combo__remove:focus-visible { outline: none; }
+.wt-combo__remove:hover,
+.wt-combo__clear:hover,
+.wt-combo__toggle:hover {
+  color: var(--wt-text);
+  background: var(--wt-surface-2);
+}
+.wt-combo__clear,
+.wt-combo__toggle {
+  width: 28px;
+  height: 28px;
+}
+.wt-combo__clear[hidden] { display: none; }
+.wt-combo__clear:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-combo__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.wt-combo__toggle svg { transition: transform var(--wt-duration) ease; }
+.wt-combo__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.wt-combo__input {
+  flex: 1 1 10ch;
+  min-width: 10ch;
+  height: 28px;
+  margin: 0;
+  padding: 0 var(--wt-space);
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-combo__input::placeholder { color: var(--wt-muted); opacity: 1; }
+
+.wt-combo__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  right: 0;
+  padding: var(--wt-space);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-combo__popup[hidden] { display: none; }
+.wt-combo__popup.is-above {
+  top: auto;
+  bottom: calc(100% + var(--wt-space));
+}
+.wt-combo__listbox {
+  position: relative;
+  max-height: var(--wt-combo-list-max);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.wt-combo__listbox:empty { display: none; }
+
+.wt-combo__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: calc(var(--wt-space) * 2);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wt-combo__option.is-active { background: var(--wt-surface-2); }
+.wt-combo--keyboard .wt-combo__option.is-active {
+  box-shadow: inset 0 0 0 2px var(--wt-focus);
+}
+.wt-combo__check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--wt-on-accent);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-combo__check svg { visibility: hidden; }
+.wt-combo__option[aria-selected="true"] .wt-combo__check {
+  background: var(--wt-accent);
+  border-color: var(--wt-accent);
+}
+.wt-combo__option[aria-selected="true"] .wt-combo__check svg { visibility: visible; }
+.wt-combo__option[aria-disabled="true"] {
+  color: var(--wt-muted);
+  cursor: not-allowed;
+}
+.wt-combo__option[aria-disabled="true"] .wt-combo__check {
+  background: transparent;
+  border-color: var(--wt-border);
+  border-style: dashed;
+}
+.wt-combo__option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wt-combo__option-meta {
+  flex: none;
+  max-width: 45%;
+  margin-left: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--wt-muted);
+}
+.wt-combo__match {
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wt-combo__message {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  margin: 0;
+  padding: calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-combo__message[hidden],
+.wt-combo__note[hidden] { display: none; }
+.wt-combo__note {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 2);
+  margin: var(--wt-space) 0 0;
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 2) var(--wt-space);
+  color: var(--wt-warning);
+  border-top: 1px solid var(--wt-border);
+}
+.wt-combo__note svg,
+.wt-combo__error svg { flex: none; margin-top: 2px; }
+.wt-combo__spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--wt-border);
+  border-top-color: var(--wt-muted);
+  border-radius: 50%;
+  animation: wt-combo-spin 800ms linear infinite;
+}
+@keyframes wt-combo-spin { to { transform: rotate(360deg); } }
+
+.wt-combo__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wt-space) calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 1.5);
+}
+.wt-combo__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-combo__error[hidden] { display: none; }
+.wt-combo__count {
+  margin: 0 0 0 auto;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wt-combo__count.is-full { color: var(--wt-warning); }
+
+/* Invalid */
+.wt-combo.is-invalid .wt-combo__control { border-color: var(--wt-danger); }
+
+/* Disabled: no remove buttons, no popup, quieter surface. */
+.wt-combo.is-disabled .wt-combo__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-combo.is-disabled .wt-combo__label,
+.wt-combo.is-disabled .wt-combo__chip,
+.wt-combo.is-disabled .wt-combo__input { color: var(--wt-muted); }
+.wt-combo.is-disabled .wt-combo__input { cursor: not-allowed; }
+.wt-combo.is-disabled .wt-combo__chip { padding-right: calc(var(--wt-space) * 2); }
+.wt-combo.is-disabled .wt-combo__toggle { visibility: hidden; }
+
+.wt-combo__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-combo__control { min-height: 44px; padding-top: 5px; padding-bottom: 5px; }
+  .wt-combo__input { height: 32px; }
+  .wt-combo__chip { height: 32px; }
+  .wt-combo__remove { width: 30px; height: 30px; }
+  .wt-combo__clear,
+  .wt-combo__toggle { width: 32px; height: 32px; }
+  .wt-combo__remove::after,
+  .wt-combo__clear::after,
+  .wt-combo__toggle::after {
+    position: absolute;
+    inset: -7px;
+    content: "";
+  }
+  .wt-combo__option { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-combo__spinner { animation: none; border-top-color: var(--wt-border); border-right-color: var(--wt-muted); }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 520px; min-height: 380px; }
+.sp-form .wt-combo { margin-bottom: calc(var(--wt-space) * 5); }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--open { padding-bottom: 56px; }
+.sp-state--narrow .wt-combo { width: 240px; }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+  .sp-form { min-height: 430px; }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Multi-select combobox</h1>
+      <p>A text field that filters a listbox popup. Pick several options; each becomes a chip you can remove. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-combo__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start -->
+        <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-name="subtitles" data-noun="language" data-noun-plural="languages" data-required="Choose at least one subtitle language." data-selected="es-419,pt-BR" data-open>
+          <label class="wt-combo__label" for="subtitles-input">Subtitle languages</label>
+          <p class="wt-combo__hint" id="subtitles-hint">Viewers can switch between these in the player. Up to 5.</p>
+          <div class="wt-combo__field">
+            <div class="wt-combo__control">
+              <div class="wt-combo__values">
+                <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                <input class="wt-combo__input" id="subtitles-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="subtitles-listbox" aria-describedby="subtitles-hint subtitles-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+              </div>
+              <div class="wt-combo__actions">
+                <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="subtitles-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+            </div>
+            <div class="wt-combo__popup" hidden>
+              <ul class="wt-combo__listbox" id="subtitles-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+              <p class="wt-combo__message" hidden></p>
+              <p class="wt-combo__note" hidden></p>
+            </div>
+          </div>
+          <div class="wt-combo__foot">
+            <p class="wt-combo__error" id="subtitles-error" hidden></p>
+            <p class="wt-combo__count" id="subtitles-count"></p>
+          </div>
+          <div class="wt-combo__values-out" hidden></div>
+          <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Save languages</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>Open the list, move through options</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Add or remove the highlighted option</td></tr>
+            <tr><th scope="row">Type</th><td>Filter by English or native name</td></tr>
+            <tr><th scope="row"><kbd>Backspace</kbd></th><td>In an empty field, remove the last chip</td></tr>
+            <tr><th scope="row"><kbd>←</kbd></th><td>At the start of the field, move to the chips</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the list, then clear the typed text</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Close the list and move on</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>Nothing chosen yet. The placeholder says what to do.</span></figcaption>
+          <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-noun="language" data-noun-plural="languages">
+            <label class="wt-combo__label" for="empty-input">Subtitle languages</label>
+            <div class="wt-combo__field">
+              <div class="wt-combo__control">
+                <div class="wt-combo__values">
+                  <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                  <input class="wt-combo__input" id="empty-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="empty-listbox" aria-describedby="empty-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+                </div>
+                <div class="wt-combo__actions">
+                  <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="empty-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+              <div class="wt-combo__popup" hidden>
+                <ul class="wt-combo__listbox" id="empty-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                <p class="wt-combo__message" hidden></p>
+                <p class="wt-combo__note" hidden></p>
+              </div>
+            </div>
+            <div class="wt-combo__foot">
+              <p class="wt-combo__error" id="empty-error" hidden></p>
+              <p class="wt-combo__count" id="empty-count"></p>
+            </div>
+            <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>No matches</strong> <span>The typed text matches no option. The popup says so and the result is announced.</span></figcaption>
+          <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-noun="language" data-noun-plural="languages" data-selected="fr" data-query="Klingon" data-open>
+            <label class="wt-combo__label" for="nomatch-input">Subtitle languages</label>
+            <div class="wt-combo__field">
+              <div class="wt-combo__control">
+                <div class="wt-combo__values">
+                  <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                  <input class="wt-combo__input" id="nomatch-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nomatch-listbox" aria-describedby="nomatch-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+                </div>
+                <div class="wt-combo__actions">
+                  <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="nomatch-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+              <div class="wt-combo__popup" hidden>
+                <ul class="wt-combo__listbox" id="nomatch-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                <p class="wt-combo__message" hidden></p>
+                <p class="wt-combo__note" hidden></p>
+              </div>
+            </div>
+            <div class="wt-combo__foot">
+              <p class="wt-combo__error" id="nomatch-error" hidden></p>
+              <p class="wt-combo__count" id="nomatch-count"></p>
+            </div>
+            <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>Loading</strong> <span>Options are still arriving. The listbox is marked busy.</span></figcaption>
+          <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-noun="language" data-noun-plural="languages" data-loading data-open>
+            <label class="wt-combo__label" for="loading-input">Subtitle languages</label>
+            <div class="wt-combo__field">
+              <div class="wt-combo__control">
+                <div class="wt-combo__values">
+                  <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                  <input class="wt-combo__input" id="loading-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="loading-listbox" aria-describedby="loading-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+                </div>
+                <div class="wt-combo__actions">
+                  <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="loading-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+              <div class="wt-combo__popup" hidden>
+                <ul class="wt-combo__listbox" id="loading-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                <p class="wt-combo__message" hidden></p>
+                <p class="wt-combo__note" hidden></p>
+              </div>
+            </div>
+            <div class="wt-combo__foot">
+              <p class="wt-combo__error" id="loading-error" hidden></p>
+              <p class="wt-combo__count" id="loading-count"></p>
+            </div>
+            <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Limit reached</strong> <span>Five of five chosen. The rest are disabled until one is removed.</span></figcaption>
+          <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-noun="language" data-noun-plural="languages" data-selected="en-US,es-419,pt-BR,fr,de">
+            <label class="wt-combo__label" for="limit-input">Subtitle languages</label>
+            <div class="wt-combo__field">
+              <div class="wt-combo__control">
+                <div class="wt-combo__values">
+                  <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                  <input class="wt-combo__input" id="limit-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="limit-listbox" aria-describedby="limit-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+                </div>
+                <div class="wt-combo__actions">
+                  <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="limit-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+              <div class="wt-combo__popup" hidden>
+                <ul class="wt-combo__listbox" id="limit-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                <p class="wt-combo__message" hidden></p>
+                <p class="wt-combo__note" hidden></p>
+              </div>
+            </div>
+            <div class="wt-combo__foot">
+              <p class="wt-combo__error" id="limit-error" hidden></p>
+              <p class="wt-combo__count" id="limit-count"></p>
+            </div>
+            <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Error</strong> <span>Submitted with nothing chosen. The message is tied to the field.</span></figcaption>
+          <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-noun="language" data-noun-plural="languages" data-required="Choose at least one subtitle language." data-error="Choose at least one subtitle language.">
+            <label class="wt-combo__label" for="error-input">Subtitle languages</label>
+            <div class="wt-combo__field">
+              <div class="wt-combo__control">
+                <div class="wt-combo__values">
+                  <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                  <input class="wt-combo__input" id="error-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="error-listbox" aria-describedby="error-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+                </div>
+                <div class="wt-combo__actions">
+                  <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="error-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+              <div class="wt-combo__popup" hidden>
+                <ul class="wt-combo__listbox" id="error-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                <p class="wt-combo__message" hidden></p>
+                <p class="wt-combo__note" hidden></p>
+              </div>
+            </div>
+            <div class="wt-combo__foot">
+              <p class="wt-combo__error" id="error-error" hidden></p>
+              <p class="wt-combo__count" id="error-count"></p>
+            </div>
+            <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Read only. Chips show what is set but cannot be removed.</span></figcaption>
+          <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-noun="language" data-noun-plural="languages" data-selected="en-GB,nl">
+            <label class="wt-combo__label" for="disabled-input">Subtitle languages</label>
+            <p class="wt-combo__hint" id="disabled-hint">Locked by your workspace admin.</p>
+            <div class="wt-combo__field">
+              <div class="wt-combo__control">
+                <div class="wt-combo__values">
+                  <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                  <input class="wt-combo__input" id="disabled-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="disabled-listbox" aria-describedby="disabled-hint disabled-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language" disabled>
+                </div>
+                <div class="wt-combo__actions">
+                  <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="disabled-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+              <div class="wt-combo__popup" hidden>
+                <ul class="wt-combo__listbox" id="disabled-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                <p class="wt-combo__message" hidden></p>
+                <p class="wt-combo__note" hidden></p>
+              </div>
+            </div>
+            <div class="wt-combo__foot">
+              <p class="wt-combo__error" id="disabled-error" hidden></p>
+              <p class="wt-combo__count" id="disabled-count"></p>
+            </div>
+            <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Long content</strong> <span>Eight chips wrap onto new lines; a long name is cut with an ellipsis but read in full.</span></figcaption>
+          <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="12" data-noun="language" data-noun-plural="languages" data-selected="zh-Hant-HK,es-419,pt-PT,nb,fr-CA,sr,id,vi">
+            <label class="wt-combo__label" for="long-input">Subtitle languages</label>
+            <div class="wt-combo__field">
+              <div class="wt-combo__control">
+                <div class="wt-combo__values">
+                  <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                  <input class="wt-combo__input" id="long-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="long-listbox" aria-describedby="long-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+                </div>
+                <div class="wt-combo__actions">
+                  <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="long-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                </div>
+              </div>
+              <div class="wt-combo__popup" hidden>
+                <ul class="wt-combo__listbox" id="long-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                <p class="wt-combo__message" hidden></p>
+                <p class="wt-combo__note" hidden></p>
+              </div>
+            </div>
+            <div class="wt-combo__foot">
+              <p class="wt-combo__error" id="long-error" hidden></p>
+              <p class="wt-combo__count" id="long-count"></p>
+            </div>
+            <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column, like a filter sidebar. Chips and field wrap; the popup matches the field.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-combo" data-wt-combobox data-options="#wt-languages" data-max="5" data-noun="language" data-noun-plural="languages" data-selected="ja,ko">
+              <label class="wt-combo__label" for="narrow-input">Subtitle languages</label>
+              <div class="wt-combo__field">
+                <div class="wt-combo__control">
+                  <div class="wt-combo__values">
+                    <ul class="wt-combo__chips" aria-label="Selected subtitle languages"></ul>
+                    <input class="wt-combo__input" id="narrow-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="narrow-listbox" aria-describedby="narrow-count" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Add a language">
+                  </div>
+                  <div class="wt-combo__actions">
+                    <button class="wt-combo__clear" type="button" aria-label="Clear all subtitle languages" hidden><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                    <button class="wt-combo__toggle" type="button" tabindex="-1" aria-label="Show subtitle languages" aria-controls="narrow-listbox" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 5.25L7 8.75l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  </div>
+                </div>
+                <div class="wt-combo__popup" hidden>
+                  <ul class="wt-combo__listbox" id="narrow-listbox" role="listbox" aria-multiselectable="true" aria-label="Subtitle languages"></ul>
+                  <p class="wt-combo__message" hidden></p>
+                  <p class="wt-combo__note" hidden></p>
+                </div>
+              </div>
+              <div class="wt-combo__foot">
+                <p class="wt-combo__error" id="narrow-error" hidden></p>
+                <p class="wt-combo__count" id="narrow-count"></p>
+              </div>
+              <div class="wt-combo__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- component: start (option data; replace with your own list) -->
+<script type="application/json" id="wt-languages">
+[
+  { "value": "ar", "label": "Arabic", "native": "العربية", "lang": "ar" },
+  { "value": "bn", "label": "Bengali", "native": "বাংলা", "lang": "bn" },
+  { "value": "bg", "label": "Bulgarian", "native": "Български", "lang": "bg" },
+  { "value": "ca", "label": "Catalan", "native": "Català", "lang": "ca" },
+  { "value": "zh-Hans", "label": "Chinese (Simplified)", "native": "简体中文", "lang": "zh-Hans" },
+  { "value": "zh-Hant", "label": "Chinese (Traditional)", "native": "繁體中文", "lang": "zh-Hant" },
+  { "value": "zh-Hant-HK", "label": "Chinese (Traditional, Hong Kong SAR China)", "native": "繁體中文（中國香港特別行政區）", "lang": "zh-Hant-HK" },
+  { "value": "hr", "label": "Croatian", "native": "Hrvatski", "lang": "hr" },
+  { "value": "cs", "label": "Czech", "native": "Čeština", "lang": "cs" },
+  { "value": "da", "label": "Danish", "native": "Dansk", "lang": "da" },
+  { "value": "nl", "label": "Dutch", "native": "Nederlands", "lang": "nl" },
+  { "value": "en-GB", "label": "English (UK)", "native": "English (UK)", "lang": "en-GB" },
+  { "value": "en-US", "label": "English (US)", "native": "English (US)", "lang": "en-US" },
+  { "value": "et", "label": "Estonian", "native": "Eesti", "lang": "et" },
+  { "value": "fil", "label": "Filipino", "native": "Filipino", "lang": "fil" },
+  { "value": "fi", "label": "Finnish", "native": "Suomi", "lang": "fi" },
+  { "value": "fr", "label": "French", "native": "Français", "lang": "fr" },
+  { "value": "fr-CA", "label": "French (Canada)", "native": "Français (Canada)", "lang": "fr-CA" },
+  { "value": "de", "label": "German", "native": "Deutsch", "lang": "de" },
+  { "value": "el", "label": "Greek", "native": "Ελληνικά", "lang": "el" },
+  { "value": "he", "label": "Hebrew", "native": "עברית", "lang": "he" },
+  { "value": "hi", "label": "Hindi", "native": "हिन्दी", "lang": "hi" },
+  { "value": "hu", "label": "Hungarian", "native": "Magyar", "lang": "hu" },
+  { "value": "is", "label": "Icelandic", "native": "Íslenska", "lang": "is" },
+  { "value": "id", "label": "Indonesian", "native": "Bahasa Indonesia", "lang": "id" },
+  { "value": "it", "label": "Italian", "native": "Italiano", "lang": "it" },
+  { "value": "ja", "label": "Japanese", "native": "日本語", "lang": "ja" },
+  { "value": "ko", "label": "Korean", "native": "한국어", "lang": "ko" },
+  { "value": "ms", "label": "Malay", "native": "Bahasa Melayu", "lang": "ms" },
+  { "value": "nb", "label": "Norwegian Bokmål", "native": "Norsk bokmål", "lang": "nb" },
+  { "value": "pl", "label": "Polish", "native": "Polski", "lang": "pl" },
+  { "value": "pt-BR", "label": "Portuguese (Brazil)", "native": "Português (Brasil)", "lang": "pt-BR" },
+  { "value": "pt-PT", "label": "Portuguese (Portugal)", "native": "Português (Portugal)", "lang": "pt-PT" },
+  { "value": "ro", "label": "Romanian", "native": "Română", "lang": "ro" },
+  { "value": "ru", "label": "Russian", "native": "Русский", "lang": "ru" },
+  { "value": "sr", "label": "Serbian", "native": "Српски", "lang": "sr" },
+  { "value": "sk", "label": "Slovak", "native": "Slovenčina", "lang": "sk" },
+  { "value": "es-419", "label": "Spanish (Latin America)", "native": "Español (Latinoamérica)", "lang": "es-419" },
+  { "value": "es-ES", "label": "Spanish (Spain)", "native": "Español (España)", "lang": "es-ES" },
+  { "value": "sw", "label": "Swahili", "native": "Kiswahili", "lang": "sw" },
+  { "value": "sv", "label": "Swedish", "native": "Svenska", "lang": "sv" },
+  { "value": "ta", "label": "Tamil", "native": "தமிழ்", "lang": "ta" },
+  { "value": "th", "label": "Thai", "native": "ไทย", "lang": "th" },
+  { "value": "tr", "label": "Turkish", "native": "Türkçe", "lang": "tr" },
+  { "value": "uk", "label": "Ukrainian", "native": "Українська", "lang": "uk" },
+  { "value": "vi", "label": "Vietnamese", "native": "Tiếng Việt", "lang": "vi" },
+  { "value": "cy", "label": "Welsh", "native": "Cymraeg", "lang": "cy" }
+]
+</script>
+<!-- component: end -->
+
+<script>
+/* component: start (behaviour; no globals, one instance per [data-wt-combobox]) */
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ANNOUNCE_DELAY = 450; // ms after the last keystroke before the result count is read out
+
+  /** Lower-case, accents stripped, with a map from each folded char back to the source span. */
+  function foldWithMap(text) {
+    let folded = "";
+    const map = [];
+    let i = 0;
+    for (const ch of text) {
+      const f = ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      for (let k = 0; k < f.length; k++) map.push({ start: i, end: i + ch.length });
+      folded += f;
+      i += ch.length;
+    }
+    return { folded, map };
+  }
+  const fold = (text) => foldWithMap(text).folded;
+
+  /** Where `query` (already folded) occurs in `text`, as source indices, or null. */
+  function findMatch(text, query) {
+    const { folded, map } = foldWithMap(text);
+    const at = folded.indexOf(query);
+    if (at < 0) return null;
+    return {
+      start: map[at].start,
+      end: map[at + query.length - 1].end,
+      atWordStart: at === 0 || /[\s(\-,]/.test(folded[at - 1]),
+      atStart: at === 0,
+    };
+  }
+
+  function svgIcon(paths, size = 14) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 14 14");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "1.6");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+  const ICON_CHECK = ["M3 7.2l2.6 2.6L11 4.4"];
+  const ICON_CROSS = ["M4 4l6 6m0-6l-6 6"];
+  const ICON_ALERT = ["M7 1.75l5.6 10H1.4z", "M7 5.6v2.6", "M7 10.1v.01"];
+
+  /** Text with the matched span wrapped in <mark>; never touches innerHTML. */
+  function appendHighlighted(el, text, match) {
+    if (!match) {
+      el.textContent = text;
+      return;
+    }
+    const mark = document.createElement("mark");
+    mark.className = "wt-combo__match";
+    mark.textContent = text.slice(match.start, match.end);
+    el.append(text.slice(0, match.start), mark, text.slice(match.end));
+  }
+
+  class MultiCombobox {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-combo__input");
+      this.control = root.querySelector(".wt-combo__control");
+      this.chipList = root.querySelector(".wt-combo__chips");
+      this.popup = root.querySelector(".wt-combo__popup");
+      this.listbox = root.querySelector(".wt-combo__listbox");
+      this.message = root.querySelector(".wt-combo__message");
+      this.note = root.querySelector(".wt-combo__note");
+      this.clearButton = root.querySelector(".wt-combo__clear");
+      this.toggleButton = root.querySelector(".wt-combo__toggle");
+      this.errorEl = root.querySelector(".wt-combo__error");
+      this.countEl = root.querySelector(".wt-combo__count");
+      this.valuesOut = root.querySelector(".wt-combo__values-out");
+      this.live = root.querySelector(".wt-combo__sr[role='status']");
+
+      const d = root.dataset;
+      this.noun = d.noun || "option";
+      this.nounPlural = d.nounPlural || this.noun + "s";
+      this.max = Number(d.max) > 0 ? Number(d.max) : Infinity;
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      this.basePlaceholder = this.input.placeholder;
+      this.loading = "loading" in d;
+      this.options = [];
+      this.byValue = new Map();
+      this.selected = []; // values, in the order they were added
+      this.filtered = [];
+      this.activeIndex = -1;
+      this.isOpen = false;
+      this.announceTimer = 0;
+      this.liveTimer = 0;
+      this.describedBy = (this.input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+
+      const source = d.options ? document.querySelector(d.options) : null;
+      if (source) this.setOptions(JSON.parse(source.textContent), { silent: true });
+      if (d.selected) this.selected = d.selected.split(",").map((v) => v.trim()).filter((v) => this.byValue.has(v));
+      if (d.query) this.input.value = d.query;
+
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.filter();
+      this.renderChips();
+      this.syncSummary();
+      if (d.error) this.setError(d.error);
+      if ("open" in d && !this.disabled) this.open();
+
+      root.wtCombobox = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- public API ---------- */
+
+    get values() { return this.selected.slice(); }
+
+    setOptions(list, { silent = false } = {}) {
+      this.options = list.map((o) => ({ ...o, foldedLabel: fold(o.label), foldedNative: fold(o.native || "") }));
+      this.byValue = new Map(this.options.map((o) => [o.value, o]));
+      this.selected = this.selected.filter((v) => this.byValue.has(v));
+      if (!silent) {
+        this.filter();
+        this.renderChips();
+        this.syncSummary();
+      }
+    }
+
+    setLoading(isLoading) {
+      this.loading = isLoading;
+      this.filter();
+      if (isLoading && this.isOpen) this.say(`Loading ${this.nounPlural}`);
+    }
+
+    setValues(values) {
+      this.selected = values.filter((v) => this.byValue.has(v)).slice(0, this.max);
+      this.afterSelectionChange();
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.errorEl.id, ...this.describedBy].join(" "));
+    }
+
+    clearError() {
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      this.input.setAttribute("aria-describedby", this.describedBy.join(" "));
+    }
+
+    /** Checks the required rule; shows the message and returns false when it fails. */
+    validate() {
+      if (this.requiredMessage && this.selected.length === 0) {
+        this.setError(this.requiredMessage);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    open() {
+      if (this.disabled || this.isOpen) return;
+      this.isOpen = true;
+      this.popup.hidden = false;
+      this.input.setAttribute("aria-expanded", "true");
+      this.toggleButton.setAttribute("aria-expanded", "true");
+      this.toggleButton.setAttribute("aria-label", `Hide ${this.labelText()}`);
+      this.placePopup();
+      this.renderPopupText();
+    }
+
+    close() {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.setActive(-1);
+      this.input.setAttribute("aria-expanded", "false");
+      this.toggleButton.setAttribute("aria-expanded", "false");
+      this.toggleButton.setAttribute("aria-label", `Show ${this.labelText()}`);
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      this.input.addEventListener("input", () => this.onInput());
+      this.input.addEventListener("keydown", (e) => this.onInputKey(e));
+      this.input.addEventListener("click", () => this.open());
+
+      // Presses on the field's padding, chip text or toggle keep focus in the text field.
+      this.control.addEventListener("mousedown", (e) => {
+        if (this.disabled || e.target === this.input || e.target.closest(".wt-combo__remove, .wt-combo__clear")) return;
+        e.preventDefault();
+      });
+      this.control.addEventListener("click", (e) => {
+        if (this.disabled || e.target.closest("button")) return;
+        this.input.focus();
+        this.open();
+      });
+      this.toggleButton.addEventListener("click", () => {
+        if (this.isOpen) this.close();
+        else this.open();
+        this.input.focus();
+      });
+      this.clearButton.addEventListener("click", () => {
+        const n = this.selected.length;
+        this.selected = [];
+        this.afterSelectionChange();
+        this.input.focus();
+        this.say(`Removed all ${n} ${n === 1 ? this.noun : this.nounPlural}.`);
+      });
+
+      this.chipList.addEventListener("click", (e) => {
+        const button = e.target.closest(".wt-combo__remove");
+        if (button) this.removeChip(button, "next");
+      });
+      this.chipList.addEventListener("keydown", (e) => this.onChipKey(e));
+
+      // The popup never takes focus: keep it in the field while clicking options.
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault());
+      this.listbox.addEventListener("click", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        this.root.classList.remove("wt-combo--keyboard");
+        this.setActive(Number(li.dataset.index));
+        this.toggleActive();
+        if (document.activeElement !== this.input) this.input.focus();
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        const i = Number(li.dataset.index);
+        if (i !== this.activeIndex || this.root.classList.contains("wt-combo--keyboard")) {
+          this.root.classList.remove("wt-combo--keyboard");
+          this.setActive(i, { scroll: false });
+        }
+      });
+
+      // Close when focus leaves the whole widget (Tab away, click elsewhere).
+      this.root.addEventListener("focusout", (e) => {
+        if (!this.root.contains(e.relatedTarget)) this.close();
+      });
+      window.addEventListener("resize", () => this.isOpen && this.placePopup());
+    }
+
+    onInput() {
+      if (this.disabled) return;
+      this.filter();
+      this.open();
+      this.root.classList.add("wt-combo--keyboard");
+      this.setActive(this.filtered.length ? 0 : -1);
+      this.renderPopupText();
+      this.scheduleResultAnnouncement();
+    }
+
+    onInputKey(e) {
+      if (this.disabled) return;
+      const k = e.key;
+      const n = this.filtered.length;
+      const nav = (fn) => {
+        e.preventDefault();
+        this.root.classList.add("wt-combo--keyboard");
+        if (!this.isOpen) this.open();
+        if (n) this.setActive(fn());
+      };
+
+      if (k === "ArrowDown") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.open();
+          return;
+        }
+        nav(() => (this.activeIndex < 0 ? 0 : (this.activeIndex + 1) % n));
+      } else if (k === "ArrowUp") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.close();
+          return;
+        }
+        nav(() => (this.activeIndex <= 0 ? n - 1 : this.activeIndex - 1));
+      } else if (k === "PageDown" && this.isOpen) {
+        nav(() => Math.min(n - 1, Math.max(0, this.activeIndex) + 10));
+      } else if (k === "PageUp" && this.isOpen) {
+        nav(() => Math.max(0, this.activeIndex - 10));
+      } else if (k === "Enter") {
+        if (this.isOpen) {
+          e.preventDefault();
+          if (this.activeIndex >= 0) this.toggleActive();
+        } else if (this.input.value) {
+          e.preventDefault(); // do not submit a form with half-typed text
+          this.open();
+        }
+      } else if (k === "Escape") {
+        if (this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close();
+        } else if (this.input.value) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.input.value = "";
+          this.filter();
+        }
+      } else if (k === "Backspace") {
+        const atStart = this.input.selectionStart === 0 && this.input.selectionEnd === 0;
+        if (atStart && this.selected.length && !e.repeat) {
+          e.preventDefault();
+          const value = this.selected[this.selected.length - 1];
+          this.removeValue(value);
+        }
+      } else if (k === "ArrowLeft") {
+        const atStart = this.input.selectionStart === 0 && this.input.selectionEnd === 0;
+        const last = this.chipButtons().at(-1);
+        if (atStart && last && !e.shiftKey) {
+          e.preventDefault();
+          this.close();
+          last.focus();
+        }
+      } else if (k === "Tab") {
+        this.close();
+      }
+    }
+
+    onChipKey(e) {
+      const button = e.target.closest(".wt-combo__remove");
+      if (!button) return;
+      const buttons = this.chipButtons();
+      const i = buttons.indexOf(button);
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        buttons[Math.max(0, i - 1)].focus();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        (buttons[i + 1] || this.input).focus();
+        if (!buttons[i + 1]) this.input.setSelectionRange(0, 0);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        this.removeChip(button, "previous");
+      } else if (e.key === "Delete") {
+        e.preventDefault();
+        this.removeChip(button, "next");
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        this.input.focus();
+      }
+    }
+
+    /* ---------- selection ---------- */
+
+    toggleActive() {
+      const option = this.filtered[this.activeIndex];
+      if (!option) return;
+      const had = this.selected.includes(option.value);
+      if (!had && this.selected.length >= this.max) {
+        this.say(`Limit of ${this.max} reached. Remove a ${this.noun} to add another.`);
+        return;
+      }
+      this.selected = had ? this.selected.filter((v) => v !== option.value) : [...this.selected, option.value];
+
+      // A pick made from a filtered list clears the text, so the next search starts fresh.
+      if (this.input.value) {
+        this.input.value = "";
+        this.filter();
+        this.setActive(this.filtered.findIndex((o) => o.value === option.value));
+      }
+      this.afterSelectionChange();
+      this.say(`${had ? "Removed" : "Added"} ${option.label}. ${this.countText()}.`);
+    }
+
+    removeValue(value) {
+      const option = this.byValue.get(value);
+      this.selected = this.selected.filter((v) => v !== value);
+      this.afterSelectionChange();
+      this.say(`Removed ${option ? option.label : value}. ${this.countText()}.`);
+    }
+
+    /** Remove the chip owning `button`, then put focus somewhere sensible, never on <body>. */
+    removeChip(button, prefer) {
+      if (this.disabled) return;
+      const buttons = this.chipButtons();
+      const i = buttons.indexOf(button);
+      this.removeValue(button.dataset.value);
+      const after = this.chipButtons();
+      const target = prefer === "previous" ? after[i - 1] || after[i] : after[i] || after[i - 1];
+      if (prefer === "next" && !after[i]) this.input.focus();
+      else (target || this.input).focus();
+    }
+
+    afterSelectionChange() {
+      this.renderChips();
+      this.syncOptionStates();
+      this.syncSummary();
+      this.renderPopupText();
+      if (this.root.classList.contains("is-invalid") && this.requiredMessage && this.selected.length) this.clearError();
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { values: this.values } }));
+    }
+
+    /* ---------- rendering ---------- */
+
+    labelText() {
+      const label = this.root.querySelector(".wt-combo__label");
+      return (label ? label.textContent : this.nounPlural).trim().toLowerCase();
+    }
+
+    countText() {
+      const n = this.selected.length;
+      return Number.isFinite(this.max) ? `${n} of ${this.max} selected` : `${n} selected`;
+    }
+
+    chipButtons() {
+      return Array.from(this.chipList.querySelectorAll(".wt-combo__remove"));
+    }
+
+    filter() {
+      const q = fold(this.input.value.trim());
+      if (this.loading) {
+        this.filtered = [];
+      } else if (!q) {
+        this.filtered = this.options.map((o) => ({ ...o, labelMatch: null, nativeMatch: null }));
+      } else {
+        const ranked = [];
+        for (const o of this.options) {
+          const labelMatch = findMatch(o.label, q);
+          const nativeMatch = o.native ? findMatch(o.native, q) : null;
+          if (!labelMatch && !nativeMatch) continue;
+          const rank = labelMatch ? (labelMatch.atStart ? 0 : labelMatch.atWordStart ? 1 : 2) : 3;
+          ranked.push({ ...o, labelMatch, nativeMatch, rank });
+        }
+        ranked.sort((a, b) => a.rank - b.rank); // stable: keeps alphabetical order within a rank
+        this.filtered = ranked;
+      }
+      this.renderOptions();
+    }
+
+    optionId(option) {
+      return `${this.listbox.id}-${option.value.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+    }
+
+    renderOptions() {
+      const frag = document.createDocumentFragment();
+      this.filtered.forEach((o, i) => {
+        const li = document.createElement("li");
+        li.id = this.optionId(o);
+        li.className = "wt-combo__option";
+        li.setAttribute("role", "option");
+        li.dataset.index = String(i);
+        li.dataset.value = o.value;
+
+        const check = document.createElement("span");
+        check.className = "wt-combo__check";
+        check.append(svgIcon(ICON_CHECK, 12));
+
+        const label = document.createElement("span");
+        label.className = "wt-combo__option-label";
+        appendHighlighted(label, o.label, o.labelMatch);
+        li.append(check, label);
+
+        if (o.native && o.native !== o.label) {
+          const meta = document.createElement("span");
+          meta.className = "wt-combo__option-meta";
+          meta.lang = o.lang || "";
+          meta.dir = "auto";
+          appendHighlighted(meta, o.native, o.nativeMatch);
+          li.append(meta);
+        }
+        frag.append(li);
+      });
+      this.listbox.replaceChildren(frag);
+      this.listbox.setAttribute("aria-busy", String(this.loading));
+      this.activeIndex = -1;
+      this.input.removeAttribute("aria-activedescendant");
+      this.syncOptionStates();
+      this.renderPopupText();
+    }
+
+    syncOptionStates() {
+      const full = this.selected.length >= this.max;
+      for (const li of this.listbox.children) {
+        const isSelected = this.selected.includes(li.dataset.value);
+        li.setAttribute("aria-selected", String(isSelected));
+        if (full && !isSelected) li.setAttribute("aria-disabled", "true");
+        else li.removeAttribute("aria-disabled");
+      }
+    }
+
+    renderPopupText() {
+      const q = this.input.value.trim();
+      let text = "";
+      if (this.loading) text = `Loading ${this.nounPlural}`;
+      else if (!this.filtered.length && q) text = `No ${this.nounPlural} match “${q}”.`;
+      else if (!this.filtered.length) text = `No ${this.nounPlural} available.`;
+
+      this.message.hidden = !text;
+      if (this.loading) {
+        const spinner = document.createElement("span");
+        spinner.className = "wt-combo__spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        this.message.replaceChildren(spinner, document.createTextNode(text));
+      } else {
+        this.message.textContent = text;
+      }
+
+      const full = !this.loading && this.filtered.length > 0 && this.selected.length >= this.max;
+      this.note.hidden = !full;
+      if (full) {
+        this.note.replaceChildren(
+          svgIcon(ICON_ALERT, 14),
+          document.createTextNode(`Limit of ${this.max} reached. Remove a ${this.noun} to add another.`)
+        );
+      }
+    }
+
+    renderChips() {
+      const frag = document.createDocumentFragment();
+      for (const value of this.selected) {
+        const o = this.byValue.get(value);
+        if (!o) continue;
+        const li = document.createElement("li");
+        li.className = "wt-combo__chip";
+        const text = document.createElement("span");
+        text.className = "wt-combo__chip-text";
+        text.textContent = o.label;
+        text.title = o.label;
+        li.append(text);
+        if (!this.disabled) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "wt-combo__remove";
+          button.dataset.value = value;
+          button.setAttribute("aria-label", `Remove ${o.label}`);
+          button.append(svgIcon(ICON_CROSS, 12));
+          li.append(button);
+        }
+        frag.append(li);
+      }
+      this.chipList.replaceChildren(frag);
+    }
+
+    syncSummary() {
+      this.countEl.textContent = this.countText();
+      this.countEl.classList.toggle("is-full", this.selected.length >= this.max);
+      this.clearButton.hidden = this.disabled || this.selected.length === 0;
+      // The typing line keeps a purpose once chips fill the row above it.
+      const n = this.selected.length;
+      this.input.placeholder = n === 0 ? this.basePlaceholder : n < this.max && !this.disabled ? `Add another ${this.noun}` : "";
+      if (this.valuesOut && this.name) {
+        this.valuesOut.replaceChildren(
+          ...this.selected.map((v) => {
+            const field = document.createElement("input");
+            field.type = "hidden";
+            field.name = this.name;
+            field.value = v;
+            return field;
+          })
+        );
+      }
+    }
+
+    setActive(index, { scroll = true } = {}) {
+      const prev = this.listbox.querySelector(".is-active");
+      if (prev) prev.classList.remove("is-active");
+      this.activeIndex = index;
+      const li = index >= 0 ? this.listbox.children[index] : null;
+      if (!li) {
+        this.input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      li.classList.add("is-active");
+      this.input.setAttribute("aria-activedescendant", li.id);
+      if (scroll) {
+        const top = li.offsetTop;
+        const bottom = top + li.offsetHeight;
+        if (top < this.listbox.scrollTop) this.listbox.scrollTop = top;
+        else if (bottom > this.listbox.scrollTop + this.listbox.clientHeight) this.listbox.scrollTop = bottom - this.listbox.clientHeight;
+      }
+    }
+
+    /** Open below the field, or above it when there is clearly more room there. */
+    placePopup() {
+      this.popup.classList.remove("is-above");
+      const field = this.control.getBoundingClientRect();
+      const height = this.popup.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.popup.classList.add("is-above");
+    }
+
+    /* ---------- announcements ---------- */
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+
+    scheduleResultAnnouncement() {
+      clearTimeout(this.announceTimer);
+      this.announceTimer = setTimeout(() => {
+        if (!this.isOpen || this.loading) return;
+        const n = this.filtered.length;
+        const q = this.input.value.trim();
+        if (!q) this.say(`${n} ${n === 1 ? this.noun : this.nounPlural} available.`);
+        else if (!n) this.say(`No ${this.nounPlural} match ${q}.`);
+        else this.say(`${n} ${n === 1 ? this.noun : this.nounPlural} found.`);
+      }, ANNOUNCE_DELAY);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-combobox]").forEach((root) => {
+      if (!root.wtCombobox && root.querySelector(".wt-combo__input")) new MultiCombobox(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and the demo form; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const form = document.getElementById("sp-form");
+  const saved = document.getElementById("sp-saved");
+  const combo = form.querySelector("[data-wt-combobox]");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const api = combo.wtCombobox;
+    saved.textContent = "";
+    if (!api.validate()) {
+      combo.querySelector(".wt-combo__input").focus();
+      return;
+    }
+    const n = new FormData(form).getAll("subtitles").length;
+    saved.textContent = `Saved ${n} ${n === 1 ? "language" : "languages"}.`;
+  });
+  combo.addEventListener("wt-change", () => { saved.textContent = ""; });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
