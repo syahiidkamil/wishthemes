@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Web Analytics Dashboard
-description: The overview screen of Plover, a privacy-first web analytics product, measuring mapleshift.com, a shift scheduling app for restaurants and cafes. Dark first, near-black with a blue cast, one amber accent for data and selection, a grey comparison period, and figures that reconcile across every card.
+description: The overview screen of Plover, a privacy-first web analytics product, measuring mapleshift.example, a shift scheduling app for restaurants and cafes. Dark first, near-black with a blue cast, one amber accent for data and selection, a grey comparison period, and figures that reconcile across every card.
 
 colors:
   bg: "#0A0D13"

@@ -37,6 +37,7 @@ Used in:
 - `src/content/themes/real-estate-agency-site/`
 - `src/content/themes/store-admin-dashboard/`
 - `src/content/themes/tech-conference-site/`
+- `src/content/themes/web-analytics-dashboard/`
 
 Themes and components not listed here use no third-party icons. Their marks, illustrations and
 diagrams were drawn for this project and are covered by the project licence.
@@ -61,6 +62,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `real-estate-agency-site` | Schibsted Grotesk |
 | `store-admin-dashboard` | Geist, Geist Mono |
 | `tech-conference-site` | Bricolage Grotesque |
+| `web-analytics-dashboard` | IBM Plex Sans, IBM Plex Mono |
 
 The standalone components and the SVG assets load no fonts.
 
