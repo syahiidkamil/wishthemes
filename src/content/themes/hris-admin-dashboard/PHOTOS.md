@@ -15,11 +15,11 @@ Every file was cropped square to the face from StockSnap's 960px wide preview of
 | photo-maura.webp | Maura Quigley, production supervisor | A smiling woman with grey hair tied up, in a pink top | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-cup-1OKM78VEVS | 3840 x 5760 |
 | photo-adaeze.webp | Adaeze Anyanwu, product designer | A young woman with short curly hair, looking down to the side | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-working-HIOJW30YKD | 5760 x 3840 |
 | photo-rowan.webp | Rowan Pennock, chief executive | A smiling man with short grey hair in a light blue shirt, looking to one side by a window (cropped from a photo of a couple) | Senior Living (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/senior-couple-ABEBWKIUKG | 5760 x 3840 |
-| photo-tobias.webp | Tobias Rehn, engineering manager, software | A smiling man with a short beard in a white shirt, by a window | Bruce Mars (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/man-smiling-M56YIGPICM | 5760 x 3840 |
+| photo-tobias.webp | Tobias Rehn, engineering manager, software | A man with short dark hair and stubble in a blue shirt, looking down at a tablet at an office desk | LinkedIn Sales Navigator (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/man-working-SCKPLSLSRJ | 5184 x 3456 |
 | photo-kwame.webp | Kwame Antwi, head of sales | A smiling man with short black hair in a tan jacket, against a red wall (cropped from a family photo) | Family First (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/father-child-PYULJR0I6W | 5760 x 3840 |
 | photo-vikram.webp | Vikram Raghunathan, senior firmware engineer | A man in rimless glasses and a grey blazer, hand on his chin | Burst (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/businessman-thinking-TGG4JHNHB8 | 4460 x 2973 |
 | photo-hana.webp | Hana Moriyama, data engineer | A young woman with shoulder length brown hair, looking at the camera, trees behind her | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-female-O6NOJ4H5TT | 5504 x 8256 |
-| photo-joel.webp | Joel Ashdown, head of operations | A laughing man with swept back hair and a beard, in an office | Bruce Mars (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-FCUDWWBKFV | 3200 x 2133 |
+| photo-joel.webp | Joel Ashdown, head of operations | A man with a shaved head and a short beard in a tan blazer, seated at a boardroom table | Sherwin Torres (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-people-SMJLMCZMTN | 7360 x 4912 |
 
 The other 55 people on file (leavers included) show initials on purpose: in a real HR system a good share of staff never upload a photo, and the directory has to look right either way.
 
