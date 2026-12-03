@@ -9,7 +9,7 @@ Every file was cropped square to the face from the 960 pixel wide version StockS
 | File | What it shows | Creator | Licence | Source | Changes |
 |---|---|---|---|---|---|
 | photo-avatar-maartje.webp | A woman with long dark hair in a dark hooded coat, smiling, city street behind | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/person-smiling-QH2V8JROLS | Face crop from the 960 x 1403 version, 128 x 128, WebP q80 |
-| photo-avatar-daan.webp | A man in a red sweater, smiling, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-IVZBYWKEFM | Face crop, 128 x 128, WebP q80 |
+| photo-avatar-daan.webp | An older man with grey hair and a short beard, shirt and tie, in an office | Bruce Mars (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/older-businessman-5BRQF1DZ8W | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-joost.webp | A man in a vest and shirt, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-DAAZROYMQN | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-hanneke.webp | A woman with dark hair in a black jacket, smiling, at a cafe table by a white brick wall | lydia harper (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-woman-RO991LF7HO | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-ellen.webp | An older woman in a pink cardigan, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-O2KAZO8QFM | Face crop, 128 x 128, WebP q80 |
