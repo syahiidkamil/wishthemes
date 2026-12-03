@@ -63,7 +63,11 @@ if (grid) {
 
     if (emptyEl) emptyEl.hidden = visible.length !== 0;
     if (countEl) {
-      countEl.textContent = visible.length
+      // The untouched landing grid leaves the count to the "See all N ready
+      // today" link: "of 277" counts planned placeholders and read as a
+      // contradiction next to it. A search or filter brings the count back.
+      const landingBrowse = !showAll && !ranks && tab === "all" && bucket === "all";
+      countEl.textContent = visible.length && !landingBrowse
         ? `showing ${shown.length} of ${visible.length}`
         : "";
     }
