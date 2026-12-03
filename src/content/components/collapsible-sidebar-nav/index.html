@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collapsible sidebar nav · Wish Themes component</title>
+<script>
+  /* specimen: follow the OS colour scheme until the switch (or a host page) sets data-theme */
+  (function () {
+    var root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+/* Plain Stock tokens. A host page overrides these to adopt the component. */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+/* ---------- specimen page (not part of the component) ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+}
+.spec { max-width: 1200px; margin: 0 auto; padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+.spec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); margin-bottom: calc(var(--wt-space) * 4); }
+.spec h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+.spec h2 { margin: calc(var(--wt-space) * 10) 0 var(--wt-space); font-size: 16px; line-height: 24px; font-weight: 600; }
+.spec h2.spec-first { margin-top: calc(var(--wt-space) * 6); margin-bottom: calc(var(--wt-space) * 2); }
+.spec h3.spec-cap-h { margin: 0 0 var(--wt-space); font-size: 14px; line-height: 20px; font-weight: 600; }
+.spec-lede, .spec-note { margin: var(--wt-space) 0 0; color: var(--wt-muted); max-width: 70ch; }
+.spec-note { margin: 0 0 calc(var(--wt-space) * 3); }
+.spec-after { margin: calc(var(--wt-space) * 3) 0 0; }
+.spec-scheme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+.spec-scheme button {
+  appearance: none; border: 0; background: transparent; color: var(--wt-text);
+  font: inherit; min-height: 32px; padding: 0 calc(var(--wt-space) * 3); border-radius: var(--wt-radius-sm); cursor: pointer;
+}
+.spec-scheme button[aria-pressed="true"] { background: var(--wt-surface-2); font-weight: 600; }
+.spec-scheme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.spec-frame { height: 560px; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); overflow: hidden; }
+.spec-frame--short { height: 440px; }
+.spec-frame--narrow { max-width: 360px; height: 520px; }
+.spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: calc(var(--wt-space) * 6); align-items: start; }
+.spec-states { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(var(--wt-space) * 2); }
+.spec-states li { display: grid; grid-template-columns: 128px minmax(0, 256px); align-items: center; gap: calc(var(--wt-space) * 3); }
+.spec-cap { color: var(--wt-muted); }
+.spec-swatch { background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); padding: calc(var(--wt-space) * 2) 0; }
+.spec-swatch .sbn-item { cursor: default; }
+.spec-swatch .sbn-item.is-hover { background: var(--wt-surface-2); }
+.spec-swatch .sbn-item.is-hover .sbn-icon { color: var(--wt-text); }
+.spec-swatch .sbn-item.is-focus { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.spec-na { margin: 0; padding-left: calc(var(--wt-space) * 5); color: var(--wt-muted); max-width: 70ch; }
+.spec-na li + li { margin-top: var(--wt-space); }
+.spec-na strong { color: var(--wt-text); font-weight: 600; }
+/* demo page content inside the shells */
+.demo-main { padding: calc(var(--wt-space) * 4) calc(var(--wt-space) * 6) calc(var(--wt-space) * 6); }
+.demo-bar { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); min-height: 56px; padding: 0 calc(var(--wt-space) * 6); border-bottom: 1px solid var(--wt-border); }
+.demo-crumb { color: var(--wt-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-title { margin: 0; font-size: 18px; line-height: 28px; font-weight: 600; }
+.demo-title:focus { outline: none; }
+.demo-title:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.demo-sub { margin: var(--wt-space) 0 calc(var(--wt-space) * 4); color: var(--wt-muted); max-width: 70ch; }
+.demo-slot { display: grid; place-items: center; min-height: 240px; border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); color: var(--wt-muted); padding: calc(var(--wt-space) * 4); text-align: center; }
+@media (max-width: 560px) {
+  .spec { padding-inline: calc(var(--wt-space) * 4); }
+  .spec-states li { grid-template-columns: minmax(0, 1fr); gap: var(--wt-space); }
+  .demo-main { padding-inline: calc(var(--wt-space) * 4); }
+  .demo-bar { padding: 0 calc(var(--wt-space) * 3); }
+}
+
+/* ---------- component: start (styles) ---------- */
+.sbn {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  overflow: clip;
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+}
+.sbn *, .sbn *::before, .sbn *::after { box-sizing: border-box; }
+/* No transitions until the saved state has been applied, so a stored rail never animates in on load. */
+.sbn:not([data-ready]) *, .sbn:not([data-ready]) *::before { transition: none !important; }
+
+.sbn-panel {
+  display: flex;
+  flex-direction: column;
+  width: 256px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--wt-surface);
+  border-right: 1px solid var(--wt-border);
+  transition: width var(--wt-duration) ease-out;
+}
+.sbn-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  height: 56px;
+  padding: 0 calc(var(--wt-space) * 4);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sbn-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius-sm);
+  background: var(--wt-bg);
+  font-weight: 600;
+}
+.sbn-ws { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+
+.sbn-nav { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sbn-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--wt-space) * 2) 0; }
+.sbn-foot { flex: none; border-top: 1px solid var(--wt-border); padding: calc(var(--wt-space) * 2) 0; }
+.sbn-list { list-style: none; margin: 0; padding: 0; }
+.sbn-group { margin-top: calc(var(--wt-space) * 2); }
+.sbn-sub { position: relative; }
+.sbn-sub[hidden] { display: none; }
+/* Guide line under the group icon; item hover backgrounds paint over it. */
+.sbn-sub::before {
+  content: "";
+  position: absolute;
+  left: 26px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--wt-border);
+}
+
+.sbn-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  width: calc(100% - var(--wt-space) * 4);
+  min-height: 36px;
+  margin: 0 calc(var(--wt-space) * 2);
+  padding: 0 calc(var(--wt-space) * 2);
+  border: 0;
+  border-radius: var(--wt-radius);
+  background: transparent;
+  color: var(--wt-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease-out;
+}
+.sbn-item:hover { background: var(--wt-surface-2); }
+.sbn-item:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sbn-item[aria-current="page"] { background: var(--wt-surface-2); color: var(--wt-accent); font-weight: 600; }
+.sbn-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--wt-space) * -2);
+  top: calc(var(--wt-space) * 2);
+  bottom: calc(var(--wt-space) * 2);
+  width: 3px;
+  border-radius: 0 var(--wt-radius-sm) var(--wt-radius-sm) 0;
+  background: var(--wt-accent);
+}
+.sbn-icon, .sbn-chev {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--wt-muted);
+}
+.sbn-item:hover .sbn-icon { color: var(--wt-text); }
+.sbn-item[aria-current="page"] .sbn-icon { color: var(--wt-accent); }
+.sbn-sub .sbn-item { padding-left: calc(var(--wt-space) * 10); }
+.sbn-sub .sbn-icon { display: none; }
+.sbn-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sbn-chev { width: 16px; height: 16px; transition: transform var(--wt-duration) ease-out; }
+.sbn-group-btn[aria-expanded="false"] .sbn-chev { transform: rotate(-90deg); }
+.sbn-badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--wt-space);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: 10px;
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.sbn-collapse { color: var(--wt-muted); }
+.sbn-collapse .sbn-i-expand { display: none; }
+
+.sbn-vh {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sbn-iconbtn {
+  flex: none;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease-out;
+}
+.sbn-iconbtn:hover { background: var(--wt-surface-2); }
+.sbn-iconbtn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sbn-iconbtn .sbn-icon { color: currentColor; }
+
+.sbn-main { min-width: 0; min-height: 0; overflow: auto; }
+.sbn-scrim { display: none; }
+
+/* Tooltip: one per shell, positioned by the script. aria-hidden, because the
+   text it shows is already the item's accessible name. */
+.sbn-tip {
+  position: absolute;
+  z-index: 3;
+  max-width: 240px;
+  padding: var(--wt-space) calc(var(--wt-space) * 2);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--wt-text) 14%, transparent);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.sbn-tip[hidden] { display: none; }
+.sbn-tip-extra { color: var(--wt-muted); }
+
+/* Rail: collapsed to icons (only at or above the breakpoint). */
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-panel { width: 60px; }
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-ws { display: none; }
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-item {
+  width: 36px;
+  margin: 0 calc(var(--wt-space) * 3);
+  padding: 0 calc(var(--wt-space) * 2);
+  gap: 0;
+}
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-item[aria-current="page"]::before { left: calc(var(--wt-space) * -3); }
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-sub::before { display: none; }
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-sub .sbn-icon { display: block; }
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-group::before {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 0 calc(var(--wt-space) * 4) calc(var(--wt-space) * 2);
+  background: var(--wt-border);
+}
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-chev {
+  position: absolute;
+  right: -2px;
+  bottom: 2px;
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-badge {
+  position: absolute;
+  top: 1px;
+  left: 18px;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 14px;
+}
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-collapse .sbn-i-collapse { display: none; }
+.sbn[data-mode="side"][data-collapsed="true"] .sbn-collapse .sbn-i-expand { display: block; }
+
+/* Drawer: under the breakpoint the panel goes off-canvas. */
+.sbn[data-mode="drawer"] { grid-template-columns: minmax(0, 1fr); }
+.sbn[data-mode="drawer"] .sbn-panel {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(288px, calc(100% - 48px));
+  height: auto;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--wt-text) 14%, transparent);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform calc(var(--wt-duration) * 2) ease-out, visibility 0s linear calc(var(--wt-duration) * 2);
+}
+.sbn[data-mode="drawer"][data-open="true"] .sbn-panel {
+  transform: none;
+  visibility: visible;
+  transition: transform calc(var(--wt-duration) * 2) ease-out, visibility 0s;
+}
+.sbn[data-mode="drawer"] .sbn-scrim {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: color-mix(in srgb, var(--wt-bg) 72%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity calc(var(--wt-duration) * 2) ease-out, visibility 0s linear calc(var(--wt-duration) * 2);
+}
+.sbn[data-mode="drawer"][data-open="true"] .sbn-scrim { opacity: 1; visibility: visible; transition: opacity calc(var(--wt-duration) * 2) ease-out, visibility 0s; }
+.sbn[data-mode="drawer"] .sbn-item { min-height: 44px; }
+.sbn[data-mode="drawer"] .sbn-head { padding-right: calc(var(--wt-space) * 2); }
+.sbn[data-mode="drawer"] .sbn-iconbtn { display: grid; }
+.sbn[data-mode="drawer"] .sbn-collapse-li { display: none; }
+.sbn[data-mode="drawer"] .sbn-foot:not(:has(li:not(.sbn-collapse-li))) { display: none; }
+
+@media (forced-colors: active) {
+  .sbn-item[aria-current="page"]::before { background: Highlight; }
+  .sbn-tip { border-color: CanvasText; }
+}
+/* ---------- component: end (styles) ---------- */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Collapsible sidebar nav</h1>
+      <p class="spec-lede">An app sidebar with grouped links, a current page, badge counts, a collapse to icons that remembers itself, and an off-canvas drawer below 720px.</p>
+    </div>
+    <div class="spec-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-live">
+    <h2 id="h-live" class="spec-first">Live</h2>
+    <div class="spec-frame">
+
+<!-- component: start (markup) -->
+<!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+<svg class="sbn-sprite" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="sbn-i-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></symbol>
+  <symbol id="sbn-i-inbox" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M4 13h3l3 3h4l3 -3h3"/></symbol>
+  <symbol id="sbn-i-receipt" viewBox="0 0 24 24"><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2"/></symbol>
+  <symbol id="sbn-i-file-invoice" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 7l1 0"/><path d="M9 13l6 0"/><path d="M13 17l2 0"/></symbol>
+  <symbol id="sbn-i-file-text" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/><path d="M9 9l1 0"/><path d="M9 13l6 0"/><path d="M9 17l6 0"/></symbol>
+  <symbol id="sbn-i-users" viewBox="0 0 24 24"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></symbol>
+  <symbol id="sbn-i-wallet" viewBox="0 0 24 24"><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12"/><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4"/></symbol>
+  <symbol id="sbn-i-report-money" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M14 11h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5"/><path d="M12 17v1m0 -8v1"/></symbol>
+  <symbol id="sbn-i-credit-card" viewBox="0 0 24 24"><path d="M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/><path d="M3 10l18 0"/><path d="M7 15l.01 0"/><path d="M11 15l2 0"/></symbol>
+  <symbol id="sbn-i-truck" viewBox="0 0 24 24"><path d="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"/></symbol>
+  <symbol id="sbn-i-chart-bar" viewBox="0 0 24 24"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M9 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M15 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M4 20l14 0"/></symbol>
+  <symbol id="sbn-i-trending-up" viewBox="0 0 24 24"><path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/></symbol>
+  <symbol id="sbn-i-arrows-exchange" viewBox="0 0 24 24"><path d="M7 10h14l-4 -4"/><path d="M17 14h-14l4 4"/></symbol>
+  <symbol id="sbn-i-percentage" viewBox="0 0 24 24"><path d="M16 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M6 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M6 18l12 -12"/></symbol>
+  <symbol id="sbn-i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+  <symbol id="sbn-i-help" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 17l0 .01"/><path d="M12 13.5a1.5 1.5 0 0 1 1 -1.5a2.6 2.6 0 1 0 -3 -4"/></symbol>
+  <symbol id="sbn-i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6"/></symbol>
+  <symbol id="sbn-i-sidebar-collapse" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4v16"/><path d="M15 10l-2 2l2 2"/></symbol>
+  <symbol id="sbn-i-sidebar-expand" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M9 4v16"/><path d="M14 10l2 2l-2 2"/></symbol>
+  <symbol id="sbn-i-menu" viewBox="0 0 24 24"><path d="M4 6l16 0"/><path d="M4 12l16 0"/><path d="M4 18l16 0"/></symbol>
+  <symbol id="sbn-i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+</svg>
+
+<div class="sbn" id="sbn-live" data-sbn data-sbn-storage="wt-sidebar-nav:v1" data-collapsed="false">
+  <div class="sbn-panel" id="sbn-live-panel">
+    <div class="sbn-head">
+      <span class="sbn-mark" aria-hidden="true">T</span>
+      <span class="sbn-ws">Tallyhouse Bookkeeping</span>
+      <button type="button" class="sbn-iconbtn sbn-close" aria-label="Close navigation">
+        <svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-x"/></svg>
+      </button>
+    </div>
+    <nav class="sbn-nav" aria-label="Main">
+      <div class="sbn-scroll">
+        <ul class="sbn-list">
+          <li><a class="sbn-item" href="#home"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-home"/></svg><span class="sbn-label">Home</span></a></li>
+          <li><a class="sbn-item" href="#inbox"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-inbox"/></svg><span class="sbn-label">Inbox</span><span class="sbn-badge">12<span class="sbn-vh"> unread</span></span></a></li>
+          <li class="sbn-group">
+            <button type="button" class="sbn-item sbn-group-btn" aria-expanded="true" aria-controls="sbn-live-g-sales" data-group="sales">
+              <svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-receipt"/></svg><span class="sbn-label">Sales</span><svg class="sbn-chev" aria-hidden="true" focusable="false"><use href="#sbn-i-chevron-down"/></svg>
+            </button>
+            <ul class="sbn-list sbn-sub" id="sbn-live-g-sales">
+              <li><a class="sbn-item" href="#invoices" aria-current="page"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-file-invoice"/></svg><span class="sbn-label">Invoices</span></a></li>
+              <li><a class="sbn-item" href="#quotes"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-file-text"/></svg><span class="sbn-label">Quotes</span></a></li>
+              <li><a class="sbn-item" href="#customers"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-users"/></svg><span class="sbn-label">Customers</span></a></li>
+            </ul>
+          </li>
+          <li class="sbn-group">
+            <button type="button" class="sbn-item sbn-group-btn" aria-expanded="true" aria-controls="sbn-live-g-spending" data-group="spending">
+              <svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-wallet"/></svg><span class="sbn-label">Spending</span><svg class="sbn-chev" aria-hidden="true" focusable="false"><use href="#sbn-i-chevron-down"/></svg>
+            </button>
+            <ul class="sbn-list sbn-sub" id="sbn-live-g-spending">
+              <li><a class="sbn-item" href="#bills"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-report-money"/></svg><span class="sbn-label">Bills</span><span class="sbn-badge">3<span class="sbn-vh"> due this week</span></span></a></li>
+              <li><a class="sbn-item" href="#expenses"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-credit-card"/></svg><span class="sbn-label">Expenses</span></a></li>
+              <li><a class="sbn-item" href="#suppliers"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-truck"/></svg><span class="sbn-label">Suppliers</span></a></li>
+            </ul>
+          </li>
+          <li class="sbn-group">
+            <button type="button" class="sbn-item sbn-group-btn" aria-expanded="false" aria-controls="sbn-live-g-reports" data-group="reports">
+              <svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-chart-bar"/></svg><span class="sbn-label">Reports</span><svg class="sbn-chev" aria-hidden="true" focusable="false"><use href="#sbn-i-chevron-down"/></svg>
+            </button>
+            <ul class="sbn-list sbn-sub" id="sbn-live-g-reports" hidden>
+              <li><a class="sbn-item" href="#profit-and-loss"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-trending-up"/></svg><span class="sbn-label">Profit and loss</span></a></li>
+              <li><a class="sbn-item" href="#cash-flow"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-arrows-exchange"/></svg><span class="sbn-label">Cash flow</span></a></li>
+              <li><a class="sbn-item" href="#vat-returns"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-percentage"/></svg><span class="sbn-label">VAT returns</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <div class="sbn-foot">
+        <ul class="sbn-list">
+          <li><a class="sbn-item" href="#settings"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-settings"/></svg><span class="sbn-label">Settings</span></a></li>
+          <li><a class="sbn-item" href="#help"><svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-help"/></svg><span class="sbn-label">Help and support</span></a></li>
+          <li class="sbn-collapse-li">
+            <button type="button" class="sbn-item sbn-collapse">
+              <svg class="sbn-icon sbn-i-collapse" aria-hidden="true" focusable="false"><use href="#sbn-i-sidebar-collapse"/></svg><svg class="sbn-icon sbn-i-expand" aria-hidden="true" focusable="false"><use href="#sbn-i-sidebar-expand"/></svg><span class="sbn-label">Collapse sidebar</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <div class="sbn-scrim" aria-hidden="true"></div>
+  <div class="sbn-main">
+    <!-- Your page goes here. Keep .sbn-menu in it: it opens the drawer under the breakpoint. -->
+    <div class="demo-bar">
+      <button type="button" class="sbn-iconbtn sbn-menu" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="sbn-live-panel">
+        <svg class="sbn-icon" aria-hidden="true" focusable="false"><use href="#sbn-i-menu"/></svg>
+      </button>
+      <span class="demo-crumb" data-demo-crumb>Sales</span>
+    </div>
+    <div class="demo-main">
+      <h3 class="demo-title" tabindex="-1" data-demo-title>Invoices</h3>
+      <p class="demo-sub">14 open, 3 overdue. Last synced at 09:42 today.</p>
+      <div class="demo-slot" data-demo-slot>Page content for Invoices</div>
+    </div>
+  </div>
+</div>
+<!-- component: end (markup) -->
+
+    </div>
+    <p class="spec-note spec-after">Try the collapse button at the bottom of the sidebar, then reload: the choice is kept. Narrow the window under 720px and the sidebar becomes a drawer behind the menu button.</p>
+  </section>
+
+  <section aria-labelledby="h-rail">
+    <h2 id="h-rail">Collapsed to icons</h2>
+    <p class="spec-note">The rail keeps every destination one click away. Hover or focus an icon to see its name: the tooltip is the same text a screen reader announces. Escape dismisses it. The rail exists from 720px up; narrower, this is a drawer too. Not saved, so it does not touch the live example.</p>
+    <div class="spec-frame spec-frame--short" data-spec-clone="rail"></div>
+  </section>
+
+  <section aria-labelledby="h-long">
+    <h2 id="h-long">Long content</h2>
+    <p class="spec-note">Long labels truncate with an ellipsis and show in full in a tooltip on hover or focus. Counts above 999 read 999+. The list scrolls between a fixed header and footer.</p>
+    <div class="spec-frame spec-frame--short" data-spec-clone="long"></div>
+  </section>
+
+  <section aria-labelledby="h-narrow">
+    <h2 id="h-narrow">Narrow container</h2>
+    <div class="spec-grid">
+      <div>
+        <h3 class="spec-cap-h">Drawer closed (live)</h3>
+        <p class="spec-note">Under 720px of container width the menu button opens a modal drawer. Focus moves into it, Tab stays inside, and Escape or the backdrop closes it.</p>
+        <div class="spec-frame spec-frame--narrow" data-spec-clone="narrow"></div>
+      </div>
+      <div>
+        <h3 class="spec-cap-h">Drawer open (picture)</h3>
+        <p class="spec-note">A still of the open state, so it never covers the page on load. 44px rows for touch.</p>
+        <div class="spec-frame spec-frame--narrow" data-spec-clone="open" inert aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-states">
+    <h2 id="h-states">Item states</h2>
+    <ul class="spec-states">
+      <li><span class="spec-cap">Default</span><div class="spec-swatch" aria-hidden="true"><span class="sbn-item"><svg class="sbn-icon" aria-hidden="true"><use href="#sbn-i-file-text"/></svg><span class="sbn-label">Quotes</span></span></div></li>
+      <li><span class="spec-cap">Hover</span><div class="spec-swatch" aria-hidden="true"><span class="sbn-item is-hover"><svg class="sbn-icon" aria-hidden="true"><use href="#sbn-i-users"/></svg><span class="sbn-label">Customers</span></span></div></li>
+      <li><span class="spec-cap">Keyboard focus</span><div class="spec-swatch" aria-hidden="true"><span class="sbn-item is-focus"><svg class="sbn-icon" aria-hidden="true"><use href="#sbn-i-credit-card"/></svg><span class="sbn-label">Expenses</span></span></div></li>
+      <li><span class="spec-cap">Current page</span><div class="spec-swatch" aria-hidden="true"><span class="sbn-item" aria-current="page"><svg class="sbn-icon" aria-hidden="true"><use href="#sbn-i-file-invoice"/></svg><span class="sbn-label">Invoices</span></span></div></li>
+      <li><span class="spec-cap">With a count</span><div class="spec-swatch" aria-hidden="true"><span class="sbn-item"><svg class="sbn-icon" aria-hidden="true"><use href="#sbn-i-inbox"/></svg><span class="sbn-label">Inbox</span><span class="sbn-badge">12</span></span></div></li>
+      <li><span class="spec-cap">Group, closed</span><div class="spec-swatch" aria-hidden="true"><span class="sbn-item sbn-group-btn" aria-expanded="false"><svg class="sbn-icon" aria-hidden="true"><use href="#sbn-i-chart-bar"/></svg><span class="sbn-label">Reports</span><svg class="sbn-chev" aria-hidden="true"><use href="#sbn-i-chevron-down"/></svg></span></div></li>
+      <li><span class="spec-cap">Group, open</span><div class="spec-swatch" aria-hidden="true"><span class="sbn-item sbn-group-btn" aria-expanded="true"><svg class="sbn-icon" aria-hidden="true"><use href="#sbn-i-wallet"/></svg><span class="sbn-label">Spending</span><svg class="sbn-chev" aria-hidden="true"><use href="#sbn-i-chevron-down"/></svg></span></div></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="h-na">
+    <h2 id="h-na">States that do not apply</h2>
+    <ul class="spec-na">
+      <li><strong>Empty.</strong> A sidebar with no destinations should not render; keep the shell and drop the panel instead.</li>
+      <li><strong>Loading.</strong> Render the links with the page. If a count loads later, leave its badge out until it arrives rather than showing a spinner in the row.</li>
+      <li><strong>Error and disabled.</strong> Links are not disabled. Hide a destination the person cannot use, or let the page it opens explain why.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+  /* specimen: build the state examples as copies of the live markup, before the component starts */
+  (function () {
+    var source = document.getElementById("sbn-live");
+    var ID_ATTRS = ["id", "aria-controls"];
+
+    function copy(prefix, navLabel) {
+      var shell = source.cloneNode(true);
+      shell.removeAttribute("data-sbn-storage");
+      [shell].concat(Array.prototype.slice.call(shell.querySelectorAll("[id],[aria-controls]"))).forEach(function (el) {
+        ID_ATTRS.forEach(function (attr) {
+          var v = el.getAttribute(attr);
+          if (v && v.indexOf("sbn-live") === 0) el.setAttribute(attr, v.replace("sbn-live", prefix));
+        });
+      });
+      shell.querySelector(".sbn-nav").setAttribute("aria-label", navLabel);
+      return shell;
+    }
+    function setLabel(shell, href, text) {
+      shell.querySelector('a[href="' + href + '"] .sbn-label').textContent = text;
+    }
+    function addItem(shell, listSelector, afterHref, href, text) {
+      var li = shell.querySelector('a[href="' + afterHref + '"]').parentNode.cloneNode(true);
+      var a = li.querySelector("a");
+      a.setAttribute("href", href);
+      a.removeAttribute("aria-current");
+      a.querySelector(".sbn-label").textContent = text;
+      var badge = a.querySelector(".sbn-badge");
+      if (badge) badge.remove();
+      shell.querySelector(listSelector).appendChild(li);
+    }
+
+    var slots = {};
+    document.querySelectorAll("[data-spec-clone]").forEach(function (el) { slots[el.dataset.specClone] = el; });
+
+    var rail = copy("sbn-rail", "Main, collapsed example");
+    rail.setAttribute("data-collapsed", "true");
+    slots.rail.appendChild(rail);
+
+    var long = copy("sbn-long", "Main, long content example");
+    long.querySelector(".sbn-ws").textContent = "Tallyhouse Bookkeeping for the Northern Market Traders Cooperative";
+    long.querySelector('a[href="#inbox"] .sbn-badge').firstChild.textContent = "999+";
+    setLabel(long, "#invoices", "Invoices awaiting approval from the finance lead");
+    setLabel(long, "#suppliers", "Suppliers and subcontractors on retainer");
+    long.querySelector('[data-group="reports"]').setAttribute("aria-expanded", "true");
+    long.querySelector("#sbn-long-g-reports").hidden = false;
+    addItem(long, "#sbn-long-g-reports", "#vat-returns", "#aged-receivables", "Aged receivables by customer and month");
+    addItem(long, "#sbn-long-g-reports", "#vat-returns", "#year-end", "Year end adjustments");
+    addItem(long, "#sbn-long-g-reports", "#vat-returns", "#audit-trail", "Audit trail");
+    long.querySelector(".demo-sub").textContent = "Labels, counts and the workspace name at their longest.";
+    slots.long.appendChild(long);
+
+    var narrow = copy("sbn-narrow", "Main, narrow example");
+    slots.narrow.appendChild(narrow);
+
+    var open = copy("sbn-open", "Main, drawer picture");
+    open.setAttribute("data-sbn-static", "");
+    open.setAttribute("data-ready", "");
+    open.setAttribute("data-mode", "drawer");
+    open.setAttribute("data-open", "true");
+    slots.open.appendChild(open);
+  })();
+</script>
+
+<script>
+/* ---------- component: start (script) ---------- */
+(function () {
+  "use strict";
+
+  var DEFAULT_BREAKPOINT = 720;
+
+  function isVisible(el) {
+    return el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  }
+
+  function SidebarNav(root) {
+    this.root = root;
+    this.panel = root.querySelector(".sbn-panel");
+    this.scroller = root.querySelector(".sbn-scroll");
+    this.main = root.querySelector(".sbn-main");
+    this.menuBtn = root.querySelector(".sbn-menu");
+    this.collapseBtn = root.querySelector(".sbn-collapse");
+    this.collapseLabel = this.collapseBtn && this.collapseBtn.querySelector(".sbn-label");
+    this.breakpoint = Number(root.dataset.sbnBreakpoint) || DEFAULT_BREAKPOINT;
+    this.storageKey = root.dataset.sbnStorage || null;
+    this.mode = null;
+    this.tipItem = null;
+    this.tipSuppressedFor = null;
+    this.hideTimer = 0;
+
+    this.tip = document.createElement("div");
+    this.tip.className = "sbn-tip";
+    this.tip.setAttribute("aria-hidden", "true");
+    this.tip.hidden = true;
+    root.appendChild(this.tip);
+
+    this.restore();
+    this.bind();
+    this.setMode(root.clientWidth < this.breakpoint ? "drawer" : "side");
+    this.revealCurrent();
+    var self = this;
+    requestAnimationFrame(function () { root.setAttribute("data-ready", ""); });
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(function () {
+        self.setMode(root.clientWidth < self.breakpoint ? "drawer" : "side");
+      }).observe(root);
+    }
+  }
+
+  /* ---- state ---- */
+
+  SidebarNav.prototype.readStore = function () {
+    if (!this.storageKey) return null;
+    try {
+      var data = JSON.parse(window.localStorage.getItem(this.storageKey) || "null");
+      return data && typeof data === "object" ? data : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  SidebarNav.prototype.writeStore = function () {
+    if (!this.storageKey) return;
+    var groups = {};
+    this.root.querySelectorAll(".sbn-group-btn[data-group]").forEach(function (btn) {
+      groups[btn.dataset.group] = btn.getAttribute("aria-expanded") === "true";
+    });
+    try {
+      window.localStorage.setItem(this.storageKey, JSON.stringify({ collapsed: this.isCollapsed(), groups: groups }));
+    } catch (e) {
+      /* storage full or blocked: the sidebar still works, it just forgets */
+    }
+  };
+
+  SidebarNav.prototype.restore = function () {
+    var saved = this.readStore();
+    var collapsed = saved && typeof saved.collapsed === "boolean" ? saved.collapsed : this.root.dataset.collapsed === "true";
+    this.setCollapsed(collapsed, false);
+    var self = this;
+    this.root.querySelectorAll(".sbn-group-btn").forEach(function (btn) {
+      var stored = saved && saved.groups ? saved.groups[btn.dataset.group] : undefined;
+      var open = typeof stored === "boolean" ? stored : btn.getAttribute("aria-expanded") === "true";
+      self.setGroup(btn, open, false);
+    });
+  };
+
+  SidebarNav.prototype.isCollapsed = function () {
+    return this.root.dataset.collapsed === "true";
+  };
+
+  SidebarNav.prototype.setCollapsed = function (collapsed, persist) {
+    this.root.dataset.collapsed = String(collapsed);
+    if (this.collapseLabel) this.collapseLabel.textContent = collapsed ? "Expand sidebar" : "Collapse sidebar";
+    this.hideTip();
+    if (persist) {
+      this.writeStore();
+      this.emit();
+    }
+  };
+
+  SidebarNav.prototype.setGroup = function (btn, open, persist) {
+    var list = document.getElementById(btn.getAttribute("aria-controls"));
+    btn.setAttribute("aria-expanded", String(open));
+    if (list) list.hidden = !open;
+    if (persist) this.writeStore();
+  };
+
+  /* Scroll the nav (not the page) so the current page link is in view. */
+  SidebarNav.prototype.revealCurrent = function () {
+    var current = this.scroller && this.scroller.querySelector('[aria-current="page"]');
+    if (!current || !isVisible(current)) return;
+    var s = this.scroller.getBoundingClientRect();
+    var c = current.getBoundingClientRect();
+    if (c.top < s.top || c.bottom > s.bottom) {
+      this.scroller.scrollTop += c.top - s.top - (s.height - c.height) / 2;
+    }
+  };
+
+  SidebarNav.prototype.emit = function () {
+    this.root.dispatchEvent(new CustomEvent("sidebarnav:change", {
+      bubbles: true,
+      detail: { collapsed: this.isCollapsed(), open: this.isOpen(), mode: this.mode }
+    }));
+  };
+
+  /* ---- side and drawer modes ---- */
+
+  SidebarNav.prototype.setMode = function (mode) {
+    if (mode === this.mode) return;
+    if (this.isOpen()) this.close(false);
+    /* Focus would be lost when the panel goes off-canvas: park it on the menu button. */
+    var focusInPanel = this.panel.contains(document.activeElement);
+    this.mode = mode;
+    this.root.dataset.mode = mode;
+    this.panel.inert = mode === "drawer";
+    if (mode === "drawer" && focusInPanel && this.menuBtn) this.menuBtn.focus();
+    this.hideTip();
+    this.emit();
+  };
+
+  SidebarNav.prototype.isOpen = function () {
+    return this.root.dataset.open === "true";
+  };
+
+  SidebarNav.prototype.open = function () {
+    if (this.mode !== "drawer" || this.isOpen()) return;
+    this.root.dataset.open = "true";
+    this.panel.inert = false;
+    this.panel.setAttribute("role", "dialog");
+    this.panel.setAttribute("aria-modal", "true");
+    this.panel.setAttribute("aria-label", "Navigation");
+    if (this.main) this.main.inert = true;
+    var current = this.panel.querySelector('[aria-current="page"]');
+    var target = current && isVisible(current) ? current : this.focusables()[0];
+    if (target) target.focus();
+    this.emit();
+  };
+
+  SidebarNav.prototype.close = function (restoreFocus) {
+    if (!this.isOpen()) return;
+    this.root.dataset.open = "false";
+    this.panel.removeAttribute("role");
+    this.panel.removeAttribute("aria-modal");
+    this.panel.removeAttribute("aria-label");
+    if (this.main) this.main.inert = false;
+    this.panel.inert = this.mode === "drawer";
+    this.hideTip();
+    if (restoreFocus && this.menuBtn) this.menuBtn.focus();
+    this.emit();
+  };
+
+  SidebarNav.prototype.focusables = function () {
+    return Array.prototype.filter.call(
+      this.panel.querySelectorAll("a[href], button:not([disabled])"),
+      isVisible
+    );
+  };
+
+  SidebarNav.prototype.navItems = function () {
+    return Array.prototype.filter.call(this.panel.querySelectorAll(".sbn-nav .sbn-item"), isVisible);
+  };
+
+  /* ---- tooltip ---- */
+
+  SidebarNav.prototype.isRail = function () {
+    return this.mode === "side" && this.isCollapsed();
+  };
+
+  SidebarNav.prototype.needsTip = function (item) {
+    if (this.isRail()) return true;
+    var label = item.querySelector(".sbn-label");
+    return !!label && label.scrollWidth > label.clientWidth + 1;
+  };
+
+  SidebarNav.prototype.showTip = function (item) {
+    if (item === this.tipSuppressedFor || !this.needsTip(item)) return;
+    clearTimeout(this.hideTimer);
+    var label = item.querySelector(".sbn-label");
+    var badge = item.querySelector(".sbn-badge");
+    var tip = this.tip;
+    tip.textContent = label ? label.textContent : "";
+    if (badge) {
+      var extra = document.createElement("span");
+      extra.className = "sbn-tip-extra";
+      extra.textContent = ", " + badge.textContent.trim();
+      tip.appendChild(extra);
+    }
+    tip.hidden = false;
+    this.tipItem = item;
+
+    var box = this.root.getBoundingClientRect();
+    var r = item.getBoundingClientRect();
+    var edge = this.isRail() ? r.right : this.panel.getBoundingClientRect().right;
+    var gap = 8;
+    var left = edge - box.left + gap;
+    var top = r.top - box.top + r.height / 2 - tip.offsetHeight / 2;
+    if (left + tip.offsetWidth > box.width - 4) {
+      /* no room beside the panel (drawer on a narrow screen): sit under the row instead */
+      left = Math.max(4, r.left - box.left);
+      top = r.bottom - box.top + 4;
+    }
+    top = Math.min(Math.max(4, top), box.height - tip.offsetHeight - 4);
+    tip.style.left = Math.round(left) + "px";
+    tip.style.top = Math.round(top) + "px";
+  };
+
+  SidebarNav.prototype.hideTip = function () {
+    clearTimeout(this.hideTimer);
+    if (this.tip) this.tip.hidden = true;
+    this.tipItem = null;
+  };
+
+  SidebarNav.prototype.hideTipSoon = function () {
+    var self = this;
+    clearTimeout(this.hideTimer);
+    this.hideTimer = setTimeout(function () { self.hideTip(); }, 120);
+  };
+
+  /* ---- events ---- */
+
+  SidebarNav.prototype.bind = function () {
+    var self = this;
+    var root = this.root;
+
+    root.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!(t instanceof Element)) return;
+      if (t.closest(".sbn-menu")) return self.open();
+      if (t.closest(".sbn-close") || t.closest(".sbn-scrim")) return self.close(true);
+      if (t.closest(".sbn-collapse")) return self.setCollapsed(!self.isCollapsed(), true);
+      var group = t.closest(".sbn-group-btn");
+      if (group && self.panel.contains(group)) {
+        self.setGroup(group, group.getAttribute("aria-expanded") !== "true", true);
+        if (self.tipItem === group) self.showTip(group);
+        return;
+      }
+      var link = t.closest(".sbn-nav a[href]");
+      if (link && self.isOpen()) self.close(true);
+    });
+
+    root.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        var hadTip = !!self.tipItem;
+        if (hadTip) {
+          self.tipSuppressedFor = self.tipItem;
+          self.hideTip();
+        }
+        if (self.isOpen()) {
+          self.close(true);
+          e.preventDefault();
+        } else if (hadTip) {
+          e.preventDefault();
+        }
+        return;
+      }
+      if (e.key === "Tab" && self.isOpen()) {
+        var f = self.focusables();
+        if (!f.length) return;
+        var first = f[0];
+        var last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          last.focus();
+          e.preventDefault();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          first.focus();
+          e.preventDefault();
+        }
+        return;
+      }
+      var item = e.target instanceof Element && e.target.closest(".sbn-nav .sbn-item");
+      if (!item || e.altKey || e.ctrlKey || e.metaKey) return;
+      var items = self.navItems();
+      var i = items.indexOf(item);
+      var next = null;
+      if (e.key === "ArrowDown") next = items[Math.min(i + 1, items.length - 1)];
+      else if (e.key === "ArrowUp") next = items[Math.max(i - 1, 0)];
+      else if (e.key === "Home") next = items[0];
+      else if (e.key === "End") next = items[items.length - 1];
+      if (next) {
+        e.preventDefault();
+        next.focus();
+      }
+    });
+
+    /* Tooltips: pointer (not touch) and keyboard focus. */
+    this.panel.addEventListener("pointerover", function (e) {
+      if (e.pointerType === "touch") return;
+      var item = e.target instanceof Element && e.target.closest(".sbn-item");
+      if (!item) return;
+      if (item !== self.tipSuppressedFor) self.tipSuppressedFor = null;
+      if (item !== self.tipItem) self.showTip(item);
+      else clearTimeout(self.hideTimer);
+    });
+    this.panel.addEventListener("pointerout", function (e) {
+      var item = e.target instanceof Element && e.target.closest(".sbn-item");
+      if (!item) return;
+      var to = e.relatedTarget;
+      if (to instanceof Node && (item.contains(to) || self.tip.contains(to))) return;
+      if (item === self.tipSuppressedFor) self.tipSuppressedFor = null;
+      if (document.activeElement !== item) self.hideTipSoon();
+    });
+    this.tip.addEventListener("pointerenter", function () { clearTimeout(self.hideTimer); });
+    this.tip.addEventListener("pointerleave", function () { self.hideTipSoon(); });
+    this.panel.addEventListener("focusin", function (e) {
+      var item = e.target instanceof Element && e.target.closest(".sbn-item");
+      self.tipSuppressedFor = null;
+      if (item && item.matches(":focus-visible")) self.showTip(item);
+      else self.hideTip();
+    });
+    this.panel.addEventListener("focusout", function () { self.hideTip(); });
+    /* Scrolling the list (often caused by focusing a row) moves the tooltip with its row,
+       and hides it once the row leaves the visible part of the list. */
+    if (this.scroller) {
+      this.scroller.addEventListener("scroll", function () {
+        var item = self.tipItem;
+        if (!item || !self.scroller.contains(item)) return;
+        var s = self.scroller.getBoundingClientRect();
+        var r = item.getBoundingClientRect();
+        if (r.bottom <= s.top || r.top >= s.bottom) self.hideTip();
+        else self.showTip(item);
+      }, { passive: true });
+    }
+
+    /* Another tab changed the saved state: follow it. */
+    if (this.storageKey) {
+      window.addEventListener("storage", function (e) {
+        if (e.key === self.storageKey) self.restore();
+      });
+    }
+  };
+
+  document.querySelectorAll("[data-sbn]:not([data-sbn-static]):not([data-sbn-ready])").forEach(function (el) {
+    el.setAttribute("data-sbn-ready", "");
+    new SidebarNav(el);
+  });
+})();
+/* ---------- component: end (script) ---------- */
+</script>
+
+<script>
+  /* specimen: colour scheme switch and pretend routing for the demo links */
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll(".spec-scheme button");
+    function sync() {
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.scheme === root.dataset.theme)); });
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () { root.dataset.theme = b.dataset.scheme; });
+    });
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    /* A real app navigates; the specimen moves aria-current and focuses the page heading instead. */
+    document.addEventListener("click", function (e) {
+      var link = e.target instanceof Element && e.target.closest(".sbn-nav a[href^='#']");
+      if (!link) return;
+      e.preventDefault();
+      var shell = link.closest(".sbn");
+      shell.querySelectorAll('.sbn-nav [aria-current="page"]').forEach(function (a) { a.removeAttribute("aria-current"); });
+      link.setAttribute("aria-current", "page");
+      var name = link.querySelector(".sbn-label").textContent;
+      var groupBtn = link.closest(".sbn-group");
+      groupBtn = groupBtn && groupBtn.querySelector(".sbn-group-btn .sbn-label");
+      shell.querySelector("[data-demo-crumb]").textContent = groupBtn ? groupBtn.textContent : "Tallyhouse Bookkeeping";
+      shell.querySelector("[data-demo-slot]").textContent = "Page content for " + name;
+      var title = shell.querySelector("[data-demo-title]");
+      title.textContent = name;
+      title.focus();
+    });
+  })();
+</script>
+</body>
+</html>
