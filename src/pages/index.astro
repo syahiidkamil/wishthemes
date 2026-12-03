@@ -1,18 +1,19 @@
 ---
-import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
 import Catalog from "../components/Catalog.astro";
 import HallOfFame from "../components/HallOfFame.astro";
 import CopyButton from "../components/CopyButton.astro";
+import {
+  CLI_PUBLISHED,
+  CLI_STATUS_LABEL,
+  DESIGN_SKILL,
+  SITE_URL,
+  WISH_URL as WISHLIST,
+  cli,
+} from "../config/site";
 
-const entries = await getCollection("themes");
-const themes = entries
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-  .map((e) => ({ slug: e.id, ...e.data }));
-
-const GITHUB = "https://github.com/syahiidkamil/wishthemes";
-const WISHLIST = `${GITHUB}/issues/new?template=theme-wish.yml`;
+const AGENT_PROMPT = `Use a theme from Wish Themes (${SITE_URL}). Fetch ${SITE_URL}/registry.json to list every theme and SVG asset, pick the one that matches what I'm building, read its index.html (the ground truth) and design.md (the tokens and reasoning), then rebuild it in my stack.`;
 ---
 
 <BaseLayout
@@ -22,7 +23,7 @@ const WISHLIST = `${GITHUB}/issues/new?template=theme-wish.yml`;
   isHomePage={true}
 >
   <Hero />
-  <Catalog themes={themes} />
+  <Catalog />
 
   <section class="how-section">
     <div class="container">
@@ -98,10 +99,7 @@ const WISHLIST = `${GITHUB}/issues/new?template=theme-wish.yml`;
               Copilot at these. You won't need to open them yourself.
             </p>
           </div>
-          <CopyButton
-            text="Use a theme from Wish Themes (https://wishthemes.com). Fetch https://wishthemes.com/registry.json to list every bundle, pick the one that matches what I'm building, then rebuild its HTML and design.md in my stack."
-            label="Copy agent prompt"
-          />
+          <CopyButton text={AGENT_PROMPT} label="Copy agent prompt" />
         </div>
         <div class="access-row">
           <div class="access-item">
@@ -113,18 +111,31 @@ const WISHLIST = `${GITHUB}/issues/new?template=theme-wish.yml`;
             <span class="access-state live">live</span>
           </div>
           <div class="access-item">
-            <code>npx wishthemes search "crm"</code>
-            <span class="access-state">CLI · soon</span>
+            <code>GET {DESIGN_SKILL.path}</code>
+            <span class="access-state live">agent skill · live</span>
           </div>
           <div class="access-item">
-            <code>npx wishthemes add design-skill</code>
-            <span class="access-state">agent skill · soon</span>
+            <code>{cli.search("crm")}</code>
+            <span class:list={["access-state", { live: CLI_PUBLISHED }]}>
+              CLI · {CLI_STATUS_LABEL}
+            </span>
+          </div>
+          <div class="access-item">
+            <code>{cli.add(DESIGN_SKILL.slug)}</code>
+            <span class:list={["access-state", { live: CLI_PUBLISHED }]}>
+              skill install · {CLI_STATUS_LABEL}
+            </span>
           </div>
         </div>
         <p class="access-note">
-          The CLI ships <code>search</code>, <code>add</code>, and
-          <code>list</code>; the agent skill teaches Claude Code, Cursor,
-          Copilot, and 18+ other agents to pull any bundle by its slug.
+          {
+            CLI_PUBLISHED
+              ? "The CLI ships search, add, list, and info. "
+              : "The CLI (search, add, list, info) is on its way to npm. "
+          }
+          The agent skill is one SKILL.md file that teaches your coding agent
+          to find a theme or asset here and rebuild it in your stack. Drop it
+          into your agent's skills folder{CLI_PUBLISHED ? ", or let the CLI do it" : ""}.
         </p>
       </div>
     </div>
@@ -293,10 +304,15 @@ const WISHLIST = `${GITHUB}/issues/new?template=theme-wish.yml`;
     border-radius: 12px;
     padding: 0.55rem 1rem;
   }
+  .access-item {
+    max-width: 100%;
+  }
   .access-item code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.82rem;
     color: var(--text);
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .access-state {
     font-size: 0.56rem;

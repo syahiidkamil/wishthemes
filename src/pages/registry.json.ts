@@ -1,42 +1,82 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
+import { loadCatalog } from "../lib/catalog";
+import { DESIGN_SKILL } from "../config/site";
+import type { RegistryAsset, RegistryTheme } from "../scripts/catalog-search";
 
-// Static machine-readable registry served at /registry.json.
-// One source of truth shared by the website catalog and by AI coding
-// agents / the (future) `npx wish-themes` CLI. Absolute URLs are
-// built from `site` in astro.config.mjs so external fetchers get full links.
+// Static machine-readable registry served at /registry.json, version 1.1:
+// published themes, published SVG assets, and the agent skill. One source of
+// truth shared by the website catalog, AI coding agents, and the
+// `wish-themes` CLI. Absolute URLs come from `site` in astro.config.mjs so
+// external fetchers get full links. 1.1 is additive over 1.0: `count` still
+// counts themes, and `backlogId`, `group`, `assets`, and `skills` are new.
+// `group` is the resolved catalog group (the fulfilled backlog item's group,
+// else the category/kind fallback): /backlog.json drops that item, so without
+// it the CLI could not place or rank a published item the way the site does.
 export const GET: APIRoute = async ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";
   const abs = (path: string) => (path.startsWith("http") ? path : base + path);
+  const day = (date: Date) => date.toISOString().slice(0, 10);
 
-  const entries = await getCollection("themes");
+  const { themes: catalogThemes, assets: catalogAssets } = await loadCatalog();
 
-  const themes = entries
-    .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
-    .map((t) => ({
-      slug: t.id,
-      title: t.data.title,
-      category: t.data.category,
-      tags: t.data.tags,
-      frameworks: t.data.frameworks,
-      description: t.data.description,
-      thumbnail: abs(t.data.thumbnail),
+  const themes = catalogThemes.map((t): RegistryTheme => {
+    return {
+      slug: t.slug,
+      title: t.title,
+      category: t.category,
+      tags: t.tags,
+      frameworks: t.frameworks,
+      description: t.description,
+      thumbnail: abs(t.thumbnail),
       files: {
-        html: abs(t.data.files.html),
-        components: abs(t.data.files.components),
-        design: abs(t.data.files.design),
-        bundle: abs(t.data.files.bundle),
+        html: abs(t.files.html),
+        components: abs(t.files.components),
+        design: abs(t.files.design),
+        bundle: abs(t.files.bundle),
       },
-      links: t.data.links,
-      featured: t.data.featured,
-      date: t.data.date.toISOString().slice(0, 10),
-    }));
+      links: Object.fromEntries(
+        Object.entries(t.links).map(([key, url]) => [key, url && abs(url)])
+      ),
+      featured: t.featured,
+      date: day(t.date),
+      ...(t.backlogId ? { backlogId: t.backlogId } : {}),
+      group: t.group,
+    };
+  });
+
+  const assets = catalogAssets.map((a): RegistryAsset => {
+    const fileUrl = (name: string) => abs(`/asset-files/${a.slug}/${name}`);
+    return {
+      slug: a.slug,
+      title: a.title,
+      kind: a.kind,
+      tags: a.tags,
+      description: a.description,
+      preview: abs(a.preview),
+      files: [...a.files, ...(a.hasUsage ? ["usage.md"] : [])].map((name) => ({ name, url: fileUrl(name) })),
+      bundle: fileUrl("bundle.zip"),
+      ...(a.backlogId ? { backlogId: a.backlogId } : {}),
+      group: a.group,
+      date: day(a.date),
+    };
+  });
+
+  const skills = [
+    {
+      slug: DESIGN_SKILL.slug,
+      title: DESIGN_SKILL.title,
+      description: DESIGN_SKILL.description,
+      files: [{ name: "SKILL.md", url: abs(DESIGN_SKILL.path) }],
+    },
+  ];
 
   const body = {
-    version: "1.0.0",
+    version: "1.1.0",
     generatedAt: new Date().toISOString(),
     count: themes.length,
     themes,
+    assets,
+    skills,
   };
 
   return new Response(JSON.stringify(body, null, 2), {

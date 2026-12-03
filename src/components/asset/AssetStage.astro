@@ -1,0 +1,239 @@
+---
+// The asset shown large on a light and a dark backdrop, with a recolor demo:
+// palette swatches and per-property colour pickers set the CSS custom
+// properties the SVG reads, on inline copies of the art. Without JS the
+// preview file still renders (inlined at build time) in its fallback colours.
+import type { ColorProp, SvgFile } from "../../lib/svgAssets";
+import { toHex6 } from "../../lib/svgAssets";
+
+interface Props {
+  files: SvgFile[];
+  preview: string;
+  props: ColorProp[];
+}
+const { files, preview, props } = Astro.props;
+const current = files.find((f) => f.name === preview) ?? files[0];
+const pickable = props
+  .map((p) => ({ ...p, hex: toHex6(p.fallback) }))
+  .filter((p): p is ColorProp & { hex: string } => Boolean(p.hex));
+---
+
+<div class="as" data-asset-stage>
+  {
+    files.length > 1 && (
+      <div class="as-files" role="group" aria-label="Choose a file">
+        {files.map((f) => (
+          <button
+            type="button"
+            class="as-file"
+            data-file={f.name}
+            aria-pressed={f.name === current.name ? "true" : "false"}
+          >
+            {f.name.replace(/\.svg$/i, "")}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  <div class="as-stage" data-stage>
+    <figure class="as-backdrop as-light">
+      <div class="as-art" data-art set:html={current.markup} />
+      <figcaption>On light</figcaption>
+    </figure>
+    <figure class="as-backdrop as-dark">
+      <div class="as-art" data-art set:html={current.markup} />
+      <figcaption>On dark</figcaption>
+    </figure>
+  </div>
+
+  {/* Keep the explicit </template>: a self-closing <template /> inside an
+      expression sends the Astro compiler (5.11) into an infinite loop. */}
+  {files.map((f) => <template data-svg={f.name} set:html={f.markup}></template>)}
+
+  {
+    pickable.length > 0 && (
+      <div class="as-recolor">
+        <div class="as-palettes" role="group" aria-label="Try a palette">
+          <span class="as-label">Recolor</span>
+          {["original", "90", "180", "270", "mono"].map((p) => (
+            <button
+              type="button"
+              class="as-palette"
+              data-palette={p}
+              aria-pressed={p === "original" ? "true" : "false"}
+              aria-label={p === "original" ? "Original colours" : p === "mono" ? "Monochrome" : `Hue shifted ${p} degrees`}
+            >
+              <span class="as-dots" aria-hidden="true" />
+            </button>
+          ))}
+          <button type="button" class="as-copy-css btn btn-secondary" data-copy-css>
+            Copy CSS
+          </button>
+        </div>
+        <ul class="as-props">
+          {pickable.map((p) => (
+            <li>
+              <label>
+                <input type="color" value={p.hex} data-prop={p.name} data-default={p.hex} />
+                <code>{p.name}</code>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</div>
+
+<script>
+  import "../../scripts/asset-recolor";
+</script>
+
+<style>
+  .as-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.9rem;
+  }
+  .as-file,
+  .as-palette {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 9999px;
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0.3rem 0.8rem;
+    cursor: pointer;
+  }
+  .as-file[aria-pressed="true"],
+  .as-palette[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .as-file:focus-visible,
+  .as-palette:focus-visible,
+  .as-props input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .as-stage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .as-backdrop {
+    margin: 0;
+    position: relative;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    padding: 2rem;
+    overflow: hidden;
+  }
+  .as-light {
+    background: #f7f7f9;
+    color: #1d1d22;
+  }
+  .as-dark {
+    background: #141418;
+    color: #f2f2f5;
+  }
+  .as-art {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .as-art :global(svg) {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+  }
+  .as-backdrop figcaption {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.6rem;
+    font-size: 0.7rem;
+    opacity: 0.6;
+  }
+  .as-recolor {
+    margin-top: 1rem;
+    display: grid;
+    gap: 0.8rem;
+  }
+  .as-palettes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .as-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-right: 0.25rem;
+  }
+  .as-palette {
+    padding: 0.35rem 0.5rem;
+  }
+  .as-dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .as-dots :global(i) {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    display: block;
+  }
+  .as-copy-css {
+    margin-left: auto;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.75rem;
+  }
+  .as-props {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+  .as-props label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+  }
+  .as-props input {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: none;
+    cursor: pointer;
+  }
+  .as-props code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+  @media (max-width: 640px) {
+    .as-stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .as-copy-css {
+      margin-left: 0;
+    }
+  }
+</style>

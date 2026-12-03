@@ -13,7 +13,12 @@
  *   3. Prefix + trigram fallback for partial typing and typos ("dashbord").
  *
  * This module is dynamically imported on first search interaction — it must
- * never be referenced from eagerly-executed code.
+ * never be referenced from eagerly-executed client code. Build-time imports
+ * (Astro frontmatter, src/lib) are fine: they never reach the browser.
+ *
+ * Pure on purpose: no DOM, no Astro imports, erasable-only TypeScript. The
+ * `wish-themes` CLI strips the types and ships this file as-is
+ * (packages/cli/scripts/build-search.mjs).
  */
 
                             
@@ -28,6 +33,114 @@
              
                 
  
+
+/** A theme as published in /registry.json v1.1. */
+                                
+               
+                
+                   
+                 
+                       
+                      
+                    
+                                                                              
+                                            
+                    
+                   
+               
+                     
+                                                                                 
+                
+ 
+
+/** An SVG asset set as published in /registry.json v1.1. */
+                                
+               
+                
+               
+                 
+                      
+                  
+                                         
+                 
+                     
+                
+                   
+               
+ 
+
+/** A planned item as listed in /backlog.json (and src/data/backlog.json). */
+                              
+             
+               
+                
+               
+               
+                      
+ 
+
+/*
+ * Fallback groups for items published without a backlogId. With a backlogId
+ * the planned item's own group wins (src/lib/catalog.ts), so filters and
+ * search treat the published item exactly like the placeholder it replaces.
+ * The CLI keeps a mirror of both maps; its parity test reads these literals,
+ * so keep them as plain `const NAME = { ... };` objects.
+ */
+export const CATEGORY_GROUP                         = {
+  landing: "marketing/saas",
+  saas: "marketing/saas",
+  portfolio: "marketing/personal-content",
+  blog: "marketing/personal-content",
+  agency: "marketing/agency-services",
+  ecommerce: "shops/by-industry",
+  dashboard: "dashboards/horizontal",
+  admin: "admin/operations",
+};
+export const KIND_GROUP                         = {
+  "empty-state": "assets/empty-states",
+  scene: "assets/scenes",
+  background: "assets/blobs-bg",
+};
+
+// Only the fields search reads, so the site can pass its catalog records and
+// the CLI can pass registry records without reshaping either.
+                                                                                                      
+                 
+  
+                                                                                                  
+                 
+  
+                                                                                    
+
+/**
+ * Builds the search documents for published themes and assets plus planned
+ * items. Shared by the site catalog and the `wish-themes` CLI: ranking
+ * depends on the whole document set, so both must build it the same way.
+ * A record's own `group` wins; registries without one fall back by category
+ * or asset kind.
+ */
+export function toSearchDocs(input   
+                             
+                             
+                                
+ )              {
+  const { themes = [], assets = [], planned = [] } = input;
+  return [
+    ...themes.map((t) => ({
+      id: t.slug,
+      name: t.title,
+      group: t.group || CATEGORY_GROUP[t.category] || "",
+      extra: `${t.description} ${t.tags.join(" ")} ${t.category}`,
+    })),
+    ...assets.map((a) => ({
+      id: a.slug,
+      name: a.title,
+      group: a.group || KIND_GROUP[a.kind] || "",
+      extra: `${a.description} ${a.tags.join(" ")} ${a.kind} svg`,
+    })),
+    ...planned.map((i) => ({ id: i.id, name: i.name, group: i.group, extra: i.description })),
+  ];
+}
 
 /**
  * Concept clusters. Any query token found in a cluster expands to the whole

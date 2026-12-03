@@ -1,0 +1,199 @@
+---
+// The theme running live inside a browser frame, with desktop / tablet /
+// mobile widths. The iframe renders at the real device width and is scaled to
+// fit, so "desktop" shows the actual 1440px layout rather than a squeezed one.
+// The thumbnail is the poster until the iframe has loaded; the iframe only
+// loads once the frame scrolls near the viewport.
+interface Props {
+  slug: string;
+  title: string;
+  src: string;
+  poster: string;
+}
+const { slug, title, src, poster } = Astro.props;
+
+const DEVICES = [
+  { id: "desktop", label: "Desktop", width: 1440 },
+  { id: "tablet", label: "Tablet", width: 768 },
+  { id: "mobile", label: "Mobile", width: 390 },
+];
+---
+
+<div class="tp" data-theme-preview data-width="1440">
+  <div class="tp-bar">
+    <span class="tp-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="tp-url">wishthemes.com/themes/{slug}</span>
+    <div class="tp-devices" role="group" aria-label="Preview width">
+      {
+        DEVICES.map((d, i) => (
+          <button
+            type="button"
+            class="tp-device"
+            data-device-width={d.width}
+            aria-pressed={i === 0 ? "true" : "false"}
+          >
+            {d.label}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <div class="tp-stage">
+    <img class="tp-poster" src={poster} alt={`${title} screenshot`} width="1440" height="900" />
+    <iframe
+      class="tp-frame"
+      data-src={src}
+      title={`${title} live preview`}
+      width="1440"
+      height="900"></iframe>
+    <span class="tp-loading" aria-hidden="true">Loading live preview</span>
+  </div>
+</div>
+
+<script>
+  import "../../scripts/theme-preview";
+</script>
+
+<style>
+  .tp {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 18px 48px var(--shadow);
+  }
+  :global(html[data-theme="dark"]) .tp {
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .tp-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--chrome-bar);
+    border-bottom: 1px solid var(--border);
+  }
+  .tp-dots {
+    display: inline-flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .tp-dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--chrome-dot);
+  }
+  .tp-url {
+    flex: 1;
+    min-width: 0;
+    padding: 0.15rem 0.75rem;
+    border-radius: 9999px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tp-devices {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    flex-shrink: 0;
+  }
+  .tp-device {
+    border: 0;
+    border-radius: 7px;
+    padding: 0.3rem 0.65rem;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tp-device:hover {
+    color: var(--accent);
+  }
+  .tp-device[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  .tp-device:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .tp-stage {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    min-height: 420px;
+    max-height: 78vh;
+    width: 100%;
+    overflow: hidden;
+    background: var(--surface-gallery);
+  }
+  .tp-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    transition: opacity 0.3s ease;
+  }
+  .tp-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 0;
+    background: #fff;
+    transform-origin: top left;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .tp.is-loaded .tp-frame {
+    opacity: 1;
+  }
+  .tp.is-loaded .tp-poster,
+  .tp.is-loaded .tp-loading {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* Narrow devices sit on a canvas, like a phone on a desk. */
+  .tp:not([data-width="1440"]) .tp-frame {
+    box-shadow: 0 0 0 1px var(--border), 0 12px 32px var(--shadow);
+  }
+  .tp:not([data-width="1440"]).is-loaded .tp-poster {
+    display: none;
+  }
+  .tp-loading {
+    position: absolute;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    padding: 0.35rem 0.8rem;
+    border-radius: 9999px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    box-shadow: 0 4px 14px var(--shadow);
+  }
+  @media (max-width: 560px) {
+    .tp-url {
+      display: none;
+    }
+    .tp-devices {
+      margin-left: auto;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tp-poster,
+    .tp-frame {
+      transition: none;
+    }
+  }
+</style>

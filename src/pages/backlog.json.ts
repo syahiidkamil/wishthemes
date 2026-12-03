@@ -1,20 +1,22 @@
 import type { APIRoute } from "astro";
-import backlog from "../data/backlog.json";
+import { loadCatalog } from "../lib/catalog";
+import { WISH_URL } from "../config/site";
 
-// Static machine-readable wishlist served at /backlog.json — the planned
-// counterpart to /registry.json (published themes). Consumed by the (future)
-// `npx wish-themes` CLI and by agents deciding what to wish for.
-export const GET: APIRoute = ({ site }) => {
+// Static machine-readable wishlist served at /backlog.json: the planned
+// counterpart to /registry.json. Items that have been published (matched by
+// their `backlogId`) are removed at build time, so the two never overlap.
+// Consumed by the `wish-themes` CLI and by agents deciding what to wish for.
+export const GET: APIRoute = async ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";
+  const { planned } = await loadCatalog();
 
   const body = {
     version: "1.0.0",
     generatedAt: new Date().toISOString(),
-    count: backlog.length,
-    wishUrl:
-      "https://github.com/syahiidkamil/wishthemes/issues/new?template=theme-wish.yml",
+    count: planned.length,
+    wishUrl: WISH_URL,
     registry: `${base}/registry.json`,
-    items: backlog,
+    items: planned,
   };
 
   return new Response(JSON.stringify(body, null, 2), {

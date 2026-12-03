@@ -1,47 +1,115 @@
-# Astro Starter Kit: Minimal
+# Wish Themes
+
+Free, open-source themes for real product surfaces, written so your AI coding agent can read them.
+
+Every theme is one self-contained `index.html` (the ground truth you can open and check by eye) paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are recolorable SVG assets: empty states, hero scenes, and backgrounds.
+
+MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](https://wishthemes.com)**.
+
+<table>
+  <tr>
+    <td><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Inventory / Warehouse Admin" width="280"></td>
+    <td><img src="src/content/themes/ai-product-landing/thumbnail.png" alt="AI product landing page" width="280"></td>
+    <td><img src="src/content/themes/devtool-api-landing/thumbnail.png" alt="Dev-tool / API landing page" width="280"></td>
+  </tr>
+  <tr>
+    <td><img src="src/content/themes/analytics-dashboard/thumbnail.png" alt="Analytics dashboard" width="280"></td>
+    <td><img src="src/content/themes/crm-dashboard/thumbnail.png" alt="CRM dashboard" width="280"></td>
+    <td><img src="src/content/themes/developer-portfolio/thumbnail.png" alt="Developer portfolio" width="280"></td>
+  </tr>
+  <tr>
+    <td><img src="src/content/themes/fashion-storefront/thumbnail.png" alt="Fashion storefront" width="280"></td>
+    <td><img src="src/content/themes/design-agency-site/thumbnail.png" alt="Design agency site" width="280"></td>
+    <td><img src="src/content/themes/pricing-page/thumbnail.png" alt="Pricing page" width="280"></td>
+  </tr>
+</table>
+
+## Why
+
+Language models hold a lot of design knowledge and very little design experience. They can build anything, but left alone they build the generic version. A theme here is a human design decision written down in files a model can read: the colours and why, the density and why, the components and their states. The design intent survives the translation into your stack.
+
+## Use a theme
+
+Pick one on [wishthemes.com](https://wishthemes.com) or in the [catalog](https://wishthemes.com/catalog), then any of these:
+
+1. **Copy.** Every theme page has copy buttons for `index.html`, `design.md`, and `components.html`. Paste them into your agent's context.
+2. **Download.** Grab the ZIP from the theme page, or fetch a file directly:
+   ```sh
+   curl -LO https://wishthemes.com/theme-files/inventory-warehouse-admin/bundle.zip
+   ```
+3. **CLI** (Node 18+, on npm soon):
+   ```sh
+   npx wish-themes search "crm dashboard"
+   npx wish-themes add crm-dashboard
+   npx wish-themes list
+   npx wish-themes info crm-dashboard
+   ```
+4. **Agent prompt.** Paste this into your agent:
+   > Use a theme from Wish Themes (https://wishthemes.com). Fetch https://wishthemes.com/registry.json, pick the theme that matches what I'm building, read its index.html (the ground truth) and design.md (the tokens and reasoning), then rebuild it in my stack.
+5. **Agent skill.** Save [`skills/design-skill/SKILL.md`](skills/design-skill/SKILL.md) (also served at `https://wishthemes.com/skills/design-skill/SKILL.md`) into your agent's skills folder, or run `npx wish-themes add design-skill` once the CLI is on npm. It teaches the agent to find a theme or asset here and use it well.
+
+## The bundle
+
+A theme lives in `src/content/themes/<slug>/`:
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole page or app in one file: inline CSS and JS, no build step, no framework. Responsive from 360px to 1440px, keyboard accessible, WCAG AA contrast, reduced motion respected. The ground truth. |
+| `design.md` | YAML front matter with the tokens (`colors`, `typography`, `rounded`, `spacing`, `components`), then prose: overview, colours, type, layout, elevation, shapes, components, do's and don'ts. Documents `index.html`. |
+| `components.html` | The same design's components standalone: buttons, inputs, cards, table rows, nav, states. |
+| `thumbnail.png` | 1440 x 900 screenshot of the top of `index.html`. |
+| `index.md` | Metadata for the site: title, category, tags, description, file paths, `backlogId`. |
+
+An SVG asset set lives in `src/content/assets/<slug>/`: one or more `.svg` files that take their colours from CSS custom properties with fallbacks (`var(--wt-accent, #6C5CE7)`) or `currentColor`, a `usage.md` that says how to embed and recolor them, and an `index.md` with the metadata.
+
+## The registry
+
+Machine access is static and unauthenticated:
+
+| URL | What it returns |
+|---|---|
+| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.1: published `themes`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. |
+| [`/backlog.json`](https://wishthemes.com/backlog.json) | Everything still planned. Published items are removed at build time, matched by `backlogId`. |
+| [`/llms.txt`](https://wishthemes.com/llms.txt) | A short markdown map of the site for LLMs ([llmstxt.org](https://llmstxt.org)). |
+| `/theme-files/<slug>/<file>` | Any file of a theme bundle, plus `bundle.zip`. |
+| `/asset-files/<slug>/<file>` | Any file of an asset set, plus `bundle.zip`. |
+
+```js
+const registry = await (await fetch("https://wishthemes.com/registry.json")).json();
+for (const theme of registry.themes) console.log(theme.slug, theme.files.html, theme.files.design);
+```
+
+## Run it locally
+
+The site is a static [Astro](https://astro.build) 5 build. Node 18 or newer.
 
 ```sh
-npm create astro@latest -- --template minimal
+npm install
+npm run dev        # http://localhost:4321
+npm run build      # static site in dist/
+npm run check      # contract checks against dist/ (run after build)
+npm run preview    # serve dist/
+npm run og         # regenerate public/og.png from scripts/og/ after themes change
 ```
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+`npm run check` fails when `registry.json` does not match the v1.1 shape, a registry file URL has no built file, a published item is still listed in `backlog.json`, or built copy contains an em dash.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+`node scripts/shot.mjs http://localhost:4321 out 'home|/|390|844'` screenshots a page and reports console errors, failed requests, and horizontal overflow.
 
-## 🚀 Project Structure
+The CLI lives in [`packages/cli/`](packages/cli/). Its search reuses the site's ranking module, `src/scripts/catalog-search.ts`, so the site and the CLI return the same results.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Contribute a theme
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+1. Pick a planned item from the [catalog](https://wishthemes.com/catalog) or [`backlog.json`](https://wishthemes.com/backlog.json) and note its id (`T003`).
+2. Create `src/content/themes/<slug>/` with `index.html`, `components.html`, and `design.md`. Follow [`inventory-warehouse-admin`](src/content/themes/inventory-warehouse-admin/) for the shape of `design.md`. Realistic content, no lorem ipsum, no external scripts.
+3. Take the thumbnail: `node scripts/shot.mjs file://$PWD/src/content/themes/<slug>/ src/content/themes/<slug> 'thumbnail|index.html|1440|900'`.
+4. Write `index.md` last (copy an existing one and set `backlogId`). The site only sees a theme once `index.md` exists.
+5. `npm run build && npm run check`, then open a pull request.
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Make a wish
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+Need a surface that is not here yet? [Open a wish](https://github.com/syahiidkamil/wishthemes/issues/new?template=theme-wish.yml). Wishes are GitHub issues, votes are reactions, and the most wanted ones get built first. Browse them on the [wishlist](https://wishthemes.com/wishlist).
 
-Any static assets, like images, can be placed in the `public/` directory.
+## Licence
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+MIT. Use the themes and assets in personal and commercial work, client projects, and products; modify and redistribute them. Keep the licence notice when you redistribute the files themselves. Attribution in your UI is appreciated, never required. Full text: [wishthemes.com/license](https://wishthemes.com/license).

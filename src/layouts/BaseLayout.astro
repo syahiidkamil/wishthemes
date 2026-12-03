@@ -1,24 +1,37 @@
 ---
 import Navigation from "../components/Navigation.astro";
 import Footer from "../components/Footer.astro";
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "../config/site";
 
 interface Props {
   title: string;
   description: string;
+  /** Absolute canonical URL. Defaults to this page's own URL on the site. */
   canonical?: string;
   activePage?: string;
+  /** Social card image, site-relative or absolute. Defaults to /og.png. */
   ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article";
   isHomePage?: boolean;
 }
 
 const {
   title,
   description,
-  canonical = "https://wishthemes.com",
+  canonical,
   activePage = "",
-  ogImage = "/og-shooting-star.jpg",
+  ogImage = DEFAULT_OG_IMAGE,
+  ogImageAlt = "Wish Themes: free, open-source themes your AI coding agent can read",
+  ogType = "website",
   isHomePage = false,
 } = Astro.props;
+
+// Crawlers need absolute URLs for both the canonical link and og:image.
+const site = Astro.site ?? new URL(SITE_URL);
+const canonicalUrl = canonical ?? new URL(Astro.url.pathname, site).href;
+const ogImageUrl = new URL(ogImage, site).href;
+const isDefaultImage = ogImage === DEFAULT_OG_IMAGE;
 ---
 
 <!doctype html>
@@ -42,25 +55,33 @@ const {
 
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    <link rel="canonical" href={canonicalUrl} />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage} />
-    <meta property="og:site_name" content="Wish Themes" />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    {isDefaultImage && <meta property="og:image:width" content="1200" />}
+    {isDefaultImage && <meta property="og:image:height" content="630" />}
+    <meta property="og:site_name" content={SITE_NAME} />
 
-    <!-- Twitter -->
+    <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <!-- Favicon -->
     <link rel="icon" type="image/webp" href="/wishthemes_logo.webp" />
     <link rel="apple-touch-icon" href="/wishthemes_logo.webp" />
+
+    <!-- Agent-readable maps of the site -->
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <link rel="alternate" type="application/json" href="/registry.json" title="Wish Themes registry" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

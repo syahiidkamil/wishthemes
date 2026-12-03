@@ -1,167 +1,139 @@
 ---
-import { getCollection } from "astro:content";
+// Theme detail: the live preview first (that is what a person came to judge),
+// then the files, then the design tokens from design.md, then how to hand it
+// to an agent.
+import { getCollection, getEntry } from "astro:content";
+import { readFile } from "node:fs/promises";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CopyButton from "../../components/CopyButton.astro";
+import CliCommand from "../../components/CliCommand.astro";
+import ThemePreview from "../../components/theme/ThemePreview.astro";
+import DesignTokens from "../../components/theme/DesignTokens.astro";
+import { bundleDir } from "../../lib/bundleFiles";
+import { readFontStylesheets } from "../../lib/designTokens";
+import { SITE_URL, cli } from "../../config/site";
+import "../../styles/detail.css";
 
 export async function getStaticPaths() {
   const themes = await getCollection("themes");
-  return themes.map((entry) => ({
-    params: { slug: entry.id },
-    props: { entry },
-  }));
+  return themes.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 
 const { entry } = Astro.props;
 const t = entry.data;
-const htmlPath = t.files.html;
-const componentsPath = t.files.components;
-const designPath = t.files.design;
-const bundlePath = t.files.bundle;
+const slug = entry.id;
+const design = (await getEntry("designs", slug))?.data;
+const indexHtml = await readFile(`${bundleDir("themes", slug)}/index.html`, "utf8");
+const fontSheets = readFontStylesheets(indexHtml);
+
+const files = [
+  { name: "index.html", url: t.files.html, what: "The full page in one file: the ground truth.", copy: true },
+  { name: "design.md", url: t.files.design, what: "Tokens, layout, and the reasoning behind them.", copy: true },
+  { name: "components.html", url: t.files.components, what: "The same design's components, standalone.", copy: true },
+  { name: "thumbnail.png", url: t.thumbnail, what: "1440 x 900 screenshot of the page.", copy: false },
+];
+const agentPrompt = `Rebuild the "${t.title}" theme from Wish Themes in my stack. Read ${SITE_URL}${t.files.html} first (the ground truth), then ${SITE_URL}${t.files.design} for the tokens and the reasoning. Keep the hierarchy, density, and component anatomy, port the tokens into my theme system, and replace the sample content with mine.`;
 ---
 
 <BaseLayout
   title={`${t.title} · Wish Themes`}
   description={t.description}
-  canonical={`https://wishthemes.com/themes/${entry.id}`}
+  ogImage={t.thumbnail}
+  ogImageAlt={`${t.title} theme screenshot`}
 >
-  <section class="detail">
-    <div class="container">
-      <a class="back-link" href="/#gallery">← All themes</a>
+  <Fragment slot="head">
+    {fontSheets.map((href) => <link rel="stylesheet" href={href} />)}
+  </Fragment>
 
-      <div class="detail-head">
-        <div class="detail-meta">
+  <section class="dp">
+    <div class="container">
+      <a class="dp-back" href={`/catalog?category=${t.category}`}>
+        <span aria-hidden="true">←</span> All {t.category} themes
+      </a>
+
+      <div class="dp-head">
+        <div>
           <h1>{t.title}</h1>
-          <p class="detail-desc">{t.description}</p>
-          <div class="detail-tags">
-            <span class="category-chip">{t.category}</span>
-            {t.tags.map((tag) => <span class="tag">#{tag}</span>)}
+          <p class="dp-desc">{t.description}</p>
+          <div class="dp-tags">
+            <span class="dp-chip">{t.category}</span>
+            {t.tags.map((tag) => <span class="dp-tag">#{tag}</span>)}
           </div>
         </div>
-        <div class="detail-actions">
-          <CopyButton targetUrl={htmlPath} label="Copy index.html" />
-          <CopyButton targetUrl={componentsPath} label="Copy components.html" />
-          <CopyButton targetUrl={designPath} label="Copy design.md" />
-          <a class="btn btn-primary" href={bundlePath} download={`${entry.id}.zip`}>
+        <div class="dp-actions">
+          <a class="btn btn-primary" href={t.files.bundle} download={`${slug}.zip`}>
             Download ZIP
           </a>
-          <a
-            class="btn btn-secondary"
-            href={`/themes/${entry.id}/preview`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Live preview ↗
+          <a class="btn btn-secondary" href={`/themes/${slug}/preview`}>
+            Full-screen preview
           </a>
         </div>
       </div>
 
-      <div class="agent-note">
-        <h2>Use it with your AI coding agent</h2>
-        <p>
-          The <code>design.md</code> is the source of truth. Copy it into Claude,
-          Cursor, or any agent to regenerate this design in your stack.
+      <ThemePreview slug={slug} title={t.title} src={t.files.html} poster={t.thumbnail} />
+
+      <section class="dp-section" aria-labelledby="files-h">
+        <h2 id="files-h">Files</h2>
+        <p class="dp-lede">
+          Copy a file straight into your agent's context, or download it.
+          The ZIP has all of them.
         </p>
-        <pre class="cmd"><code>npx wish-themes add {entry.id}</code></pre>
-        <p class="muted">
-          CLI coming soon. For now, copy the files above or fetch{" "}
+        <ul class="dp-files">
+          {
+            files.map((f) => (
+              <li class="dp-file">
+                <code>{f.name}</code>
+                <p>{f.what}</p>
+                <div class="dp-file-actions">
+                  {f.copy && <CopyButton targetUrl={f.url} label="Copy" />}
+                  <a class="btn btn-secondary" href={f.url} download={f.name}>
+                    Download
+                  </a>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      {
+        design && (
+          <section class="dp-section" aria-labelledby="tokens-h">
+            <h2 id="tokens-h">The design system</h2>
+            <p class="dp-lede">
+              The tokens from <a href={t.files.design}>design.md</a>, as they
+              render. The file also explains layout, components, and the
+              reasons behind each choice.
+            </p>
+            <div class="dp-panel">
+              <DesignTokens
+                colors={design.colors}
+                typography={design.typography}
+                rounded={design.rounded}
+                spacing={design.spacing}
+              />
+            </div>
+          </section>
+        )
+      }
+
+      <section class="dp-section dp-panel dp-agent" aria-labelledby="agent-h">
+        <div class="dp-agent-head">
+          <h2 id="agent-h">Use it with your AI coding agent</h2>
+          <CopyButton text={agentPrompt} label="Copy agent prompt" variant="primary" />
+        </div>
+        <p>
+          <code>index.html</code> is the ground truth: your agent reads it and
+          you can check the result by eye. <code>design.md</code> documents the
+          tokens and the reasoning so the design survives the move to React,
+          Vue, Svelte, Laravel, or anything else.
+        </p>
+        <CliCommand command={cli.add(slug)} />
+        <p>
+          Agents can also find every theme in{" "}
           <a href="/registry.json">/registry.json</a>.
         </p>
-      </div>
+      </section>
     </div>
   </section>
 </BaseLayout>
-
-<style>
-  .detail {
-    padding: 2.5rem 0 4rem;
-    position: relative;
-    z-index: 1;
-  }
-  .back-link {
-    color: var(--text-secondary);
-    text-decoration: none;
-    font-size: 0.9rem;
-  }
-  .back-link:hover {
-    color: var(--accent);
-  }
-  .detail-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin: 1.25rem 0 2rem;
-  }
-  .detail-meta h1 {
-    font-size: clamp(1.6rem, 4vw, 2.4rem);
-  }
-  .detail-desc {
-    color: var(--text-secondary);
-    margin-top: 0.5rem;
-    max-width: 520px;
-  }
-  .detail-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-  .category-chip {
-    font-size: 0.72rem;
-    text-transform: capitalize;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 0.15rem 0.6rem;
-    border-radius: 9999px;
-  }
-  .tag {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-  }
-  .detail-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    align-items: center;
-  }
-  .detail-actions .btn {
-    padding: 0.5rem 1rem;
-    font-size: 0.8rem;
-  }
-
-  .agent-note {
-    margin-top: 1.5rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 2rem;
-  }
-  .agent-note h2 {
-    font-size: 1.2rem;
-  }
-  .agent-note p {
-    color: var(--text-secondary);
-    margin-top: 0.5rem;
-  }
-  .agent-note code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  .agent-note .cmd {
-    margin-top: 1rem;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.75rem 1rem;
-    overflow-x: auto;
-    color: var(--text);
-  }
-  .agent-note .muted {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
-  .agent-note .muted a,
-  .agent-note p a {
-    color: var(--accent);
-  }
-</style>

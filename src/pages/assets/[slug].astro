@@ -1,0 +1,115 @@
+---
+// Asset detail: the art large on light and dark with a recolor demo, then the
+// files (copy SVG or download), the usage notes from usage.md, and the CLI.
+import { getCollection, getEntry, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CopyButton from "../../components/CopyButton.astro";
+import CliCommand from "../../components/CliCommand.astro";
+import AssetStage from "../../components/asset/AssetStage.astro";
+import { readColorProps, readSvgFiles } from "../../lib/svgAssets";
+import { cli } from "../../config/site";
+import "../../styles/detail.css";
+
+export async function getStaticPaths() {
+  const assets = await getCollection("assets");
+  return assets.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const a = entry.data;
+const slug = entry.id;
+const base = `/asset-files/${slug}`;
+const svgFiles = await readSvgFiles(slug, a.files);
+const colorProps = readColorProps(svgFiles);
+const usageEntry = await getEntry("assetUsage", slug);
+const Usage = usageEntry ? (await render(usageEntry)).Content : undefined;
+const kindLabel = a.kind.replace("-", " ");
+---
+
+<BaseLayout title={`${a.title} · SVG asset · Wish Themes`} description={a.description}>
+  <section class="dp">
+    <div class="container">
+      <a class="dp-back" href="/catalog?tab=asset">
+        <span aria-hidden="true">←</span> All assets
+      </a>
+
+      <div class="dp-head">
+        <div>
+          <h1>{a.title}</h1>
+          <p class="dp-desc">{a.description}</p>
+          <div class="dp-tags">
+            <span class="dp-chip">{kindLabel}</span>
+            <span class="dp-tag">{a.files.length} SVG {a.files.length === 1 ? "file" : "files"}</span>
+            {a.tags.map((tag) => <span class="dp-tag">#{tag}</span>)}
+          </div>
+        </div>
+        <div class="dp-actions">
+          <a class="btn btn-primary" href={`${base}/bundle.zip`} download={`${slug}.zip`}>
+            Download ZIP
+          </a>
+        </div>
+      </div>
+
+      <AssetStage files={svgFiles} preview={a.preview} props={colorProps} />
+
+      <section class="dp-section" aria-labelledby="files-h">
+        <h2 id="files-h">Files</h2>
+        <p class="dp-lede">
+          Copy the SVG markup to paste inline (so it recolors from your CSS),
+          or download the file.
+        </p>
+        <ul class="dp-files">
+          {
+            a.files.map((name) => (
+              <li class="dp-file">
+                <code>{name}</code>
+                <p>{name === a.preview ? "Preview file" : "SVG"}</p>
+                <div class="dp-file-actions">
+                  <CopyButton targetUrl={`${base}/${name}`} label="Copy SVG" />
+                  <a class="btn btn-secondary" href={`${base}/${name}`} download={name}>
+                    Download
+                  </a>
+                </div>
+              </li>
+            ))
+          }
+          {
+            usageEntry && (
+              <li class="dp-file">
+                <code>usage.md</code>
+                <p>How to embed and recolor it.</p>
+                <div class="dp-file-actions">
+                  <CopyButton targetUrl={`${base}/usage.md`} label="Copy" />
+                  <a class="btn btn-secondary" href={`${base}/usage.md`} download="usage.md">
+                    Download
+                  </a>
+                </div>
+              </li>
+            )
+          }
+        </ul>
+      </section>
+
+      {
+        Usage && (
+          <section class="dp-section" aria-labelledby="usage-h">
+            <h2 id="usage-h">How to use it</h2>
+            <div class="dp-panel dp-prose">
+              <Usage />
+            </div>
+          </section>
+        )
+      }
+
+      <section class="dp-section dp-panel dp-agent" aria-labelledby="agent-h">
+        <div class="dp-agent-head">
+          <h2 id="agent-h">Add it with the CLI</h2>
+        </div>
+        <CliCommand command={cli.add(slug)} />
+        <p>
+          Agents can also find every asset in <a href="/registry.json">/registry.json</a>.
+        </p>
+      </section>
+    </div>
+  </section>
+</BaseLayout>

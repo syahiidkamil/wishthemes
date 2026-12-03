@@ -1,0 +1,260 @@
+---
+// A human-readable view of a theme's design.md front matter: colour swatches
+// with names and values, type samples in the real typeface, radii and
+// spacing. Lets a person judge the system at a glance before reading the file.
+import {
+  contrastText,
+  readLengths,
+  readSwatches,
+  readTypeStyles,
+} from "../../lib/designTokens";
+
+interface Props {
+  colors?: Record<string, unknown>;
+  typography?: Record<string, unknown>;
+  rounded?: Record<string, unknown>;
+  spacing?: Record<string, unknown>;
+}
+const { colors, typography, rounded, spacing } = Astro.props;
+
+const swatches = readSwatches(colors);
+const typeStyles = readTypeStyles(typography);
+const radii = readLengths(rounded);
+const spaces = readLengths(spacing);
+
+// Display sizes above this are shown smaller so a sample fits one line; the
+// meta line still states the real size.
+const MAX_SAMPLE_PX = 44;
+const sampleSize = (size?: string) => {
+  const px = size?.endsWith("px") ? parseFloat(size) : undefined;
+  return px && px > MAX_SAMPLE_PX ? `${MAX_SAMPLE_PX}px` : size;
+};
+const meta = (t: (typeof typeStyles)[number]) =>
+  [t.fontFamily?.split(",")[0].replaceAll('"', ""), t.fontSize, t.fontWeight, t.lineHeight && `/ ${t.lineHeight}`]
+    .filter(Boolean)
+    .join(" · ");
+---
+
+<div class="tokens">
+  {
+    swatches.length > 0 && (
+      <section class="tk-block" aria-labelledby="tk-colors">
+        <h3 id="tk-colors">Colour</h3>
+        <ul class="swatches">
+          {swatches.map((s) => (
+            <li class="swatch">
+              <span
+                class="swatch-chip"
+                style={{ background: s.value, color: s.on ?? contrastText(s.value) }}
+              >
+                Aa
+              </span>
+              <span class="swatch-name">{s.name}</span>
+              <code class="swatch-value">{s.value}</code>
+              {s.on && <code class="swatch-on">text {s.on}</code>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  {
+    typeStyles.length > 0 && (
+      <section class="tk-block" aria-labelledby="tk-type">
+        <h3 id="tk-type">Typography</h3>
+        <ul class="type-list">
+          {typeStyles.map((t) => (
+            <li class="type-row">
+              <span class="type-name">{t.name}</span>
+              <span
+                class="type-sample"
+                style={{
+                  fontFamily: t.fontFamily,
+                  fontSize: sampleSize(t.fontSize),
+                  fontWeight: t.fontWeight,
+                  lineHeight: t.lineHeight,
+                  letterSpacing: t.letterSpacing,
+                }}
+              >
+                Ship the dashboard your team opens first
+              </span>
+              <code class="type-meta">{meta(t)}</code>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  {
+    (radii.length > 0 || spaces.length > 0) && (
+      <section class="tk-block tk-shape" aria-labelledby="tk-shape">
+        <h3 id="tk-shape">Shape and spacing</h3>
+        <div class="shape-grid">
+          {radii.length > 0 && (
+            <ul class="radii">
+              {radii.map((r) => (
+                <li>
+                  <span class="radius-box" style={{ borderRadius: r.value }} />
+                  <span class="len-name">{r.name}</span>
+                  <code>{r.value}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+          {spaces.length > 0 && (
+            <ul class="spaces">
+              {spaces.map((s) => (
+                <li>
+                  <span class="len-name">{s.name}</span>
+                  <span class="space-bar" style={{ width: `min(${s.value}, 100%)` }} />
+                  <code>{s.value}</code>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    )
+  }
+</div>
+
+<style>
+  .tokens {
+    display: grid;
+    gap: 2rem;
+  }
+  .tk-block h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 0.9rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(130px, 40%), 1fr));
+    gap: 0.9rem;
+  }
+  .swatch {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  .swatch-chip {
+    height: 64px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    padding: 0.4rem 0.6rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 0.3rem;
+  }
+  .swatch-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .type-list {
+    display: grid;
+    border-top: 1px solid var(--border);
+  }
+  .type-row {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    grid-template-areas: "name sample" "name meta";
+    column-gap: 1.25rem;
+    row-gap: 0.2rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .type-name {
+    grid-area: name;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding-top: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+  .type-sample {
+    grid-area: sample;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .type-meta {
+    grid-area: meta;
+  }
+
+  .shape-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem 2.5rem;
+  }
+  .radii {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .radii li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+  }
+  .radius-box {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--accent);
+    background: var(--accent-soft);
+    margin-bottom: 0.3rem;
+  }
+  .len-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .spaces {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .spaces li {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .space-bar {
+    height: 10px;
+    border-radius: 3px;
+    background: var(--accent);
+    opacity: 0.55;
+    min-width: 2px;
+  }
+
+  @media (max-width: 560px) {
+    .type-row {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "name" "sample" "meta";
+    }
+    .type-sample {
+      white-space: normal;
+    }
+  }
+</style>

@@ -98,14 +98,15 @@ Served at `/asset-files/<slug>/<file>` and `/asset-files/<slug>/bundle.zip`. Pag
     "description": "...", "thumbnail": "https://...",
     "files": { "html": "...", "components": "...", "design": "...", "bundle": "..." },
     "links": {}, "featured": false, "date": "2026-12-03",
-    "backlogId": "T003"             // new, optional
+    "backlogId": "T003",            // new, optional
+    "group": "admin/operations"     // new: catalog group (fulfilled backlog item's, else by category)
   }],
   "assets": [{                      // new
     "slug": "...", "title": "...", "kind": "empty-state", "tags": [], "description": "...",
     "preview": "https://.../asset-files/<slug>/<file>.svg",
     "files": [{ "name": "x.svg", "url": "https://..." }, { "name": "usage.md", "url": "https://..." }],
     "bundle": "https://.../asset-files/<slug>/bundle.zip",
-    "backlogId": "A001", "date": "2026-12-03"
+    "backlogId": "A001", "group": "assets/empty-states", "date": "2026-12-03"
   }],
   "skills": [{                      // new
     "slug": "design-skill", "title": "...", "description": "...",
@@ -115,7 +116,10 @@ Served at `/asset-files/<slug>/<file>` and `/asset-files/<slug>/bundle.zip`. Pag
 ```
 
 `/backlog.json` stays the planned list; items that are published are removed from it at build
-time (matched by `backlogId`).
+time (matched by `backlogId`). Because of that, `group` on themes and assets is the only place a
+published item's catalog group survives: the same resolved value the site catalog uses.
+`toSearchDocs` in `src/scripts/catalog-search.ts` builds search docs from these records for both
+the site and the CLI.
 
 ## Who does what
 

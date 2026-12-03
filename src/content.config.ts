@@ -1,14 +1,25 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
 
+// A bundle folder's id is its directory name: `<slug>/index.md` -> `<slug>`.
+const folderId = ({ entry }: { entry: string }) => entry.replace(/\/[^/]+\.md$/, "");
+
+// Backlog ids are `T001` (themes), `A001` (assets), `C001` (components).
+const backlogId = (prefix: string) =>
+  z
+    .string()
+    .regex(new RegExp(`^${prefix}\\d{3}$`), `backlogId must look like ${prefix}001`)
+    .optional();
+
 // Every theme is a self-contained bundle under src/content/themes/<slug>/.
 // Only index.md is loaded as metadata; sibling HTML, design.md, component
 // demos, and thumbnails are emitted by /theme-files/[slug]/[file].
+// index.md is written last, so a half-built folder is invisible to the site.
 const themes = defineCollection({
   loader: glob({
-    pattern: "**/index.md",
+    pattern: "*/index.md",
     base: "./src/content/themes",
-    generateId: ({ entry }) => entry.replace(/\/index\.md$/, ""),
+    generateId: folderId,
   }),
   schema: z.object({
     title: z.string(),
@@ -40,7 +51,67 @@ const themes = defineCollection({
       .default({}),
     featured: z.boolean().default(false),
     date: z.coerce.date(),
+    /** The planned backlog item this theme fulfils, e.g. `T003`. */
+    backlogId: backlogId("T"),
   }),
 });
 
-export const collections = { themes };
+// A theme's design.md front matter, read for the token preview on its detail
+// page. Loose on purpose: the spec evolves per theme, and the page renders
+// only the parts it recognises (colors, typography, rounded, spacing).
+const designs = defineCollection({
+  loader: glob({
+    pattern: "*/design.md",
+    base: "./src/content/themes",
+    generateId: folderId,
+  }),
+  schema: z
+    .object({
+      name: z.string().optional(),
+      description: z.string().optional(),
+      colors: z.record(z.unknown()).optional(),
+      typography: z.record(z.unknown()).optional(),
+      rounded: z.record(z.unknown()).optional(),
+      spacing: z.record(z.unknown()).optional(),
+    })
+    .passthrough(),
+});
+
+// SVG asset sets under src/content/assets/<slug>/: one or more recolorable
+// SVGs, a usage.md, and index.md (metadata, written last).
+const assets = defineCollection({
+  loader: glob({
+    pattern: "*/index.md",
+    base: "./src/content/assets",
+    generateId: folderId,
+  }),
+  schema: z
+    .object({
+      title: z.string(),
+      kind: z.enum(["empty-state", "scene", "background"]),
+      tags: z.array(z.string()).default([]),
+      description: z.string(),
+      files: z
+        .array(z.string().regex(/^[a-z0-9][a-z0-9._-]*\.svg$/i, "files lists SVG file names"))
+        .min(1),
+      preview: z.string(),
+      backlogId: backlogId("A"),
+      featured: z.boolean().default(false),
+      date: z.coerce.date(),
+    })
+    .refine((a) => a.files.includes(a.preview), {
+      message: "preview must be one of the names in files",
+      path: ["preview"],
+    }),
+});
+
+// An asset's usage.md, rendered as the "How to use it" section of its page.
+const assetUsage = defineCollection({
+  loader: glob({
+    pattern: "*/usage.md",
+    base: "./src/content/assets",
+    generateId: folderId,
+  }),
+});
+
+export const collections = { themes, designs, assets, assetUsage };
