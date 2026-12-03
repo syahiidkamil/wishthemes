@@ -8,7 +8,7 @@ MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](http
 
 <table>
   <tr>
-    <td><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Inventory / Warehouse Admin" width="280"></td>
+    <td><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow inventory admin" width="280"></td>
     <td><img src="src/content/themes/ai-product-landing/thumbnail.png" alt="AI product landing page" width="280"></td>
     <td><img src="src/content/themes/devtool-api-landing/thumbnail.png" alt="Dev-tool / API landing page" width="280"></td>
   </tr>
@@ -26,7 +26,7 @@ MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](http
 
 ## Why
 
-Language models hold a lot of design knowledge and very little design experience. They can build anything, but left alone they build the generic version. A theme here is a human design decision written down in files a model can read: the colours and why, the density and why, the components and their states. The design intent survives the translation into your stack.
+Language models hold a lot of design knowledge and very little design experience. They can build anything, but left alone they build the generic version. A theme here is a set of deliberate design decisions written down in files a model can read: the colours and why, the density and why, the components and their states. The design intent survives the translation into your stack.
 
 ## Use a theme
 
@@ -115,4 +115,4 @@ Need a surface that is not here yet? [Open a wish](https://github.com/syahiidkam
 
 ## Licence
 
-MIT. Use the themes and assets in personal and commercial work, client projects, and products; modify and redistribute them. Keep the licence notice when you redistribute the files themselves. Attribution in your UI is appreciated, never required. Full text: [wishthemes.com/license](https://wishthemes.com/license).
+MIT. Use the themes and assets in personal and commercial work, client projects, and products; modify and redistribute them. Keep the licence notice when you redistribute the files themselves. Attribution in your UI is appreciated, never required. Full text: [wishthemes.com/license](https://wishthemes.com/license). Icons from Tabler, Phosphor and Iconoir (all MIT) and the Google Fonts each theme loads are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

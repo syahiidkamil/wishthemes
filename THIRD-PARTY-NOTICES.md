@@ -1,0 +1,97 @@
+# Third-party notices
+
+Wish Themes is MIT licensed (see `LICENSE`). Some themes and components include a small number of
+icons from open-source icon sets, inlined as SVG, and every theme loads its typefaces from Google
+Fonts. This file lists them.
+
+Every file that inlines third-party icons also carries a one-line licence comment near the top, so
+the notice travels with the file when you copy it.
+
+## Icons
+
+All three sets are under the MIT licence, the same licence as this project. The MIT text is at the
+end of this file.
+
+### Tabler Icons
+
+Copyright (c) 2020-2026 Paweł Kuna. https://tabler.io/icons
+
+Used in:
+
+- `src/content/themes/pricing-page/`
+- `src/content/themes/fleet-logistics-dashboard/`
+- `src/content/themes/conference-site/`
+- `src/content/components/collapsible-sidebar-nav/`
+
+### Phosphor Icons
+
+Copyright (c) 2023 Phosphor Icons. https://phosphoricons.com
+
+Used in:
+
+- `src/content/themes/crm-dashboard/`
+- `src/content/themes/job-board-site/`
+
+### Iconoir
+
+Copyright (c) 2021 Luca Burgio. https://iconoir.com
+
+Used in:
+
+- `src/content/themes/cart-checkout-flow/`
+- `src/content/themes/fashion-storefront/`
+
+Themes and components not listed here use no third-party icons. Their marks, illustrations and
+diagrams were drawn for this project and are covered by the project licence.
+
+## Fonts
+
+No font files are stored in this repository. Each theme requests its typefaces from Google Fonts
+with one `<link>` and names fallback fonts, so a page still reads when the request is blocked. The
+families are published by Google Fonts under open licences, in most cases the SIL Open Font License
+1.1. Check a family's page on https://fonts.google.com before you bundle or self-host it.
+
+| Theme | Families |
+|---|---|
+| `ai-product-landing` | Newsreader, Instrument Sans |
+| `analytics-dashboard` | Schibsted Grotesk |
+| `cart-checkout-flow` | Plus Jakarta Sans |
+| `conference-site` | Big Shoulders Display, Public Sans |
+| `crm-dashboard` | Bricolage Grotesque, Figtree |
+| `crypto-token-landing` | Sofia Sans Extra Condensed, Sofia Sans, Doto |
+| `design-agency-site` | Bodoni Moda, Hanken Grotesk |
+| `developer-portfolio` | Anybody, Geist |
+| `devtool-api-landing` | IBM Plex Mono |
+| `fashion-storefront` | Archivo, Chivo Mono |
+| `fleet-logistics-dashboard` | Overpass, Overpass Mono |
+| `inventory-warehouse-admin` | DM Sans |
+| `job-board-site` | Familjen Grotesk |
+| `pricing-page` | Besley, Figtree, Martian Mono |
+| `restaurant-site` | Young Serif, Karla |
+| `single-product-store` | Unbounded, Onest |
+| `waitlist-page` | Fredoka |
+
+The standalone components and the SVG assets load no fonts.
+
+## Names inside the themes
+
+The company, product and people names in the themes are invented for the demos. They are not
+endorsements, and they have not been checked against trademark registers. Replace them with your
+own before you ship.
+
+## MIT licence text
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
