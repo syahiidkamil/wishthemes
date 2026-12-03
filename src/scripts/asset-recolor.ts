@@ -90,6 +90,9 @@ function setup(root: HTMLElement) {
       );
       if (!template) return;
       stage.querySelectorAll<HTMLElement>("[data-art]").forEach((art) => {
+        // The stage fits the SVG box to the file's own proportions.
+        art.style.setProperty("--art-w", template.dataset.w!);
+        art.style.setProperty("--art-h", template.dataset.h!);
         art.replaceChildren(template.content.cloneNode(true));
       });
       fileButtons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));

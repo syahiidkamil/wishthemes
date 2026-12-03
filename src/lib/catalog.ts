@@ -24,6 +24,8 @@ export interface CatalogTheme {
   featured: boolean;
   date: Date;
   backlogId?: string;
+  /** Shelf position (lower first); see `shelfOrder`. */
+  order?: number;
   /** Backlog-style group (`marketing/saas`), used by filters and search. */
   group: string;
 }
@@ -95,6 +97,18 @@ const newestFirst = <T extends { date: Date; title: string }>(a: T, b: T) =>
   b.date.getTime() - a.date.getTime() || a.title.localeCompare(b.title);
 
 /**
+ * Display order for published themes on the catalog and home: themes with an
+ * `order` lead, lowest first, so the strongest and most different cards open
+ * the shelf; the rest keep newest-first. Ties fall back to newest-first too.
+ * The registry keeps plain newest-first: agents do not need the curation.
+ */
+export const shelfOrder = (a: CatalogTheme, b: CatalogTheme) => {
+  const ao = a.order ?? Number.POSITIVE_INFINITY;
+  const bo = b.order ?? Number.POSITIVE_INFINITY;
+  return ao === bo ? newestFirst(a, b) : ao < bo ? -1 : 1;
+};
+
+/**
  * Fail the build when a published item claims a backlog id that does not
  * exist, belongs to another type, or is already claimed: any of those would
  * silently double-count the catalog.
@@ -135,6 +149,7 @@ export async function loadCatalog() {
       featured: data.featured,
       date: data.date,
       backlogId: data.backlogId,
+      ...(data.order !== undefined ? { order: data.order } : {}),
       group: PLANNED_BY_ID.get(data.backlogId ?? "")?.group ?? CATEGORY_GROUP[data.category],
     }))
     .sort(newestFirst);

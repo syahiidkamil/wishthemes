@@ -53,6 +53,8 @@ const themes = defineCollection({
     date: z.coerce.date(),
     /** The planned backlog item this theme fulfils, e.g. `T003`. */
     backlogId: backlogId("T"),
+    /** Shelf position on the catalog and home: lower first; themes without it follow in date order. */
+    order: z.number().optional(),
   }),
 });
 

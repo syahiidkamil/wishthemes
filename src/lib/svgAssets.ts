@@ -10,6 +10,9 @@ export interface SvgFile {
   name: string;
   /** The SVG without an XML prolog or doctype, ready for inline use. */
   markup: string;
+  /** Intrinsic size in user units (viewBox, else width/height), for fitting the art. */
+  width: number;
+  height: number;
 }
 
 export interface ColorProp {
@@ -18,6 +21,21 @@ export interface ColorProp {
 }
 
 const PROP_PATTERN = /var\(\s*(--[\w-]+)\s*,\s*([^)]+?)\s*\)/g;
+
+/**
+ * The art's intrinsic size from its root element: the viewBox, which is what
+ * the drawing is laid out in, else the width and height attributes. Throws
+ * when neither is usable, since the stage cannot fit art of unknown shape.
+ */
+function svgSize(markup: string, where: string): { width: number; height: number } {
+  const root = markup.match(/^<svg\b[^>]*>/i)?.[0] ?? "";
+  const box = root.match(/\bviewBox=["']([^"']+)["']/i)?.[1].trim().split(/[\s,]+/).map(Number);
+  if (box?.length === 4 && box[2] > 0 && box[3] > 0) return { width: box[2], height: box[3] };
+  const attr = (n: string) => parseFloat(root.match(new RegExp(`\\b${n}=["']([\\d.]+)`, "i"))?.[1] ?? "");
+  const [width, height] = [attr("width"), attr("height")];
+  if (width > 0 && height > 0) return { width, height };
+  throw new Error(`${where} needs a viewBox (or width and height) so the page can size it`);
+}
 
 export async function readSvgFiles(slug: string, names: string[]): Promise<SvgFile[]> {
   return Promise.all(
@@ -30,7 +48,7 @@ export async function readSvgFiles(slug: string, names: string[]): Promise<SvgFi
       if (!markup.startsWith("<svg")) {
         throw new Error(`${slug}/${name} does not start with an <svg> element`);
       }
-      return { name, markup };
+      return { name, markup, ...svgSize(markup, `${slug}/${name}`) };
     })
   );
 }

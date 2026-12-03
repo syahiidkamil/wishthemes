@@ -5,7 +5,9 @@
 
 const COLOR_VALUE =
   /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\([^)]*\))$/i;
-const LENGTH_VALUE = /^-?\d*\.?\d+(px|rem|em|%)?$/;
+// `ch` is deliberate in monospace themes (Platen sets its horizontal rhythm in
+// characters); vw/vh appear in full-bleed layouts.
+const LENGTH_VALUE = /^-?\d*\.?\d+(px|rem|em|ch|vw|vh|%)?$/;
 
 export interface Swatch {
   name: string;
@@ -65,7 +67,7 @@ export function readTypeStyles(typography: Record<string, unknown> = {}): TypeSt
     });
 }
 
-/** Radius or spacing tokens whose value is a plain length (`8px`, `0.5rem`, `12`). */
+/** Radius or spacing tokens whose value is a plain length (`8px`, `0.5rem`, `2ch`, `12`). */
 export function readLengths(tokens: Record<string, unknown> = {}): LengthToken[] {
   return Object.entries(tokens)
     .map(([name, v]) => ({ name, value: asText(v) ?? "" }))

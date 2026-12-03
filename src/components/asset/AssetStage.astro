@@ -13,6 +13,8 @@ interface Props {
 }
 const { files, preview, props } = Astro.props;
 const current = files.find((f) => f.name === preview) ?? files[0];
+// The art's own proportions, as CSS numbers the stage fits the SVG box to.
+const sizeVars = (f: SvgFile) => `--art-w: ${f.width}; --art-h: ${f.height}`;
 const pickable = props
   .map((p) => ({ ...p, hex: toHex6(p.fallback) }))
   .filter((p): p is ColorProp & { hex: string } => Boolean(p.hex));
@@ -38,18 +40,20 @@ const pickable = props
 
   <div class="as-stage" data-stage>
     <figure class="as-backdrop as-light">
-      <div class="as-art" data-art set:html={current.markup} />
+      <div class="as-art" data-art style={sizeVars(current)} set:html={current.markup} />
       <figcaption>On light</figcaption>
     </figure>
     <figure class="as-backdrop as-dark">
-      <div class="as-art" data-art set:html={current.markup} />
+      <div class="as-art" data-art style={sizeVars(current)} set:html={current.markup} />
       <figcaption>On dark</figcaption>
     </figure>
   </div>
 
   {/* Keep the explicit </template>: a self-closing <template /> inside an
       expression sends the Astro compiler (5.11) into an infinite loop. */}
-  {files.map((f) => <template data-svg={f.name} set:html={f.markup}></template>)}
+  {files.map((f) => (
+    <template data-svg={f.name} data-w={f.width} data-h={f.height} set:html={f.markup}></template>
+  ))}
 
   {
     pickable.length > 0 && (
@@ -131,9 +135,6 @@ const pickable = props
     border-radius: 14px;
     border: 1px solid var(--border);
     aspect-ratio: 4 / 3;
-    display: grid;
-    place-items: center;
-    padding: 2rem;
     overflow: hidden;
   }
   .as-light {
@@ -144,16 +145,27 @@ const pickable = props
     background: #141418;
     color: #f2f2f5;
   }
+  /* The art area is a definite box (absolute, inset by the padding) and a size
+     container, so the SVG can be fitted against both its width and height.
+     Before, a percentage height on an aspect-ratio grid item did not resolve,
+     square art sized by width alone, and overflow cropped its bottom. */
   .as-art {
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    inset: 2rem 2rem 2.25rem;
     display: grid;
     place-items: center;
+    container-type: size;
   }
+  /* The SVG box keeps the art's own ratio (dividers use
+     preserveAspectRatio="none" and backgrounds "slice", so a box of another
+     shape would stretch or crop them) and is the largest that fits, capped at
+     twice the art's size: spot art keeps its stage presence while a 240x24
+     underline stays a mark instead of a banner of empty space. */
   .as-art :global(svg) {
-    width: 100%;
-    height: 100%;
-    max-height: 100%;
+    width: min(100cqw, 100cqh * var(--art-w) / var(--art-h), var(--art-w) * 2px);
+    height: auto;
+    aspect-ratio: var(--art-w) / var(--art-h);
+    display: block;
   }
   .as-backdrop figcaption {
     position: absolute;
@@ -231,6 +243,9 @@ const pickable = props
   @media (max-width: 640px) {
     .as-stage {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .as-art {
+      inset: 1.25rem 1.25rem 1.75rem;
     }
     .as-copy-css {
       margin-left: 0;
