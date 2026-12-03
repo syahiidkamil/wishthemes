@@ -1027,3 +1027,416 @@ repeating it.
   stamps and seals as a system, photography-free food and place imagery built from pattern, large numerals as
   structure.
 - Still off limits for anyone: everything in section 1.3.
+
+## 7. Wave 2: eight more themes
+
+Written by the orchestrator after the scope grew to one published item per catalog group. Shorter than
+section 2 on purpose: each direction gives the idea, the palette and type, the hero artifact, the content and
+the interactions. Sections 1.2 (quality bar), 1.3 (banned list) and 1.4 (shared rules) apply unchanged, and a
+designer fills gaps in the same voice. Hex values are starting points: measure every text pair and adjust the
+lightness, keeping the hue, until it passes AA. "Today" is Thursday 3 December 2026.
+
+### 7.0 Wave 2 at a glance
+
+| Theme | Brand | Ground | Display voice | Shape language | Hero artifact | Icons |
+|---|---|---|---|---|---|---|
+| `waitlist-page` | Longtable | saturated pink field | rounded sans (Fredoka) | fully rounded, toy-like, 3px ink outlines, no shadows | a take-a-number ticket with your place in the queue | none, numerals do the work |
+| `crypto-token-landing` | Tidewater | petrol blue, dark and cool | condensed caps (Sofia Sans Extra Condensed) with dot-matrix figures (Doto) | 0px, dots and hairlines | a 10 by 10 dot grid that is the whole token supply | none |
+| `restaurant-site` | Persimmon Hall | deep green field | soft serif (Young Serif) | cut paper: flat shapes, slight rotation, overlap | tonight's menu card pinned to the page | none, cut-paper shapes |
+| `conference-site` | Upkeep 2027 | two-tone split, tomato and bone | heavy condensed caps (Big Shoulders Display) | 0px, giant numerals as structure | the dates 13 and 14 as two huge numerals that head the timetable | Tabler |
+| `job-board-site` | Benchwork | pistachio, tinted light | humanist grotesk (Familjen Grotesk) | file-folder tabs, 6px, ruled rows | a job list where every row starts with the salary | Phosphor |
+| `cart-checkout-flow` | Halfmoon Coffee Roasters | peach blush, tinted light | friendly geometric (Plus Jakarta Sans) | 10px controls, 18px panels, borders not shadows | a packing slip that adds itself up as you change the cart | Iconoir |
+| `single-product-store` | Nightjar | aubergine, dark and warm | wide rounded display (Unbounded) | cut paper, circles and cones | a lamp whose paper cone of light reveals what is on the table | none |
+| `fleet-logistics-dashboard` | Drayline | pale sky, tinted light | road-sign sans (Overpass, Overpass Mono) | sign forms: roundels and 6px plates | a schematic line map tied to a day timeline | Tabler |
+
+Checks: no display face repeats one of the nine in section 6; no ground repeats; dark themes in the whole
+collection of 17 are 4 (warm brown, neutral black, petrol blue, aubergine); saturated fields are 5, all
+different hues. Supporting faces: Karla (Persimmon Hall), Public Sans (Upkeep), Sofia Sans (Tidewater), Onest
+(Nightjar). The other four themes use one family.
+
+Names in use for wave 2 (none was searched; `.example` domains only): Longtable; Tidewater, token TDW,
+auditors Harrow Lane Security and Ostend Labs; Persimmon Hall, chef Inés Aldecoa; Upkeep 2027; Benchwork,
+companies in 7.5; Halfmoon Coffee Roasters; Nightjar; Drayline, workspace Pellham Freight, drivers in 7.8.
+
+### 7.1 `waitlist-page`: Longtable
+
+**Product.** Longtable is an app for neighbourhood supper clubs: one host, one long table, eight to twelve
+neighbours, the cost split. It opens one neighbourhood at a time, when 300 people there are on the list.
+
+**Idea.** A waitlist is a queue, so the page is a ticket dispenser. Your place in line is the largest thing
+on the page, before and after you join.
+
+**Palette and type.** Field `pink` `#FF8DB5`, `ink` `#1E0A14` (text and all outlines), `ticket` `#FFFDF8`,
+`butter` `#FFE272` (counters, the active step), `cherry` `#B5123E` (errors and the one link colour, on ticket
+only). Fredoka for everything: 700 for display, 500 for labels, 400 for text. The big numeral runs
+`clamp(96px, 22vw, 320px)`.
+
+**Hero.** Left: H1 "Dinner with the people on your street." and two lines of text. Right: a rounded dispenser
+slot with a ticket hanging from it that reads "Now serving" and "No. 2,418", then the form: email, a
+neighbourhood select (Alfama, Graça, Campo de Ourique, Arroios, Benfica), and the button "Take a number".
+
+**Sections.** (1) How it works as three steps whose numerals 1, 2, 3 are 240px tall and sit behind the text;
+not three cards. (2) Neighbourhood tally: five rows, each a thick outlined bar towards 300 (Alfama 281,
+Graça 244, Campo de Ourique 197, Arroios 163, Benfica 88; total 973) with "19 to go" style remainders.
+(3) What a dinner costs: one worked example that adds up (groceries 96.00 split by 8 guests is 12.00 each,
+plus a 1.50 Longtable fee, 13.50 a seat). (4) Six questions in an accordion. (5) Footer with the form again.
+
+**Interactions.** Form validation with inline errors (empty, malformed email, no neighbourhood). On submit the
+ticket feeds out of the slot and shows the visitor's number (2,419), the chosen neighbourhood's tally rises by
+one and its remainder falls, and the form is replaced by a referral row: a link to copy and "Each neighbour
+who joins moves you up 10 places". The joined state persists in `localStorage` and can be reset with a small
+"Not you?" control. Accordion by keyboard. Reduced motion: the ticket is simply there.
+
+**Tokens.** `pink` (`on-pink`), `ticket` (`on-ticket`), `ink` (`on-ink`), `butter` (`on-butter`), `cherry`
+(`on-cherry`), `muted-on-ticket`. Typography `numeral`, `headline`, `heading`, `body`, `label`. Rounded
+`control` 999px, `ticket` 28px, `panel` 40px. Spacing `base` 8px, `gutter` 24px, `section` 120px.
+
+**Card.** Pink, a white ticket with a huge black number, heavy round black type.
+
+### 7.2 `crypto-token-landing`: Tidewater
+
+**Product.** Tidewater is a protocol that pays people who run tide-gauge and river-level sensors; its token,
+TDW, is what data buyers spend and what operators earn. Fixed supply of 100,000,000.
+
+**Idea.** A token page that reads like a prospectus, not a promise. It shows no price. The supply is drawn as
+100 dots, one per million tokens, and the page has a section called "What can go wrong".
+
+**Palette and type.** Ground `petrol` `#0F2C36` (a real colour, not near-black), `panel` `#16404D`, `bone`
+`#EDE6D6` (text), `muted` `#9DB4B8`, `brass` `#D9A441` (the one accent: the selected holder, links, focus),
+and five dot colours for the holders (`dot-community` bone, `dot-treasury` `#7FB7B2`, `dot-team` `#C98B6B`,
+`dot-investors` `#8FA3C8`, `dot-liquidity` brass). No neon, no glow, no gradient. Sofia Sans Extra Condensed
+800, uppercase, for headlines; Sofia Sans for text; Doto 700 for figures only (supply, percentages, dates),
+never for sentences.
+
+**Hero.** H1 "TDW PAYS FOR WATER-LEVEL DATA. THAT IS ALL IT DOES." Beside it the 10 by 10 dot grid with its
+legend: community rewards 42, treasury 21, team 18, investors 14, liquidity 5. Primary action "Read the
+paper", secondary "Copy contract address".
+
+**Sections.** (1) What the token does, three plain paragraphs with a flow line: buyer pays TDW, operator
+earns TDW, 2% of each payment is burned. (2) Unlock schedule: a stepped line chart (inline SVG, steps not
+curves) of unlocked supply from the launch on 1 March 2026 to 1 March 2030, with a range slider that sets a
+date and updates five figures. Team and investors: one-year cliff then monthly over three years. Community:
+released by the protocol as sensors report, capped at 10.5M a year. The figures must be computed by one
+function so the dots, the chart and the numbers agree. (3) What can go wrong: five risks, each a disclosure
+(demand may not arrive, sensors can be faked, the team holds 18%, contracts can have bugs, rules where you
+live may forbid it). (4) Audits: two rows with the invented auditors, dates and finding counts.
+(5) Governance in four lines. (6) Footer with the contract address in full and "This page is not investment
+advice."
+
+**Interactions.** Hover or focus a legend row and its dots keep full colour while the rest dim; arrow keys
+move through the legend. The unlock slider works with the keyboard and announces its value. Copy address
+with a confirmation that is text, not a toast. Risk rows expand. Reduced motion: dots do not animate in.
+
+**Tokens.** `petrol` (`on-petrol`), `panel` (`on-panel`), `muted`, `hairline`, `brass` (`on-brass`),
+`dot-*` five. Typography `headline`, `heading`, `figure`, `body`, `small`. Rounded `none` 0px, `dot` 999px.
+Spacing `dot-gap` 6px, `gutter` 24px, `section` 128px.
+
+**Card.** Petrol blue, tall condensed bone capitals, a square of 100 dots in five colours.
+
+### 7.3 `restaurant-site`: Persimmon Hall
+
+**Place.** A 28-seat dining room cooking vegetables and fish over wood. Open Thursday to Monday, dinner from
+17:30, lunch on Saturday and Sunday from 12:00. Closed Tuesday and Wednesday. Chef Inés Aldecoa.
+
+**Idea.** No photographs. The food is cut paper: flat shapes (a persimmon with its four-leaf calyx, a fish, a
+lemon half, a leek, a bowl) in four colours, rotated a few degrees and overlapped like a collage. The hero is
+the thing a guest actually wants, tonight's menu, pinned to the page as a card.
+
+**Palette and type.** Field `green` `#1F4A36`, `paper` `#F6EEDC`, `ink` `#1B1A14`, `persimmon` `#F2762E`,
+`leaf` `#8DB36B`, `bone` `#E9DFC6`, `muted-on-paper` `#5F5A48`. Young Serif for headings and dish names,
+Karla for descriptions, prices and controls. Prices sit in a right-hand column with tabular figures; no
+dotted leaders (Sundry owns those).
+
+**Hero.** Left on green: the name, "Vegetables and fish over wood. 28 seats.", today's state ("Open tonight
+from 17:30"), and the button "Book a table". Right: the menu card on paper, headed "Thursday 3 December",
+with tabs Dinner, Lunch and Drinks and eight to ten dishes each with a one-line description and a price such
+as 14.50. Cut-paper shapes overlap the card's corners.
+
+**Sections.** (1) Booking: party size stepper 1 to 8, a strip of the next seven days starting Thursday 3
+December (Tuesday 8 and Wednesday 9 marked closed and not selectable), a grid of times from 17:30 to 21:30
+every 30 minutes with some marked full, then name and phone, then a confirmation card that repeats the choice
+in words ("Table for 2, Saturday 5 December, 19:30"). (2) The room: three short paragraphs and a larger
+collage. (3) Hours table with today's row marked, and the address with a small cut-paper street plan.
+(4) Larger groups: one paragraph and an email link. (5) Footer.
+
+**Interactions.** Menu tabs (arrow keys, `role="tablist"`). The whole booking flow with validation, full and
+closed states, and an edit path back from the confirmation. Lunch times appear only when a Saturday or Sunday
+is chosen. Reduced motion: shapes do not drift.
+
+**Tokens.** `green` (`on-green`), `paper` (`on-paper`), `ink` (`on-ink`), `persimmon` (`on-persimmon`),
+`leaf`, `bone`, `muted-on-paper`, `muted-on-green`, `field-border`. Typography `name`, `heading`, `dish`,
+`body`, `price`. Rounded `card` 4px, `control` 4px, `shape` 999px. Spacing `base` 8px, `card-pad` 40px,
+`section` 120px.
+
+**Card.** Deep green, a cream menu card at a slight angle, an orange paper persimmon.
+
+### 7.4 `conference-site`: Upkeep 2027
+
+**Event.** Upkeep is a two-day conference about maintaining software: Thursday 13 and Friday 14 May 2027,
+Lisbon, 420 seats, two rooms. 161 days from today.
+
+**Idea.** The page is split down the middle into tomato and bone, and the two dates are the architecture:
+"13" and "14" set as tall as the viewport allows, each heading its own day of the timetable. The schedule is
+the hero, not a mood film.
+
+**Palette and type.** `tomato` `#E63B22`, `bone` `#F3EDE2`, `ink` `#17110F`, `muted-on-bone` `#5E544C`,
+`rule` ink at full strength, `star` `#FFD23F` (a starred session, with ink text). Body text on tomato is ink,
+never bone; bone on tomato only at 32px and up. Big Shoulders Display 900 uppercase for numerals, names and
+headings (if that family name fails to load from Google Fonts, the current name is Big Shoulders; verify with
+`shot.mjs`, which reports failed requests). Public Sans for text.
+
+**Hero.** Left half tomato: "UPKEEP", "Two days on keeping software alive.", "13 and 14 May 2027, Lisbon",
+the button "Get a ticket" and "161 days to go". Right half bone: the numerals 13 and 14 stacked, each with its
+first three sessions listed beside it. On narrow screens the halves stack and the numerals stay large.
+
+**Sections.** (1) Timetable: day tabs 13 and 14, two tracks (Main hall, Workshop room), rows from 09:00 to
+18:00 with breaks and lunch, six talks and two workshops a day. Each session: time, title, speaker, room,
+length. Filter by track. A star on each session adds it to "My agenda", kept in `localStorage`, shown as its
+own tab with a count and a warning when two starred sessions overlap. (2) Speakers: 12 tiles with no
+photographs, each a two-letter monogram on a pattern (stripes, dots, checks, in tomato, ink and bone) with
+name, role and talk; the four workshops are led by speakers who also give a talk. Invent twelve varied names
+and avoid every name in section 1.5. (3) Tickets: a ruled table, Early 290 (until 31 January), Standard 360,
+Student 120, with a quantity stepper per row and a total that adds up. (4) Venue: address, a schematic plan
+of the two rooms, how to arrive. (5) Code of conduct summary and contact. (6) Footer.
+
+**Interactions.** Day and track switching, starring, the agenda with clash detection, ticket totals, all by
+keyboard. No countdown that ticks; the day count is text.
+
+**Tokens.** `tomato` (`on-tomato`), `bone` (`on-bone`), `ink` (`on-ink`), `muted-on-bone`, `star`
+(`on-star`), `rule`. Typography `numeral`, `title`, `heading`, `session`, `body`, `time`. Rounded `none`
+0px. Spacing `row` 56px, `gutter` 24px, `section` 144px.
+
+**Card.** Half red, half bone, a giant black 13 and 14.
+
+### 7.5 `job-board-site`: Benchwork
+
+**Product.** A job board for people who build hardware: electrical, mechanical, firmware, test and
+manufacturing roles. Its one rule is printed on the page: no salary range, no listing.
+
+**Idea.** Every row starts with the pay. Salary is the first column and the largest type in the row; title
+and company follow. The disciplines are folder tabs along the top of the list, as in a filing drawer.
+
+**Palette and type.** Ground `pistachio` `#E2ECC6`, `folder` `#FAFCF2` (the list surface), `ink` `#14281B`,
+`muted` `#4F6152`, `rule` `#B9C79B`, `mark` `#2A3FD4` (links, the selected tab's edge, focus), `saved`
+`#F2C230`. Familjen Grotesk in 400, 500 and 700. Salaries in 700 at 28px with tabular figures.
+
+**Hero.** H1 "Hardware jobs with the salary on the first line." A search field, and directly below it the
+list itself begins inside the first viewport: the folder tabs (All 16, Electrical 4, Mechanical 4, Firmware
+3, Test 2, Manufacturing 3) and the first rows.
+
+**Content.** Sixteen jobs at invented companies (for example Quillon Robotics, Ashlar Audio, Tamber
+Instruments, Fenwright Motors, Lumen & Lathe, Corvid Avionics, Sedge Medical, Brackwater Marine). Each has a
+range such as "€68k to €82k" (ranges uneven, not round to ten), title, company, place, work mode (on site,
+hybrid, remote), and days since posting. Tab counts must equal the data.
+
+**Sections.** (1) The list with filters: discipline tabs, a three-way work-mode control, a minimum-salary
+slider, the search field, a sort (newest, highest pay) and a live result count; an empty state with a "Clear
+filters" action. (2) A job opens in a side sheet: summary facts, description, "What you will build", the
+hiring process as numbered steps with durations, and "Apply by email". (3) Saved jobs: a star per row, kept
+in `localStorage`, with a "Saved" tab. (4) For employers: "€190 for 30 days. A salary range is required."
+and four plain rules. (5) Footer.
+
+**Interactions.** All filters combine and are driven by one data array in the script. The sheet is a dialog
+with focus trapped, Escape to close and focus returned to the row. Tabs by arrow keys.
+
+**Tokens.** `pistachio` (`on-pistachio`), `folder` (`on-folder`), `ink` (`on-ink`), `muted`, `rule`, `mark`
+(`on-mark`), `saved` (`on-saved`), `field-border`. Typography `headline`, `salary`, `job-title`, `body`,
+`meta`. Rounded `tab` 6px, `control` 6px, `sheet` 0px. Spacing `row` 72px, `gutter` 24px, `section` 96px.
+
+**Card.** Pale green, folder tabs, rows that each begin with a large salary figure.
+
+### 7.6 `cart-checkout-flow`: Halfmoon Coffee Roasters
+
+**Product.** A small roastery's cart and checkout: bags of coffee and filter papers, delivered in the
+Netherlands and Belgium. One page, four steps: Cart, Delivery, Payment, Done.
+
+**Idea.** The value of this theme is its states, so every one is designed: empty cart, invalid code, free
+delivery reached, field errors, card declined, paying, paid. The order summary is a packing slip that stays
+beside the steps and adds itself up; a finished step folds into one line with a "Change" link.
+
+**Palette and type.** Ground `blush` `#FBE7DC`, `sheet` `#FFFBF7`, `ink` `#2A1A14`, `muted` `#6E574C`,
+`border` `#D9BBAA`, `pay` `#1F6B4A` (the pay button and success only), `error` `#B3261E`, `note` `#F4D58A`
+(the free-delivery strip). Plus Jakarta Sans in 400, 600 and 800. Two radii (10px controls, 18px panels),
+1.5px borders, no shadows.
+
+**Cart contents.** Kiambu AA washed 250 g at 13.50, quantity 2; Huila decaf 250 g at 12.00, quantity 1;
+V60 papers, pack of 100, at 6.90, quantity 1. Subtotal 45.90. Free delivery from 50.00, otherwise 4.95
+standard. Code `FIRSTBAG` takes 10% off coffee only (3.90 on this cart). Prices include VAT; the slip states
+the VAT included. Every figure is computed by one function from the cart array, so nothing is typed twice.
+
+**Steps.** Cart: quantity steppers, remove with an "Undo" line, the code field, the strip "4.10 from free
+delivery". Delivery: email, name, street and number, postcode, city, country (NL, BE), then three delivery
+options with real dates (standard, Monday 7 December, 4.95; next day, Friday 4 December, 7.95; collect from
+the roastery, free). Payment: card number grouped in fours with a Luhn check, expiry, security code, name; a
+printed hint that `4242 4242 4242 4242` succeeds and `4000 0000 0000 0002` is declined. The button reads
+"Pay €50.85" on the starting cart with standard delivery and always shows the live total. Done: order number
+HM-20418, what happens next with dates, and the slip.
+
+**Interactions.** Everything above, plus: errors appear on blur and on submit, with the first invalid field
+focused; the step heading receives focus when a step opens; a declined card returns to Payment with an
+error summary; emptying the cart shows the empty state with a way back. Reduced motion: steps switch at once.
+
+**Tokens.** `blush` (`on-blush`), `sheet` (`on-sheet`), `ink` (`on-ink`), `muted`, `border`, `field-border`,
+`pay` (`on-pay`), `error` (`on-error`), `error-surface`, `note` (`on-note`). Typography `heading`, `step`,
+`body`, `label`, `total`. Rounded `control` 10px, `panel` 18px. Spacing `field-gap` 16px, `gutter` 32px,
+`panel-pad` 32px.
+
+**Card.** Peach, a numbered step column on the left, a white packing slip with a total on the right.
+
+### 7.7 `single-product-store`: Nightjar
+
+**Product.** Nightjar is one object: a portable, rechargeable table lamp. €89. Four colours.
+
+**Idea.** A lamp is sold by its light. The page is dusk, and the lamp throws a hard-edged paper cone of
+light. Objects on the table (a book, a cup, a plant, a pair of glasses) exist only inside the cone: they are
+clipped by it, so turning the dimmer widens the cone and reveals more of the table. Flat cut paper, no glow,
+no blur, no gradient.
+
+**Palette and type.** Ground `dusk` `#33203F`, `night` `#241530` (deeper bands), `light` `#FFDB5C` (the cone
+and every lit surface), `paper` `#FBF4E4` (text on dusk, and the spec sheet), `ink` `#1F1326` (text on light
+and paper), lamp bodies `body-butter` `#F5C84B`, `body-tomato` `#E5533C`, `body-sage` `#8FAE8B`, `body-bone`
+`#EDE4D0`, and `muted-on-dusk` `#B9A9C4`. Unbounded 800 for display, Onest for text.
+
+**Hero.** The lamp drawn in SVG, centre right, standing on a table line, with its cone. H1 "A lamp you carry
+to where the evening is." Price, the four colour swatches, a switch (On, Off) and a dimmer with four stops,
+and "Add to bag". With the lamp off, the page is dusk and only outlines show; the default state is on, at
+stop three.
+
+**Sections.** (1) Three facts set large with figures: 40 hours at the lowest stop and 9 at the highest, 1.1
+kg, IP44 for the garden. (2) Exploded view: the lamp's parts as paper shapes with leader lines (shade,
+diffuser, stem, base with battery, USB-C port). (3) Spec sheet on paper: a ruled table of twelve rows.
+(4) In the box, delivery and returns (30 days), care. (5) Five questions. (6) A buy bar that stays at the
+bottom on small screens with the chosen colour, price and button.
+
+**Interactions.** Switch and dimmer change the cone and what it reveals (`clip-path` or an SVG `clipPath`
+driven by one custom property). Swatches recolour the lamp and the buy bar. Add to bag opens a bag sheet with
+quantity, subtotal and a remove control; the count shows in the header. All by keyboard; the dimmer is a
+real range input.
+
+**Tokens.** `dusk` (`on-dusk`), `night` (`on-night`), `light` (`on-light`), `paper` (`on-paper`), `ink`
+(`on-ink`), `muted-on-dusk`, `rule-on-dusk`, `body-butter`, `body-tomato`, `body-sage`, `body-bone`.
+Typography `headline`, `heading`, `figure`, `body`, `small`. Rounded `none` 0px, `circle` 999px, `sheet`
+6px. Spacing `base` 8px, `gutter` 24px, `section` 136px.
+
+**Card.** Purple dusk, a paper lamp, a flat yellow triangle of light with objects inside it.
+
+### 7.8 `fleet-logistics-dashboard`: Drayline
+
+**Product.** A dispatcher's screen for one depot and one day: eight vans, 38 drops, Thursday 3 December
+2026, the time is 14:20. Workspace Pellham Freight.
+
+**Idea.** A map a dispatcher can read in a second: not a street map but a line diagram, like a transit map.
+Routes run at 0, 45 and 90 degrees from the depot, stops are ticks, and each van is a numbered roundel on
+its line. Under it, the same day as a timeline: one strip per van, a vertical "now" line at 14:20. Selecting
+a van anywhere selects it everywhere.
+
+**Palette and type.** Ground `sky` `#DCE9F3`, `plate` `#F8FBFD`, `ink` `#10243A`, `muted` `#4C6177`, `line`
+`#9DB3C6`, `late` `#E8590C` (fills, with ink text; never orange text on sky), `idle` `#8A97A6`, finished
+stretches in ink at reduced strength, `select` `#FFD43B`. Overpass 400, 600 and 800; Overpass Mono for times,
+plates and counts. Status is never colour alone: late routes are also dashed and labelled.
+
+**First viewport.** A header with the depot, the date and the time, then one sentence in place of KPI cards:
+"31 of 38 drops done. Two vans are late and one has been idle for 47 minutes." Below, the line map at left
+and the van list at right (van number, driver, drops done of total, next stop and ETA, status in words).
+Drivers: Odalys, Bram, Senait, Wojtek, Ilse, Kwabena, Marit, Dev. The per-van counts sum to 31 and 38.
+
+**Sections.** (1) Map and van list. (2) Timeline from 06:00 to 20:00 with planned and actual bars and the
+now line. (3) Manifest of the selected van: its stops in order with planned and actual or expected times,
+recipient, parcels, and a "Move to van" control on stops not yet made. (4) Alerts: four items (late against
+its window, long idle, failed delivery, low charge) with "Acknowledge". (5) Footer line with the data time.
+
+**Interactions.** Select a van from the map, the list or the timeline (arrow keys in the list). Filter All,
+On time, Late, Idle. Moving a stop to another van updates both manifests, the counts, the sentence and the
+map ticks, all from one data array. Acknowledging an alert removes it from the count in the header. The map
+and the timeline are inline SVG drawn by the page's own script, no library.
+
+**Tokens.** `sky` (`on-sky`), `plate` (`on-plate`), `ink` (`on-ink`), `muted`, `line`, `late` (`on-late`),
+`idle` (`on-idle`), `select` (`on-select`), `field-border`. Typography `sentence`, `heading`, `body`,
+`figure`, `mono`. Rounded `plate` 6px, `roundel` 999px. Spacing `row` 40px, `gutter` 16px, `panel-pad`
+20px.
+
+**Card.** Pale blue, a diagram of angled navy lines with numbered roundels, one orange dashed line.
+
+## 8. Wave 2 assets
+
+Six more sets in the "Drafting Table" direction. All of section 3 applies (five properties, same fallbacks,
+2-unit stroke, plate at 16%, one vermilion point, no background, no words or numerals), with one stated
+exception for the two freehand sets.
+
+| Slug | Kind | Files | Depicts |
+|---|---|---|---|
+| `spot-inventory-boxes` | scene | one, `0 0 240 180` | Three boxes in front elevation, two stacked and one beside, each on its plate, with a tape line and a label rectangle. A fourth box above is a dashed outline on a dashed drop line. The dot sits on one label. |
+| `spot-logistics-route` | scene | one, `0 0 240 180` | A route drawn at 0, 45 and 90 degrees from a depot square to three stop circles, with distance ticks. A van (a rounded rectangle, a cab step and two wheel circles) on its plate sits mid-route. The last stop is the dot. |
+| `spot-finance-growth` | scene | one, `0 0 240 180` | Five bars rising on a baseline with ticks, each on its plate, a stepped line above them in `--wt-accent-2`, and the dot on the last step. No currency sign. |
+| `success-check-burst` | decorative | full `0 0 160 160`, small `0 0 64 64` | A circle with a check inside and twelve short radial ticks outside it, alternating two lengths. The dot is at the elbow of the check. The small file drops the plate and uses eight ticks and a 2.5 stroke. |
+| `hand-drawn-arrows` | decorative | six, `0 0 160 96` each: straight, curve-up, curve-down, loop, u-turn, zigzag | One freehand stroke each, with an open two-line head. `--wt-ink` only, so one property recolours the set. |
+| `underline-scribbles` | decorative | six, `0 0 240 24` each, `preserveAspectRatio="none"`: single, double, wavy, zigzag, loop, swash | A mark to sit under a word. Strokes in `--wt-accent`; the swash is the one filled shape, at `fill-opacity="0.35"`. |
+
+Spots: 12 to 24 primitives, 3 KB at most. Freehand exception for the arrows and underlines: paths are cubic
+curves that wobble by one or two units like a line drawn without a ruler, off the 4-unit grid on purpose,
+stroke 2.5 with round caps and joins, `vector-effect="non-scaling-stroke"` on the underlines, no plate and
+no dot. They must still look like the same pencil as the rest. `usage.md` for the underlines shows the
+positioning snippet (a word in a `position: relative` span, the SVG absolutely placed under it).
+
+## 9. Standalone components: "Plain Stock"
+
+A standalone component is the opposite of a theme: it has no brand and must disappear into whatever page
+adopts it. So the eight components share one deliberately quiet base, and all of their character is in
+behaviour, states and care. They are judged on what themes are rarely judged on: every state present,
+keyboard behaviour complete, nothing breaking at 360px.
+
+**Tokens.** Each file defines these on `:root` (light) and on `:root[data-theme="dark"]`, and reads nothing
+else. A host page overrides them to adopt the component.
+
+| Property | Light | Dark | Role |
+|---|---|---|---|
+| `--wt-bg` | `#FFFFFF` | `#16171A` | page behind the component |
+| `--wt-surface` | `#F6F6F4` | `#1F2125` | panels, table header, menus |
+| `--wt-surface-2` | `#ECECE8` | `#2A2D32` | hover and selected rows |
+| `--wt-text` | `#1A1B1E` | `#ECEDEE` | text |
+| `--wt-muted` | `#5F636B` | `#A3A8B0` | secondary text |
+| `--wt-border` | `#D7D8D4` | `#383B42` | dividers |
+| `--wt-border-strong` | `#8C9098` | `#6B7079` | control borders (3:1) |
+| `--wt-accent` | `#1F5FBF` | `#7FB0F5` | selection, primary action, links |
+| `--wt-on-accent` | `#FFFFFF` | `#0E1A2B` | text on the accent |
+| `--wt-danger` | `#B3261E` | `#F2867E` | errors, destructive |
+| `--wt-success` | `#1E7A4E` | `#6FCB9A` | positive change |
+| `--wt-warning` | `#8A5A00` | `#E3B45A` | caution |
+| `--wt-focus` | `#1F5FBF` | `#7FB0F5` | focus ring |
+| `--wt-radius` | `6px` | same | controls and panels |
+| `--wt-radius-sm` | `3px` | same | chips, checkboxes |
+| `--wt-font` | `ui-sans-serif, system-ui, sans-serif` | same | set to `inherit` to take the host's face |
+| `--wt-font-mono` | `ui-monospace, SFMono-Regular, Menlo, monospace` | same | figures and code |
+| `--wt-space` | `4px` | same | base unit; every gap is a multiple |
+| `--wt-duration` | `120ms` | same | state transitions; zero under reduced motion |
+
+The system font stack is right here, though banned as the voice of a theme: a component should take the
+host's typeface, and a web font would be noise in a file meant to be pasted. No web requests at all.
+
+**Look.** 1px borders, no shadows except one small one on things that float (menus, popovers, the calendar),
+14px text with 20px line height, 36px control height (44px touch targets at narrow widths), tabular figures
+in tables and stat values. Focus ring 2px `--wt-focus` with 2px offset. The accent is used for selection and
+the primary action only.
+
+**The file.** `index.html` is a specimen page, not only the component: a short heading, the live component in
+its main state, then every other state laid out and labelled (empty, loading where it applies, error,
+disabled, long content, narrow container), then a small light and dark switch that sets `data-theme` on the
+root (default follows `prefers-color-scheme`). The component's own markup, CSS and script are fenced by
+comments (`<!-- component: start -->` and `<!-- component: end -->`, and the same idea in the style and
+script blocks) so a person or an agent can lift exactly the component and leave the specimen behind.
+
+**Behaviour per component.** Follow the WAI-ARIA Authoring Practices pattern named here.
+
+| Component | Pattern and what must work |
+|---|---|
+| `multi-select-combobox` | Combobox with a listbox popup, multi-select. Type to filter, arrows, Enter toggles, Backspace removes the last chip, Escape closes, chips removable by button, "No matches" state, a maximum of selections, a disabled state, an error state. |
+| `date-range-picker` | A field that opens a dialog with two months. Grid navigation by arrows, Page Up and Page Down by month, Home and End by week, range preview on hover and focus, presets (last 7 days, last 30 days, this month), min and max dates, typed input parsed and validated. Today is 3 December 2026. Weeks start on Monday. |
+| `sortable-data-table` | A real `<table>` with `aria-sort` on sortable headers, sort by text, number and date, row selection with a select-all tristate, a sticky header, pagination with a page-size control, an empty state, and a stacked row layout under 560px. Twenty-four realistic rows. |
+| `kpi-stat-cards` | Four stats as a ruled row, not four tinted-icon cards: label, value, change in words and sign ("up 4.2% on last month"), an inline SVG sparkline with a text alternative, good and bad shown by sign and word as well as colour, a loading skeleton and a no-data state. |
+| `collapsible-sidebar-nav` | Navigation landmark with groups (disclosure pattern), a collapse-to-icons mode with tooltips that are also accessible names, a current page, a badge count, state kept in `localStorage`, and an off-canvas drawer under 720px with focus trap and Escape. Icons from Tabler, with the licence comment. |
+| `empty-state-block` | Four variants: first use, no results, error, no permission. Each has an illustration slot filled by one of the catalog's empty-state SVGs pasted inline (so it recolours with the tokens), a title, one sentence, a primary and an optional secondary action. Sizes compact and full. |
+| `pricing-table` | Three plans as a comparison table, not three cards with the middle one raised: a monthly and yearly switch that recomputes prices, a feature matrix grouped by area with real differences, the plan columns sticky while scrolling, and a stacked per-plan layout under 640px. |
+| `hero-section-variants` | Three hero layouts in one file, switchable: text left with a media slot, centred statement, and split with a form. Each is fluid from 360 to 1440px with `clamp` type and no fixed heights. The media slot is a plain bordered placeholder with its aspect ratio stated, not a fake screenshot. |
+
+`component.md` for each: what it is and when not to use it, anatomy, states, the tokens it reads, keyboard
+table, accessibility notes (roles, names, live regions), how to lift it into a page, and known limits.
