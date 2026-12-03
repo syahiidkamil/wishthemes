@@ -9,10 +9,10 @@ import {
 
 // /llms.txt: the llmstxt.org convention, a concise markdown map of the site
 // for LLMs and coding agents. Pairs with /registry.json (full machine-readable
-// data for published themes, assets, and the agent skill).
+// data for published themes, components, assets, and the agent skill).
 export const GET: APIRoute = async ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";
-  const { themes, assets, planned } = await loadCatalog();
+  const { themes, assets, components, planned } = await loadCatalog();
 
   const themeLines =
     themes
@@ -30,6 +30,14 @@ export const GET: APIRoute = async ({ site }) => {
       )
       .join("\n") || "No SVG assets are published yet.";
 
+  const componentLines =
+    components
+      .map(
+        (c) =>
+          `- [${c.title}](${base}/components/${c.slug}) (\`${c.group}\`): ${c.description} Files: [index.html](${base}/component-files/${c.slug}/index.html), [component.md](${base}/component-files/${c.slug}/component.md), [ZIP bundle](${base}/component-files/${c.slug}/bundle.zip)`
+      )
+      .join("\n") || "No standalone components are published yet.";
+
   const plannedOf = (type: string) => planned.filter((i) => i.type === type).length;
   const tier1Lines = planned
     .filter((i) => i.tier === 1)
@@ -43,7 +51,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const body = `# Wish Themes
 
-> Free, open-source, human-curated design for AI coding agents. Every theme is a single-file HTML page (index.html, the ground truth) with a design.md that documents its tokens, layout, components, and reasoning, so an agent can rebuild the design in any stack: React, Vue, Svelte, Laravel, anything. Assets are recolorable SVG sets. MIT licensed, donation-supported, never gated.
+> Free, open-source, human-curated design for AI coding agents. Every theme is a single-file HTML page (index.html, the ground truth) with a design.md that documents its tokens, layout, components, and reasoning, so an agent can rebuild the design in any stack: React, Vue, Svelte, Laravel, anything. Components are single working HTML files with a component.md spec. Assets are recolorable SVG sets. MIT licensed, donation-supported, never gated.
 
 Wish Themes exists because LLMs hold design knowledge without design experience: they can build anything but can't tell good from generic. The catalog encodes human taste, information density, and vertical nuance in files an agent can read.
 
@@ -51,13 +59,19 @@ Wish Themes exists because LLMs hold design knowledge without design experience:
 
 ${themeLines}
 
+## Published components
+
+Each is one working index.html (every state, themed through CSS custom properties so it adopts the host's tokens) plus a component.md with its anatomy, states, tokens, and accessibility notes.
+
+${componentLines}
+
 ## Published SVG assets
 
 ${assetLines}
 
 ## Machine access
 
-- [Registry (JSON, v1.1)](${base}/registry.json): published themes, assets, and the agent skill, with absolute file URLs
+- [Registry (JSON, v1.1)](${base}/registry.json): published themes, components, assets, and the agent skill, with absolute file URLs
 - [Agent skill](${base}${DESIGN_SKILL.path}): ${DESIGN_SKILL.description}
 ${cliLines}
 

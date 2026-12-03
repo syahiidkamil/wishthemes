@@ -8,7 +8,7 @@ const DEFAULT_LIMIT = 10;
 export default {
   name: "search",
   aliases: ["find"],
-  summary: "Find themes, assets and planned use cases",
+  summary: "Find themes, components, assets and planned use cases",
   usage: `wish-themes search <query> [--limit <n>] [--published | --planned] [--json]
 
 Ranks published and planned items with the same search the website uses

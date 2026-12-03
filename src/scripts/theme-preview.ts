@@ -35,8 +35,31 @@ function setup(root: HTMLElement) {
   new ResizeObserver(layout).observe(stage);
   layout();
 
+  // Light / dark host (component pages). The framed file is same-origin, so
+  // the host sets the two standard hooks on its root: `data-theme`, which a
+  // component's dark token set can key on (`:root[data-theme="dark"]`), and
+  // `color-scheme`, which flips form controls, scrollbars and `light-dark()`.
+  const schemeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-scheme-choice]"));
+  let scheme = "light";
+  function applyScheme() {
+    const doc = frame!.contentDocument?.documentElement;
+    if (!doc) return; // not loaded yet; the load handler applies it
+    doc.dataset.theme = scheme;
+    doc.style.colorScheme = scheme;
+  }
+  schemeButtons.forEach((b) =>
+    b.addEventListener("click", () => {
+      scheme = b.dataset.schemeChoice || "light";
+      root.dataset.scheme = scheme;
+      schemeButtons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      applyScheme();
+    })
+  );
+
   frame.addEventListener("load", () => {
-    if (frame.src) root.classList.add("is-loaded");
+    if (!frame.src) return;
+    root.classList.add("is-loaded");
+    if (schemeButtons.length) applyScheme();
   });
   const observer = new IntersectionObserver(
     (entries) => {

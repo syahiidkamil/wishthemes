@@ -48,6 +48,21 @@ test("add <asset> writes every file the registry lists, and nothing else", async
   ]);
 });
 
+test("add <component> writes exactly index.html and component.md", async (t) => {
+  const { cwd, run } = await project(t);
+  const res = await run("add", "pricing-table");
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(await listFiles(cwd), [
+    "wishthemes/pricing-table/component.md",
+    "wishthemes/pricing-table/index.html",
+  ]);
+  assert.equal(
+    await readFile(path.join(cwd, "wishthemes/pricing-table/component.md"), "utf8"),
+    "content of v11/pricing-table/component.md\n"
+  );
+  assert.match(res.stderr, /Added component pricing-table/);
+});
+
 test("add <skill> installs into .claude/skills/wish-themes by default", async (t) => {
   const { cwd, run } = await project(t);
   const res = await run("add", "design-skill");
@@ -131,7 +146,7 @@ test("add of an unknown slug exits 3 with a hint", async (t) => {
   const { run } = await project(t);
   const res = await run("add", "no-such-theme-anywhere");
   assert.equal(res.code, 3);
-  assert.match(res.stderr, /no theme, asset or skill called "no-such-theme-anywhere"/);
+  assert.match(res.stderr, /no theme, component, asset or skill called "no-such-theme-anywhere"/);
   assert.match(res.stderr, /hint:/);
 });
 
@@ -192,4 +207,8 @@ test("registry 1.0.0: themes install, assets and skills are simply absent", asyn
   assert.equal(theme.code, 0, theme.stderr);
   assert.equal((await listFiles(cwd)).length, 3);
   assert.equal((await run("add", "design-skill")).code, 3);
+  // No components key in 1.0.0, so the name matches the still-planned C059 instead.
+  const component = await run("add", "pricing-table");
+  assert.equal(component.code, 4, component.stderr);
+  assert.match(component.stderr, /C059 "Pricing table" is planned/);
 });

@@ -16,6 +16,9 @@ const BACKLOG = [
   { id: "T135", name: "POS dashboard", group: "dashboards/business-ops", tier: 1, type: "theme", description: "Register, shifts and sales for a point of sale." },
   { id: "T081", name: "Developer portfolio", group: "marketing/personal-content", tier: 2, type: "theme", description: "Projects, writing and a CV for a developer." },
   { id: "A003", name: "Empty state: 404 page", group: "assets/empty-states", tier: 1, type: "asset", description: "A friendly lost-page illustration." },
+  // C059 is fulfilled by the published pricing-table component; C010 stays planned.
+  { id: "C059", name: "Pricing table", group: "components/content", tier: 1, type: "component", description: "Plan columns with a highlighted tier." },
+  { id: "C010", name: "Date range picker", group: "components/inputs", tier: 1, type: "component", description: "Two-month calendar with presets." },
 ];
 
 const file = (base, scenario, slug, name) => `${base}/files/${scenario}/${slug}/${name}`;
@@ -35,6 +38,21 @@ function themeEntry(base, scenario, slug, extra) {
     featured: false,
     date: "2026-12-03",
     ...extra,
+  };
+}
+
+/** An asset set with one SVG and an explicit catalog group. */
+function simpleAsset(base, slug, title, kind, group) {
+  return {
+    slug,
+    title,
+    kind,
+    group,
+    tags: [kind],
+    description: `${title}, recolorable SVG.`,
+    preview: file(base, "v11", slug, `${slug}.svg`),
+    files: [{ name: `${slug}.svg`, url: file(base, "v11", slug, `${slug}.svg`) }],
+    date: "2026-12-03",
   };
 }
 
@@ -74,6 +92,27 @@ const SCENARIOS = {
           { name: "usage.md", url: file(base, "v11", "empty-state-404", "usage.md") },
         ],
         backlogId: "A003",
+        date: "2026-12-03",
+      },
+      // Groups come from the record itself, not from a kind map.
+      simpleAsset(base, "squiggle-dividers", "Squiggle dividers", "decorative", "assets/decorative"),
+      simpleAsset(base, "spot-health", "Spot illustration: health", "spot", "assets/spot-vertical"),
+    ],
+    components: [
+      {
+        slug: "pricing-table",
+        title: "Pricing table",
+        group: "components/content",
+        tags: ["pricing", "plans", "table"],
+        description: "Three plan columns with a highlighted tier and a monthly or yearly toggle.",
+        // The site's shape: the live component page, absolute.
+        preview: `${base}/component-files/pricing-table/index.html`,
+        files: [
+          { name: "index.html", url: file(base, "v11", "pricing-table", "index.html") },
+          { name: "component.md", url: file(base, "v11", "pricing-table", "component.md") },
+        ],
+        bundle: file(base, "v11", "pricing-table", "bundle.zip"),
+        backlogId: "C059",
         date: "2026-12-03",
       },
     ],

@@ -46,24 +46,38 @@ function rank(items, docs, query, mod) {
     .filter((r) => r.item); // a doc id the CLI does not know cannot be shown or added
 }
 
-/** Site documents in the site's order: themes, assets, planned. */
+/** Document order on both paths, as the site builds it: themes, assets, components, planned. */
+const DOC_ORDER = { theme: 0, asset: 1, component: 2 };
+
+/**
+ * Site documents. With the shared builder, every published kind is passed in
+ * (registry-shaped records). A site module that predates a kind (for example
+ * one that does not read `components` yet) simply returns no docs for it;
+ * those items get mirror docs appended, so they stay searchable until the
+ * site's builder covers them.
+ */
 function siteDocs(items, mod) {
-  const pick = (pred) => items.filter(pred).map((i) => i.raw);
   if (docsSource(mod) === "shared") {
-    return mod.toSearchDocs({
-      themes: pick((i) => i.status === "published" && i.kind === "theme"),
-      assets: pick((i) => i.status === "published" && i.kind === "asset"),
-      planned: pick((i) => i.status === "planned"),
+    const pick = (kind) => items.filter((i) => i.status === "published" && i.kind === kind).map((i) => i.raw);
+    const docs = mod.toSearchDocs({
+      themes: pick("theme"),
+      components: pick("component"),
+      assets: pick("asset"),
+      planned: items.filter((i) => i.status === "planned").map((i) => i.raw),
     });
+    const covered = new Set(docs.map((d) => d.id));
+    const missing = items.filter((i) => !covered.has(i.id));
+    return missing.length ? [...docs, ...mirrorDocs(missing)] : docs;
   }
-  const order = (i) => (i.status === "planned" ? 2 : i.kind === "asset" ? 1 : 0);
+  const order = (i) => (i.status === "planned" ? 9 : DOC_ORDER[i.kind] ?? 8);
   return mirrorDocs([...items].sort((a, b) => order(a) - order(b)));
 }
 
 /**
- * The fallback: documents built as src/components/Catalog.astro builds its
- * `searchData`. BM25's idf depends on the whole document set, so the same
- * docs in means the same ranking out.
+ * The fallback: documents built as the site's toSearchDocs builds them. BM25's
+ * idf depends on the whole document set, so the same docs in means the same
+ * ranking out. `published: true` lets a site module that boosts published
+ * items score these the same way; older modules ignore the flag.
  *
  * @param {import("./catalog.js").Item[]} items
  */
@@ -73,12 +87,13 @@ export function mirrorDocs(items) {
       return { id: i.id, name: i.title, group: i.group, extra: i.description };
     }
     const tags = i.tags.join(" ");
-    const extra =
-      i.kind === "theme"
-        ? `${i.description} ${tags} ${i.category}`
-        : i.kind === "asset"
-          ? `${i.description} ${tags} ${i.assetKind} svg`
-          : `${i.description} ${tags} agent skill`;
-    return { id: i.id, name: i.title, group: i.group, extra };
+    const facet = {
+      theme: i.category,
+      component: "component",
+      asset: `${i.assetKind} svg`,
+      skill: "agent skill",
+    }[i.kind];
+    const extra = `${i.description} ${tags} ${facet ?? ""}`;
+    return { id: i.id, name: i.title, group: i.group, extra, published: true };
   });
 }

@@ -7,7 +7,7 @@ import { wishUrlFor } from "./wish.js";
  *   id: string, kind: string, status: "published" | "planned", title: string,
  *   group: string, description: string, tags: string[],
  *   category?: string, assetKind?: string, tier?: number, backlogId?: string,
- *   files: { name: string, url: string }[], page?: string, wishUrl?: string,
+ *   files: { name: string, url: string }[], page?: string, preview?: string, wishUrl?: string,
  *   date?: string, raw: object
  * }} Item
  */
@@ -33,14 +33,18 @@ export const KIND_GROUP = {
   "empty-state": "assets/empty-states",
   scene: "assets/scenes",
   background: "assets/blobs-bg",
+  decorative: "assets/decorative",
 };
 const themeGroup = (t) => t.group || CATEGORY_GROUP[t.category] || "marketing/saas";
 const assetGroup = (a) => a.group || KIND_GROUP[a.kind] || "assets/decorative";
 
-const KIND_ORDER = { theme: 0, asset: 1, skill: 2 };
+/** Which kind wins when two share a slug: `add` resolves in this order. */
+const KIND_ORDER = { theme: 0, component: 1, asset: 2, skill: 3 };
+/** Components without a `group` of their own (the backlog's catch-all component group). */
+const DEFAULT_COMPONENT_GROUP = "components/content";
 
 /**
- * Normalizes /registry.json (1.0.0 has only themes; 1.1.0 adds assets and skills).
+ * Normalizes /registry.json (1.0.0 has only themes; 1.1 adds components, assets and skills).
  * Relative file URLs are resolved against the registry URL.
  *
  * @param {any} registry  parsed JSON
@@ -91,6 +95,7 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
     title: String(a.title ?? a.slug),
     group: assetGroup(a),
     assetKind: a.kind,
+    preview: abs(a.preview),
     description: String(a.description ?? ""),
     tags: list(a.tags).map(String),
     backlogId: a.backlogId,
@@ -98,6 +103,22 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
     page: new URL(`assets/${encodeURIComponent(a.slug)}`, base).href,
     date: a.date,
     raw: a,
+  }));
+
+  // Standalone UI components (registry 1.1+): index.html plus component.md.
+  const components = entries(registry.components).map((c) => ({
+    id: String(c.slug),
+    kind: "component",
+    status: "published",
+    title: String(c.title ?? c.slug),
+    group: c.group || DEFAULT_COMPONENT_GROUP,
+    description: String(c.description ?? ""),
+    tags: list(c.tags).map(String),
+    backlogId: c.backlogId,
+    files: fileList(c.files, abs),
+    preview: abs(c.preview),
+    date: c.date,
+    raw: c,
   }));
 
   const skills = entries(registry.skills).map((s) => ({
@@ -112,7 +133,7 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
     raw: s,
   }));
 
-  return [...themes, ...assets, ...skills];
+  return [...themes, ...components, ...assets, ...skills];
 }
 
 /** Asset and skill files arrive as [{ name, url }]; names are validated at install time. */
@@ -169,7 +190,7 @@ function sitePlannedOrder(a, b) {
 }
 
 /**
- * Finds what the user meant by a slug or id: a published slug (themes, then
+ * Finds what the user meant by a slug or id: a published slug (themes, then components, then
  * assets, then skills), a published item's backlog id, a planned id, then a
  * planned item's slugified name ("crm-dashboard" finds "CRM dashboard").
  *

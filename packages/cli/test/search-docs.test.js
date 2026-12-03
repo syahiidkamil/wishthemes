@@ -54,6 +54,48 @@ test("falls back to the mirror when toSearchDocs is absent", () => {
   assert.equal(searchItems(catalog(), "warehouse", mod)[0].item.id, "inventory-warehouse-admin");
 });
 
+const component = {
+  slug: "pricing-table", title: "Pricing table", group: "components/content",
+  tags: ["pricing"], description: "Plan columns.", files: [],
+};
+
+test("components reach a shared builder that reads them", () => {
+  registry.components = [component];
+  try {
+    let received;
+    const mod = {
+      createSearch,
+      toSearchDocs(input) {
+        received = input;
+        return (input.components ?? []).map((c) => ({ id: c.slug, name: c.title, group: c.group, extra: "quokka" }));
+      },
+    };
+    assert.deepEqual(received?.components, undefined);
+    assert.deepEqual(searchItems(catalog(), "quokka", mod).map((h) => h.item.id), ["pricing-table"]);
+    assert.deepEqual(received.components.map((c) => c.slug), ["pricing-table"]);
+  } finally {
+    delete registry.components;
+  }
+});
+
+test("components stay searchable with a shared builder that predates them", () => {
+  registry.components = [component];
+  try {
+    // Today's site builder: themes, assets and planned only.
+    const mod = {
+      createSearch,
+      toSearchDocs: ({ themes = [], assets = [], planned = [] }) => [
+        ...themes.map((t) => ({ id: t.slug, name: t.title, group: t.group ?? "", extra: t.description })),
+        ...assets.map((a) => ({ id: a.slug, name: a.title, group: a.group ?? "", extra: a.description })),
+        ...planned.map((p) => ({ id: p.id, name: p.name, group: p.group, extra: p.description })),
+      ],
+    };
+    assert.equal(searchItems(catalog(), "pricing table", mod)[0]?.item.id, "pricing-table");
+  } finally {
+    delete registry.components;
+  }
+});
+
 test("skills are found on both paths", () => {
   for (const mod of [{ createSearch }, { createSearch, toSearchDocs: () => [] }]) {
     assert.equal(searchItems(catalog(), "design skill", mod)[0]?.item.id, "design-skill", docsSource(mod));

@@ -107,6 +107,14 @@ Served at `/asset-files/<slug>/<file>` and `/asset-files/<slug>/bundle.zip`. Pag
     "files": [{ "name": "x.svg", "url": "https://..." }, { "name": "usage.md", "url": "https://..." }],
     "bundle": "https://.../asset-files/<slug>/bundle.zip",
     "backlogId": "A001", "group": "assets/empty-states", "date": "2026-12-03"
+  }],                               // kind: empty-state | scene | background | decorative
+  "components": [{                  // new (scope extension)
+    "slug": "...", "title": "...", "group": "components/inputs", "tags": [], "description": "...",
+    "preview": "https://.../component-files/<slug>/index.html",
+    "files": [{ "name": "index.html", "url": "https://..." }, { "name": "component.md", "url": "https://..." }],
+    "bundle": "https://.../component-files/<slug>/bundle.zip",
+    "backlogId": "C001",            // required: a component's group comes only from its backlog item
+    "date": "2026-12-03"
   }],
   "skills": [{                      // new
     "slug": "design-skill", "title": "...", "description": "...",
@@ -116,7 +124,7 @@ Served at `/asset-files/<slug>/<file>` and `/asset-files/<slug>/bundle.zip`. Pag
 ```
 
 `/backlog.json` stays the planned list; items that are published are removed from it at build
-time (matched by `backlogId`). Because of that, `group` on themes and assets is the only place a
+time (matched by `backlogId`). Because of that, `group` on themes, assets and components is the only place a
 published item's catalog group survives: the same resolved value the site catalog uses.
 `toSearchDocs` in `src/scripts/catalog-search.ts` builds search docs from these records for both
 the site and the CLI.
@@ -132,3 +140,59 @@ the site and the CLI.
 
 Review rounds, fixed up front: one taste review of the themes and assets, one of the site, then
 fixes. What a round finds and I do not fix is reported as a known gap.
+
+## Scope extension (2026-12-03, after Kamil asked why so few and whether every category is covered)
+
+The first scope touched 7 of the 15 theme groups, 3 of the 5 asset groups and no standalone
+components. Extended so every group in the catalog has at least one published item.
+
+### Wave 2 themes: 8 more (17 published in total)
+
+| Slug | Backlog id | Category | Group it opens |
+|---|---|---|---|
+| `waitlist-page` | T017 | landing | marketing/startup-app |
+| `crypto-token-landing` | T034 | landing | marketing/finance-property |
+| `restaurant-site` | T048 | landing | marketing/local-health |
+| `conference-site` | T073 | landing | marketing/nonprofit-events |
+| `job-board-site` | T095 | landing | marketing/industry |
+| `cart-checkout-flow` | T110 | ecommerce | shops/by-page |
+| `single-product-store` | T117 | ecommerce | shops/by-structure |
+| `fleet-logistics-dashboard` | T143 | dashboard | dashboards/vertical |
+
+### Wave 2 assets: 6 more (16 in total)
+
+| Slug | Backlog id | Kind | Group it opens |
+|---|---|---|---|
+| `spot-inventory-boxes` | A029 | scene | assets/spot-vertical |
+| `spot-logistics-route` | A030 | scene | assets/spot-vertical |
+| `spot-finance-growth` | A031 | scene | assets/spot-vertical |
+| `success-check-burst` | A043 | decorative | assets/decorative |
+| `hand-drawn-arrows` | A046 | decorative | assets/decorative |
+| `underline-scribbles` | A047 | decorative | assets/decorative |
+
+Needs a new asset kind `decorative` in the schema and `KIND_GROUP`, and a per-asset `group`
+override so spot art lands in `assets/spot-vertical` (taken from the backlog item it fulfils).
+
+### Standalone components: 8 (first published items in the Components tab)
+
+| Slug | Backlog id | Group |
+|---|---|---|
+| `multi-select-combobox` | C001 | components/inputs |
+| `date-range-picker` | C006 | components/inputs |
+| `sortable-data-table` | C024 | components/data |
+| `kpi-stat-cards` | C025 | components/data |
+| `collapsible-sidebar-nav` | C039 | components/nav |
+| `empty-state-block` | C046 | components/overlay |
+| `pricing-table` | C059 | components/content |
+| `hero-section-variants` | C060 | components/content |
+
+Component bundle: `src/content/components/<slug>/` with `index.html` (the component, working,
+in every state, single file, themed only through CSS custom properties so it adopts a host
+theme), `component.md` (anatomy, states, tokens, accessibility notes, keyboard behaviour) and
+`index.md` (metadata, written last). Served at `/component-files/<slug>/`, page `/components/<slug>`,
+registry key `components`.
+
+### Tabs with nothing behind them
+
+Mobile, Slides, Tips & Options and Others have no published and no planned items. They are hidden
+until they have content, and the hero copy stops promising formats that do not exist yet.

@@ -43,7 +43,9 @@ test("registry.json matches the v1.1 shape", () => {
   const r = readJson("registry.json");
   assert.equal(r.version, "1.1.0");
   assert.ok(!Number.isNaN(Date.parse(r.generatedAt)), "generatedAt is a date");
-  assert.ok(Array.isArray(r.themes) && Array.isArray(r.assets) && Array.isArray(r.skills));
+  for (const key of ["themes", "assets", "components", "skills"]) {
+    assert.ok(Array.isArray(r[key]), `registry.${key} is a list`);
+  }
   assert.equal(r.count, r.themes.length, "count counts themes");
 
   for (const t of r.themes) {
@@ -66,11 +68,25 @@ test("registry.json matches the v1.1 shape", () => {
     for (const key of ["slug", "title", "kind", "description", "preview", "bundle", "group"]) {
       assert.ok(isString(a[key]), `${where}: ${key}`);
     }
-    assert.ok(["empty-state", "scene", "background"].includes(a.kind), `${where}: kind`);
+    assert.ok(["empty-state", "scene", "background", "decorative"].includes(a.kind), `${where}: kind`);
     assert.ok(isStringArray(a.tags), `${where}: tags`);
     assert.ok(isFileList(a.files), `${where}: files`);
     assert.ok(isDay(a.date), `${where}: date`);
     if ("backlogId" in a) assert.match(a.backlogId, /^A\d{3}$/, `${where}: backlogId`);
+  }
+
+  for (const c of r.components) {
+    const where = `component ${c.slug}`;
+    for (const key of ["slug", "title", "group", "description", "preview", "bundle"]) {
+      assert.ok(isString(c[key]), `${where}: ${key}`);
+    }
+    assert.match(c.group, /^components\//, `${where}: group`);
+    assert.match(c.backlogId ?? "", /^C\d{3}$/, `${where}: backlogId`);
+    assert.ok(isStringArray(c.tags), `${where}: tags`);
+    assert.ok(isFileList(c.files), `${where}: files`);
+    const names = c.files.map((f) => f.name);
+    assert.ok(names.includes("index.html") && names.includes("component.md"), `${where}: index.html and component.md`);
+    assert.ok(isDay(c.date), `${where}: date`);
   }
 
   assert.ok(r.skills.length > 0, "at least one skill");
@@ -85,6 +101,12 @@ test("every file URL in registry.json exists in dist/", () => {
   const urls = [
     ...r.themes.flatMap((t) => [t.thumbnail, ...Object.values(t.files), t.links?.preview]),
     ...r.assets.flatMap((a) => [a.preview, a.bundle, ...a.files.map((f) => f.url)]),
+    ...r.components.flatMap((c) => [
+      c.preview,
+      c.bundle,
+      ...c.files.map((f) => f.url),
+      `${SITE}/components/${c.slug}/`,
+    ]),
     ...r.skills.flatMap((s) => s.files.map((f) => f.url)),
   ].filter(Boolean);
 
@@ -98,7 +120,7 @@ test("published items are gone from backlog.json", () => {
   const r = readJson("registry.json");
   const backlog = readJson("backlog.json");
   const published = new Set(
-    [...r.themes, ...r.assets].map((item) => item.backlogId).filter(Boolean)
+    [...r.themes, ...r.assets, ...r.components].map((item) => item.backlogId).filter(Boolean)
   );
   const stillPlanned = backlog.items.filter((item) => published.has(item.id)).map((i) => i.id);
   assert.deepEqual(stillPlanned, [], "published backlog ids still listed as planned");
@@ -117,6 +139,17 @@ test("no em dash in built HTML, txt, or md (theme files excluded)", () => {
     });
   }
   assert.deepEqual(offenders, [], "em dashes found");
+});
+
+// Tabs are computed from the data: a format with nothing published and
+// nothing planned must not be offered as a filter.
+test("every catalog tab has items behind it", () => {
+  const html = readFileSync(join(DIST, "catalog", "index.html"), "utf8");
+  // Astro adds a scope attribute (data-astro-cid-*) to the count span.
+  const tabs = [...html.matchAll(/data-tab="([^"]+)"[^>]*>[^<]*<span class="n"[^>]*>(\d+)<\/span>/g)];
+  assert.ok(tabs.length > 1, "catalog tabs found");
+  const empty = tabs.filter(([, , n]) => Number(n) === 0).map(([, id]) => id);
+  assert.deepEqual(empty, [], "tabs with a zero count");
 });
 
 // npm may refuse the second package name as too similar to `wish-themes`, so

@@ -27,6 +27,8 @@
                 
                                                       
                  
+                                                                          
+                      
  
 
                                
@@ -100,7 +102,25 @@ export const KIND_GROUP                         = {
   "empty-state": "assets/empty-states",
   scene: "assets/scenes",
   background: "assets/blobs-bg",
+  decorative: "assets/decorative",
 };
+
+/** A standalone component as published in /registry.json v1.1. */
+                                    
+               
+                
+                                                                               
+                
+                 
+                      
+                                        
+                  
+                                         
+                 
+                    
+                   
+               
+ 
 
 // Only the fields search reads, so the site can pass its catalog records and
 // the CLI can pass registry records without reshaping either.
@@ -110,33 +130,44 @@ export const KIND_GROUP                         = {
                                                                                                   
                  
   
+                                                                                                        
                                                                                     
 
 /**
- * Builds the search documents for published themes and assets plus planned
- * items. Shared by the site catalog and the `wish-themes` CLI: ranking
- * depends on the whole document set, so both must build it the same way.
- * A record's own `group` wins; registries without one fall back by category
- * or asset kind.
+ * Builds the search documents for published themes, assets and components
+ * plus planned items. Shared by the site catalog and the `wish-themes` CLI:
+ * ranking depends on the whole document set, so both must build it the same
+ * way. A record's own `group` wins; registries without one fall back by
+ * category or asset kind.
  */
 export function toSearchDocs(input   
                              
                              
+                                     
                                 
  )              {
-  const { themes = [], assets = [], planned = [] } = input;
+  const { themes = [], assets = [], components = [], planned = [] } = input;
   return [
     ...themes.map((t) => ({
       id: t.slug,
       name: t.title,
       group: t.group || CATEGORY_GROUP[t.category] || "",
       extra: `${t.description} ${t.tags.join(" ")} ${t.category}`,
+      published: true,
     })),
     ...assets.map((a) => ({
       id: a.slug,
       name: a.title,
       group: a.group || KIND_GROUP[a.kind] || "",
       extra: `${a.description} ${a.tags.join(" ")} ${a.kind} svg`,
+      published: true,
+    })),
+    ...components.map((c) => ({
+      id: c.slug,
+      name: c.title,
+      group: c.group,
+      extra: `${c.description} ${c.tags.join(" ")} component`,
+      published: true,
     })),
     ...planned.map((i) => ({ id: i.id, name: i.name, group: i.group, extra: i.description })),
   ];
@@ -270,6 +301,8 @@ const trigramSim = (a             , b             )         => {
 
                       
              
+                                                                      
+                
                                                                     
                                
  
@@ -280,6 +313,18 @@ const FIELD_GROUP = 1.5;
 const EXPANDED_DAMP = 0.55;
 const PREFIX_DAMP = 0.6;
 const TYPO_DAMP = 0.45;
+/*
+ * Published items can be used today, so when a published and a planned item
+ * match about equally well the published one should come first. The boost
+ * sits between two ratios of the field weights above:
+ *   - above 1.1 = FIELD_NAME * EXPANDED_DAMP / FIELD_EXTRA, so a published
+ *     item whose tags say the query word ("pharmacy") beats a planned item
+ *     whose title only holds a synonym ("Healthtech ... landing page");
+ *   - well below 2 = FIELD_NAME / FIELD_EXTRA, so a planned item whose title
+ *     is the query ("Pharmacy site") is not buried by a published item that
+ *     only mentions it in the description.
+ */
+const PUBLISHED_BOOST = 1.3;
 
 export function createSearch(docs             ) {
   const index               = [];
@@ -300,7 +345,7 @@ export function createSearch(docs             ) {
     for (const tok of weights.keys()) {
       docFreq.set(tok, (docFreq.get(tok) || 0) + 1);
     }
-    index.push({ id: doc.id, weights });
+    index.push({ id: doc.id, boost: doc.published ? PUBLISHED_BOOST : 1, weights });
   }
 
   const N = docs.length;
@@ -368,7 +413,7 @@ export function createSearch(docs             ) {
         }
         score += tokenBest;
       }
-      if (score > 0) results.push({ id: doc.id, score });
+      if (score > 0) results.push({ id: doc.id, score: score * doc.boost });
     }
     results.sort((a, b) => b.score - a.score);
     return results;

@@ -3,14 +3,18 @@
 // mobile widths. The iframe renders at the real device width and is scaled to
 // fit, so "desktop" shows the actual 1440px layout rather than a squeezed one.
 // The thumbnail is the poster until the iframe has loaded; the iframe only
-// loads once the frame scrolls near the viewport.
+// loads once the frame scrolls near the viewport. Used by theme pages and
+// component pages; components have no poster and get a light/dark host toggle.
 interface Props {
-  slug: string;
+  /** Shown in the fake address bar, e.g. `themes/crm-dashboard`. */
+  path: string;
   title: string;
   src: string;
-  poster: string;
+  poster?: string;
+  /** Show Light / Dark buttons that switch the framed page's colour scheme. */
+  schemeToggle?: boolean;
 }
-const { slug, title, src, poster } = Astro.props;
+const { path, title, src, poster, schemeToggle = false } = Astro.props;
 
 const DEVICES = [
   { id: "desktop", label: "Desktop", width: 1440 },
@@ -19,10 +23,26 @@ const DEVICES = [
 ];
 ---
 
-<div class="tp" data-theme-preview data-width="1440">
+<div class="tp" data-theme-preview data-width="1440" data-scheme="light">
   <div class="tp-bar">
     <span class="tp-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="tp-url">wishthemes.com/themes/{slug}</span>
+    <span class="tp-url">wishthemes.com/{path}</span>
+    {
+      schemeToggle && (
+        <div class="tp-devices" role="group" aria-label="Preview colour scheme">
+          {["light", "dark"].map((scheme, i) => (
+            <button
+              type="button"
+              class="tp-device"
+              data-scheme-choice={scheme}
+              aria-pressed={i === 0 ? "true" : "false"}
+            >
+              {scheme === "light" ? "Light" : "Dark"}
+            </button>
+          ))}
+        </div>
+      )
+    }
     <div class="tp-devices" role="group" aria-label="Preview width">
       {
         DEVICES.map((d, i) => (
@@ -39,7 +59,7 @@ const DEVICES = [
     </div>
   </div>
   <div class="tp-stage">
-    <img class="tp-poster" src={poster} alt={`${title} screenshot`} width="1440" height="900" />
+    {poster && <img class="tp-poster" src={poster} alt={`${title} screenshot`} width="1440" height="900" />}
     <iframe
       class="tp-frame"
       data-src={src}
@@ -158,6 +178,14 @@ const DEVICES = [
   .tp.is-loaded .tp-frame {
     opacity: 1;
   }
+  /* Dark host: the stage and the frame's own canvas go dark, so a component
+   * with a transparent background is judged against a dark page. */
+  .tp[data-scheme="dark"] .tp-stage {
+    background: #101014;
+  }
+  .tp[data-scheme="dark"] .tp-frame {
+    background: #16161c;
+  }
   .tp.is-loaded .tp-poster,
   .tp.is-loaded .tp-loading {
     opacity: 0;
@@ -182,12 +210,17 @@ const DEVICES = [
     font-size: 0.75rem;
     box-shadow: 0 4px 14px var(--shadow);
   }
+  /* Phones: the address bar and window dots go, and the button groups wrap
+   * (with the Light / Dark group a single row of both no longer fits 340px). */
   @media (max-width: 560px) {
-    .tp-url {
+    .tp-url,
+    .tp-dots {
       display: none;
     }
-    .tp-devices {
-      margin-left: auto;
+    .tp-bar {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      row-gap: 0.4rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

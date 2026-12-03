@@ -88,7 +88,7 @@ const assets = defineCollection({
   schema: z
     .object({
       title: z.string(),
-      kind: z.enum(["empty-state", "scene", "background"]),
+      kind: z.enum(["empty-state", "scene", "background", "decorative"]),
       tags: z.array(z.string()).default([]),
       description: z.string(),
       files: z
@@ -114,4 +114,42 @@ const assetUsage = defineCollection({
   }),
 });
 
-export const collections = { themes, designs, assets, assetUsage };
+// Standalone components under src/content/components/<slug>/: index.html (the
+// component working in every state, themed only through CSS custom
+// properties), component.md (anatomy, states, tokens, accessibility) and
+// index.md (metadata, written last). backlogId is required because a
+// component has no category or kind: its catalog group comes only from the
+// backlog item it fulfils.
+const components = defineCollection({
+  loader: glob({
+    pattern: "*/index.md",
+    base: "./src/content/components",
+    generateId: folderId,
+  }),
+  schema: z.object({
+    title: z.string(),
+    tags: z.array(z.string()).default([]),
+    description: z.string(),
+    backlogId: backlogId("C").unwrap(),
+    featured: z.boolean().default(false),
+    date: z.coerce.date(),
+  }),
+});
+
+// A component's component.md, rendered as the spec section of its page.
+const componentDocs = defineCollection({
+  loader: glob({
+    pattern: "*/component.md",
+    base: "./src/content/components",
+    generateId: folderId,
+  }),
+});
+
+export const collections = {
+  themes,
+  designs,
+  assets,
+  assetUsage,
+  components,
+  componentDocs,
+};

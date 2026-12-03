@@ -6,6 +6,7 @@
 // Search JS is lazy-loaded on first interaction.
 import ThemeCard from "./ThemeCard.astro";
 import AssetCard from "./AssetCard.astro";
+import ComponentCard from "./ComponentCard.astro";
 import PlannedCard from "./PlannedCard.astro";
 import { CATEGORY_BUCKET, loadCatalog } from "../lib/catalog";
 import { toSearchDocs } from "../scripts/catalog-search";
@@ -15,8 +16,7 @@ interface Props {
   standalone?: boolean;
 }
 const { standalone = false } = Astro.props;
-const { themes, assets, planned, counts } = await loadCatalog();
-const published = counts.publishedThemes + counts.publishedAssets;
+const { themes, assets, components, planned, counts, tabs } = await loadCatalog();
 
 // Filter bucket: top-level group for themes, sub-group for components/assets
 // (`marketing/saas` -> `marketing`, `assets/scenes` -> `scenes`).
@@ -31,7 +31,8 @@ const GROUP_CHIPS: Record<string, string[]> = {
 
 // Payload for the lazily-loaded search module. Built by the same pure
 // function the CLI uses, so site and CLI rank the same document set.
-const searchData = toSearchDocs({ themes, assets, planned });
+const searchData = toSearchDocs({ themes, assets, components, planned });
+const tabIds = new Set(tabs.map((t) => t.id));
 ---
 
 <section
@@ -42,8 +43,9 @@ const searchData = toSearchDocs({ themes, assets, planned });
     <header class="cat-head">
       <h2 class="section-title">Browse the catalog</h2>
       <p class="section-sub">
-        {counts.all} use cases, {published} ready today. Themes ship as
-        single-file HTML with a <code>design.md</code> spec, assets as
+        {counts.all} use cases, {counts.published} ready today. Themes ship as
+        single-file HTML with a <code>design.md</code> spec, components as
+        one working HTML file with a <code>component.md</code>, assets as
         recolorable SVG. Search by what you're building.
       </p>
     </header>
@@ -76,32 +78,18 @@ const searchData = toSearchDocs({ themes, assets, planned });
         <button class="chip active" data-tab="all" type="button">
           All <span class="n">{counts.all}</span>
         </button>
-        <button class="chip" data-tab="theme" type="button">
-          Web <span class="n">{counts.web}</span>
-        </button>
-        <button class="chip" data-tab="mobile" type="button">
-          Mobile <span class="n">{counts.mobile}</span>
-        </button>
-        <button class="chip" data-tab="slides" type="button">
-          Slides <span class="n">{counts.slides}</span>
-        </button>
-        <button class="chip" data-tab="component" type="button">
-          Components <span class="n">{counts.component}</span>
-        </button>
-        <button class="chip" data-tab="asset" type="button">
-          Assets <span class="n">{counts.asset}</span>
-        </button>
-        <button class="chip" data-tab="tips" type="button">
-          Tips &amp; Options <span class="n">{counts.tips}</span>
-        </button>
-        <button class="chip" data-tab="other" type="button">
-          Others <span class="n">{counts.other}</span>
-        </button>
+        {
+          tabs.map((t) => (
+            <button class="chip" data-tab={t.id} type="button">
+              {t.label} <span class="n">{t.count}</span>
+            </button>
+          ))
+        }
       </div>
     </div>
 
     {
-      Object.entries(GROUP_CHIPS).map(([tab, groups]) => (
+      Object.entries(GROUP_CHIPS).filter(([tab]) => tabIds.has(tab)).map(([tab, groups]) => (
         <div
           class="cat-groups"
           data-for={tab}
@@ -148,6 +136,18 @@ const searchData = toSearchDocs({ themes, assets, planned });
             data-bucket={bucket("asset", a.group)}
           >
             <AssetCard asset={a} />
+          </div>
+        ))
+      }
+      {
+        components.map((c) => (
+          <div
+            class="cat-item live"
+            data-id={c.slug}
+            data-type="component"
+            data-bucket={bucket("component", c.group)}
+          >
+            <ComponentCard component={c} />
           </div>
         ))
       }

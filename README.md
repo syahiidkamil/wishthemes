@@ -2,7 +2,7 @@
 
 Free, open-source themes for real product surfaces, written so your AI coding agent can read them.
 
-Every theme is one self-contained `index.html` (the ground truth you can open and check by eye) paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are recolorable SVG assets: empty states, hero scenes, and backgrounds.
+Every theme is one self-contained `index.html` (the ground truth you can open and check by eye) paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are standalone components (one working HTML file plus a `component.md` spec each) and recolorable SVG assets: empty states, scenes, spot art, backgrounds, and decorative marks.
 
 MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](https://wishthemes.com)**.
 
@@ -60,6 +60,8 @@ A theme lives in `src/content/themes/<slug>/`:
 | `thumbnail.png` | 1440 x 900 screenshot of the top of `index.html`. |
 | `index.md` | Metadata for the site: title, category, tags, description, file paths, `backlogId`. |
 
+A standalone component lives in `src/content/components/<slug>/`: an `index.html` with the component working in every state (one file, themed only through CSS custom properties so it adopts a host theme), a `component.md` with its anatomy, states, tokens, accessibility notes, and keyboard behaviour, and an `index.md` with the metadata and its `backlogId`. Each gets a page at `/components/<slug>` with a live preview.
+
 An SVG asset set lives in `src/content/assets/<slug>/`: one or more `.svg` files that take their colours from CSS custom properties with fallbacks (`var(--wt-accent, #6C5CE7)`) or `currentColor`, a `usage.md` that says how to embed and recolor them, and an `index.md` with the metadata.
 
 ## The registry
@@ -68,10 +70,11 @@ Machine access is static and unauthenticated:
 
 | URL | What it returns |
 |---|---|
-| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.1: published `themes`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. |
+| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.1: published `themes`, `components`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. |
 | [`/backlog.json`](https://wishthemes.com/backlog.json) | Everything still planned. Published items are removed at build time, matched by `backlogId`. |
 | [`/llms.txt`](https://wishthemes.com/llms.txt) | A short markdown map of the site for LLMs ([llmstxt.org](https://llmstxt.org)). |
 | `/theme-files/<slug>/<file>` | Any file of a theme bundle, plus `bundle.zip`. |
+| `/component-files/<slug>/<file>` | Any file of a component, plus `bundle.zip`. |
 | `/asset-files/<slug>/<file>` | Any file of an asset set, plus `bundle.zip`. |
 
 ```js

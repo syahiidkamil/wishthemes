@@ -6,20 +6,23 @@ import { itemJson, notFoundError, plannedError } from "../present.js";
 
 const NEXT_STEP = {
   theme: "Hand design.md to your agent, or open index.html in a browser.",
+  component: "Open index.html to see it; component.md explains its anatomy and tokens.",
   asset: "See usage.md for how to embed and recolor it.",
   skill: "Your agent picks the skill up from this folder on its next start.",
 };
 
 export default {
   name: "add",
-  summary: "Download a theme, asset or skill into your project",
+  summary: "Download a theme, component, asset or skill into your project",
   usage: `wish-themes add <slug> [--dir <path>] [--force] [--json]
 
 Downloads a published item by slug (or by its backlog id, such as T003).
+A slug is looked up in themes, then components, then assets, then skills.
 
-  theme   index.html, components.html, design.md  into ./wishthemes/<slug>/
-  asset   its SVG files and usage.md               into ./wishthemes/<slug>/
-  skill   SKILL.md and any extra files             into ./.claude/skills/wish-themes/
+  theme      index.html, components.html, design.md  into ./wishthemes/<slug>/
+  component  index.html, component.md                into ./wishthemes/<slug>/
+  asset      its SVG files and usage.md               into ./wishthemes/<slug>/
+  skill      SKILL.md and any extra files             into ./.claude/skills/wish-themes/
 
 Options:
   --dir <path>   install into exactly this folder instead

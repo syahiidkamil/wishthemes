@@ -8,7 +8,7 @@ export default {
   summary: "Show one item: status, tags, files and links",
   usage: `wish-themes info <slug | backlog-id> [--json]
 
-Shows a published theme, asset or skill (files and page link) or a planned
+Shows a published theme, component, asset or skill (files and links) or a planned
 item (tier and the link to wish for it).
 
 Examples:
@@ -41,6 +41,7 @@ Examples:
       ["tags", item.tags.join(", ")],
       ["description", item.description],
       ["page", item.page],
+      ["preview", item.preview],
       ["wish", item.wishUrl],
       ...item.files.map((f, n) => [n ? "" : "files", `${f.name}  ${f.url}`]),
       ["install", item.status === "published" ? `npx wish-themes add ${item.id}` : undefined],

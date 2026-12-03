@@ -1,9 +1,15 @@
 import { readFile, readdir } from "node:fs/promises";
 import { extname, relative, resolve, sep } from "node:path";
+import { getCollection } from "astro:content";
 import { createZip, type ZipEntry } from "./createZip";
 
-// Shared by /theme-files/** and /asset-files/**: both serve the files of a
-// content bundle folder one by one, plus the whole folder as bundle.zip.
+// Shared by /theme-files/**, /asset-files/**, /component-files/** and
+// /skills/**: each serves the files of a bundle folder one by one, plus the
+// whole folder as bundle.zip. The endpoints are thin wrappers around
+// bundleFilePaths / bundleZipPaths / serveFile / serveZip below.
+
+/** Content collections whose entries are bundle folders under src/content/. */
+export type BundleCollection = "themes" | "assets" | "components";
 
 export const contentTypes: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -19,8 +25,48 @@ export const contentTypeFor = (name: string) =>
   contentTypes[extname(name).toLowerCase()];
 
 /** Absolute path of a bundle folder, e.g. bundleDir("themes", "crm-dashboard"). */
-export const bundleDir = (collection: "themes" | "assets", slug: string) =>
+export const bundleDir = (collection: BundleCollection, slug: string) =>
   resolve("src/content", collection, slug);
+
+type ServableFile = Awaited<ReturnType<typeof servableFiles>>[number];
+
+/** Static paths for every servable file of every folder: { slug, file } -> the file. */
+export async function folderFilePaths(folders: { slug: string; directory: string }[]) {
+  const paths = await Promise.all(
+    folders.map(async ({ slug, directory }) =>
+      (await servableFiles(directory)).map((file) => ({
+        params: { slug, file: file.name },
+        props: file,
+      }))
+    )
+  );
+  return paths.flat();
+}
+
+/** Static paths for `/<collection>-files/<slug>/<file>`. */
+export async function bundleFilePaths(collection: BundleCollection) {
+  const entries = await getCollection(collection);
+  return folderFilePaths(
+    entries.map((entry) => ({ slug: entry.id, directory: bundleDir(collection, entry.id) }))
+  );
+}
+
+/** Static paths for `/<collection>-files/<slug>/bundle.zip`. */
+export async function bundleZipPaths(collection: BundleCollection) {
+  const entries = await getCollection(collection);
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { directory: bundleDir(collection, entry.id) },
+  }));
+}
+
+/** GET handler for a path from bundleFilePaths / folderFilePaths. */
+export const serveFile = ({ props }: { props: ServableFile }) =>
+  fileResponse(props.sourcePath, props.contentType);
+
+/** GET handler for a path from bundleZipPaths. */
+export const serveZip = ({ params, props }: { params: { slug?: string }; props: { directory: string } }) =>
+  zipResponse(props.directory, params.slug!);
 
 /**
  * Top-level files of a bundle folder that are served individually: every file

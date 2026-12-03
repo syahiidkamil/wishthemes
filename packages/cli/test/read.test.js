@@ -83,13 +83,45 @@ test("list without a group prints group counts; --json parses", async (t) => {
 test("list <group> and list <kind>", async (t) => {
   const run = await runner(t);
   assert.deepEqual(ids((await run("list", "dashboards")).stdout), ["T132", "T135"]);
-  assert.deepEqual(ids((await run("list", "assets")).stdout), ["empty-state-404"]);
+  assert.deepEqual(ids((await run("list", "assets")).stdout), ["empty-state-404", "spot-health", "squiggle-dividers"]);
   const emptied = await run("list", "dashboards", "--published");
   assert.equal(emptied.code, 0, "a real group with no published items is not a usage error");
   assert.match(emptied.stderr, /Nothing in "dashboards" yet/);
   const bad = await run("list", "nope");
   assert.equal(bad.code, 2);
   assert.match(bad.stderr, /Groups: /);
+});
+
+test("search finds a published component and drops the backlog item it fulfils", async (t) => {
+  const run = await runner(t);
+  const res = await run("search", "pricing table", "--limit", "0");
+  assert.equal(res.code, 0, res.stderr);
+  assert.match(res.stdout.split("\n")[0], /^published\s+pricing-table\s+component\s+Pricing table\s+components\/content$/);
+  assert.ok(!ids(res.stdout).includes("C059"), "C059 is published as pricing-table");
+});
+
+test("info shows a component with its files and preview", async (t) => {
+  const run = await runner(t);
+  const text = await run("info", "pricing-table");
+  assert.equal(text.code, 0, text.stderr);
+  assert.match(text.stdout, /^kind\s+component$/m);
+  assert.match(text.stdout, /^group\s+components\/content$/m);
+  assert.match(text.stdout, /^preview\s+http:\/\/127\.0\.0\.1:\d+\/component-files\/pricing-table\/index\.html$/m);
+  assert.match(text.stdout, /^install\s+npx wish-themes add pricing-table$/m);
+  const body = JSON.parse((await run("info", "C059", "--json")).stdout);
+  assert.equal(body.id, "pricing-table", "a fulfilled backlog id resolves to the component");
+  assert.deepEqual(body.files.map((f) => f.name), ["index.html", "component.md"]);
+});
+
+test("list groups come from each record's own group", async (t) => {
+  const run = await runner(t);
+  assert.deepEqual(ids((await run("list", "components")).stdout), ["pricing-table", "C010"]);
+  assert.deepEqual(ids((await run("list", "components/content")).stdout), ["pricing-table"]);
+  assert.deepEqual(ids((await run("list", "assets/decorative")).stdout), ["squiggle-dividers"]);
+  assert.deepEqual(ids((await run("list", "assets/spot-vertical")).stdout), ["spot-health"]);
+  const tree = await run("list");
+  assert.match(tree.stdout, /^components\/content\s+1 published\s+0 planned$/m);
+  assert.match(tree.stdout, /^components\/inputs\s+0 published\s+1 planned$/m);
 });
 
 test("info shows published and planned items; --json parses", async (t) => {

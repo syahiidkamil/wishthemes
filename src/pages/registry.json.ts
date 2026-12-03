@@ -1,14 +1,15 @@
 import type { APIRoute } from "astro";
 import { loadCatalog } from "../lib/catalog";
 import { DESIGN_SKILL } from "../config/site";
-import type { RegistryAsset, RegistryTheme } from "../scripts/catalog-search";
+import type { RegistryAsset, RegistryComponent, RegistryTheme } from "../scripts/catalog-search";
 
 // Static machine-readable registry served at /registry.json, version 1.1:
 // published themes, published SVG assets, and the agent skill. One source of
 // truth shared by the website catalog, AI coding agents, and the
 // `wish-themes` CLI. Absolute URLs come from `site` in astro.config.mjs so
 // external fetchers get full links. 1.1 is additive over 1.0: `count` still
-// counts themes, and `backlogId`, `group`, `assets`, and `skills` are new.
+// counts themes, and `backlogId`, `group`, `assets`, `components`, and
+// `skills` are new.
 // `group` is the resolved catalog group (the fulfilled backlog item's group,
 // else the category/kind fallback): /backlog.json drops that item, so without
 // it the CLI could not place or rank a published item the way the site does.
@@ -17,7 +18,11 @@ export const GET: APIRoute = async ({ site }) => {
   const abs = (path: string) => (path.startsWith("http") ? path : base + path);
   const day = (date: Date) => date.toISOString().slice(0, 10);
 
-  const { themes: catalogThemes, assets: catalogAssets } = await loadCatalog();
+  const {
+    themes: catalogThemes,
+    assets: catalogAssets,
+    components: catalogComponents,
+  } = await loadCatalog();
 
   const themes = catalogThemes.map((t): RegistryTheme => {
     return {
@@ -61,6 +66,22 @@ export const GET: APIRoute = async ({ site }) => {
     };
   });
 
+  const components = catalogComponents.map((c): RegistryComponent => {
+    const fileUrl = (name: string) => abs(`/component-files/${c.slug}/${name}`);
+    return {
+      slug: c.slug,
+      title: c.title,
+      group: c.group,
+      tags: c.tags,
+      description: c.description,
+      preview: abs(c.preview),
+      files: c.files.map((name) => ({ name, url: fileUrl(name) })),
+      bundle: fileUrl("bundle.zip"),
+      backlogId: c.backlogId,
+      date: day(c.date),
+    };
+  });
+
   const skills = [
     {
       slug: DESIGN_SKILL.slug,
@@ -76,6 +97,7 @@ export const GET: APIRoute = async ({ site }) => {
     count: themes.length,
     themes,
     assets,
+    components,
     skills,
   };
 

@@ -33,7 +33,7 @@ export function notFoundError(input, items) {
   const guesses = searchItems(items, input)
     .slice(0, 3)
     .map((r) => r.item.id);
-  return new CliError(`no theme, asset or skill called "${input}"`, {
+  return new CliError(`no theme, component, asset or skill called "${input}"`, {
     hint: guesses.length
       ? `Did you mean ${guesses.join(", ")}? Or: wish-themes search "${input}"`
       : `Try: wish-themes search "${input}"`,

@@ -1,0 +1,113 @@
+---
+// Component detail: the component running live in the same preview frame as
+// theme pages (with a light/dark host toggle), then its files, the spec from
+// component.md, and the CLI command.
+import { getEntry, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CopyButton from "../../components/CopyButton.astro";
+import CliCommand from "../../components/CliCommand.astro";
+import ThemePreview from "../../components/theme/ThemePreview.astro";
+import { loadCatalog, type CatalogComponent } from "../../lib/catalog";
+import { cli } from "../../config/site";
+import "../../styles/detail.css";
+
+export async function getStaticPaths() {
+  const { components } = await loadCatalog();
+  return components.map((component) => ({ params: { slug: component.slug }, props: { component } }));
+}
+
+interface Props {
+  component: CatalogComponent;
+}
+const { component: c } = Astro.props;
+const base = `/component-files/${c.slug}`;
+const groupLabel = c.group.split("/")[1] ?? "component";
+const docEntry = await getEntry("componentDocs", c.slug);
+const Spec = docEntry ? (await render(docEntry)).Content : undefined;
+
+const FILE_NOTES: Record<string, string> = {
+  "index.html": "The component in every state, in one file. Themed through CSS custom properties.",
+  "component.md": "Anatomy, states, tokens, accessibility, and keyboard behaviour.",
+};
+---
+
+<BaseLayout title={`${c.title} · Component · Wish Themes`} description={c.description}>
+  <section class="dp">
+    <div class="container">
+      <a class="dp-back" href={`/catalog?tab=component&bucket=${groupLabel}`}>
+        <span aria-hidden="true">←</span> All {groupLabel} components
+      </a>
+
+      <div class="dp-head">
+        <div>
+          <h1>{c.title}</h1>
+          <p class="dp-desc">{c.description}</p>
+          <div class="dp-tags">
+            <span class="dp-chip">{groupLabel}</span>
+            {c.tags.map((tag) => <span class="dp-tag">#{tag}</span>)}
+          </div>
+        </div>
+        <div class="dp-actions">
+          <a class="btn btn-primary" href={`${base}/bundle.zip`} download={`${c.slug}.zip`}>
+            Download ZIP
+          </a>
+          <a class="btn btn-secondary" href={c.preview} target="_blank" rel="noopener">
+            Open full screen
+          </a>
+        </div>
+      </div>
+
+      <ThemePreview path={`components/${c.slug}`} title={c.title} src={c.preview} schemeToggle />
+
+      <section class="dp-section" aria-labelledby="files-h">
+        <h2 id="files-h">Files</h2>
+        <p class="dp-lede">
+          Copy a file straight into your agent's context, or download it. The
+          ZIP has all of them.
+        </p>
+        <ul class="dp-files">
+          {
+            c.files.map((name) => (
+              <li class="dp-file">
+                <code>{name}</code>
+                <p>{FILE_NOTES[name] ?? "Part of the component bundle."}</p>
+                <div class="dp-file-actions">
+                  <CopyButton targetUrl={`${base}/${name}`} label="Copy" />
+                  <a class="btn btn-secondary" href={`${base}/${name}`} download={name}>
+                    Download
+                  </a>
+                </div>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      {
+        Spec && (
+          <section class="dp-section" aria-labelledby="spec-h">
+            <h2 id="spec-h">The spec</h2>
+            <p class="dp-lede">
+              From <a href={`${base}/component.md`}>component.md</a>. Hand it to
+              your agent with index.html and it can rebuild the component in your
+              stack with every state intact.
+            </p>
+            <div class="dp-panel dp-prose">
+              <Spec />
+            </div>
+          </section>
+        )
+      }
+
+      <section class="dp-section dp-panel dp-agent" aria-labelledby="agent-h">
+        <div class="dp-agent-head">
+          <h2 id="agent-h">Add it with the CLI</h2>
+        </div>
+        <CliCommand command={cli.add(c.slug)} />
+        <p>
+          Agents can also find every component in <a href="/registry.json">/registry.json</a>.
+        </p>
+      </section>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,8 +1,8 @@
 # wish-themes
 
 Free, open-source themes your AI coding agent can read. Search the
-[Wish Themes](https://wishthemes.com) catalog and drop a theme, an SVG asset
-set or an agent skill straight into your project.
+[Wish Themes](https://wishthemes.com) catalog and drop a theme, a UI
+component, an SVG asset set or an agent skill straight into your project.
 
 Every theme is a single `index.html` (no build step, no framework) plus a
 `design.md` that explains the design system: tokens, layout, components and
@@ -20,7 +20,8 @@ Node 18.3 or newer. No dependencies, no telemetry, no update checks, no prompts.
 
 ### `search <query>` (alias `find`)
 
-Ranks published and planned items with the same search the website uses:
+Ranks published and planned themes, components and assets with the same
+search the website uses:
 synonyms ("login" also finds auth and sign-in), field weighting and typo
 tolerance.
 
@@ -38,11 +39,13 @@ Options: `--limit <n>` (default 10, `0` for all), `--published`, `--planned`, `-
 
 ### `add <slug>`
 
-Downloads a published item into your project.
+Downloads a published item into your project. A slug is looked up in themes,
+then components, then assets, then skills.
 
 | Kind | Files | Goes to |
 |---|---|---|
 | theme | `index.html`, `components.html`, `design.md` | `./wishthemes/<slug>/` |
+| component | `index.html`, `component.md` | `./wishthemes/<slug>/` |
 | asset | its SVG files and `usage.md` | `./wishthemes/<slug>/` |
 | skill | `SKILL.md` and any extra files | `./.claude/skills/wish-themes/` |
 
@@ -66,18 +69,21 @@ $ npx wish-themes add design-skill
 
 Without a group, prints every group with its published and planned counts.
 With one, lists its items. A group is a path prefix (`marketing`,
-`dashboards/business-ops`) or a kind (`themes`, `assets`, `skills`, `components`).
+`dashboards/business-ops`, `components/inputs`, `assets/decorative`) or a kind
+(`themes`, `components`, `assets`, `skills`).
 
 ```sh
 npx wish-themes list
 npx wish-themes list dashboards
-npx wish-themes list assets --published
+npx wish-themes list components --published
+npx wish-themes list assets/spot-vertical
 ```
 
 ### `info <slug>`
 
 One item in detail: status, group, tags, description, files with their URLs,
-the page link, and the install command (or the wish link for a planned item).
+the page or preview link, and the install command (or the wish link for a
+planned item).
 
 ```sh
 npx wish-themes info inventory-warehouse-admin
