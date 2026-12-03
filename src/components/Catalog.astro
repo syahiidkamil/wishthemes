@@ -24,17 +24,27 @@ const themes = [...catalog.themes].sort(shelfOrder);
 // shows everything, so it marks nothing.
 const homeIds = new Set(standalone ? [] : homeSelection(themes, assets, components));
 const home = (slug: string) => (homeIds.has(slug) ? "" : undefined);
-// Published counts per tab, for the "See all" link label.
-const publishedByTab = {
+// Ready (published) and planned counts per tab. The grid opens on ready
+// items; the tab chips show the count for the view in use, and the script
+// reads both from data-ready / data-planned when the view changes.
+const publishedByTab: Record<string, number> = {
   all: counts.published,
   theme: counts.publishedThemes,
   asset: counts.publishedAssets,
   component: counts.publishedComponents,
 };
+const plannedByTab = (id: string) =>
+  id === "all" ? counts.planned : planned.filter((i) => i.type === id).length;
 // The intro describes only the types that have something published, so it
 // never promises a format the build cannot show.
 const SHIP_LABEL = { theme: "themes", component: "components", asset: "assets" } as const;
 const shipped = (["theme", "component", "asset"] as const).filter((t) => publishedByTab[t] > 0);
+// "1 theme, 8 components and 16 assets": what exists, named, so a small
+// ready number still reads as concrete rather than thin.
+const ONE = { theme: "theme", component: "component", asset: "asset" } as const;
+const readyParts = shipped.map((t) => `${publishedByTab[t]} ${publishedByTab[t] === 1 ? ONE[t] : SHIP_LABEL[t]}`);
+const readyList =
+  readyParts.length > 1 ? `${readyParts.slice(0, -1).join(", ")} and ${readyParts.at(-1)}` : readyParts[0] ?? "";
 
 // Filter bucket: top-level group for themes, sub-group for components/assets
 // (`marketing/saas` -> `marketing`, `assets/scenes` -> `scenes`).
@@ -61,17 +71,18 @@ const tabIds = new Set(tabs.map((t) => t.id));
     <header class="cat-head">
       <h2 class="section-title">Browse the catalog</h2>
       <p class="section-sub">
-        {counts.all} use cases, {counts.published} ready today.{" "}
+        {counts.published > 0
+          ? `Ready today: ${readyList}, with ${counts.planned} more planned.`
+          : `${counts.planned} use cases planned, the first ones are on the way.`}{" "}
         {shipped.map((type, i) => (
           <>
             {i > 0 && ", "}
             {i === 0 ? `${SHIP_LABEL[type][0].toUpperCase()}${SHIP_LABEL[type].slice(1)} ship as ` : `${SHIP_LABEL[type]} as `}
-            {type === "theme" && <>single-file HTML with a <code>design.md</code> spec</>}
-            {type === "component" && <>one working HTML file with a <code>component.md</code></>}
-            {type === "asset" && "recolorable SVG"}
+            {/* One line on purpose: a line break between expressions renders
+                as a space, which put one before the period ("SVG ."). */}
+            {type === "theme" ? <>single-file HTML with a <code>design.md</code> spec</> : type === "component" ? <>one working HTML file with a <code>component.md</code></> : "recolorable SVG"}{i === shipped.length - 1 && ". "}
           </>
         ))}
-        {shipped.length > 0 && ". "}
         Search by what you're building.
       </p>
     </header>
@@ -100,17 +111,39 @@ const tabIds = new Set(tabs.map((t) => t.id));
           autocomplete="off"
         />
       </div>
-      <div class="cat-tabs" role="group" aria-label="Filter by format">
-        <button class="chip active" data-tab="all" type="button">
-          All <span class="n">{counts.all}</span>
-        </button>
-        {
-          tabs.map((t) => (
-            <button class="chip" data-tab={t.id} type="button">
-              {t.label} <span class="n">{t.count}</span>
-            </button>
-          ))
-        }
+      <div class="cat-filters">
+        <div class="cat-view" role="group" aria-label="Show ready or planned items">
+          <button type="button" data-view="ready" aria-pressed="true">
+            Ready <span class="n">{counts.published}</span>
+          </button>
+          <button type="button" data-view="planned" aria-pressed="false">
+            Planned <span class="n">{counts.planned}</span>
+          </button>
+        </div>
+        <div class="cat-tabs" role="group" aria-label="Filter by format">
+          <button
+            class="chip active"
+            data-tab="all"
+            data-ready={counts.published}
+            data-planned={counts.planned}
+            type="button"
+          >
+            All <span class="n">{counts.published}</span>
+          </button>
+          {
+            tabs.map((t) => (
+              <button
+                class="chip"
+                data-tab={t.id}
+                data-ready={publishedByTab[t.id] ?? 0}
+                data-planned={plannedByTab(t.id)}
+                type="button"
+              >
+                {t.label} <span class="n">{publishedByTab[t.id] ?? 0}</span>
+              </button>
+            ))
+          }
+        </div>
       </div>
     </div>
 
@@ -134,6 +167,11 @@ const tabIds = new Set(tabs.map((t) => t.id));
         </div>
       ))
     }
+
+    <p class="cat-alt" id="cat-alt" aria-live="polite" hidden>
+      <span class="cat-alt-text"></span>
+      <button type="button" class="cat-alt-btn"></button>
+    </p>
 
     <div
       class="cat-grid"
@@ -206,7 +244,6 @@ const tabIds = new Set(tabs.map((t) => t.id));
             class="btn btn-secondary"
             id="cat-more"
             href="/catalog"
-            data-published={JSON.stringify(publishedByTab)}
           >
             {counts.published > 1
               ? `See all ${counts.published} ready today`
@@ -297,6 +334,45 @@ const tabIds = new Set(tabs.map((t) => t.id));
     border-color: var(--accent);
   }
 
+  .cat-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+  /* Ready / Planned: a two-part switch, styled apart from the format chips
+     so it reads as "which shelf" rather than one more filter. */
+  .cat-view {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    background: var(--surface);
+  }
+  .cat-view button {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    padding: 0.35rem 0.85rem;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .cat-view button:hover {
+    color: var(--text);
+  }
+  .cat-view button[aria-pressed="true"] {
+    background: var(--text);
+    color: var(--surface);
+  }
+  .cat-view .n {
+    opacity: 0.7;
+    font-size: 0.72rem;
+    margin-left: 0.15rem;
+  }
+
   .cat-tabs,
   .cat-groups {
     display: flex;
@@ -360,6 +436,40 @@ const tabIds = new Set(tabs.map((t) => t.id));
          content's min-content width, which overflowed phones by 33px. */
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+
+  /* Offers the other shelf when it has matches: a quiet line while the
+     current view has results, the empty state when it has none. */
+  .cat-alt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin: 0.75rem 0 0;
+  }
+  .cat-alt[hidden] {
+    display: none;
+  }
+  .cat-alt.is-empty {
+    justify-content: center;
+    text-align: center;
+    font-size: 0.95rem;
+    padding: 2.5rem 0 1rem;
+  }
+  .cat-alt-btn {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .cat-alt-btn:hover {
+    border-color: var(--accent);
   }
 
   .cat-empty {

@@ -152,13 +152,42 @@ test("no em dash in built HTML, txt, or md (theme files excluded)", () => {
 
 // Tabs are computed from the data: a format with nothing published and
 // nothing planned must not be offered as a filter.
+/** The catalog's format tabs with their build-time ready and planned counts. */
+function catalogTabs(html) {
+  return [...html.matchAll(/<button\b[^>]*\bdata-tab="([^"]+)"[^>]*>/g)].map(([tag, id]) => ({
+    id,
+    ready: Number(tag.match(/data-ready="(\d+)"/)?.[1] ?? NaN),
+    planned: Number(tag.match(/data-planned="(\d+)"/)?.[1] ?? NaN),
+  }));
+}
+
 test("every catalog tab has items behind it", () => {
   const html = readFileSync(join(DIST, "catalog", "index.html"), "utf8");
-  // Astro adds a scope attribute (data-astro-cid-*) to the count span.
-  const tabs = [...html.matchAll(/data-tab="([^"]+)"[^>]*>[^<]*<span class="n"[^>]*>(\d+)<\/span>/g)];
+  const tabs = catalogTabs(html);
   assert.ok(tabs.length > 1, "catalog tabs found");
-  const empty = tabs.filter(([, , n]) => Number(n) === 0).map(([, id]) => id);
-  assert.deepEqual(empty, [], "tabs with a zero count");
+  const bad = tabs.filter((t) => !(t.ready + t.planned > 0)).map((t) => t.id);
+  assert.deepEqual(bad, [], "tabs with nothing ready or planned (or missing counts)");
+});
+
+// The grid opens on ready items (the script hides planned placeholders until
+// the Ready / Planned switch or ?view=planned asks for them). The planned
+// cards must still be in the page, and the counts the script reads must
+// match the cards the build rendered.
+test("catalog keeps planned items one switch away, with counts that match", () => {
+  const html = readFileSync(join(DIST, "catalog", "index.html"), "utf8");
+  const live = (html.match(/class="cat-item live"/g) || []).length;
+  const planned = (html.match(/class="cat-item"/g) || []).length;
+  const all = catalogTabs(html).find((t) => t.id === "all");
+  assert.ok(all, "All tab found");
+  assert.equal(all.ready, live, "All tab data-ready equals the ready cards");
+  assert.equal(all.planned, planned, "All tab data-planned equals the planned cards");
+  const view = (v) => html.match(new RegExp(`<button\\b[^>]*data-view="${v}"[^>]*>[^<]*<span class="n"[^>]*>(\\d+)</span>`));
+  const ready = view("ready");
+  const plan = view("planned");
+  assert.ok(ready && plan, "Ready / Planned switch found");
+  assert.match(ready[0], /aria-pressed="true"/, "Ready is the default view");
+  assert.equal(Number(ready[1]), live, "Ready count");
+  assert.equal(Number(plan[1]), planned, "Planned count");
 });
 
 // npm may refuse the second package name as too similar to `wish-themes`, so

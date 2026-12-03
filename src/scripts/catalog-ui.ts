@@ -1,10 +1,13 @@
-// Eager code is dependency-free and tiny: tab/chip/show-more filtering.
+// Eager code is dependency-free and tiny: view/tab/chip/show-more filtering.
 // The search engine (synonyms + BM25 + typo tolerance) lives in a separate
 // chunk that loads on first interaction with the search box.
 const LIMIT = 9; // 3×3 before "Show all"
 const grid = document.getElementById("cat-grid");
 const emptyEl = document.getElementById("cat-empty");
 const countEl = document.getElementById("cat-count");
+const altEl = document.getElementById("cat-alt");
+const altText = altEl?.querySelector<HTMLElement>(".cat-alt-text") ?? null;
+const altBtn = altEl?.querySelector<HTMLButtonElement>(".cat-alt-btn") ?? null;
 const moreLink = document.getElementById("cat-more") as HTMLAnchorElement | null;
 const searchInput = document.getElementById(
   "cat-search"
@@ -12,19 +15,33 @@ const searchInput = document.getElementById(
 const tabs = Array.from(
   document.querySelectorAll<HTMLButtonElement>(".cat-tabs .chip")
 );
+const viewBtns = Array.from(
+  document.querySelectorAll<HTMLButtonElement>(".cat-view button")
+);
 const groupRows = Array.from(
   document.querySelectorAll<HTMLElement>(".cat-groups")
 );
 
+/** Which shelf the grid shows: what ships today, or the planned backlog. */
+type View = "ready" | "planned";
+const NOUN: Record<string, [string, string]> = {
+  theme: ["theme", "themes"],
+  component: ["component", "components"],
+  asset: ["asset", "assets"],
+  all: ["item", "items"],
+};
+
 if (grid) {
   const items = Array.from(grid.querySelectorAll<HTMLElement>(".cat-item"));
 
+  // The catalog opens on ready items; planned placeholders are one click
+  // (or ?view=planned) away instead of a 38,000px tail under the real work.
+  let view: View = "ready";
   let tab = "all";
   let bucket = "all";
   // The standalone /catalog page shows everything; the landing section
   // collapses to LIMIT and links to /catalog for the rest.
   const showAll = grid.dataset.showAll === "true";
-  const published: Record<string, number> = JSON.parse(moreLink?.dataset.published || "{}");
   /** id -> rank when a query is active, else null */
   let ranks: Map<string, number> | null = null;
 
@@ -43,13 +60,25 @@ if (grid) {
     return searchLoading;
   }
 
+  const other = (v: View): View => (v === "ready" ? "planned" : "ready");
+
+  /** Build-time count for a tab in a view (data-ready / data-planned). */
+  function tabCount(id: string, v: View): number {
+    const btn = tabs.find((t) => t.dataset.tab === id);
+    return Number(btn?.dataset[v] ?? 0);
+  }
+
+  function passes(el: HTMLElement, v: View): boolean {
+    if (el.classList.contains("live") !== (v === "ready")) return false;
+    if (tab !== "all" && el.dataset.type !== tab) return false;
+    if (bucket !== "all" && el.dataset.bucket !== bucket) return false;
+    if (ranks && !ranks.has(el.dataset.id || "")) return false;
+    return true;
+  }
+
   function apply() {
-    const visible = items.filter((el) => {
-      if (tab !== "all" && el.dataset.type !== tab) return false;
-      if (bucket !== "all" && el.dataset.bucket !== bucket) return false;
-      if (ranks && !ranks.has(el.dataset.id || "")) return false;
-      return true;
-    });
+    const visible = items.filter((el) => passes(el, view));
+    const otherCount = items.filter((el) => passes(el, other(view))).length;
 
     // A live query shows every match ranked by relevance; landing browse
     // mode collapses to LIMIT and defers the rest to /catalog.
@@ -61,31 +90,83 @@ if (grid) {
       el.style.order = isShown && ranks ? String(ranks.get(el.dataset.id!)) : "";
     });
 
-    if (emptyEl) emptyEl.hidden = visible.length !== 0;
+    renderAlt(visible.length, otherCount);
+    if (emptyEl) emptyEl.hidden = visible.length !== 0 || otherCount !== 0;
     if (countEl) {
-      // The untouched landing grid leaves the count to the "See all N ready
-      // today" link: "of 277" counts planned placeholders and read as a
-      // contradiction next to it. A search or filter brings the count back.
+      // The untouched landing grid leaves the count to the "See all" link,
+      // which already says how many there are. A search or filter brings the
+      // count back.
       const landingBrowse = !showAll && !ranks && tab === "all" && bucket === "all";
       countEl.textContent = visible.length && !landingBrowse
         ? `showing ${shown.length} of ${visible.length}`
         : "";
     }
     if (moreLink) {
-      // The label counts what is published (the build's own numbers), not the
-      // planned placeholders, and the link opens the same tab in /catalog.
-      const ready = published[tab] ?? 0;
+      // The label counts the build's own numbers for this tab and view, and
+      // the link opens the same tab and view in /catalog.
+      const n = tabCount(tab, view);
       moreLink.hidden = shown.length >= visible.length;
       moreLink.textContent =
-        ready > 1 ? `See all ${ready} ready today` : ready === 1 ? "See the 1 ready today" : "See the full catalog";
-      moreLink.href = tab === "all" ? "/catalog" : `/catalog?tab=${encodeURIComponent(tab)}`;
+        view === "planned"
+          ? `See all ${n} planned`
+          : n > 1 ? `See all ${n} ready today` : n === 1 ? "See the 1 ready today" : "See the full catalog";
+      const q = new URLSearchParams();
+      if (tab !== "all") q.set("tab", tab);
+      if (view === "planned") q.set("view", "planned");
+      moreLink.href = `/catalog${q.toString() ? `?${q}` : ""}`;
     }
+    updateCounts();
   }
 
   /**
-   * The landing's first LIMIT cards. Unfiltered, that is the mix the build
-   * picked (data-home: themes, assets and a component), topped up in grid
-   * order if it is short; on a tab or group, simply the first LIMIT.
+   * When the other shelf has matches, say so and offer it: as the empty state
+   * when this view has nothing, as a quiet line when a query matches both.
+   */
+  function renderAlt(here: number, there: number) {
+    if (!altEl || !altText || !altBtn) return;
+    const show = there > 0 && (here === 0 || ranks !== null);
+    altEl.hidden = !show;
+    if (!show) return;
+    const [one, many] = NOUN[tab] ?? NOUN.all;
+    const noun = there === 1 ? one : many;
+    const alt = other(view);
+    const q = searchInput?.value.trim() ?? "";
+    let text: string;
+    if (here > 0) {
+      text = `${there} ${alt} ${noun} also ${there === 1 ? "matches" : "match"}.`;
+    } else if (ranks) {
+      text = view === "ready"
+        ? `Nothing ready matches “${q}” yet, but ${there} planned ${noun} ${there === 1 ? "does" : "do"}.`
+        : `Nothing planned matches “${q}”, but ${there} ready ${noun} ${there === 1 ? "does" : "do"}.`;
+    } else {
+      text = view === "ready"
+        ? `Nothing here is ready yet, but ${there} ${noun} ${there === 1 ? "is" : "are"} planned.`
+        : `Nothing here is planned. ${there} ${noun} ${there === 1 ? "is" : "are"} ready.`;
+    }
+    altEl.classList.toggle("is-empty", here === 0);
+    altText.textContent = text;
+    altBtn.textContent = `Show ${alt} (${there})`;
+    altBtn.dataset.view = alt;
+  }
+
+  /** Tab chips count the current view; the view switch counts the current tab. */
+  function updateCounts() {
+    tabs.forEach((t) => {
+      const n = t.querySelector(".n");
+      if (n) n.textContent = String(tabCount(t.dataset.tab || "all", view));
+    });
+    viewBtns.forEach((b) => {
+      const v = b.dataset.view as View;
+      const n = b.querySelector(".n");
+      if (n) n.textContent = String(tabCount(tab, v));
+      b.setAttribute("aria-pressed", String(v === view));
+    });
+  }
+
+  /**
+   * The landing's first LIMIT cards. Unfiltered and ready, that is the mix
+   * the build picked (data-home: themes, assets and a component), topped up
+   * in grid order if it is short; otherwise simply the first LIMIT.
    */
   function landingSlice(visible: HTMLElement[]): HTMLElement[] {
     if (tab !== "all" || bucket !== "all") return visible.slice(0, LIMIT);
@@ -103,6 +184,37 @@ if (grid) {
     });
   }
 
+  /**
+   * Mirror the view, tab and group into the URL (replaceState, no history
+   * entry, no storage), so a copied link reopens the same shelf. Other
+   * parameters are kept; `category` is folded into tab and bucket.
+   */
+  function syncUrl() {
+    const p = new URLSearchParams(location.search);
+    ["category", "tab", "bucket", "view"].forEach((k) => p.delete(k));
+    if (tab !== "all") p.set("tab", tab);
+    if (bucket !== "all") p.set("bucket", bucket);
+    if (view === "planned") p.set("view", "planned");
+    const qs = p.toString();
+    history.replaceState(history.state, "", `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`);
+  }
+
+  function setView(v: View) {
+    view = v;
+    apply();
+    syncUrl();
+  }
+
+  viewBtns.forEach((b) =>
+    b.addEventListener("click", () => setView(b.dataset.view as View))
+  );
+
+  altBtn?.addEventListener("click", () => {
+    setView((altBtn.dataset.view as View) || "planned");
+    // The button that was clicked may now be hidden; keep focus on the switch.
+    viewBtns.find((b) => b.dataset.view === view)?.focus();
+  });
+
   tabs.forEach((t) =>
     t.addEventListener("click", () => {
       tabs.forEach((x) => x.classList.remove("active"));
@@ -111,6 +223,7 @@ if (grid) {
       bucket = "all";
       setGroupRow();
       apply();
+      syncUrl();
     })
   );
 
@@ -124,16 +237,19 @@ if (grid) {
       chip.classList.add("active");
       bucket = chip.dataset.bucket || "all";
       apply();
+      syncUrl();
     })
   );
 
   // Deep links: /catalog?category=admin preselects the Web (theme) tab and
   // that theme group, so a preview breadcrumb can jump straight to it;
-  // /catalog?tab=asset (optionally &bucket=scenes) opens any tab directly.
+  // /catalog?tab=asset (optionally &bucket=scenes) opens any tab directly,
+  // and &view=planned opens the planned shelf.
   const liveBucket: Record<string, string> = JSON.parse(
     grid.dataset.liveBucket || "{}"
   );
   const params = new URLSearchParams(location.search);
+  if (params.get("view") === "planned") view = "planned";
   const deepCat = params.get("category");
   const deepTab = deepCat && liveBucket[deepCat] ? "theme" : params.get("tab");
   const deepBucket = deepCat ? liveBucket[deepCat] : params.get("bucket");
