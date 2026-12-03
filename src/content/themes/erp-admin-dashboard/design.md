@@ -73,61 +73,61 @@ colors:
 
 typography:
   page-title:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 20px
     fontWeight: 600
     lineHeight: 28px
     letterSpacing: -0.012em
   figure:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 24px
     fontWeight: 600
     lineHeight: 32px
     letterSpacing: -0.02em
   figure-chart:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 22px
     fontWeight: 600
     lineHeight: 28px
     letterSpacing: -0.02em
   panel-title:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 15px
     fontWeight: 600
     lineHeight: 22px
     letterSpacing: -0.01em
   card-title:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 14px
     fontWeight: 600
     lineHeight: 20px
     letterSpacing: 0
   body:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
     letterSpacing: 0
   table:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 13px
     fontWeight: 400
     lineHeight: 18px
     letterSpacing: 0
   label:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 13px
     fontWeight: 500
     lineHeight: 18px
     letterSpacing: 0
   caption:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
     letterSpacing: 0
   overline:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 11px
     fontWeight: 600
     lineHeight: 16px
@@ -145,7 +145,7 @@ typography:
     lineHeight: 16px
     letterSpacing: 0
   axis:
-    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Source Sans 3, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 11px
     fontWeight: 400
     lineHeight: 14px
@@ -291,7 +291,7 @@ Designed, not inverted. The theme follows `prefers-color-scheme` and the top bar
 | `selected` | `#FDF4EE` | `#2A1E18` |
 | `line` / `line-strong` | `#E3E5E9` / `#CDD1D7` | `#2A2C32` / `#3B3E46` |
 | `ink` / `ink-2` / `ink-3` | `#16181D` / `#474C55` / `#636973` | `#ECEDEF` / `#B9BDC4` / `#959AA3` |
-| `accent` | `#C2410C` | `#EB6F35` (marks); buttons stay `#C2410C` |
+| `accent` | `#C2410C` | `#EB6F35` (indicators, focus, links); chart bars `#D7632F` so thirty bars side by side do not glare; buttons stay `#C2410C` |
 | `accent-soft` / `accent-ink` | `#FCEEE6` / `#A3360A` | `#35211A` / `#F6A27A` |
 | `series-2` | `#868D97` | `#6B717C` |
 | `pos` / `pos-soft` | `#1D6B42` / `#E5F2EA` | `#5CC490` / `#14281D` |
@@ -329,7 +329,7 @@ The worst text pair is 4.84:1. Hairlines are below 3:1 on purpose; fields are id
 
 ## Typography
 
-**Public Sans** (400, 500, 600) for everything, with tabular figures switched on for the whole page, so every column of money lines up. **JetBrains Mono** (400, 500) only for document numbers and SKUs (SO-24641, INV-30775, CW-PLR-WP250) and keycaps, where fixed width makes numbers easy to compare down a column. Both come from one Google Fonts request.
+**Source Sans 3** (400, 500, 600) for everything. Its figures are tabular by default and `tabular-nums` is set on the page as well, so every column of money lines up. (Libre Franklin was tried first; as Google Fonts serves it, `tabular-nums` has no effect and a 1 is a third narrower than a 0, which breaks money columns.) **JetBrains Mono** (400, 500) only for document numbers and SKUs (SO-24641, INV-30775, CW-PLR-WP250) and keycaps, where fixed width makes numbers easy to compare down a column. Both come from one Google Fonts request.
 
 Sizes are few: 20 for the page title, 24 for KPI figures (pence in `ink-3`), 22 for the chart total, 15 for the panel's module name, 14 for card titles and body, **13 for tables**, 12 for captions, 11 uppercase for group labels and axes.
 

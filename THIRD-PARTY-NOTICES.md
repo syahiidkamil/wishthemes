@@ -32,6 +32,7 @@ Used in:
 - `src/content/themes/banking-dashboard/`
 - `src/content/themes/coffee-subscription-store/`
 - `src/content/themes/crm-dashboard/`
+- `src/content/themes/erp-admin-dashboard/`
 - `src/content/themes/fitness-tracker-mobile-app/`
 - `src/content/themes/food-delivery-mobile-app/`
 - `src/content/themes/hotel-software-landing/`
@@ -63,6 +64,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `banking-dashboard` | Red Hat Text |
 | `coffee-subscription-store` | Figtree |
 | `crm-dashboard` | Public Sans |
+| `erp-admin-dashboard` | Source Sans 3, JetBrains Mono |
 | `fitness-tracker-mobile-app` | None: the system font stack |
 | `food-delivery-mobile-app` | None: the system font stack |
 | `hotel-software-landing` | Onest |
