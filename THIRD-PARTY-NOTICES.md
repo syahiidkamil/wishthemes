@@ -29,6 +29,7 @@ Used in:
 
 - `src/content/themes/ai-receptionist-landing/`
 - `src/content/themes/apparel-store/`
+- `src/content/themes/banking-dashboard/`
 - `src/content/themes/coffee-subscription-store/`
 - `src/content/themes/hotel-software-landing/`
 - `src/content/themes/interior-studio-site/`
@@ -54,6 +55,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 |---|---|
 | `ai-receptionist-landing` | Instrument Sans |
 | `apparel-store` | Newsreader, Hanken Grotesk |
+| `banking-dashboard` | Manrope |
 | `coffee-subscription-store` | Figtree |
 | `hotel-software-landing` | Onest |
 | `interior-studio-site` | Host Grotesk, Source Serif 4 |
