@@ -8,6 +8,7 @@ import { wishUrlFor } from "./wish.js";
  *   group: string, description: string, tags: string[],
  *   category?: string, assetKind?: string, tier?: number, backlogId?: string,
  *   files: { name: string, url: string }[], page?: string, preview?: string, wishUrl?: string,
+ *   photos?: number, photoCredits?: string,
  *   date?: string, raw: object
  * }} Item
  */
@@ -66,27 +67,37 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
   // Records without a slug cannot be named or installed; skip rather than show "undefined".
   const entries = (v) => list(v).filter((e) => e && typeof e.slug === "string" && e.slug);
 
-  const themes = entries(registry.themes).map((t) => ({
-    id: String(t.slug),
-    kind: "theme",
-    status: "published",
-    title: String(t.title ?? t.slug),
-    group: themeGroup(t),
-    category: t.category,
-    description: String(t.description ?? ""),
-    tags: list(t.tags).map(String),
-    backlogId: t.backlogId,
-    files: [
-      ["index.html", abs(t.files?.html)],
-      ["components.html", abs(t.files?.components)],
-      ["design.md", abs(t.files?.design)],
-    ]
-      .filter(([, url]) => url)
-      .map(([name, url]) => ({ name, url })),
-    page: new URL(`themes/${encodeURIComponent(t.slug)}`, base).href,
-    date: t.date,
-    raw: t,
-  }));
+  const themes = entries(registry.themes).map((t) => {
+    // Registry 1.2 adds files.media: every bundle file beyond the core ones
+    // (photographs and their PHOTOS.md credits), flat beside index.html, which
+    // loads them by relative path. Absent before 1.2, so it defaults to none.
+    const media = fileList(t.files?.media, abs);
+    return {
+      id: String(t.slug),
+      kind: "theme",
+      status: "published",
+      title: String(t.title ?? t.slug),
+      group: themeGroup(t),
+      category: t.category,
+      description: String(t.description ?? ""),
+      tags: list(t.tags).map(String),
+      backlogId: t.backlogId,
+      files: [
+        ...[
+          ["index.html", abs(t.files?.html)],
+          ["components.html", abs(t.files?.components)],
+          ["design.md", abs(t.files?.design)],
+        ]
+          .filter(([, url]) => url)
+          .map(([name, url]) => ({ name, url })),
+        ...media,
+      ],
+      ...photoSummary(media),
+      page: new URL(`themes/${encodeURIComponent(t.slug)}`, base).href,
+      date: t.date,
+      raw: t,
+    };
+  });
 
   const assets = entries(registry.assets).map((a) => ({
     id: String(a.slug),
@@ -136,7 +147,26 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
   return [...themes, ...components, ...assets, ...skills];
 }
 
-/** Asset and skill files arrive as [{ name, url }]; names are validated at install time. */
+/*
+ * The site's own rules (src/lib/catalog.ts): a theme photograph is a flat
+ * `photo-*.webp`, and PHOTOS.md holds the credits. Other media files are
+ * installed but not counted as photos.
+ */
+const isThemePhoto = (name) => /^photo-.+\.webp$/i.test(name);
+const isPhotoCredits = (name) => name.toLowerCase() === "photos.md";
+
+/**
+ * Photo count and credits file for a theme's media, or nothing at all when it
+ * has no photos, so themes without them keep exactly their old shape (and JSON).
+ */
+function photoSummary(media) {
+  const photos = media.filter((f) => isThemePhoto(f.name)).length;
+  if (!photos) return {};
+  const credits = media.find((f) => isPhotoCredits(f.name))?.name;
+  return { photos, ...(credits ? { photoCredits: credits } : {}) };
+}
+
+/** Media, asset and skill files arrive as [{ name, url }]; names are validated at install time. */
 function fileList(files, abs) {
   if (!Array.isArray(files)) return [];
   return files.map((f) => ({ name: String(f?.name ?? ""), url: abs(f?.url) ?? "" }));

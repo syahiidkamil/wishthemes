@@ -86,17 +86,21 @@ Copy rule for every user-facing string: no em dashes.
 
 Served at `/asset-files/<slug>/<file>` and `/asset-files/<slug>/bundle.zip`. Page: `/assets/<slug>`.
 
-### Registry v1.1 (`/registry.json`, additive over 1.0.0)
+### Registry v1.2 (`/registry.json`, additive over 1.0.0 and 1.1.0)
 
 ```jsonc
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "generatedAt": "...",
   "count": 9,                       // themes, unchanged meaning
   "themes": [{
     "slug": "...", "title": "...", "category": "...", "tags": [], "frameworks": [],
     "description": "...", "thumbnail": "https://...",
-    "files": { "html": "...", "components": "...", "design": "...", "bundle": "..." },
+    "files": {
+      "html": "...", "components": "...", "design": "...", "bundle": "...",
+      "media": [{ "name": "PHOTOS.md", "url": "https://..." }, { "name": "photo-lobby.webp", "url": "https://..." }]
+    },                              // media: new in 1.2, always a list (empty when none); every
+                                    // served top-level file but the core four, in name order
     "links": {}, "featured": false, "date": "2026-12-03",
     "backlogId": "T003",            // new, optional
     "group": "admin/operations"     // new: catalog group (fulfilled backlog item's, else by category)

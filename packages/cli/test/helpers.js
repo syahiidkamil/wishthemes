@@ -63,6 +63,22 @@ const INVENTORY = {
   description: "A pharmacy warehouse admin with a compact product table and expiry signals.",
 };
 
+/**
+ * Bytes a .webp fixture serves: a RIFF header then every byte value, so the
+ * body is not valid UTF-8 and any trip through a string would change it.
+ */
+export function binaryFor(name) {
+  const body = Array.from({ length: 512 }, (_, i) => (i * 7 + name.length) & 0xff);
+  return Buffer.concat([Buffer.from("RIFF"), Buffer.from(body), Buffer.from([0xc3, 0x28, 0xff, 0xfe])]);
+}
+
+/** A registry 1.2 theme whose bundle ships extra media files (photographs, credits). */
+function mediaTheme(base, slug, mediaNames, extra) {
+  const entry = themeEntry(base, "v12", slug, extra);
+  entry.files.media = mediaNames.map((name) => ({ name, url: file(base, "v12", slug, name) }));
+  return entry;
+}
+
 /** Registries by scenario name; each is built per request so URLs carry the live port. */
 const SCENARIOS = {
   v11: (base) => ({
@@ -128,6 +144,29 @@ const SCENARIOS = {
       },
     ],
   }),
+  // 1.2: every theme has files.media (empty when it has none), plus themes with photos.
+  v12: (base) => {
+    const v11 = SCENARIOS.v11(base);
+    const themes = v11.themes.map((t) => ({ ...t, files: { ...t.files, media: [] } }));
+    const portfolio = { category: "portfolio", tags: ["photography"], description: "A studio portfolio." };
+    return {
+      ...v11,
+      version: "1.2.0",
+      count: themes.length + 3,
+      themes: [
+        ...themes,
+        // The site sorts with localeCompare, which puts PHOTOS.md after the photos.
+        mediaTheme(base, "studio-portfolio", ["photo-hero.webp", "photo-team.webp", "PHOTOS.md"], {
+          title: "Studio Portfolio",
+          ...portfolio,
+        }),
+        // Its second photo 404s: the install must leave nothing behind.
+        mediaTheme(base, "broken-media", ["photo-ok.webp", "photo-missing.webp"], { title: "Broken media", ...portfolio }),
+        // A media name that tries to climb out of the theme folder.
+        mediaTheme(base, "media-escape", ["photo-ok.webp", "../photo-evil.webp"], { title: "Media escape", ...portfolio }),
+      ],
+    };
+  },
   v10: (base) => ({
     version: "1.0.0",
     count: 1,
@@ -179,6 +218,14 @@ export async function startServer() {
     if (registryFor && rest === "registry.json") return json(registryFor(base, server));
     if (registryFor && rest === "backlog.json" && scenario !== "no-backlog") {
       return json({ version: "1.0.0", count: BACKLOG.length, items: BACKLOG });
+    }
+    if (scenario === "files" && rest.includes("missing")) {
+      res.writeHead(404);
+      return res.end("not found");
+    }
+    if (scenario === "files" && rest.endsWith(".webp")) {
+      res.writeHead(200, { "content-type": "image/webp" });
+      return res.end(binaryFor(path.basename(rest)));
     }
     if (scenario === "files") {
       res.writeHead(200, { "content-type": "text/plain" });

@@ -36,7 +36,7 @@
                 
  
 
-/** A theme as published in /registry.json v1.1. */
+/** A theme as published in /registry.json v1.2. */
                                 
                
                 
@@ -45,7 +45,14 @@
                        
                       
                     
-                                                                              
+          
+                 
+                       
+                   
+                   
+                                                                                          
+                                           
+    
                                             
                     
                    
@@ -55,7 +62,7 @@
                 
  
 
-/** An SVG asset set as published in /registry.json v1.1. */
+/** An SVG asset set as published in /registry.json v1.2. */
                                 
                
                 
@@ -105,7 +112,7 @@ export const KIND_GROUP                         = {
   decorative: "assets/decorative",
 };
 
-/** A standalone component as published in /registry.json v1.1. */
+/** A standalone component as published in /registry.json v1.2. */
                                     
                
                 

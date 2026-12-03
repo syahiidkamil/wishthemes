@@ -20,6 +20,7 @@ Downloads a published item by slug (or by its backlog id, such as T003).
 A slug is looked up in themes, then components, then assets, then skills.
 
   theme      index.html, components.html, design.md  into ./wishthemes/<slug>/
+             plus its photo-*.webp files and PHOTOS.md when it has photos
   component  index.html, component.md                into ./wishthemes/<slug>/
   asset      its SVG files and usage.md               into ./wishthemes/<slug>/
   skill      SKILL.md and any extra files             into ./.claude/skills/wish-themes/
@@ -60,6 +61,8 @@ Examples:
     }
     for (const f of written) ctx.out.line(display(env.cwd, f.path));
     ctx.out.note(`Added ${item.kind} ${item.id}. ${NEXT_STEP[item.kind] ?? ""}`.trim());
+    // Photo licences (CC BY in particular) require the credit to travel with the photos.
+    if (item.photoCredits) ctx.out.note(`Keep ${item.photoCredits} with the photos: it holds their credits and licences.`);
   },
 };
 

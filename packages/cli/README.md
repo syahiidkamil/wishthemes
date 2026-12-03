@@ -44,7 +44,7 @@ then components, then assets, then skills.
 
 | Kind | Files | Goes to |
 |---|---|---|
-| theme | `index.html`, `components.html`, `design.md` | `./wishthemes/<slug>/` |
+| theme | `index.html`, `components.html`, `design.md`, plus its photos and `PHOTOS.md` when it has them | `./wishthemes/<slug>/` |
 | component | `index.html`, `component.md` | `./wishthemes/<slug>/` |
 | asset | its SVG files and `usage.md` | `./wishthemes/<slug>/` |
 | skill | `SKILL.md` and any extra files | `./.claude/skills/wish-themes/` |
@@ -62,6 +62,10 @@ $ npx wish-themes add design-skill
 
 - `--dir <path>` installs into exactly that folder instead.
 - Existing files are never overwritten unless you pass `--force`.
+- Themes with photographs also get their `photo-*.webp` files and a
+  `PHOTOS.md` with each photo's credit and licence, flat beside `index.html`,
+  which loads them by relative path. Keep `PHOTOS.md` with the photos: some
+  licences (CC BY) require the credit to travel with them.
 - A backlog id works too: `add T003` installs the theme that fulfilled T003.
 - Adding a planned item exits with code 4 and prints the link to wish for it.
 
@@ -82,7 +86,8 @@ npx wish-themes list assets/spot-vertical
 ### `info <slug>`
 
 One item in detail: status, group, tags, description, files with their URLs,
-the page or preview link, and the install command (or the wish link for a
+the page or preview link, the photo count for a theme with photographs (and
+where their credits are), and the install command (or the wish link for a
 planned item).
 
 ```sh

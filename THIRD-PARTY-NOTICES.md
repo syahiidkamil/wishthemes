@@ -1,8 +1,8 @@
 # Third-party notices
 
 Wish Themes is MIT licensed (see `LICENSE`). Some themes and components include a small number of
-icons from open-source icon sets, inlined as SVG, and every theme loads its typefaces from Google
-Fonts. This file lists them.
+icons from open-source icon sets, inlined as SVG, every theme loads its typefaces from Google
+Fonts, and some themes ship photographs under their own licences. This file lists them.
 
 Every file that inlines third-party icons also carries a one-line licence comment near the top, so
 the notice travels with the file when you copy it.
@@ -72,6 +72,27 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `waitlist-page` | Fredoka |
 
 The standalone components and the SVG assets load no fonts.
+
+## Photographs
+
+Some themes ship photographs as `photo-*.webp` files next to their `index.html`. The photographs are
+not covered by the project's MIT licence. Each one keeps the licence its photographer published it
+under: CC0, Public Domain Mark or CC BY. Share-alike, non-commercial and no-derivatives licences are
+not used.
+
+Every theme that ships photographs has a `PHOTOS.md` in the same folder with one row per file: the
+photographer, the source page and the licence. Keep `PHOTOS.md` with the photographs when you copy a
+theme. A CC BY photograph needs its credit wherever you publish it.
+
+The photographs were found through Openverse and Wikimedia Commons and were cropped, resized and
+converted to WebP. Two things to know before you use them in your own product:
+
+- There are no model releases or property releases on file. A licence from the photographer does not
+  cover the rights of a person or a private place shown in the photograph.
+- The licence listed is the one shown on the source page when the photograph was collected. Check
+  the source page yourself if the photograph matters to your launch.
+
+The simplest path is to treat them as placeholders and replace them with your own.
 
 ## Names inside the themes
 

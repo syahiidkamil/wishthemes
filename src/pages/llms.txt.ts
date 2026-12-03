@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { loadCatalog } from "../lib/catalog";
+import { isThemePhoto, loadCatalog, type CatalogTheme } from "../lib/catalog";
 import {
   CLI_PUBLISHED,
   DESIGN_SKILL,
@@ -14,11 +14,20 @@ export const GET: APIRoute = async ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";
   const { themes, assets, components, planned } = await loadCatalog();
 
+  // Photographs are separate files the page needs; say so, and where the
+  // credits (and their non-MIT licences) are.
+  const photoNote = (t: CatalogTheme) => {
+    const photos = t.media.filter((m) => isThemePhoto(m.name)).length;
+    const credits = t.media.find((m) => m.name === "PHOTOS.md");
+    if (!photos) return "";
+    const creditsText = credits ? `credits in [PHOTOS.md](${base}${credits.url})` : "credits missing";
+    return `, ${photos} ${photos === 1 ? "photo" : "photos"}, ${creditsText}`;
+  };
   const themeLines =
     themes
       .map(
         (t) =>
-          `- [${t.title}](${base}/themes/${t.slug}): ${t.description} Files: [index.html](${base}${t.files.html}), [design.md](${base}${t.files.design}), [components.html](${base}${t.files.components}), [ZIP bundle](${base}${t.files.bundle})`
+          `- [${t.title}](${base}/themes/${t.slug}): ${t.description} Files: [index.html](${base}${t.files.html}), [design.md](${base}${t.files.design}), [components.html](${base}${t.files.components}), [ZIP bundle](${base}${t.files.bundle})${photoNote(t)}`
       )
       .join("\n") || "No theme bundles are published yet.";
 
@@ -71,7 +80,7 @@ ${assetLines}
 
 ## Machine access
 
-- [Registry (JSON, v1.1)](${base}/registry.json): published themes, components, assets, and the agent skill, with absolute file URLs
+- [Registry (JSON, v1.2)](${base}/registry.json): published themes (with their photographs as \`files.media\`), components, assets, and the agent skill, with absolute file URLs
 - [Agent skill](${base}${DESIGN_SKILL.path}): ${DESIGN_SKILL.description}
 ${cliLines}
 

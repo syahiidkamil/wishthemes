@@ -33,7 +33,7 @@ export interface SearchResult {
   score: number;
 }
 
-/** A theme as published in /registry.json v1.1. */
+/** A theme as published in /registry.json v1.2. */
 export interface RegistryTheme {
   slug: string;
   title: string;
@@ -42,7 +42,14 @@ export interface RegistryTheme {
   frameworks: string[];
   description: string;
   thumbnail: string;
-  files: { html: string; components: string; design: string; bundle: string };
+  files: {
+    html: string;
+    components: string;
+    design: string;
+    bundle: string;
+    /** v1.2: bundle files beyond the core four (photographs, PHOTOS.md); may be empty. */
+    media: { name: string; url: string }[];
+  };
   links: Record<string, string | undefined>;
   featured: boolean;
   /** YYYY-MM-DD */
@@ -52,7 +59,7 @@ export interface RegistryTheme {
   group: string;
 }
 
-/** An SVG asset set as published in /registry.json v1.1. */
+/** An SVG asset set as published in /registry.json v1.2. */
 export interface RegistryAsset {
   slug: string;
   title: string;
@@ -102,7 +109,7 @@ export const KIND_GROUP: Record<string, string> = {
   decorative: "assets/decorative",
 };
 
-/** A standalone component as published in /registry.json v1.1. */
+/** A standalone component as published in /registry.json v1.2. */
 export interface RegistryComponent {
   slug: string;
   title: string;

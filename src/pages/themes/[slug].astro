@@ -10,6 +10,7 @@ import CliCommand from "../../components/CliCommand.astro";
 import ThemePreview from "../../components/theme/ThemePreview.astro";
 import DesignTokens from "../../components/theme/DesignTokens.astro";
 import { bundleDir } from "../../lib/bundleFiles";
+import { fileSize, isThemePhoto, themeMedia } from "../../lib/catalog";
 import { readFontStylesheets } from "../../lib/designTokens";
 import { SITE_URL, cli } from "../../config/site";
 import "../../styles/detail.css";
@@ -26,13 +27,26 @@ const design = (await getEntry("designs", slug))?.data;
 const indexHtml = await readFile(`${bundleDir("themes", slug)}/index.html`, "utf8");
 const fontSheets = readFontStylesheets(indexHtml);
 
+// Photographs ship as files beside index.html. They get one summary row, not
+// one row each: a theme can carry a dozen, and their licences (not MIT) live
+// in PHOTOS.md. Any other extra file is listed like the core ones.
+const media = await themeMedia(slug);
+const photos = media.filter((m) => isThemePhoto(m.name));
+const credits = media.find((m) => m.name === "PHOTOS.md");
+const otherMedia = media.filter((m) => !isThemePhoto(m.name) && m !== credits);
+const photoBytes = photos.reduce((sum, m) => sum + m.bytes, 0);
+
 const files = [
   { name: "index.html", url: t.files.html, what: "The full page in one file: the ground truth.", copy: true },
   { name: "design.md", url: t.files.design, what: "Tokens, layout, and the reasoning behind them.", copy: true },
   { name: "components.html", url: t.files.components, what: "The same design's components, standalone.", copy: true },
   { name: "thumbnail.png", url: t.thumbnail, what: "1440 x 900 screenshot of the page.", copy: false },
+  ...otherMedia.map((m) => ({ name: m.name, url: m.url, what: `Bundle file, ${fileSize(m.bytes)}.`, copy: false })),
 ];
-const agentPrompt = `Rebuild the "${t.title}" theme from Wish Themes in my stack. Read ${SITE_URL}${t.files.html} first (the ground truth), then ${SITE_URL}${t.files.design} for the tokens and the reasoning. Keep the hierarchy, density, and component anatomy, port the tokens into my theme system, and replace the sample content with mine.`;
+const photoHint = photos.length
+  ? " Its " + photos.length + " photographs sit beside index.html in " + SITE_URL + "/theme-files/" + slug + "/ (credits and licences in PHOTOS.md)."
+  : "";
+const agentPrompt = `Rebuild the "${t.title}" theme from Wish Themes in my stack. Read ${SITE_URL}${t.files.html} first (the ground truth), then ${SITE_URL}${t.files.design} for the tokens and the reasoning.${photoHint} Keep the hierarchy, density, and component anatomy, port the tokens into my theme system, and replace the sample content with mine.`;
 ---
 
 <BaseLayout
@@ -92,6 +106,27 @@ const agentPrompt = `Rebuild the "${t.title}" theme from Wish Themes in my stack
                 </div>
               </li>
             ))
+          }
+          {
+            photos.length > 0 && (
+              <li class="dp-file dp-photos">
+                <code>
+                  {photos.length} {photos.length === 1 ? "photo" : "photos"}
+                </code>
+                <p>
+                  WebP photographs, {fileSize(photoBytes)} in all, beside index.html.
+                  Each carries its own licence, listed in PHOTOS.md; the MIT
+                  licence does not cover them.
+                </p>
+                <div class="dp-file-actions">
+                  {credits && (
+                    <a class="btn btn-secondary" href={credits.url}>
+                      PHOTOS.md
+                    </a>
+                  )}
+                </div>
+              </li>
+            )
           }
         </ul>
       </section>

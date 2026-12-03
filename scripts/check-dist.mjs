@@ -4,7 +4,8 @@
 // and the no-em-dash copy rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 
 const DIST = resolve(process.env.DIST_DIR ?? "dist");
@@ -39,9 +40,9 @@ test("dist/ exists (run `npm run build` first)", () => {
   assert.ok(existsSync(join(DIST, "index.html")), `no build found in ${DIST}`);
 });
 
-test("registry.json matches the v1.1 shape", () => {
+test("registry.json matches the v1.2 shape", () => {
   const r = readJson("registry.json");
-  assert.equal(r.version, "1.1.0");
+  assert.equal(r.version, "1.2.0");
   assert.ok(!Number.isNaN(Date.parse(r.generatedAt)), "generatedAt is a date");
   for (const key of ["themes", "assets", "components", "skills"]) {
     assert.ok(Array.isArray(r[key]), `registry.${key} is a list`);
@@ -57,6 +58,11 @@ test("registry.json matches the v1.1 shape", () => {
     for (const key of ["html", "components", "design", "bundle"]) {
       assert.ok(isString(t.files?.[key]), `${where}: files.${key}`);
     }
+    // v1.2: always a list (empty when the theme has no photographs).
+    assert.ok(
+      Array.isArray(t.files?.media) && t.files.media.every((f) => isString(f.name) && isString(f.url)),
+      `${where}: files.media is a list of { name, url }`
+    );
     assert.equal(typeof t.links, "object", `${where}: links`);
     assert.equal(typeof t.featured, "boolean", `${where}: featured`);
     assert.ok(isDay(t.date), `${where}: date`);
@@ -99,7 +105,10 @@ test("registry.json matches the v1.1 shape", () => {
 test("every file URL in registry.json exists in dist/", () => {
   const r = readJson("registry.json");
   const urls = [
-    ...r.themes.flatMap((t) => [t.thumbnail, ...Object.values(t.files), t.links?.preview]),
+    ...r.themes.flatMap((t) => {
+      const { media = [], ...core } = t.files;
+      return [t.thumbnail, ...Object.values(core), ...media.map((f) => f.url), t.links?.preview];
+    }),
     ...r.assets.flatMap((a) => [a.preview, a.bundle, ...a.files.map((f) => f.url)]),
     ...r.components.flatMap((c) => [
       c.preview,
@@ -162,4 +171,67 @@ test("built copy only shows the `npx wish-themes` command", () => {
     if (/npx\s+wishthemes\b/.test(readFileSync(file, "utf8"))) offenders.push(rel);
   }
   assert.deepEqual(offenders, [], "files showing `npx wishthemes`");
+});
+
+// Themes ship photographs as photo-*.webp beside index.html, credited in
+// PHOTOS.md (docs/design/reference-grounded-brief.md). A missing file is a
+// broken image in every copy of the bundle, an uncredited one is a licence
+// breach, and an oversized one slows every preview.
+const PHOTO_MAX_BYTES = 400 * 1024;
+const PHOTO_REF = /photo-[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*?\.webp/g;
+
+/** Problems with one theme folder's photographs; `dir` holds its served files. */
+export function photoProblems(slug, dir) {
+  const problems = [];
+  const names = readdirSync(dir);
+  const photos = names.filter((n) => /^photo-.+\.webp$/i.test(n));
+  for (const page of ["index.html", "components.html"].filter((n) => names.includes(n))) {
+    const refs = new Set(readFileSync(join(dir, page), "utf8").match(PHOTO_REF) ?? []);
+    for (const ref of refs) {
+      if (!names.includes(ref)) problems.push(`${slug}: ${page} references ${ref}, which is not in the folder`);
+    }
+  }
+  if (photos.length) {
+    const credits = names.includes("PHOTOS.md") ? readFileSync(join(dir, "PHOTOS.md"), "utf8") : null;
+    // One table row per file: a line that starts with `|` and names the file.
+    const rows = (credits ?? "").split("\n").filter((line) => line.trimStart().startsWith("|"));
+    for (const photo of photos) {
+      if (credits === null) problems.push(`${slug}: ${photo} has no PHOTOS.md to credit it`);
+      else if (!rows.some((row) => row.includes(photo))) problems.push(`${slug}: ${photo} has no row in PHOTOS.md`);
+      const bytes = statSync(join(dir, photo)).size;
+      if (bytes > PHOTO_MAX_BYTES) {
+        problems.push(`${slug}: ${photo} is ${Math.round(bytes / 1024)} KB, over the ${PHOTO_MAX_BYTES / 1024} KB limit`);
+      }
+    }
+  }
+  return problems;
+}
+
+test("theme photographs exist, are credited in PHOTOS.md, and are at most 400 KB", () => {
+  const r = readJson("registry.json");
+  const problems = r.themes.flatMap((t) => photoProblems(t.slug, join(DIST, "theme-files", t.slug)));
+  assert.deepEqual(problems, [], "theme photograph problems");
+});
+
+// No published theme has photographs yet, so the check above passes
+// vacuously; this proves it catches each failure on a throwaway folder.
+test("the photograph check catches missing, uncredited, and oversized photos", () => {
+  const dir = mkdtempSync(join(tmpdir(), "wt-photos-"));
+  try {
+    writeFileSync(join(dir, "index.html"), '<img src="photo-a.webp"><img src="./photo-gone.webp">');
+    writeFileSync(join(dir, "components.html"), '<div style="background:url(photo-b.webp)"></div>');
+    writeFileSync(join(dir, "photo-a.webp"), Buffer.alloc(10));
+    writeFileSync(join(dir, "photo-b.webp"), Buffer.alloc(401 * 1024));
+    writeFileSync(join(dir, "photo-c.webp"), Buffer.alloc(10));
+    writeFileSync(join(dir, "PHOTOS.md"), "| File | Shows |\n|---|---|\n| photo-a.webp | a |\n| photo-b.webp | b |\nphoto-c.webp is mentioned outside the table\n");
+    assert.deepEqual(photoProblems("fixture", dir), [
+      "fixture: index.html references photo-gone.webp, which is not in the folder",
+      "fixture: photo-b.webp is 401 KB, over the 400 KB limit",
+      "fixture: photo-c.webp has no row in PHOTOS.md",
+    ]);
+    rmSync(join(dir, "PHOTOS.md"));
+    assert.ok(photoProblems("fixture", dir).includes("fixture: photo-a.webp has no PHOTOS.md to credit it"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

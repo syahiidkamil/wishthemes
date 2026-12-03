@@ -70,7 +70,7 @@ Machine access is static and unauthenticated:
 
 | URL | What it returns |
 |---|---|
-| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.1: published `themes`, `components`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. |
+| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.2: published `themes`, `components`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. A theme's `files.media` lists its photographs and `PHOTOS.md` as `{ name, url }` (empty when it has none). |
 | [`/backlog.json`](https://wishthemes.com/backlog.json) | Everything still planned. Published items are removed at build time, matched by `backlogId`. |
 | [`/llms.txt`](https://wishthemes.com/llms.txt) | A short markdown map of the site for LLMs ([llmstxt.org](https://llmstxt.org)). |
 | `/theme-files/<slug>/<file>` | Any file of a theme bundle, plus `bundle.zip`. |
@@ -95,7 +95,7 @@ npm run preview    # serve dist/
 npm run og         # regenerate public/og.png from scripts/og/ after themes change
 ```
 
-`npm run check` fails when `registry.json` does not match the v1.1 shape, a registry file URL has no built file, a published item is still listed in `backlog.json`, or built copy contains an em dash.
+`npm run check` fails when `registry.json` does not match the v1.2 shape, a registry file URL has no built file, a published item is still listed in `backlog.json`, built copy contains an em dash, or a theme photograph is missing, uncredited in `PHOTOS.md`, or over 400 KB.
 
 `node scripts/shot.mjs http://localhost:4321 out 'home|/|390|844'` screenshots a page and reports console errors, failed requests, and horizontal overflow.
 

@@ -1,7 +1,10 @@
 import { CliError } from "./errors.js";
 
 const TIMEOUT_MS = 15_000;
-/** Themes are single HTML files; anything this large is a misconfigured or hostile server. */
+/**
+ * Per-file cap. The largest real files are theme photographs, which the site's
+ * check keeps under 400 KB; anything this large is a misconfigured or hostile server.
+ */
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
 /**

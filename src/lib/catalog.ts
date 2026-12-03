@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { getCollection } from "astro:content";
 import backlog from "../data/backlog.json";
 import { CATEGORY_GROUP, KIND_GROUP, type BacklogItem } from "../scripts/catalog-search";
@@ -28,6 +29,16 @@ export interface CatalogTheme {
   order?: number;
   /** Backlog-style group (`marketing/saas`), used by filters and search. */
   group: string;
+  /** Bundle files beyond the core four (photographs, PHOTOS.md); see `themeMedia`. */
+  media: ThemeMediaFile[];
+}
+
+/** A theme bundle file beyond the core four, e.g. `photo-lobby.webp` or `PHOTOS.md`. */
+export interface ThemeMediaFile {
+  name: string;
+  /** Site-relative URL (`/theme-files/<slug>/<name>`). */
+  url: string;
+  bytes: number;
 }
 
 export interface CatalogAsset {
@@ -83,6 +94,11 @@ const TAB_LABELS: [id: string, label: string][] = [
 
 // Files a component bundle must ship besides index.md (see the plan's contract).
 const COMPONENT_FILES = ["index.html", "component.md"];
+// Files every theme bundle ships, each with its own registry key; anything
+// else served from the folder is media (photographs and their PHOTOS.md).
+const THEME_CORE_FILES = ["index.html", "components.html", "design.md", "thumbnail.png"];
+/** A theme photograph: `photo-*.webp`, flat in the bundle (see the reference-grounded brief). */
+export const isThemePhoto = (name: string) => /^photo-.+\.webp$/i.test(name);
 
 /** Theme category -> the Web tab's filter bucket (`?category=` deep links). */
 export const CATEGORY_BUCKET: Record<string, string> = Object.fromEntries(
@@ -163,6 +179,9 @@ export async function loadCatalog() {
   const componentEntries = await getCollection("components");
   const usageIds = new Set((await getCollection("assetUsage")).map((u) => u.id));
 
+  const mediaById = new Map(
+    await Promise.all(themeEntries.map(async ({ id }) => [id, await themeMedia(id)] as const))
+  );
   const themes: CatalogTheme[] = themeEntries
     .map(({ id, data }) => ({
       slug: id,
@@ -179,6 +198,7 @@ export async function loadCatalog() {
       backlogId: data.backlogId,
       ...(data.order !== undefined ? { order: data.order } : {}),
       group: PLANNED_BY_ID.get(data.backlogId ?? "")?.group ?? CATEGORY_GROUP[data.category],
+      media: mediaById.get(id) ?? [],
     }))
     .sort(newestFirst);
 
@@ -241,6 +261,34 @@ export async function loadCatalog() {
   })).filter((tab) => tab.count > 0);
 
   return { themes, assets, components, planned, counts, tabs };
+}
+
+/**
+ * A theme bundle's media: every servable top-level file other than the core
+ * four, in name order. Served at /theme-files/<slug>/<name> and zipped with the
+ * bundle like the rest; the registry lists them as `files.media`.
+ */
+export async function themeMedia(slug: string): Promise<ThemeMediaFile[]> {
+  const files = (await servableFiles(bundleDir("themes", slug))).filter(
+    (f) => !THEME_CORE_FILES.includes(f.name)
+  );
+  return Promise.all(
+    files.map(async (f) => ({
+      name: f.name,
+      url: `/theme-files/${slug}/${f.name}`,
+      bytes: (await stat(f.sourcePath)).size,
+    }))
+  );
+}
+
+/**
+ * Human file size in decimal units ("640 KB", "2.1 MB"). Lives here, not in the
+ * theme page's frontmatter: the Astro compiler's scanner read the divisions in
+ * that one-liner as a regex literal and broke the getStaticPaths hoist.
+ */
+export function fileSize(bytes: number): string {
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1000))} KB`;
 }
 
 /** A component entry plus its bundle files; throws if a required file is missing. */

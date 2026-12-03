@@ -3,13 +3,15 @@ import { loadCatalog } from "../lib/catalog";
 import { DESIGN_SKILL } from "../config/site";
 import type { RegistryAsset, RegistryComponent, RegistryTheme } from "../scripts/catalog-search";
 
-// Static machine-readable registry served at /registry.json, version 1.1:
-// published themes, published SVG assets, and the agent skill. One source of
+// Static machine-readable registry served at /registry.json, version 1.2:
+// published themes, components, SVG assets, and the agent skill. One source of
 // truth shared by the website catalog, AI coding agents, and the
 // `wish-themes` CLI. Absolute URLs come from `site` in astro.config.mjs so
 // external fetchers get full links. 1.1 is additive over 1.0: `count` still
 // counts themes, and `backlogId`, `group`, `assets`, `components`, and
-// `skills` are new.
+// `skills` are new. 1.2 is additive over 1.1: a theme's `files.media` lists
+// the bundle files beyond the core four (photographs and PHOTOS.md) as
+// `{ name, url }`, always present, empty when there are none, like asset files.
 // `group` is the resolved catalog group (the fulfilled backlog item's group,
 // else the category/kind fallback): /backlog.json drops that item, so without
 // it the CLI could not place or rank a published item the way the site does.
@@ -38,6 +40,7 @@ export const GET: APIRoute = async ({ site }) => {
         components: abs(t.files.components),
         design: abs(t.files.design),
         bundle: abs(t.files.bundle),
+        media: t.media.map((m) => ({ name: m.name, url: abs(m.url) })),
       },
       links: Object.fromEntries(
         Object.entries(t.links).map(([key, url]) => [key, url && abs(url)])
@@ -92,7 +95,7 @@ export const GET: APIRoute = async ({ site }) => {
   ];
 
   const body = {
-    version: "1.1.0",
+    version: "1.2.0",
     generatedAt: new Date().toISOString(),
     count: themes.length,
     themes,

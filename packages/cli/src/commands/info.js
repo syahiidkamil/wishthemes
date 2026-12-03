@@ -43,9 +43,16 @@ Examples:
       ["page", item.page],
       ["preview", item.preview],
       ["wish", item.wishUrl],
+      ["photos", photoLine(item)],
       ...item.files.map((f, n) => [n ? "" : "files", `${f.name}  ${f.url}`]),
       ["install", item.status === "published" ? `npx wish-themes add ${item.id}` : undefined],
     ].filter(([, v]) => v !== undefined && v !== "");
     for (const line of columns(rows.map(([k, v]) => [k, String(v)]), [paint.dim])) ctx.out.line(line);
   },
 };
+
+/** "3 (credits in PHOTOS.md)", or undefined so themes without media show no row. */
+function photoLine(item) {
+  if (item.photos === undefined) return undefined;
+  return item.photoCredits ? `${item.photos} (credits in ${item.photoCredits})` : String(item.photos);
+}
