@@ -66,7 +66,8 @@ $ npx wish-themes add design-skill
   `PHOTOS.md` with each photo's credit and licence, flat beside `index.html`,
   which loads them by relative path. Keep `PHOTOS.md` with the photos: some
   licences (CC BY) require the credit to travel with them.
-- A backlog id works too: `add T003` installs the theme that fulfilled T003.
+- A backlog id works too: when a published item fulfils a backlog item, `add <backlog id>`
+  (for example `add T003`) installs that item.
 - Adding a planned item exits with code 4 and prints the link to wish for it.
 
 ### `list [group]`
@@ -120,9 +121,9 @@ The CLI is built to be called by agents as much as by people:
 A typical agent flow:
 
 ```sh
-npx wish-themes search "pricing page" --json --published   # pick an id
-npx wish-themes add pricing-page                           # fetch the bundle
-# then read wishthemes/pricing-page/design.md before writing any UI
+npx wish-themes search "inventory admin" --json --published   # pick an id
+npx wish-themes add inventory-warehouse-admin                 # fetch the bundle
+# then read wishthemes/inventory-warehouse-admin/design.md before writing any UI
 ```
 
 Install the agent skill once and your agent learns this flow on its own:

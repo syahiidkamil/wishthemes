@@ -1,7 +1,9 @@
 // Renders the site's default social card, public/og.png (1200 x 630), from
 // scripts/og/template.html plus a strip of real theme thumbnails.
 // Re-run after themes land: `npm run og`. Only published themes (folders with
-// an index.md) are used, featured first, then newest.
+// an index.md) are used, featured first, then newest, at most four; no slug is
+// named here. `npm run og -- <path>` writes elsewhere, to preview a card
+// without touching public/og.png.
 import { chromium } from "playwright";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -46,7 +48,7 @@ try {
   await page.setContent(html, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   if (thumbs.length === 0) await page.evaluate(() => document.body.classList.add("empty"));
-  const out = resolve(root, "public/og.png");
+  const out = process.argv[2] ? resolve(process.argv[2]) : resolve(root, "public/og.png");
   await page.screenshot({ path: out });
   console.log(`wrote ${out} with ${thumbs.length} theme thumbnail(s)`);
 } finally {

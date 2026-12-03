@@ -76,7 +76,8 @@ if (grid) {
       // planned placeholders, and the link opens the same tab in /catalog.
       const ready = published[tab] ?? 0;
       moreLink.hidden = shown.length >= visible.length;
-      moreLink.textContent = ready > 0 ? `See all ${ready} ready today` : "See the full catalog";
+      moreLink.textContent =
+        ready > 1 ? `See all ${ready} ready today` : ready === 1 ? "See the 1 ready today" : "See the full catalog";
       moreLink.href = tab === "all" ? "/catalog" : `/catalog?tab=${encodeURIComponent(tab)}`;
     }
   }

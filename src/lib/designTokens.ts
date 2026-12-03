@@ -5,10 +5,10 @@
 
 const COLOR_VALUE =
   /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|color)\([^)]*\))$/i;
-// `ch` is deliberate in monospace themes (Platen sets its horizontal rhythm in
+// `ch` is deliberate in monospace themes (a horizontal rhythm set in
 // characters); vw/vh appear in full-bleed layouts.
 const LENGTH_VALUE = /^-?\d*\.?\d+(px|rem|em|ch|vw|vh|%)?$/;
-// Wide or condensed display faces (Calque sets Archivo at 125%) state their
+// Wide or condensed display faces (Archivo at 125%, say) state their
 // width; a percentage or a CSS width keyword.
 const STRETCH_VALUE =
   /^(\d*\.?\d+%|normal|(ultra-|extra-|semi-)?(condensed|expanded))$/i;

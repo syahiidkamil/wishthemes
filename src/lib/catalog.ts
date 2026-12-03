@@ -135,7 +135,7 @@ const featuredFirst = <T extends { featured: boolean }>(list: T[]) =>
  * Slugs of the published items the home grid opens with: the first themes by
  * shelf order, then assets and components (featured first, then newest; the
  * lists arrive newest-first and the sort is stable). A type with too few items
- * gives its slots to more themes, then to whatever else is published.
+ * gives its slots to more themes, then to assets and components in turn.
  *
  * @param shelf themes already in shelf order
  */
@@ -148,8 +148,21 @@ export function homeSelection(
   const picks = (Object.keys(HOME_MIX) as (keyof typeof HOME_MIX)[]).flatMap((type) =>
     pools[type].slice(0, HOME_MIX[type])
   );
-  const rest = [...pools.theme, ...pools.asset, ...pools.component].filter((item) => !picks.includes(item));
+  const left = <T>(list: T[]) => list.filter((item) => !picks.includes(item as never));
+  // Spare slots go to more themes first; past those, assets and components
+  // alternate, so a catalog with one theme still opens with a mix of both.
+  const rest = [...left(pools.theme), ...interleave(left(pools.asset), left(pools.component))];
   return [...picks, ...rest].slice(0, HOME_SIZE).map((item) => item.slug);
+}
+
+/** a1, b1, a2, b2, ... then whatever is left of the longer list. */
+function interleave<A, B>(a: A[], b: B[]): (A | B)[] {
+  const out: (A | B)[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (i < a.length) out.push(a[i]);
+    if (i < b.length) out.push(b[i]);
+  }
+  return out;
 }
 
 /**

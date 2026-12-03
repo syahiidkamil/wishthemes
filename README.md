@@ -6,23 +6,7 @@ Every theme is one self-contained `index.html` (the ground truth you can open an
 
 MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](https://wishthemes.com)**.
 
-<table>
-  <tr>
-    <td><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow inventory admin" width="280"></td>
-    <td><img src="src/content/themes/ai-product-landing/thumbnail.png" alt="AI product landing page" width="280"></td>
-    <td><img src="src/content/themes/devtool-api-landing/thumbnail.png" alt="Dev-tool / API landing page" width="280"></td>
-  </tr>
-  <tr>
-    <td><img src="src/content/themes/analytics-dashboard/thumbnail.png" alt="Analytics dashboard" width="280"></td>
-    <td><img src="src/content/themes/crm-dashboard/thumbnail.png" alt="CRM dashboard" width="280"></td>
-    <td><img src="src/content/themes/developer-portfolio/thumbnail.png" alt="Developer portfolio" width="280"></td>
-  </tr>
-  <tr>
-    <td><img src="src/content/themes/fashion-storefront/thumbnail.png" alt="Fashion storefront" width="280"></td>
-    <td><img src="src/content/themes/design-agency-site/thumbnail.png" alt="Design agency site" width="280"></td>
-    <td><img src="src/content/themes/pricing-page/thumbnail.png" alt="Pricing page" width="280"></td>
-  </tr>
-</table>
+<img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow inventory admin, a pharmacy inventory admin theme" width="560">
 
 ## Why
 
@@ -39,10 +23,10 @@ Pick one on [wishthemes.com](https://wishthemes.com) or in the [catalog](https:/
    ```
 3. **CLI** (Node 18+, on npm soon):
    ```sh
-   npx wish-themes search "crm dashboard"
-   npx wish-themes add crm-dashboard
+   npx wish-themes search "inventory admin"
+   npx wish-themes add inventory-warehouse-admin
    npx wish-themes list
-   npx wish-themes info crm-dashboard
+   npx wish-themes info inventory-warehouse-admin
    ```
 4. **Agent prompt.** Paste this into your agent:
    > Use a theme from Wish Themes (https://wishthemes.com). Fetch https://wishthemes.com/registry.json, pick the theme that matches what I'm building, read its index.html (the ground truth) and design.md (the tokens and reasoning), then rebuild it in my stack.

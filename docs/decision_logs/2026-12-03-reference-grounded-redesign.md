@@ -36,8 +36,16 @@ moderate sizes, with product interfaces and real photographs as the visual. Ours
 4. Pilot first: four themes (hotel software landing, apparel store, store admin dashboard, interior
    studio site), reviewed against the references before the remaining categories are redone. The
    first round failed by scaling an unproven direction to seventeen themes.
-5. The seventeen first-round themes stay in git history. Whether any stay published is the owner's
-   call once the replacements exist; the recommendation is to retire them.
+5. The sixteen first-round themes are retired on `feat/launch-ready` in one commit (their folders
+   are removed; `inventory-warehouse-admin`, the original theme, stays). They remain in git
+   history, and `git revert` of that commit brings all of them back.
+
+   Update, same day: this was first recorded as the owner's call with a recommendation to retire.
+   It was acted on once the first pilot passed review, for two reasons. The owner's verdict covered
+   all of them ("All created so far ai slop designs"), so leaving them in a catalog he intends to
+   share works against the request. And a backlog item can be claimed by one theme only, so the
+   replacements could not take their proper categories (T107 fashion storefront, T003, T048, T073,
+   T130, T132) while the old themes held them.
 
 ## Options considered
 

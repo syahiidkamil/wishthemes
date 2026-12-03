@@ -29,6 +29,11 @@ workers do not commit, push, or touch files outside their lane.
 | `design-agency-site` | T023 | agency | Design agency site |
 | `pricing-page` | T103 | saas | Pricing page |
 
+> **Retired 2026-12-03.** The themes in this table were removed: the owner rejected the first
+> collection as illustrated and cartoonish. Their folders are gone, their backlog ids are planned
+> again, and new themes are built from real template references
+> (`docs/decision_logs/2026-12-03-reference-grounded-redesign.md`). The table stays as a record.
+
 ### Assets: 10 SVG sets (tier 1)
 
 | Slug | Backlog id | Kind |
@@ -162,6 +167,11 @@ components. Extended so every group in the catalog has at least one published it
 | `cart-checkout-flow` | T110 | ecommerce | shops/by-page |
 | `single-product-store` | T117 | ecommerce | shops/by-structure |
 | `fleet-logistics-dashboard` | T143 | dashboard | dashboards/vertical |
+
+> **Retired 2026-12-03.** The themes in this table were removed: the owner rejected the first
+> collection as illustrated and cartoonish. Their folders are gone, their backlog ids are planned
+> again, and new themes are built from real template references
+> (`docs/decision_logs/2026-12-03-reference-grounded-redesign.md`). The table stays as a record.
 
 ### Wave 2 assets: 6 more (16 in total)
 

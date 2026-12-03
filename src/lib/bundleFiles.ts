@@ -24,7 +24,7 @@ export const contentTypes: Record<string, string> = {
 export const contentTypeFor = (name: string) =>
   contentTypes[extname(name).toLowerCase()];
 
-/** Absolute path of a bundle folder, e.g. bundleDir("themes", "crm-dashboard"). */
+/** Absolute path of a bundle folder, e.g. bundleDir("themes", "inventory-warehouse-admin"). */
 export const bundleDir = (collection: BundleCollection, slug: string) =>
   resolve("src/content", collection, slug);
 
