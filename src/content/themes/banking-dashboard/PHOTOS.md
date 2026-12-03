@@ -4,14 +4,14 @@ The photographs in this folder are not covered by the theme's MIT licence. Each 
 
 The only photographs in this theme are portraits, used as neutral avatars for the invented employees of an invented design studio: the signed in admin, cardholders and the people who approve or upload receipts. They are stock photographs of models. The bank, the studio, the names, roles, balances, cards and transactions on the page are invented, and nothing on the page links a person to money trouble. The card faces are drawn in CSS with the invented bank's own wordmark; there are no photographs of real cards, logos or money.
 
-Every file was cropped square to the face from the 960 x 640 version StockSnap serves, resized to 128 x 128 and converted to WebP at quality 80 with sharp. The page shows them at 24 to 40 CSS pixels, so 128 covers a 3x screen at the largest size. In dark mode the page dims them slightly (`--photo-filter: brightness(0.92)`); the files themselves are not colour graded.
+Every file was cropped square to the face from the 960 pixel wide version StockSnap serves (960 x 640, or 960 x 1403 for the one upright original), resized to 128 x 128 and converted to WebP at quality 80 with sharp. The page shows them at 24 to 40 CSS pixels, so 128 covers a 3x screen at the largest size. In dark mode the page dims them slightly (`--photo-filter: brightness(0.92)`); the files themselves are not colour graded.
 
 | File | What it shows | Creator | Licence | Source | Changes |
 |---|---|---|---|---|---|
-| photo-avatar-maartje.webp | A woman with dark hair in a red sweater, smiling, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-FPQIEQBMPA | Face crop, 128 x 128, WebP q80 |
+| photo-avatar-maartje.webp | A woman with long dark hair in a dark hooded coat, smiling, city street behind | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/person-smiling-QH2V8JROLS | Face crop from the 960 x 1403 version, 128 x 128, WebP q80 |
 | photo-avatar-daan.webp | A man in a red sweater, smiling, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-IVZBYWKEFM | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-joost.webp | A man in a vest and shirt, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-DAAZROYMQN | Face crop, 128 x 128, WebP q80 |
-| photo-avatar-hanneke.webp | An older woman in a yellow sweater, smiling, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-S81ZPXJZUU | Face crop, 128 x 128, WebP q80 |
+| photo-avatar-hanneke.webp | A woman with dark hair in a black jacket, smiling, at a cafe table by a white brick wall | lydia harper (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-woman-RO991LF7HO | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-ellen.webp | An older woman in a pink cardigan, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-O2KAZO8QFM | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-tomas.webp | A man in a blue blazer, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-HQLFQ0FSK0 | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-kofi.webp | A man in a navy polo shirt against a white wall | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/male-professional-6QXAIH13O6 | Face crop, 128 x 128, WebP q80 |

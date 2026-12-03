@@ -268,7 +268,7 @@ This file explains the banking dashboard theme: what it is for, why its values a
 
 ## Intent
 
-Tolvan is an invented business bank. Ferrule Studio B.V. is an invented nine person design studio that banks with it, and the page is what its director, Maartje, opens on a Thursday morning. The questions come in this order:
+Tolvan is an invented business bank. Kantlijn Studio B.V. is an invented nine person design studio that banks with it, and the page is what its director, Maartje, opens on a Thursday morning. The questions come in this order:
 
 1. How much can we spend right now, and what is still pending?
 2. Is more coming in than going out, week by week?
@@ -398,7 +398,7 @@ Short and functional. Hover colours ease over 100 to 150ms. The chart tooltip fa
 
 ## Imagery
 
-Portraits only, and only as small avatars (24 to 40px) of the studio's people: the signed in director, cardholders, who approved a payment and who uploaded a receipt. Neutral, at work, head and shoulders, face centred, plain background, natural light, from CC0 stock libraries. The copy never puts a person next to money trouble: no overdrafts, no declined payments with a face, no "struggling" language.
+Portraits only, and only as small avatars (24 to 40px) of the studio's people: the signed in director, cardholders, who approved a payment and who uploaded a receipt. Neutral and friendly, head and shoulders, face centred and filling most of the circle, a plain or softly blurred background, natural light, adults only, from CC0 stock libraries. Each portrait should be one no other theme in the catalog uses, so a face stands for one person; check the photo id against every `PHOTOS.md` before adding it. The copy never puts a person next to money trouble: no overdrafts, no declined payments with a face, no "struggling" language.
 
 There are no photographs of cards, logos, money, coins or terminals. The card faces are CSS: a gradient, a drawn chip, the Tolvan mark and wordmark, the last four digits and the word Debit or Virtual where a network logo would be. No real card network marks appear anywhere.
 
