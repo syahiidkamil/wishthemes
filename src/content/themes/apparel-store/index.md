@@ -22,6 +22,7 @@ links:
   preview: "/themes/apparel-store/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/apparel-store"
 featured: true
+order: 6
 date: "2026-12-03"
 backlogId: "T107"
 ---

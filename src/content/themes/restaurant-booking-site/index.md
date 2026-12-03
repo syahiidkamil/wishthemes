@@ -23,6 +23,7 @@ links:
   preview: "/themes/restaurant-booking-site/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/restaurant-booking-site"
 featured: true
+order: 2
 date: "2026-12-03"
 backlogId: "T048"
 ---

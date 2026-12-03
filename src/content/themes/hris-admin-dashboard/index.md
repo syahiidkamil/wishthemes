@@ -23,6 +23,7 @@ links:
   preview: "/themes/hris-admin-dashboard/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/hris-admin-dashboard"
 featured: true
+order: 7
 date: "2026-12-03"
 backlogId: "T133"
 ---

@@ -1,7 +1,7 @@
 // Renders the site's default social card, public/og.png (1200 x 630), from
 // scripts/og/template.html plus a strip of real theme thumbnails.
 // Re-run after themes land: `npm run og`. Only published themes (folders with
-// an index.md) are used, featured first, then newest, at most four; no slug is
+// an index.md) are used, in shelf order (`order`, then featured, then newest), at most four; no slug is
 // named here. `npm run og -- <path>` writes elsewhere, to preview a card
 // without touching public/og.png.
 import { chromium } from "playwright";
@@ -24,11 +24,12 @@ function publishedThumbnails() {
       const md = readFileSync(t.index, "utf8");
       return {
         png: resolve(t.dir, "thumbnail.png"),
+        order: Number(field(md, "order") ?? Number.POSITIVE_INFINITY),
         featured: field(md, "featured") === "true",
         date: field(md, "date") ?? "",
       };
     })
-    .sort((a, b) => Number(b.featured) - Number(a.featured) || b.date.localeCompare(a.date))
+    .sort((a, b) => a.order - b.order || Number(b.featured) - Number(a.featured) || b.date.localeCompare(a.date))
     .slice(0, MAX_THUMBS);
 }
 

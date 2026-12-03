@@ -23,6 +23,7 @@ links:
   preview: "/themes/food-delivery-mobile-app/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/food-delivery-mobile-app"
 featured: true
+order: 4
 date: "2026-12-03"
 ---
 

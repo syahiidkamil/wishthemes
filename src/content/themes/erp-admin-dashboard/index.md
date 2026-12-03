@@ -23,6 +23,7 @@ links:
   preview: "/themes/erp-admin-dashboard/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/erp-admin-dashboard"
 featured: true
+order: 3
 date: "2026-12-03"
 backlogId: "T137"
 ---

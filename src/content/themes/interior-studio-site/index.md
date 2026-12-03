@@ -22,6 +22,7 @@ links:
   preview: "/themes/interior-studio-site/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/interior-studio-site"
 featured: true
+order: 5
 date: "2026-12-03"
 backlogId: "T043"
 ---

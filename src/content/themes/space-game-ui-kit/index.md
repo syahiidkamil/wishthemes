@@ -23,6 +23,7 @@ links:
   preview: "/themes/space-game-ui-kit/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/space-game-ui-kit"
 featured: true
+order: 1
 date: "2026-12-03"
 ---
 

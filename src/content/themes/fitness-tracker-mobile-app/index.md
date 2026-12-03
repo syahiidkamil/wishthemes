@@ -23,6 +23,7 @@ links:
   preview: "/themes/fitness-tracker-mobile-app/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/fitness-tracker-mobile-app"
 featured: true
+order: 9
 date: "2026-12-03"
 ---
 

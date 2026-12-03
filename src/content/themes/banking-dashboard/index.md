@@ -23,6 +23,7 @@ links:
   preview: "/themes/banking-dashboard/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/banking-dashboard"
 featured: true
+order: 10
 date: "2026-12-03"
 backlogId: "T154"
 ---
