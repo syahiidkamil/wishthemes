@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Banking Dashboard
-description: The business banking home of Tolvan, an invented bank, as seen by the director of a nine person design studio. A dark navy sidebar beside a light, quiet workspace, Manrope with tabular figures, one emerald accent for money coming in and for state, CSS card faces with the bank's own wordmark, and a ledger where every balance reconciles.
+description: The business banking home of Tolvan, an invented bank, as seen by the director of a nine person design studio. A dark navy sidebar beside a light, quiet workspace, Red Hat Text with tabular figures, one emerald accent for money coming in and for state, CSS card faces with the bank's own wordmark, and a ledger where every balance reconciles.
 
 colors:
   bg: "#F2F4F7"
@@ -57,90 +57,90 @@ colors:
 
 typography:
   brand:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 17px
     fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.02em
   page-title:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 17px
     fontWeight: 700
     lineHeight: 24px
     letterSpacing: -0.015em
   balance:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 40px
     fontWeight: 700
     lineHeight: 48px
-    letterSpacing: -0.03em
+    letterSpacing: -0.01em
     fontFeature: tabular-nums
   figure-lg:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 32px
     fontWeight: 700
     lineHeight: 40px
-    letterSpacing: -0.03em
+    letterSpacing: -0.01em
     fontFeature: tabular-nums
   figure:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 22px
     fontWeight: 700
     lineHeight: 30px
-    letterSpacing: -0.02em
+    letterSpacing: 0
     fontFeature: tabular-nums
   card-title:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 15px
     fontWeight: 700
     lineHeight: 22px
     letterSpacing: -0.01em
   body:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 14px
     fontWeight: 500
     lineHeight: 20px
     letterSpacing: 0
   body-sm:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 13px
     fontWeight: 600
     lineHeight: 18px
     letterSpacing: 0
   caption:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 12px
     fontWeight: 600
     lineHeight: 16px
     letterSpacing: 0
   table-head:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 12px
     fontWeight: 700
     lineHeight: 16px
     letterSpacing: 0
   card-pan:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 14px
     fontWeight: 700
     lineHeight: 18px
     letterSpacing: 0.08em
     fontFeature: tabular-nums
   card-type:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 11px
     fontWeight: 700
     lineHeight: 14px
     letterSpacing: 0.06em
     textTransform: uppercase
   keycap:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 11px
     fontWeight: 600
     lineHeight: 11px
     letterSpacing: 0
   axis:
-    fontFamily: "Manrope, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Red Hat Text, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 11px
     fontWeight: 600
     lineHeight: 14px
@@ -370,9 +370,9 @@ The same pairs, and 61 rendered ones in each mode, were measured again on the pa
 
 ## Typography
 
-Manrope for everything, weights 400 to 700, from Google Fonts. It is a geometric grotesque with open, even figures, and with `font-variant-numeric: tabular-nums` its digits line up in columns without looking like a terminal. Tabular figures are on wherever money appears: the balance, chart totals, table amounts, card meters, IBANs, pots, axis labels and nav counts.
+Red Hat Text for everything, weights 400 to 700, from Google Fonts. It is a humanist leaning grotesque drawn for small sizes, with open apertures, a compact width and true tabular figures: with `font-variant-numeric: tabular-nums` every digit takes the same advance (measured: ten 1s and ten 0s set to the same width), so amounts line up in columns without looking like a terminal. Its narrow figures leave room for long euro amounts in tight table cells and card meters. Tabular figures are on wherever money appears: the balance, chart totals, table amounts, card meters, IBANs, pots, axis labels and nav counts.
 
-The body is 14/20 at weight 500, a touch heavier than usual because Manrope is light at small sizes. Secondary text is 13 and 12 at 600. Hierarchy comes from weight and the three inks; the only large sizes are figures: the available balance at 40 (32 on phones), the drawer amount at 32, and the cash flow totals at 22. The balance sets its cents smaller and in `ink-3`, so euros read first.
+The body is 14/20 at weight 500, a touch heavier than regular so 13 and 12px text holds up on the white and navy grounds. Secondary text is 13 and 12 at 600. Hierarchy comes from weight and the three inks; the only large sizes are figures: the available balance at 40 (32 on phones), the drawer amount at 32, and the cash flow totals at 22. The balance sets its cents smaller and in `ink-3`, so euros read first.
 
 ## Layout
 
