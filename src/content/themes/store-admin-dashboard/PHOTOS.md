@@ -1,6 +1,6 @@
 # Photographs
 
-The photographs in this folder are not covered by the theme's MIT licence. Each one carries its own licence, listed below. Thirteen are CC0 1.0 (public domain dedication) and one is in the public domain by its author's release on Wikimedia Commons. Neither requires a credit, but the credits are kept here so you can trace every file back to its source.
+The photographs in this folder are not covered by the theme's MIT licence. Each one carries its own licence, listed below. Twelve are CC0 1.0 (public domain dedication) and one is in the public domain by its author's release on Wikimedia Commons. Neither requires a credit, but the credits are kept here so you can trace every file back to its source.
 
 The product photographs show museum objects (bowls, glass, a handkerchief) and one modern skillet. The shop, product names, prices, stock levels, customers and orders on the page are invented; the objects have nothing to do with them. The portraits are stock photographs of models and are used only as avatars of invented customers.
 
@@ -17,9 +17,8 @@ Every file was square cropped, resized and converted to WebP with sharp. Product
 | photo-pitcher.webp | A pale aqua hand blown glass jug with applied trails | The Metropolitan Museum of Art (via rawpixel) | CC0 1.0 | https://www.rawpixel.com/image/10234352/pitcher | Resized to 320 x 320, WebP q80 |
 | photo-napkin.webp | Close view of a hemmed linen handkerchief, used as a napkin, where the drawn thread stripes cross | Museum of New Zealand Te Papa Tongarewa (via rawpixel) | CC0 1.0 | https://www.rawpixel.com/image/9956702/handkerchief-1800s | Cropped to a 430px square inside the cloth, 320 x 320, contrast raised (linear 1.7) so the weave and stripes read, WebP q80 |
 | photo-skillet.webp | A black cast iron skillet on a white ground | Evan-Amos (Wikimedia Commons) | Public domain (released by the author) | https://commons.wikimedia.org/wiki/File:Cast-Iron-Pan.jpg | Square crop, white ground extended, 320 x 320, WebP q80 |
-| photo-avatar-1.webp | A laughing woman with dark hair, outdoors | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-W6GFOSFAXA | Face crop, 160 x 160, WebP q80 |
-| photo-avatar-2.webp | An older man with white hair and a beard | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/senior-business-UTEZRDTKPP | Face crop, 160 x 160, WebP q80 |
-| photo-avatar-3.webp | A smiling man with a dark beard | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-7BQNRHB6EX | Face crop, 160 x 160, WebP q80 |
+| photo-avatar-1.webp | A smiling woman with shoulder length wavy hair tinted magenta, looking at the camera | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-TI7XCCOF5U | Face crop, 160 x 160, WebP q80 |
+| photo-avatar-3.webp | A young man with a swept back undercut and a short beard, looking to the side | Nathan Fertig (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-man-LXQU6N0DL9 | Face crop, 160 x 160, WebP q80 |
 | photo-avatar-4.webp | A young man smiling, one hand in his hair | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-man-3LMPSCJQGQ | Face crop, 160 x 160, WebP q80 |
 | photo-avatar-owner.webp | A young woman with long auburn curls, used for the shop owner | Jonas Svidras (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/beautiful-bright-RQV7KR0AAW | Face crop, 160 x 160, WebP q80 |
 

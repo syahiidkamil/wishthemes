@@ -14,7 +14,7 @@ Every file was cropped square to the face from the 960 pixel wide version StockS
 | photo-avatar-hanneke.webp | A woman with dark hair in a black jacket, smiling, at a cafe table by a white brick wall | lydia harper (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-woman-RO991LF7HO | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-ellen.webp | An older woman in a pink cardigan, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-O2KAZO8QFM | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-tomas.webp | A man in a blue blazer, plain background | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-HQLFQ0FSK0 | Face crop, 128 x 128, WebP q80 |
-| photo-avatar-kofi.webp | A man in a navy polo shirt against a white wall | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/male-professional-6QXAIH13O6 | Face crop, 128 x 128, WebP q80 |
+| photo-avatar-kofi.webp | A man with a short beard in a pale hooded top, smiling and looking down, trees behind | Tamarcus Brown (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-man-P8033EGKSI | Face crop, 128 x 128, WebP q80 |
 | photo-avatar-lieke.webp | A woman with glasses at a white desk | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-business-LERRJPTMHP | Face crop, 128 x 128, WebP q80 |
 
 To swap a portrait, keep the same file name and a square crop with the face filling about two thirds of the frame. Keep them neutral: a person at work, not a person reacting to money.

@@ -1,6 +1,6 @@
 # Photographs
 
-The photographs in this folder are not covered by the theme's MIT licence. Each one carries its own licence, listed below. All eleven are from StockSnap and released under CC0 1.0 (public domain dedication). CC0 does not require a credit, but the credits are kept here so you can trace every file back to its source.
+The photographs in this folder are not covered by the theme's MIT licence. Each one carries its own licence, listed below. All ten are from StockSnap and released under CC0 1.0 (public domain dedication). CC0 does not require a credit, but the credits are kept here so you can trace every file back to its source.
 
 They are stock photographs of models, used only as avatars. The company Understory, the CRM Ferrule, every name, email address, phone number, company, deal and note on the page are invented; the people in the photographs have nothing to do with them.
 
@@ -8,19 +8,18 @@ Every file was cropped square to the face from StockSnap's 960px wide preview of
 
 | File | Used for | What it shows | Creator | Licence | Source | Original size |
 |---|---|---|---|---|---|---|
-| photo-team-noor.webp | Noor Haddad, head of sales (the signed in user) | A smiling woman with long dark hair in a red top | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-FPQIEQBMPA | 6720 x 4480 |
-| photo-team-margit.webp | Margit Olsen, key accounts | An older woman with short white hair and glasses in a mustard jumper | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-S81ZPXJZUU | 6720 x 4480 |
+| photo-team-noor.webp | Noor Haddad, head of sales (the signed in user) | A smiling woman with long dark wavy hair and red lipstick in a black top, against a white wall | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-model-TJHZP9PY4F | 4752 x 3168 |
 | photo-team-theo.webp | Theo Lindqvist, account executive | A smiling man with a short beard in a red jumper | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-IVZBYWKEFM | 6720 x 4480 |
 | photo-team-rafael.webp | Rafael Ortiz, account executive | A man with a beard in a grey blazer, looking down | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-TMNVZBMWEN | 5792 x 8688 |
-| photo-team-jordan.webp | Jordan Ellis, account executive | A smiling man in a navy polo shirt | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/male-professional-6QXAIH13O6 | 5760 x 3840 |
-| photo-team-hana.webp | Hana Novak, sales development | A young woman with long fair hair and dark glasses | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-business-LERRJPTMHP | 5760 x 3840 |
+| photo-team-jordan.webp | Jordan Ellis, account executive | A young man with dark hair and a short beard in a black jacket, in front of a weathered wooden wall | Burst (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/man-coffee-IS2NXEIDJV | 5599 x 3733 |
+| photo-team-hana.webp | Hana Novak, sales development | A young woman with long blonde hair, smiling slightly, greenery behind her | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-WD9GZ6WUOA | 2048 x 1437 |
 | photo-contact-1.webp | Claire Donnelly, contact | A smiling woman with glasses in a blue top | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-business-XHODMIVKSA | 3840 x 5760 |
 | photo-contact-2.webp | Sofia Brandt, contact | A young woman with long braids, outdoors at dusk | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-VDJ2M0I91U | 8256 x 5504 |
 | photo-contact-3.webp | Mateo Ruiz, contact | A laughing young man in a white shirt against a pale wall | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/confident-business-4Q1S53WMQ6 | 3068 x 3674 |
-| photo-contact-4.webp | Ingrid Vale, contact | A woman with short dark hair, looking at the camera | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-portrait-KSXH58AKBR | 2048 x 1438 |
+| photo-contact-4.webp | Ingrid Vale, contact | A laughing woman with shoulder length blonde hair, chin on her hand, at an outdoor cafe | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-5F32PMQCSI | 4752 x 3168 |
 | photo-contact-5.webp | Adaeze Nwosu, contact | A laughing woman with short natural hair, outdoors | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-VTHPEAGBVR | 8256 x 5504 |
 
-The other 21 contacts show initials on purpose: a real CRM has faces only for people who uploaded one.
+The other 21 contacts, and Margit Olsen on the team, show initials on purpose: a real CRM has faces only for people who uploaded one.
 
 ## Replacing them
 
