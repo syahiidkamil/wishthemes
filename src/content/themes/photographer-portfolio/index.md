@@ -23,7 +23,7 @@ links:
   preview: "/themes/photographer-portfolio/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/photographer-portfolio"
 featured: true
-order: 8
+order: 9
 date: "2026-12-03"
 backlogId: "T084"
 ---

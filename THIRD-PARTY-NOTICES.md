@@ -35,6 +35,7 @@ Used in:
 - `src/content/themes/erp-admin-dashboard/`
 - `src/content/themes/fitness-tracker-mobile-app/`
 - `src/content/themes/food-delivery-mobile-app/`
+- `src/content/themes/game-landing-page/`
 - `src/content/themes/hotel-software-landing/`
 - `src/content/themes/hris-admin-dashboard/`
 - `src/content/themes/interior-studio-site/`
@@ -67,6 +68,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `erp-admin-dashboard` | Source Sans 3, JetBrains Mono |
 | `fitness-tracker-mobile-app` | None: the system font stack |
 | `food-delivery-mobile-app` | None: the system font stack |
+| `game-landing-page` | Atkinson Hyperlegible Next, Sofia Sans Extra Condensed |
 | `hotel-software-landing` | Onest |
 | `hris-admin-dashboard` | Rethink Sans |
 | `interior-studio-site` | Host Grotesk, Source Serif 4 |
