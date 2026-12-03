@@ -34,6 +34,7 @@ Used in:
 - `src/content/themes/crm-dashboard/`
 - `src/content/themes/food-delivery-mobile-app/`
 - `src/content/themes/hotel-software-landing/`
+- `src/content/themes/hris-admin-dashboard/`
 - `src/content/themes/interior-studio-site/`
 - `src/content/themes/mobile-app-landing/`
 - `src/content/themes/photographer-portfolio/`
@@ -62,6 +63,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `crm-dashboard` | Public Sans |
 | `food-delivery-mobile-app` | None: the system font stack |
 | `hotel-software-landing` | Onest |
+| `hris-admin-dashboard` | Rethink Sans |
 | `interior-studio-site` | Host Grotesk, Source Serif 4 |
 | `mobile-app-landing` | Manrope |
 | `inventory-warehouse-admin` | DM Sans |

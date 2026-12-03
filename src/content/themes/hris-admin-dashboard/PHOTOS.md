@@ -2,7 +2,7 @@
 
 The photographs in this folder are not covered by the theme's MIT licence. Each one carries its own licence, listed below. All twelve are from StockSnap and released under CC0 1.0 (public domain dedication). CC0 does not require a credit, but the credits are kept here so you can trace every file back to its source.
 
-They are stock photographs of models, used only as avatars. The HR product Merrow, the company Pennock Instruments, every name, email address, phone number, salary, leave request and payroll figure on the page are invented; the people in the photographs have nothing to do with them.
+They are stock photographs of models, used only as avatars. The HR product Teasel, the company Pennock Instruments, every name, email address, phone number, salary, leave request and payroll figure on the page are invented; the people in the photographs have nothing to do with them.
 
 Every file was cropped square to the face from StockSnap's 960px wide preview of the original, resized to 256 x 256 and converted to WebP at quality 80 with sharp. Nothing was colour graded or retouched. The originals are much larger (sizes below); the 960px preview is plenty for an avatar that renders at 24 to 56px.
 
@@ -14,11 +14,11 @@ Every file was cropped square to the face from StockSnap's 960px wide preview of
 | photo-hilde.webp | Hilde Brennan, finance director | An older woman with short white hair and dark rimmed glasses | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/women-working-2VU3XNN1MA | 6720 x 4480 |
 | photo-maura.webp | Maura Quigley, production supervisor | A smiling woman with grey hair tied up, in a pink top | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-cup-1OKM78VEVS | 3840 x 5760 |
 | photo-adaeze.webp | Adaeze Anyanwu, product designer | A young woman with short curly hair, looking down to the side | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-working-HIOJW30YKD | 5760 x 3840 |
-| photo-rowan.webp | Rowan Pennock, chief executive | An older man with close cropped grey hair and a stubble beard, in a shirt and tie | Bruce Mars (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/older-businessman-5BRQF1DZ8W | 3800 x 2533 |
+| photo-rowan.webp | Rowan Pennock, chief executive | A smiling man with short grey hair in a light blue shirt, looking to one side by a window (cropped from a photo of a couple) | Senior Living (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/senior-couple-ABEBWKIUKG | 5760 x 3840 |
 | photo-tobias.webp | Tobias Rehn, engineering manager, software | A smiling man with a short beard in a white shirt, by a window | Bruce Mars (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/man-smiling-M56YIGPICM | 5760 x 3840 |
-| photo-kwame.webp | Kwame Antwi, head of sales | A smiling man with a short beard, looking down, in a light jacket | Tamarcus Brown (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-man-P8033EGKSI | 3500 x 2333 |
+| photo-kwame.webp | Kwame Antwi, head of sales | A smiling man with short black hair in a tan jacket, against a red wall (cropped from a family photo) | Family First (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/father-child-PYULJR0I6W | 5760 x 3840 |
 | photo-vikram.webp | Vikram Raghunathan, senior firmware engineer | A man in rimless glasses and a grey blazer, hand on his chin | Burst (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/businessman-thinking-TGG4JHNHB8 | 4460 x 2973 |
-| photo-hana.webp | Hana Moriyama, data engineer | A smiling young woman with long dark hair, looking at the camera | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/person-smiling-QH2V8JROLS | 2752 x 4021 |
+| photo-hana.webp | Hana Moriyama, data engineer | A young woman with shoulder length brown hair, looking at the camera, trees behind her | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-female-O6NOJ4H5TT | 5504 x 8256 |
 | photo-joel.webp | Joel Ashdown, head of operations | A laughing man with swept back hair and a beard, in an office | Bruce Mars (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-FCUDWWBKFV | 3200 x 2133 |
 
 The other 55 people on file (leavers included) show initials on purpose: in a real HR system a good share of staff never upload a photo, and the directory has to look right either way.

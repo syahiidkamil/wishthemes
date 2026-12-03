@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: HRIS Admin Dashboard
-description: Merrow, the HR workspace of Pennock Instruments, an invented 64 person instrument maker in Bristol. A warm white ground, white cards, a light sidebar that folds to an icon rail, Rethink Sans with tabular figures, and one deep plum accent kept for the current place, the primary action and data. Overview, directory, org chart, leave calendar and a payroll run that all read from one data set, so every figure agrees.
+description: Teasel, the HR workspace of Pennock Instruments, an invented 64 person instrument maker in Bristol. A warm white ground, white cards, a light sidebar that folds to an icon rail, Rethink Sans with tabular figures, and one deep plum accent kept for the current place, the primary action and data. Overview, directory, org chart, leave calendar and a payroll run that all read from one data set, so every figure agrees.
 
 colors:
   bg: "#F6F3EF"
@@ -214,9 +214,9 @@ components:
     initials: "five quiet pairs, avatar-1 to avatar-5"
 ---
 
-# Merrow: HRIS Admin Dashboard
+# Teasel: HRIS Admin Dashboard
 
-Merrow is the HR workspace of Pennock Instruments, an invented company of 64 people who design and build test instruments in Bristol and Avonmouth. Freya Strandberg, the Head of People, is signed in on Thursday 3 December 2026. Every name, email address, phone number and figure is invented. Emails use the reserved `pennock.example` domain and phone numbers sit in the UK drama range (0117 496 0xxx).
+Teasel is the HR workspace of Pennock Instruments, an invented company of 64 people who design and build test instruments in Bristol and Avonmouth. Freya Strandberg, the Head of People, is signed in on Thursday 3 December 2026. Every name, email address, phone number and figure is invented. Emails use the reserved `pennock.example` domain and phone numbers sit in the UK drama range (0117 496 0xxx).
 
 ## Character
 

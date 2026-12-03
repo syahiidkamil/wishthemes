@@ -34,10 +34,11 @@ Every brand, person and company in a theme is invented. The photographs are real
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/apparel-store"><img src="src/content/themes/apparel-store/thumbnail.png" alt="Sable & Rye: Apparel Store"></a><br><b>Sable & Rye</b><br>Apparel Store</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/hris-admin-dashboard"><img src="src/content/themes/hris-admin-dashboard/thumbnail.png" alt="Teasel: HRIS Admin Dashboard"></a><br><b>Teasel</b><br>HRIS Admin Dashboard</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/banking-dashboard"><img src="src/content/themes/banking-dashboard/thumbnail.png" alt="Tolvan: Business Banking Dashboard"></a><br><b>Tolvan</b><br>Business Banking Dashboard</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/photographer-portfolio"><img src="src/content/themes/photographer-portfolio/thumbnail.png" alt="Tove Brandel: Photographer Portfolio"></a><br><b>Tove Brandel</b><br>Photographer Portfolio</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/photographer-portfolio"><img src="src/content/themes/photographer-portfolio/thumbnail.png" alt="Tove Brandel: Photographer Portfolio"></a><br><b>Tove Brandel</b><br>Photographer Portfolio</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/real-estate-agency-site"><img src="src/content/themes/real-estate-agency-site/thumbnail.png" alt="Vang & Holm: Real Estate Agency Site"></a><br><b>Vang & Holm</b><br>Real Estate Agency Site</td>
 </tr>
 </table>
