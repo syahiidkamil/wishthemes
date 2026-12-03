@@ -32,9 +32,11 @@ Used in:
 - `src/content/themes/coffee-subscription-store/`
 - `src/content/themes/hotel-software-landing/`
 - `src/content/themes/interior-studio-site/`
+- `src/content/themes/mobile-app-landing/`
 - `src/content/themes/photographer-portfolio/`
 - `src/content/themes/real-estate-agency-site/`
 - `src/content/themes/store-admin-dashboard/`
+- `src/content/themes/tech-conference-site/`
 
 Themes and components not listed here use no third-party icons. Their marks, illustrations and
 diagrams were drawn for this project and are covered by the project licence.
@@ -53,10 +55,12 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `coffee-subscription-store` | Figtree |
 | `hotel-software-landing` | Onest |
 | `interior-studio-site` | Host Grotesk, Source Serif 4 |
+| `mobile-app-landing` | Manrope |
 | `inventory-warehouse-admin` | DM Sans |
 | `photographer-portfolio` | Archivo |
 | `real-estate-agency-site` | Schibsted Grotesk |
 | `store-admin-dashboard` | Geist, Geist Mono |
+| `tech-conference-site` | Bricolage Grotesque |
 
 The standalone components and the SVG assets load no fonts.
 
