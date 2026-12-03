@@ -14,7 +14,7 @@ Wish Themes is an MIT-licensed catalog of human-designed UI, published as plain 
 ## Find one
 
 1. Fetch `https://wishthemes.com/registry.json` (version 1.2). It has `themes[]` (`slug`, `title`, `category`, `tags`, `description`, `thumbnail`, `files.html`, `files.design`, `files.components`, `files.bundle`, and `files.media[]` of `{ name, url }`: the theme's photographs and `PHOTOS.md`, often empty), `components[]` (`slug`, `title`, `group`, `tags`, `description`, `preview`, `files[]` of `{ name, url }`, `bundle`), `assets[]` (`slug`, `title`, `kind`, `tags`, `description`, `preview`, `files[]` of `{ name, url }`, `bundle`), and `skills[]`. Every item also has a `group` such as `admin/operations` or `components/inputs`. Every URL is absolute.
-2. Match the request on `category` (landing, dashboard, admin, saas, portfolio, ecommerce, agency, blog), `group`, or `kind` (empty-state, scene, background, decorative), then on `tags` and `description`. If two or three fit, show their titles with the thumbnail or preview URL and let the user pick.
+2. Match the request on `category` (landing, dashboard, admin, saas, portfolio, ecommerce, agency, blog, mobile-app, game), `group`, or `kind` (empty-state, scene, background, decorative), then on `tags` and `description`. If two or three fit, show their titles with the thumbnail or preview URL and let the user pick.
 3. If nothing fits, check `https://wishthemes.com/backlog.json` (planned items). Tell the user it is planned and give them the `wishUrl` from that file. Never pass off a planned item as available.
 
 With the CLI (Node 18 or newer), the same steps are:

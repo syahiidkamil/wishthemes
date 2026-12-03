@@ -32,6 +32,10 @@ const themes = defineCollection({
       "ecommerce",
       "agency",
       "blog",
+      // Native app screens and game templates (title screen, HUD, game site).
+      // Shown as "Mobile app" and "Game" (categoryLabel in src/lib/catalog.ts).
+      "mobile-app",
+      "game",
     ]),
     tags: z.array(z.string()).default([]),
     frameworks: z.array(z.string()).default(["HTML"]),

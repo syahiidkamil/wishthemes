@@ -29,6 +29,8 @@ export const CATEGORY_GROUP = {
   ecommerce: "shops/by-industry",
   dashboard: "dashboards/horizontal",
   admin: "admin/operations",
+  "mobile-app": "apps/mobile",
+  game: "games/gaming",
 };
 export const KIND_GROUP = {
   "empty-state": "assets/empty-states",

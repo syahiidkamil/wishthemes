@@ -83,7 +83,7 @@ export interface CatalogTab {
 
 // Tab id = item `type` (data-type in the grid). Order is the display order.
 const TAB_LABELS: [id: string, label: string][] = [
-  ["theme", "Web"],
+  ["theme", "Themes"],
   ["mobile", "Mobile"],
   ["slides", "Slides"],
   ["component", "Components"],
@@ -104,6 +104,20 @@ export const isThemePhoto = (name: string) => /^photo-.+\.webp$/i.test(name);
 export const CATEGORY_BUCKET: Record<string, string> = Object.fromEntries(
   Object.entries(CATEGORY_GROUP).map(([cat, group]) => [cat, group.split("/")[0]])
 );
+
+/**
+ * A theme category as people read it: `mobile-app` -> "Mobile app",
+ * `game` -> "Game", `saas` -> "SaaS". The slug stays the data value (registry,
+ * URLs, `?category=`); this is display only. Pass `inline` for mid-sentence
+ * use ("All mobile app themes"). Unknown slugs still read as words.
+ */
+const CATEGORY_LABEL: Record<string, string> = { saas: "SaaS" };
+export function categoryLabel(category: string, inline = false): string {
+  const special = CATEGORY_LABEL[category];
+  if (special) return special;
+  const words = category.replace(/-/g, " ");
+  return inline ? words : words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 const PLANNED = backlog as PlannedItem[];
 const PLANNED_BY_ID = new Map(PLANNED.map((item) => [item.id, item]));

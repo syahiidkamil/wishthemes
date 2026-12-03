@@ -52,7 +52,7 @@ const bucket = (type: string, group: string) =>
   type === "theme" ? group.split("/")[0] : group.split("/")[1];
 
 const GROUP_CHIPS: Record<string, string[]> = {
-  theme: ["marketing", "shops", "admin", "dashboards"],
+  theme: ["marketing", "shops", "admin", "dashboards", "apps", "games"],
   component: ["inputs", "data", "nav", "overlay", "content"],
   asset: ["empty-states", "scenes", "blobs-bg", "spot-vertical", "decorative"],
 };
@@ -61,6 +61,14 @@ const GROUP_CHIPS: Record<string, string[]> = {
 // function the CLI uses, so site and CLI rank the same document set.
 const searchData = toSearchDocs({ themes, assets, components, planned });
 const tabIds = new Set(tabs.map((t) => t.id));
+// A group chip appears only when something (ready or planned) sits in it, so
+// "apps" and "games" show up with their first theme, never as empty filters.
+const filled = new Set([
+  ...themes.map((t) => `theme:${bucket("theme", t.group)}`),
+  ...assets.map((a) => `asset:${bucket("asset", a.group)}`),
+  ...components.map((c) => `component:${bucket("component", c.group)}`),
+  ...planned.map((p) => `${p.type}:${bucket(p.type, p.group)}`),
+]);
 ---
 
 <section
@@ -159,7 +167,7 @@ const tabIds = new Set(tabs.map((t) => t.id));
           <button class="chip sm active" data-bucket="all" type="button">
             all
           </button>
-          {groups.map((g) => (
+          {groups.filter((g) => filled.has(`${tab}:${g}`)).map((g) => (
             <button class="chip sm" data-bucket={g} type="button">
               {g}
             </button>
