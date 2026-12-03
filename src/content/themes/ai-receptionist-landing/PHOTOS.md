@@ -3,7 +3,7 @@
 The photographs in this folder are not covered by the theme's MIT licence. Each one carries its own licence, listed below.
 
 - The three clinic photographs are by Nenad Stojkovic and licensed **CC BY 2.0** (https://creativecommons.org/licenses/by/2.0/). You may use, crop and redistribute them, including commercially, as long as you credit the photographer, link the licence and say that they were changed. The page does this in the footer ("Clinic photographs by Nenad Stojkovic, CC BY 2.0, cropped and graded"). Keep that line, or an equivalent credit, if you keep these photographs.
-- The cat and the three portraits are **CC0 1.0** (public domain dedication) from StockSnap. No credit is required; it is given here as a courtesy.
+- The cat and the three portraits are **CC0 1.0** (public domain dedication): the cat and two portraits from StockSnap, the third portrait (Clara) from Wikimedia Commons. No credit is required; it is given here as a courtesy.
 
 Every file was cropped where noted, resized and converted to WebP at quality 78 to 82. The page applies one shared CSS grade (`saturate(0.88) contrast(1.03) brightness(0.96)`); the files themselves are not colour graded.
 
@@ -14,7 +14,7 @@ Every file was cropped where noted, resized and converted to WebP at quality 78 
 | photo-checkup.webp | A masked vet gently steadying a white Maltese on the table | Nenad Stojkovic (Commons account Shixart1985) | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Close-up_of_a_veterinarian_examining_a_maltese_dog.jpg | 4016 x 6016 | Cropped to the middle 75% of the height, resized to 1800 x 2022, WebP |
 | photo-after-hours.webp | A grey and white cat asleep on a grey sofa, one paw in focus, low light | Jonas Nilsson Lee (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/cat-pet-A2E33C32B9 | 960 x 640 (largest preview served) | Converted to WebP, 960 x 640 |
 | photo-owner-daniel.webp | Head and shoulders of a man against a plain background | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/black-portrait-T8VNJRQH7F | 960 wide (largest preview served) | Cropped to the head and shoulders, 288px wide, WebP |
-| photo-owner-clara.webp | Head and shoulders of a woman in business dress | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-woman-FPQIEQBMPA | 960 wide (largest preview served) | Cropped to the head and shoulders, 211px wide, WebP |
+| photo-owner-clara.webp | Head and shoulders of a laughing woman with short natural hair in a pink top, pale background | Joshua McKnight (Wikimedia Commons) | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Smiling_woman_pink_shirt.jpg | 2304 x 3456 (1920 wide rendition used) | Cropped to the head and shoulders, 211px square, WebP quality 80 |
 | photo-owner-graham.webp | Head and shoulders of an older man in a suit | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/senior-business-UTEZRDTKPP | 960 wide (largest preview served) | Cropped to the head, 154px wide, WebP |
 
 Notes on provenance:

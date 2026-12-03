@@ -346,7 +346,7 @@ Rounded but not soft. Phone frames 46px with a 37px screen. Large photographs an
 
 ## Imagery
 
-Twelve photographs: nine landscapes from Wikimedia Commons (eight by one photographer, so they read as one walk in one summer) and three stock portraits from StockSnap. Full credits and licences in `PHOTOS.md`.
+Twelve photographs: nine landscapes from Wikimedia Commons (eight by one photographer, so they read as one walk in one summer) and three CC0 stock portraits, one from StockSnap and two Unsplash photographs on Wikimedia Commons. Full credits and licences in `PHOTOS.md`.
 
 | Slot | File | Shot |
 |---|---|---|
