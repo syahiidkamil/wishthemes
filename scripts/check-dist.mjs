@@ -235,3 +235,63 @@ test("the photograph check catches missing, uncredited, and oversized photos", (
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Social cards. Crawlers (LinkedIn, X, Slack) show og:image at about 1.91:1
+// and trust og:image:width/height, so a stated size must match the file.
+const metaContent = (html, key) => {
+  const tag = html.match(new RegExp(`<meta[^>]+(?:property|name)="${key}"[^>]*>`))?.[0];
+  return tag?.match(/content="([^"]*)"/)?.[1];
+};
+/** Width and height from a PNG's IHDR chunk. */
+function pngSize(path) {
+  const head = readFileSync(path).subarray(0, 24);
+  assert.equal(head.toString("latin1", 12, 16), "IHDR", `${path} is not a PNG`);
+  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+}
+
+test("every page's og:image is built, sized as stated, and shared with twitter:image", () => {
+  const problems = [];
+  let pages = 0;
+  for (const file of walk(DIST)) {
+    const rel = relative(DIST, file);
+    // Bundle files are theme/component demos, not site pages.
+    if (!file.endsWith(".html") || /^(theme|asset|component)-files\//.test(rel)) continue;
+    const html = readFileSync(file, "utf8");
+    const image = metaContent(html, "og:image");
+    if (!image) continue;
+    pages++;
+    const width = Number(metaContent(html, "og:image:width"));
+    const height = Number(metaContent(html, "og:image:height"));
+    if (!width || !height) problems.push(`${rel}: og:image without og:image:width/height`);
+    if (metaContent(html, "twitter:image") !== image) problems.push(`${rel}: twitter:image differs from og:image`);
+    if (metaContent(html, "twitter:card") !== "summary_large_image") problems.push(`${rel}: twitter:card is not summary_large_image`);
+    if (!metaContent(html, "og:image:alt")) problems.push(`${rel}: og:image:alt missing`);
+    const built = image.startsWith(SITE) ? distPathFor(image) : undefined;
+    if (!built) {
+      problems.push(`${rel}: og:image ${image} has no built file`);
+      continue;
+    }
+    const size = pngSize(built);
+    if (size.width !== width || size.height !== height) {
+      problems.push(`${rel}: og:image is ${size.width}x${size.height}, meta says ${width}x${height}`);
+    }
+  }
+  assert.ok(pages > 0, "no page has an og:image");
+  assert.deepEqual(problems, [], "og:image problems");
+});
+
+test("every theme page uses its own 1200x630 card", () => {
+  const r = readJson("registry.json");
+  const problems = r.themes.flatMap((t) => {
+    const page = join(DIST, "themes", t.slug, "index.html");
+    if (!existsSync(page)) return [`theme ${t.slug}: no built page`];
+    const image = metaContent(readFileSync(page, "utf8"), "og:image");
+    const expected = `${SITE}/og/themes/${t.slug}.png`;
+    if (image !== expected) return [`theme ${t.slug}: og:image is ${image}, expected ${expected}`];
+    const built = distPathFor(image);
+    if (!built) return [`theme ${t.slug}: ${image} was not built`];
+    const { width, height } = pngSize(built);
+    return width === 1200 && height === 630 ? [] : [`theme ${t.slug}: card is ${width}x${height}, not 1200x630`];
+  });
+  assert.deepEqual(problems, [], "theme card problems");
+});
