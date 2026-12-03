@@ -209,7 +209,7 @@ The base implementation is `index.html`, a single self-contained file (HTML, CSS
 
 **Personality**: calm, exact, cool in the frame and warm in the pictures, confident enough to leave space empty.
 
-**Style direction**: an architect's portfolio, not a lifestyle magazine. A cool plaster ground with a hint of green, white bands, near-black ink, a deep olive footer, one leather-tan accent taken from the hero chair, and a light grotesque set tight for every headline. The only serif is an italic used for numerals. The interface is cool and neutral on purpose so the oak, linen and leather in the photographs read as the warm part of the page.
+**Style direction**: an architect's portfolio, not a lifestyle magazine. A cool plaster ground with a faint green-grey cast, slightly darker plaster bands, near-black ink, a deep olive footer, one leather-tan accent taken from the hero chair, and a light grotesque set tight for every headline. The only serif is an italic used for numerals. The interface is cool and neutral on purpose so the oak, linen and leather in the photographs read as the warm part of the page.
 
 **The one distinctive decision**: the project grid is placed by hand on a 12-column grid with deliberate offsets (a wide landscape, a tall portrait dropped 200px, a pair, a narrow portrait aligned to the bottom, a full-width room, a closing landscape). It reads as an edited spread rather than a card grid. Everything else is restrained so this has room to work.
 
@@ -227,15 +227,15 @@ The base implementation is `index.html`, a single self-contained file (HTML, CSS
 
 ## Colors
 
-The palette is plaster and ink. `background` #EEF0EC is a pale lime-plaster grey with a slight green cast. It is deliberately cooler than the rooms in the photographs, so oak, linen and leather look warm against it instead of matching it. `background-alt` is plain white and marks the Approach, Studio and Enquiry sections, so the page alternates plaster and white in slow bands. `surface` is also white: it is the fill of form fields, kept as its own token so a darker section could take a tinted field without touching the section colour. The one deep tone is the footer, a dark olive.
+The palette is plaster and ink. `background` #ECEDEA is a light neutral grey with a faint green-grey cast, like lime plaster or raw concrete. It is deliberately cooler than the rooms in the photographs, so oak, linen and leather look warm against it instead of matching it (and it keeps the theme clear of the warm stone grounds elsewhere in the catalog). `background-alt` #E1E3DF is one step darker and marks the Approach, Studio and Enquiry sections, so the page alternates in slow bands without hard edges. `surface` #F8F9F7 is a near-white used only inside form fields, so the fields read as places to type. The one deep tone is the footer, a dark olive.
 
-Text runs in three steps, all with the same faint green cast as the ground: `ink` #1B1D1A for headings and anything interactive, `text-secondary` #4A4F48 for body copy, `text-muted` #5F655D for metadata, labels and counts. All three pass 4.5:1 on both backgrounds (text-muted is the tightest, 5.2:1 on `background`).
+Text runs in three steps, all with the same faint green cast as the ground: `ink` #1B1D1A for headings and anything interactive, `text-secondary` #4A4F48 for body copy, `text-muted` #5A6058 for metadata, labels and counts. All three pass 4.5:1 on every ground (text-muted is the tightest, 5.0:1 on `background-alt`).
 
 `accent` #8A5432 is the tan of the leather chair in the hero photograph. It appears in exactly four places: the active filter underline, the project type (in each card and in the dialog), the italic step numerals in Approach, and the tick in the form confirmation. It never fills a button. Primary actions are ink, because a dark button is the most legible action on a pale photograph-heavy page and it keeps the accent rare enough to mean "this is the category".
 
-`error` #A23A2A is a brick red, distinct from the tan accent: 6.6:1 on white (fields and the Enquiry section) and 5.8:1 on `background`. Every error also has an icon and a sentence, so colour is never the only signal.
+`error` #A23A2A is a brick red, distinct from the tan accent: 6.3:1 on `surface` (in fields), 5.1:1 on `background-alt` (the Enquiry section) and 5.6:1 on `background`. Every error also has an icon and a sentence, so colour is never the only signal.
 
-`field-line` #7E847C is the border of inputs and choices. It is darker than the hairlines on purpose: 3.83:1 against white and 3.34:1 against `background`, so the field edge passes the 3:1 non-text contrast rule wherever a form sits.
+`field-line` #787E76 is the border of inputs and choices. It is darker than the hairlines on purpose: 3.94:1 against `surface`, 3.22:1 against `background-alt` and 3.54:1 against `background`, so the field edge passes the 3:1 non-text contrast rule wherever a form sits.
 
 The footer inverts to `footer` #282C23, a dark olive, with `on-footer` #EEF0EC (12.4:1) and `on-footer-muted` #A9AF9F (6.3:1).
 
@@ -358,7 +358,7 @@ Checked at 360, 768, 1024 and 1440px.
 
 ## Accessibility
 
-- All text pairs meet WCAG AA. On `background`: ink 14.8:1, text-secondary 7.3:1, text-muted 5.2:1, accent 5.4:1, error 5.8:1. On white (`background-alt` and `surface`): ink 17.0:1, text-secondary 8.4:1, text-muted and placeholder 6.0:1, accent 6.2:1, error 6.6:1. Footer: 12.4:1 and 6.3:1. Form field edges are 3.83:1 on white and 3.34:1 on `background`.
+- All text pairs meet WCAG AA. On `background`: ink 14.4:1, text-secondary 7.1:1, text-muted 5.5:1, accent 5.3:1, error 5.6:1. On `background-alt`: ink 13.1:1, text-secondary 6.5:1, text-muted 5.0:1, accent 4.8:1, error 5.1:1. On `surface`: ink 16.1:1, text-secondary 7.9:1, placeholder 6.1:1, accent 5.9:1, error 6.3:1. Footer: 12.4:1 and 6.3:1. Form field edges are 3.94:1 on `surface`, 3.22:1 on `background-alt` and 3.54:1 on `background`.
 - No text sits on a photograph.
 - A skip link leads to `main`. Landmarks: header, nav, main, footer.
 - Focus is visible everywhere as a 2px ink outline with a 3px offset (plaster on the footer, 12.4:1).
