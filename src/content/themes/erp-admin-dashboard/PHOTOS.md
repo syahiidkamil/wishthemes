@@ -20,7 +20,7 @@ Every file was processed with sharp. Product photographs: flattened onto white, 
 | photo-drywall-screws.webp | A small pile of black drywall screws | Not named (rawpixel public domain collection) | CC0 1.0 | https://www.rawpixel.com/image/6032590/photo-image-public-domain-black-free | 1024px (5630px original) | Brightness x1.03, trimmed, 320 x 320, WebP q80 |
 | photo-avatar-abena.webp | A smiling woman with long curly dark hair, by the water | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-VXTSWFJO8X | 960px (4000px original) | Face crop, 160 x 160, WebP q80 |
 | photo-avatar-joel.webp | A smiling young man with short dark hair in a black jacket, outdoors | Warren Wong (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-man-7ZGVCPQ3N7 | 960px (5771px original) | Face crop, 160 x 160, WebP q80 |
-| photo-avatar-elin.webp | A smiling woman with short white hair and glasses | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/taking-picture-CZPLAQDWJN | 960px (8688px original) | Face crop, 160 x 160, WebP q80 |
+| photo-avatar-elin.webp | A woman with long dark hair and clear-framed glasses, looking to the side, bookshelves behind | Joseph L. Etchingham (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-portrait-ZEXCRGH1GV | 960px (5184px original) | Face crop, 160 x 160, WebP q80 |
 | photo-avatar-reuben.webp | A young man with dark tousled hair, smiling | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/confident-business-ZMIFYSYFK8 | 960px (8256px original) | Face crop, 160 x 160, WebP q80 |
 
 ## Replacing them
