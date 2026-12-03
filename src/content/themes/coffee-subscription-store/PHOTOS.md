@@ -12,7 +12,7 @@ Downloads were the standard Wikimedia Commons thumbnails (1920px wide, or 1280px
 | photo-cerrado.webp | A cappuccino with leaf latte art in a white cup and saucer, from above | Drew Coffman | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Two_Hands_Cafe_latte_art_(Unsplash).jpg | Cropped to 4:5, resized to 800 x 1000, WebP q76 |
 | photo-choice.webp | Roasted beans filling a white cup on a white saucer, from above | Glen Carrie | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Glen_Carrie_2014-09-21_(Unsplash).jpg | Cropped to 4:5, resized to 800 x 1000, WebP q76 |
 | photo-roast.webp | Pale green coffee beans beside roasted brown beans on a grey board | nousnou iwasaki | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Nousnou_iwasaki_2015_(Unsplash).jpg | Cropped to 1600 x 1440, resized to 1000 x 900, WebP q76 |
-| photo-farm.webp | Two sacks of freshly picked red and green coffee cherries on a hillside farm in Costa Rica | DirkvdM at English Wikipedia | CC BY 1.0 | https://commons.wikimedia.org/wiki/File:Coffee_harvested_costa_rica.jpg | Cropped to 4:5, resized to 1000 x 1250, WebP q66 |
+| photo-farm.webp | Two sacks of freshly picked red and green coffee cherries on a hillside farm in Costa Rica | Dirk van der Made (DirkvdM at English Wikipedia) | CC BY 1.0 | https://commons.wikimedia.org/wiki/File:Coffee_harvested_costa_rica.jpg | Cropped to 4:5, resized to 1000 x 1250, WebP q66 |
 | photo-drying.webp | Coffee drying on black mesh beds, pale beans beside red cherries, Tarrazú | Tarrazu at English Wikipedia | Public domain | https://commons.wikimedia.org/wiki/File:Coffee-cherries-green-coffee-tarrazu-costa-rica.jpg | Cropped to 760 x 660, resized to 640 x 556, WebP q76 |
 | photo-closing.webp | Hands in grey knitted mittens holding a white cup of steaming black coffee | PICSELI | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Hot_coffee_on_a_cold_day_(Unsplash).jpg | Resized from the 1920px thumbnail to 1400 x 1064, WebP q74 |
 | photo-face-maren.webp | Portrait of a smiling woman with dark hair (shown as reviewer Maren Holt) | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-portrait-KSXH58AKBR | Square crop of the face, 192 x 192, WebP q80 |
@@ -22,4 +22,4 @@ Downloads were the standard Wikimedia Commons thumbnails (1920px wide, or 1280px
 
 The reviewer names, quotes and plans are invented. The people in the portraits did not write them and are not customers of any roastery; replace the portraits along with the reviews if you use real ones.
 
-Credit line for the CC BY photo: "Coffee harvested, Costa Rica" by DirkvdM, CC BY 1.0, via Wikimedia Commons, cropped and resized.
+Credit line for the CC BY photo: "Coffee harvested, Costa Rica" by Dirk van der Made (DirkvdM), CC BY 1.0, via Wikimedia Commons, cropped and resized.
