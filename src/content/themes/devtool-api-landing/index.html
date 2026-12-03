@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>platen(1): background jobs that finish</title>
+  <meta name="description" content="Platen is durable background jobs and cron over HTTP. Enqueue from any language. Platen retries with backoff, dedupes with idempotency keys and logs every attempt.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F7F8F3'/%3E%3Crect y='8' width='32' height='8' fill='%23DCEBD9'/%3E%3Crect y='24' width='32' height='8' fill='%23DCEBD9'/%3E%3Cpath d='M9 6h8a6 6 0 0 1 0 12h-4v8H9z' fill='%23101410'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    /* Platen: a manual page printed on greenbar paper.
+       One typeface, one size and its whole multiples, one character grid.
+       Horizontal space is counted in characters (ch), vertical space in lines. */
+    :root {
+      /* colour */
+      --paper: #F7F8F3;
+      --ink: #101410;
+      --muted: #566056;
+      --muted-on-band: #4A554A;
+      --band: #DCEBD9;
+      --rule: #C9CEC4;
+      --hole: #8D968B;
+      --link: #1A3FD0;
+      --ok: #1B6E2D;
+      --ok-on-band: #176227;
+      --fail: #B42318;
+      --fail-on-band: #A51F15;
+      --warn: #8A5A00;
+      --warn-on-band: #7A4F00;
+
+      /* type */
+      --font: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --fs: 1rem;
+      --line: calc(var(--fs) * 1.5);
+      --scale-2: 2;
+      --scale-3: 3;
+      --name-scale: var(--scale-3);
+      --w-regular: 400;
+      --w-medium: 500;
+      --w-bold: 700;
+
+      /* shape */
+      --radius: 0;
+      --border: 1px;
+      --border-heavy: 2px;
+      --focus-width: 2px;
+      --focus-offset: 2px;
+
+      /* space: characters across, lines down */
+      --col-manual: 80ch;
+      --col-side: 44ch;
+      --gutter: 4ch;
+      --page-pad: 2ch;
+      --indent: 8ch;
+      --indent-sub: 4ch;
+      --measure: 70ch;
+      --gap-section: calc(var(--line) * 2);
+      --gap-para: var(--line);
+      --half: calc(var(--line) / 2);
+      --quarter: calc(var(--line) / 4);
+
+      /* printout */
+      --strip-lines: 26;
+      --ev-lines: 2;
+      --ev-gap: 2ch;
+      --hole-margin: 2ch;
+      --hole-radius: calc(var(--line) / 6);
+      --strip-pad: 1ch;
+
+      /* motion: a line printer, one line per step */
+      --step: 120ms;
+      --feed-ticks: 3;
+      --confirm: 1600ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: var(--w-regular) var(--fs) / var(--line) var(--font);
+      font-variant-ligatures: none;
+      font-synthesis: none;
+    }
+    h1, h2, h3, p, ol, ul, dl, dd, pre, figure, table { margin: 0; padding: 0; }
+    ol, ul { list-style: none; }
+    h1, h2, h3 { font-size: inherit; font-weight: var(--w-bold); }
+    pre, code, kbd, button, table { font: inherit; }
+    b, strong { font-weight: var(--w-bold); }
+    var { font-style: normal; text-decoration: underline; text-underline-offset: 0.2em; }
+    a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+      text-decoration-thickness: var(--border);
+    }
+    a:hover { text-decoration-thickness: var(--border-heavy); }
+    :focus-visible {
+      outline: var(--focus-width) solid var(--link);
+      outline-offset: var(--focus-offset);
+      border-radius: var(--radius);
+    }
+    ::selection { background: var(--ink); color: var(--paper); }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+
+    /* ---------- page: one column until both tracks fit ---------- */
+    .page {
+      position: relative;
+      max-width: calc(var(--col-manual) + var(--page-pad) * 2);
+      margin-inline: auto;
+      padding-inline: var(--page-pad);
+    }
+    .manual { padding-block: var(--line) calc(var(--line) * 2); min-width: 0; }
+    .side { display: none; }
+
+    .mast, .colophon { display: flex; justify-content: space-between; gap: 1ch; }
+    .mast span:nth-child(2), .colophon span:nth-child(2) { text-align: center; }
+    .colophon { margin-top: calc(var(--line) * 3); }
+
+    /* ---------- the manual: names at the edge, bodies indented ---------- */
+    .sec { margin-top: var(--gap-section); scroll-margin-top: var(--line); }
+    .sh { font-weight: var(--w-bold); }
+    .sb { padding-left: var(--indent); }
+    .sb > * + * { margin-top: var(--gap-para); }
+    .sb p, .sb dd { max-width: var(--measure); text-wrap: pretty; }
+    .sb p a { white-space: nowrap; }
+    .sub {
+      margin-left: calc(var(--indent-sub) - var(--indent));
+    }
+    .sub + * { margin-top: 0; }
+    .note { color: var(--muted); }
+
+    .name-line {
+      font-size: calc(var(--fs) * var(--name-scale));
+      line-height: calc(var(--line) * var(--name-scale));
+      font-weight: var(--w-bold);
+    }
+
+    /* ---------- controls: brackets are the border ---------- */
+    .btn {
+      display: inline-block;
+      padding: var(--half) 1ch;
+      border: 0;
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--ink);
+      font-weight: var(--w-medium);
+      text-decoration: none;
+      white-space: pre;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--band); text-decoration: none; }
+    .btn:active { background: var(--ink); color: var(--paper); }
+    .btn-primary { background: var(--ink); color: var(--paper); font-weight: var(--w-bold); }
+    .btn-primary:hover { background: var(--ink); text-decoration: underline; text-decoration-thickness: var(--border-heavy); }
+    .btn-primary:active { background: var(--band); color: var(--ink); }
+    .btn-tight { padding-block: var(--quarter); }
+    .btn[aria-disabled="true"] { color: var(--muted); cursor: default; }
+    .btn[aria-disabled="true"]:hover { background: transparent; }
+    .btn-big {
+      font-size: calc(var(--fs) * var(--scale-2));
+      line-height: calc(var(--line) * var(--scale-2));
+      padding: var(--half) 0.5ch;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 0 1ch; }
+
+    .cmd { display: flex; justify-content: space-between; align-items: center; gap: 2ch; height: var(--line); }
+    .cmd .btn { margin-right: -1ch; }
+    .sig { white-space: nowrap; }
+
+    /* ---------- listings: code with a head line and a rule above and below ---------- */
+    .listing { border-bottom: var(--border) solid var(--rule); }
+    .listing-head {
+      display: flex; align-items: center; gap: 2ch;
+      height: calc(var(--line) * 2);
+      border-bottom: var(--border) solid var(--ink);
+    }
+    .listing-head .file { color: var(--muted); }
+    .listing-head .copy { margin-left: auto; margin-right: -1ch; }
+    .hint { display: none; color: var(--muted); white-space: nowrap; margin-left: auto; }
+    [data-overflow="true"] .hint { display: inline; }
+    [data-overflow="true"] .hint + .copy { margin-left: 0; }
+    .scroll { position: relative; overflow-x: auto; overscroll-behavior-x: contain; }
+    .listing pre {
+      padding-block: calc(var(--half) - var(--border)) var(--half);
+      tab-size: 4;
+      white-space: pre;
+    }
+    .listing pre b { font-weight: var(--w-bold); }
+    .listing pre i { color: var(--muted); font-style: italic; }
+
+    .tabs { display: flex; align-self: stretch; min-width: 0; }
+    .tab {
+      padding: 0 1ch;
+      border: 0;
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .tab:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+    .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); font-weight: var(--w-bold); }
+    .tab:focus-visible { outline-offset: calc(var(--focus-offset) * -3); outline-color: var(--link); }
+    .tab[aria-selected="true"]:focus-visible { outline-color: var(--paper); box-shadow: 0 0 0 var(--focus-width) var(--link); }
+    [hidden] { display: none !important; }
+
+    .diagram pre { white-space: pre; line-height: var(--line); }
+    .diagram .narrow { display: none; }
+
+    /* ---------- tables: aligned text, alternate rows on the band ---------- */
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    tbody th { width: 17ch; }
+    th, td { padding: 0 2ch 0 1ch; text-align: left; font-weight: var(--w-regular); vertical-align: top; }
+    thead th { font-weight: var(--w-bold); border-bottom: var(--border) solid var(--ink); }
+    tbody th { font-weight: var(--w-medium); }
+    .plans td, .plans thead th + th { width: 19ch; }
+    .plans td:last-child, .plans thead th:last-child { width: auto; }
+    tbody tr:nth-child(odd) { background: var(--band); }
+    tbody tr:nth-child(odd) .dim { color: var(--muted-on-band); }
+    .dim { color: var(--muted); }
+    .table-wrap { margin-left: -1ch; }
+    .table-hint { display: none; color: var(--muted); margin-left: 1ch; }
+    [data-overflow="true"] > .table-hint { display: block; }
+    .limits td { white-space: normal; }
+
+    .opts dt { font-weight: var(--w-regular); }
+    .opts dd { padding-left: var(--indent); }
+    .opts dd + dt { margin-top: var(--gap-para); }
+
+    .refs { display: grid; grid-template-columns: 16ch 1fr; }
+    .refs dt { font-weight: var(--w-medium); }
+    .refs dd { min-width: 0; overflow-wrap: anywhere; }
+
+    .closing { margin-top: calc(var(--line) * 3); }
+    .closing .btn-big { margin-top: var(--line); }
+
+    /* ---------- the printout: greenbar paper, fed up one line per step ---------- */
+    .printout { margin-top: var(--gap-section); }
+    .feed {
+      height: calc(var(--line) * var(--strip-lines));
+      overflow: hidden;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      border-inline: var(--border) solid var(--rule);
+      border-top: var(--border) solid var(--rule);
+    }
+    .paper {
+      position: relative;
+      flex: none;
+      padding-inline: var(--hole-margin);
+      background-image:
+        radial-gradient(circle, var(--hole) 0, var(--hole) var(--hole-radius), transparent calc(var(--hole-radius) + 0.5px)),
+        radial-gradient(circle, var(--hole) 0, var(--hole) var(--hole-radius), transparent calc(var(--hole-radius) + 0.5px));
+      background-size: var(--hole-margin) var(--line);
+      background-position: left top, right top;
+      background-repeat: repeat-y;
+    }
+    .paper::before, .paper::after {
+      content: ""; position: absolute; top: 0; bottom: 0; width: 0;
+      border-left: var(--border) dashed var(--rule);
+    }
+    .paper::before { left: var(--hole-margin); }
+    .paper::after { right: var(--hole-margin); }
+    .paper.tick { animation: feed var(--step) steps(var(--feed-ticks), jump-none); }
+    @keyframes feed { from { transform: translateY(var(--line)); } to { transform: none; } }
+
+    .ev, .sep { min-height: calc(var(--line) * var(--ev-lines)); }
+    .ev {
+      --c-muted: var(--muted); --c-ok: var(--ok); --c-fail: var(--fail); --c-warn: var(--warn);
+      display: grid;
+      grid-template-columns: 12ch 9ch 1fr;
+      column-gap: var(--ev-gap);
+      align-content: start;
+      padding-inline: var(--strip-pad);
+      white-space: pre;
+    }
+    .paper > :nth-child(odd) {
+      background: var(--band);
+      --c-muted: var(--muted-on-band); --c-ok: var(--ok-on-band); --c-fail: var(--fail-on-band); --c-warn: var(--warn-on-band);
+    }
+    .ev .t { color: var(--c-muted); }
+    .ev .e { font-weight: var(--w-medium); }
+    .ev .b { grid-column: 2 / -1; color: var(--c-muted); }
+    .ev .ok { color: var(--c-ok); font-weight: var(--w-bold); }
+    .ev .fail { color: var(--c-fail); font-weight: var(--w-bold); }
+    .ev .warn { color: var(--c-warn); font-weight: var(--w-bold); }
+    .ev.half, .sep.half { min-height: var(--line); }
+    .ev.half .b { display: none; }
+
+    .panel {
+      display: flex; align-items: center; justify-content: space-between; gap: 1ch;
+      height: calc(var(--line) * 2);
+      padding-right: var(--hole-margin);
+      border: var(--border) solid var(--ink);
+      border-top-width: var(--border-heavy);
+    }
+    .panel p { color: var(--muted); }
+
+    /* ---------- index: where you are in the manual ---------- */
+    .index { position: sticky; top: calc(var(--line) * 2); }
+    .index ol { margin-top: var(--line); }
+    .index a { display: block; padding-left: 4ch; position: relative; }
+    .index a[aria-current] { color: var(--ink); font-weight: var(--w-bold); text-decoration: none; }
+    .index a[aria-current]::before { content: "->"; position: absolute; left: 0; }
+    .index .btn { margin: var(--line) 0 0 3ch; padding-left: 1ch; }
+
+    /* ---------- one-line events: when the strip is at least 66 characters wide ---------- */
+    @media (min-width: 44em) and (max-width: 79.98em) {
+      :root { --ev-lines: 1; --strip-lines: 13; }
+      .ev { grid-template-columns: 12ch 9ch max-content max-content; }
+      .ev .b { grid-column: auto; color: inherit; }
+      .ev.att .a { order: 1; }
+      .ev.half .b { display: inline; }
+    }
+
+    /* ---------- two tracks: 80ch manual, 44ch side, 4ch apart ---------- */
+    @media (min-width: 80em) {
+      .page {
+        display: grid;
+        grid-template-columns: var(--col-manual) var(--col-side);
+        column-gap: var(--gutter);
+        max-width: calc(var(--col-manual) + var(--gutter) + var(--col-side) + var(--page-pad) * 2);
+      }
+      .printout {
+        position: absolute; top: 0; right: var(--page-pad);
+        width: var(--col-side);
+        margin: 0;
+      }
+      .feed { border-top: 0; }
+      .name-line { margin-right: calc(var(--gutter) * -1); }
+      .side {
+        display: block;
+        padding-top: calc(var(--line) * (var(--strip-lines) + 2 + 2));
+        padding-bottom: calc(var(--line) * 2);
+      }
+    }
+
+    /* ---------- narrow: body indent 2ch, pre scrolls, diagram stands up ---------- */
+    @media (max-width: 43.98em) {
+      :root { --indent: 2ch; --indent-sub: 1ch; --strip-lines: 18; }
+      .opts dd { padding-left: 2ch; }
+      .diagram .wide { display: none; }
+      .diagram .narrow { display: block; }
+      .sig { white-space: normal; }
+      .listing-head.has-tabs { flex-wrap: wrap; height: auto; gap: 0 2ch; border-bottom: 0; }
+      .has-tabs .tabs { flex: 0 0 100%; height: calc(var(--line) * 2); border-bottom: var(--border) solid var(--ink); }
+      .has-tabs .hint { margin-left: 0; }
+      .has-tabs .copy, [data-overflow="true"] .has-tabs .hint + .copy { margin-left: auto; }
+      .limits, .limits tbody, .limits tr, .limits th, .limits td { display: block; }
+      .limits td { padding-left: 3ch; }
+    }
+    @media (max-width: 29.98em) {
+      :root { --fs: 0.875rem; --page-pad: 1ch; --ev-gap: 1ch; --name-scale: var(--scale-2); }
+      .printout { margin-inline: calc(var(--page-pad) * -1); }
+      .feed { border-inline: 0; }
+      .panel { border-inline: 0; padding-right: var(--page-pad); }
+      .refs { grid-template-columns: 1fr; }
+      .refs dd + dt { margin-top: var(--half); }
+    }
+
+    /* ---------- reduced motion: nothing steps, nothing feeds ---------- */
+    @media (prefers-reduced-motion: reduce) {
+      .paper.tick { animation: none; }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+<div class="page" id="top">
+  <div class="manual">
+    <header class="mast">
+      <span>PLATEN(1)</span><span>Platen Manual</span><span>PLATEN(1)</span>
+    </header>
+
+    <main>
+      <section class="sec" id="name" aria-labelledby="name-line">
+        <p class="sh" aria-hidden="true">NAME</p>
+        <div class="sb">
+          <h1 class="name-line" id="name-line">platen - background jobs that finish</h1>
+        </div>
+      </section>
+
+      <section class="sec" id="synopsis" aria-labelledby="h-synopsis">
+        <h2 class="sh" id="h-synopsis">SYNOPSIS</h2>
+        <div class="sb">
+          <div class="cmd">
+            <code id="cmd-install">npm install platen</code>
+            <button type="button" class="btn btn-tight copy" data-copy="#cmd-install" aria-label="Copy the install command">[ copy ]</button>
+          </div>
+          <p class="sig"><b>platen.enqueue</b>(<var>name</var>, <var>payload</var>, [<var>options</var>])</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#pricing">[ Get an API key ]</a>
+            <a class="btn" href="#examples">[ Read the docs ]</a>
+            <button type="button" class="btn copy" data-copy="#setup-prompt">[ Copy setup prompt ]</button>
+          </div>
+        </div>
+      </section>
+
+      <figure class="printout" id="printout" aria-labelledby="printout-cap">
+        <figcaption class="sr-only" id="printout-cap">Printout of recent runs of the job send-invoice, newest at the bottom.</figcaption>
+        <div class="feed">
+          <div class="paper" id="paper">
+            <div class="ev"><span class="t">13:51:12.404</span><span class="e">enqueue</span><span class="a">send-invoice</span><span class="b">job_01JF7JRX4C</span></div>
+            <div class="ev att"><span class="t">13:51:12.417</span><span class="e">attempt 1</span><span class="a"><span class="fail">500</span>  31 ms</span><span class="b">POST /hooks/invoice</span></div>
+            <div class="ev"><span class="t">13:51:12.448</span><span class="e"><span class="warn">retry</span></span><span class="a">backoff 8 s</span><span class="b">(1 of 25)</span></div>
+            <div class="ev att"><span class="t">13:51:20.448</span><span class="e">attempt 2</span><span class="a"><span class="ok">200</span>  356 ms</span><span class="b">POST /hooks/invoice</span></div>
+            <div class="ev"><span class="t">13:51:20.804</span><span class="e">done</span><span class="a">8.4 s</span><span class="b">1 retry</span></div>
+            <div class="sep"></div>
+            <div class="ev"><span class="t">13:58:40.216</span><span class="e">enqueue</span><span class="a">send-invoice</span><span class="b">job_01JF7JV4T8</span></div>
+            <div class="ev att"><span class="t">13:58:40.227</span><span class="e">attempt 1</span><span class="a"><span class="ok">200</span>  389 ms</span><span class="b">POST /hooks/invoice</span></div>
+            <div class="ev"><span class="t">13:58:40.616</span><span class="e">done</span><span class="a">400 ms</span><span class="b">0 retries</span></div>
+            <div class="sep"></div>
+            <div class="ev"><span class="t">14:02:07.118</span><span class="e">enqueue</span><span class="a">send-invoice</span><span class="b">job_01JF7K2M9Q</span></div>
+            <div class="ev att"><span class="t">14:02:07.131</span><span class="e">attempt 1</span><span class="a"><span class="fail">503</span>  2,004 ms</span><span class="b">POST /hooks/invoice</span></div>
+            <div class="ev"><span class="t">14:02:09.135</span><span class="e"><span class="warn">retry</span></span><span class="a">backoff 8 s</span><span class="b">(1 of 25)</span></div>
+            <div class="ev att"><span class="t">14:02:17.135</span><span class="e">attempt 2</span><span class="a"><span class="ok">200</span>  412 ms</span><span class="b">POST /hooks/invoice</span></div>
+            <div class="ev"><span class="t">14:02:17.547</span><span class="e">done</span><span class="a">10.4 s</span><span class="b">1 retry</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <button type="button" class="btn btn-tight" id="run">[ Run a job ]</button>
+          <p id="run-state">ready</p>
+        </div>
+      </figure>
+
+      <section class="sec" id="description" aria-labelledby="h-description">
+        <h2 class="sh" id="h-description">DESCRIPTION</h2>
+        <div class="sb">
+          <p>Platen runs the work your request handler should not wait for. You enqueue a job by name with a JSON payload. Platen writes it to three disks before it answers, then delivers it to your HTTPS endpoint as a POST.</p>
+          <p>If the endpoint fails or times out, Platen tries again with exponential backoff, up to 25 times. A job with an idempotency key is created once, however often you enqueue it, so a double submit never sends the invoice twice.</p>
+          <p>A schedule is a job with a cron expression. Every attempt is logged with its status code and duration. There are no workers to host and no queue to operate: if your app can answer an HTTP request, it can run jobs.</p>
+          <div class="diagram" role="img" aria-label="Diagram. Your app enqueues a job with Platen. Platen posts it to your endpoint. If the answer is not ok, the job goes back to Platen and is retried with backoff.">
+<pre class="wide" aria-hidden="true">+----------+  enqueue   +----------+   POST    +---------------+
+| your app | ---------&gt; |          | --------&gt; | your endpoint |
++----------+            |  Platen  |           +---------------+
+                        |          |                   |
+                +-----&gt; |          |                   | not ok
+                |       +----------+                   |
+                |                                      |
+                +-------- retry with backoff ----------+</pre>
+<pre class="narrow" aria-hidden="true">        +---------------+
+        |   your app    |
+        +---------------+
+                |
+                | enqueue
+                v
+        +---------------+
+  +---&gt; |    Platen     |
+  |     +---------------+
+  |             |
+  |             | POST
+  |             v
+  |     +---------------+
+  |     | your endpoint |
+  |     +---------------+
+  |             |
+  |             | not ok
+  +-- retry ----+
+      with backoff</pre>
+          </div>
+          <p>A job leaves the loop on the first 2xx answer, or after its last retry.</p>
+        </div>
+      </section>
+
+      <section class="sec" id="examples" aria-labelledby="h-examples">
+        <h2 class="sh" id="h-examples">EXAMPLES</h2>
+        <div class="sb">
+          <h3 class="sub">Enqueue a job</h3>
+          <div class="listing" id="example-enqueue">
+            <div class="listing-head has-tabs">
+              <div class="tabs" role="tablist" aria-label="Language">
+                <button type="button" class="tab" role="tab" id="tab-ts" aria-controls="panel-ts" aria-selected="true">TypeScript</button>
+                <button type="button" class="tab" role="tab" id="tab-py" aria-controls="panel-py" aria-selected="false" tabindex="-1">Python</button>
+                <button type="button" class="tab" role="tab" id="tab-go" aria-controls="panel-go" aria-selected="false" tabindex="-1">Go</button>
+                <button type="button" class="tab" role="tab" id="tab-rb" aria-controls="panel-rb" aria-selected="false" tabindex="-1">Ruby</button>
+                <button type="button" class="tab" role="tab" id="tab-curl" aria-controls="panel-curl" aria-selected="false" tabindex="-1">cURL</button>
+              </div>
+              <span class="hint" aria-hidden="true">scroll -&gt;</span>
+              <button type="button" class="btn btn-tight copy" id="copy-example" data-copy="#panel-ts" aria-label="Copy the example">[ copy ]</button>
+            </div>
+<pre class="scroll" role="tabpanel" id="panel-ts" aria-labelledby="tab-ts"><b>import</b> { Platen, PlatenError } <b>from</b> "platen";
+
+<b>const</b> platen = <b>new</b> Platen(process.env.PLATEN_API_KEY!);
+
+<b>try</b> {
+  <b>const</b> job = <b>await</b> platen.enqueue(
+    "send-invoice",
+    { invoiceId: "inv_8841" },
+    {
+      url: "https://app.example/hooks/invoice",
+      retries: 25,
+      idempotencyKey: "inv_8841",
+    },
+  );
+  console.log(job.id); <i>// job_01JF7K2M9Q</i>
+} <b>catch</b> (err) {
+  <b>if</b> (!(err <b>instanceof</b> PlatenError)) <b>throw</b> err;
+  console.error(err.status, err.message);
+}</pre>
+<pre class="scroll" role="tabpanel" id="panel-py" aria-labelledby="tab-py" hidden><b>import</b> os
+
+<b>from</b> platen <b>import</b> Platen, PlatenError
+
+platen = Platen(os.environ["PLATEN_API_KEY"])
+
+<b>try</b>:
+    job = platen.enqueue(
+        "send-invoice",
+        {"invoice_id": "inv_8841"},
+        url="https://app.example/hooks/invoice",
+        retries=25,
+        idempotency_key="inv_8841",
+    )
+    print(job.id)  <i># job_01JF7K2M9Q</i>
+<b>except</b> PlatenError <b>as</b> err:
+    print(err.status, err.message)</pre>
+<pre class="scroll" role="tabpanel" id="panel-go" aria-labelledby="tab-go" hidden><b>package</b> main
+
+<b>import</b> (
+	"context"
+	"log"
+	"os"
+
+	"go.platen.example/platen"
+)
+
+<b>type</b> Invoice <b>struct</b> {
+	InvoiceID string `json:"invoiceId"`
+}
+
+<b>func</b> main() {
+	client := platen.New(os.Getenv("PLATEN_API_KEY"))
+
+	job, err := client.Enqueue(context.Background(), "send-invoice",
+		Invoice{InvoiceID: "inv_8841"},
+		platen.URL("https://app.example/hooks/invoice"),
+		platen.Retries(25),
+		platen.IdempotencyKey("inv_8841"),
+	)
+	<b>if</b> err != <b>nil</b> {
+		log.Fatalf("enqueue: %v", err)
+	}
+	log.Println(job.ID) <i>// job_01JF7K2M9Q</i>
+}</pre>
+<pre class="scroll" role="tabpanel" id="panel-rb" aria-labelledby="tab-rb" hidden><b>require</b> "platen"
+
+platen = Platen::Client.new(ENV.fetch("PLATEN_API_KEY"))
+
+<b>begin</b>
+  job = platen.enqueue(
+    "send-invoice",
+    { invoice_id: "inv_8841" },
+    url: "https://app.example/hooks/invoice",
+    retries: 25,
+    idempotency_key: "inv_8841"
+  )
+  puts job.id <i># job_01JF7K2M9Q</i>
+<b>rescue</b> Platen::Error =&gt; e
+  warn "#{e.status} #{e.message}"
+<b>end</b></pre>
+<pre class="scroll" role="tabpanel" id="panel-curl" aria-labelledby="tab-curl" hidden>curl https://api.platen.example/v2/jobs \
+  -H "Authorization: Bearer $PLATEN_API_KEY" \
+  -H "Idempotency-Key: inv_8841" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "send-invoice",
+    "payload": { "invoiceId": "inv_8841" },
+    "url": "https://app.example/hooks/invoice",
+    "retries": 25
+  }'
+
+<i># 202 Accepted</i>
+<i># {"id":"job_01JF7K2M9Q","status":"queued"}</i></pre>
+          </div>
+
+          <h3 class="sub">Run on a schedule</h3>
+          <div class="listing">
+            <div class="listing-head">
+              <span class="file">schedule.ts</span>
+              <span class="hint" aria-hidden="true">scroll -&gt;</span>
+              <button type="button" class="btn btn-tight copy" data-copy="#code-cron" aria-label="Copy the schedule example">[ copy ]</button>
+            </div>
+<pre class="scroll" id="code-cron"><b>await</b> platen.enqueue("close-ledger", { region: "eu" }, {
+  url: "https://app.example/hooks/ledger",
+  cron: "30 5 * * 1-5", <i>// 05:30 UTC, Monday to Friday</i>
+});</pre>
+          </div>
+
+          <h3 class="sub">What your endpoint receives</h3>
+          <div class="listing">
+            <div class="listing-head">
+              <span class="file">request.http</span>
+              <span class="hint" aria-hidden="true">scroll -&gt;</span>
+              <button type="button" class="btn btn-tight copy" data-copy="#code-http" aria-label="Copy the request">[ copy ]</button>
+            </div>
+<pre class="scroll" id="code-http"><b>POST</b> /hooks/invoice HTTP/1.1
+Host: app.example
+Content-Type: application/json
+Platen-Job-Id: job_01JF7K2M9Q
+Platen-Attempt: 2
+Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
+
+{"invoiceId":"inv_8841"}</pre>
+          </div>
+          <p>Answer with any 2xx inside the run time limit and the job is done. Any other status, or no answer, is a failed attempt.</p>
+        </div>
+      </section>
+
+      <section class="sec" id="options" aria-labelledby="h-options">
+        <h2 class="sh" id="h-options">OPTIONS</h2>
+        <div class="sb">
+          <dl class="opts">
+            <dt><b>url</b> <var>string</var></dt>
+            <dd>The HTTPS endpoint that receives the payload. Required.</dd>
+            <dt><b>retries</b> <var>integer</var></dt>
+            <dd>Retries after a failed attempt, 0 to 25. Default 3. The wait doubles each time: 8 s, 16 s, 32 s, up to 1 h.</dd>
+            <dt><b>delay</b> <var>duration</var></dt>
+            <dd>Hold the first attempt, for example "90s", "15m" or "36h". Up to 30 days.</dd>
+            <dt><b>cron</b> <var>string</var></dt>
+            <dd>A five-field cron expression. The job runs on every match, at a resolution of 1 minute, in UTC.</dd>
+            <dt><b>idempotencyKey</b> <var>string</var></dt>
+            <dd>Enqueue again with the same key within 24 h and you get the first job back instead of a second one.</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="sec" id="limits" aria-labelledby="h-limits">
+        <h2 class="sh" id="h-limits">LIMITS</h2>
+        <div class="sb">
+          <div class="table-wrap">
+            <table class="limits">
+              <tbody>
+                <tr><th scope="row">Payload</th><td>256 KB per job</td></tr>
+                <tr><th scope="row">Run time</th><td>15 min on Hobby, 6 h on Team and Scale</td></tr>
+                <tr><th scope="row">Cron resolution</th><td>1 minute</td></tr>
+                <tr><th scope="row">Retries</th><td>25 per job</td></tr>
+                <tr><th scope="row">Idempotency</th><td>keys are remembered for 24 h</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="pricing" aria-labelledby="h-pricing">
+        <h2 class="sh" id="h-pricing">PRICING</h2>
+        <div class="sb">
+          <div class="table-wrap" id="pricing-wrap">
+            <div class="scroll">
+              <table class="plans">
+                <thead>
+                  <tr><th scope="col"><span class="sr-only">Plan</span></th><th scope="col">Hobby</th><th scope="col">Team</th><th scope="col">Scale</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Price</th><td>$0</td><td>$25 a month</td><td>from $250 a month</td></tr>
+                  <tr><th scope="row">Runs a month</th><td>10,000</td><td>500,000</td><td>10 million</td></tr>
+                  <tr><th scope="row">Extra runs</th><td>none</td><td>$1 per 25,000</td><td>by volume</td></tr>
+                  <tr><th scope="row">Log retention</th><td>3 days</td><td>30 days</td><td>90 days</td></tr>
+                  <tr><th scope="row">Run time</th><td>15 min</td><td>6 h</td><td>6 h</td></tr>
+                  <tr><th scope="row">SSO</th><td><span class="dim" aria-hidden="true">-</span><span class="sr-only">no</span></td><td><span class="dim" aria-hidden="true">-</span><span class="sr-only">no</span></td><td><span aria-hidden="true">[x]</span><span class="sr-only">yes</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="table-hint" aria-hidden="true">scroll -&gt;</p>
+          </div>
+          <p>A run is one job, however many attempts it takes. Retries are not billed. A Team project that finishes 725,000 runs in a month pays $25 + 9 x $1 = $34.</p>
+          <p>On Hobby, jobs past 10,000 wait for the next month. Nothing is dropped.</p>
+        </div>
+      </section>
+
+      <section class="sec" id="see-also" aria-labelledby="h-see-also">
+        <h2 class="sh" id="h-see-also">SEE ALSO</h2>
+        <div class="sb">
+          <p><a href="#see-also"><b>platen-cli</b>(1)</a>, <a href="#see-also"><b>platen-cron</b>(5)</a>, <a href="#see-also"><b>platen-retries</b>(7)</a>, <a href="#see-also"><b>platen-signatures</b>(7)</a></p>
+          <dl class="refs">
+            <dt>Docs</dt><dd><a href="#see-also">docs.platen.example</a></dd>
+            <dt>API reference</dt><dd><a href="#see-also">docs.platen.example/api</a></dd>
+            <dt>Changelog</dt><dd><a href="#see-also">platen.example/changelog</a></dd>
+            <dt>Status</dt><dd><a href="#see-also">status.platen.example</a></dd>
+            <dt>Source</dt><dd><a href="#see-also">code.platen.example/platen</a></dd>
+            <dt>Security</dt><dd><a href="#see-also">platen.example/security</a></dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="sec" id="bugs" aria-labelledby="h-bugs">
+        <h2 class="sh" id="h-bugs">BUGS</h2>
+        <div class="sb">
+          <p>Cron schedules are evaluated in UTC only. Named time zones are planned.</p>
+          <p>Report bugs to <a href="mailto:bugs@platen.example">bugs@platen.example</a>.</p>
+        </div>
+      </section>
+
+      <div class="closing sb">
+        <p>The first 10,000 runs of every month are free. No card.</p>
+        <a class="btn btn-primary btn-big" href="#pricing">[ Get an API key ]</a>
+      </div>
+    </main>
+
+    <footer class="colophon">
+      <span>Platen 2.4.0</span><span>2026-12-03</span><span>PLATEN(1)</span>
+    </footer>
+  </div>
+
+  <aside class="side">
+    <nav class="index" aria-label="Sections of this manual">
+      <p class="sh">INDEX</p>
+      <ol id="index-list">
+        <li><a href="#name">NAME</a></li>
+        <li><a href="#synopsis">SYNOPSIS</a></li>
+        <li><a href="#description">DESCRIPTION</a></li>
+        <li><a href="#examples">EXAMPLES</a></li>
+        <li><a href="#options">OPTIONS</a></li>
+        <li><a href="#limits">LIMITS</a></li>
+        <li><a href="#pricing">PRICING</a></li>
+        <li><a href="#see-also">SEE ALSO</a></li>
+        <li><a href="#bugs">BUGS</a></li>
+      </ol>
+      <a class="btn btn-tight" href="#pricing">[ Get an API key ]</a>
+    </nav>
+  </aside>
+</div>
+
+<pre id="setup-prompt" hidden>Set up Platen (durable background jobs and cron over HTTP) in this project.
+
+1. Install the SDK: npm install platen
+2. Read the key from the environment variable PLATEN_API_KEY. Never hard-code it.
+3. Add an HTTPS POST endpoint at /hooks/invoice. Verify the Platen-Signature
+   header, do the work, and answer 200 when it is done.
+4. Enqueue with platen.enqueue("send-invoice", payload,
+   { url, retries: 25, idempotencyKey }).
+5. Make the handler idempotent. The same job can be delivered more than once.
+6. Cron schedules are evaluated in UTC.
+
+Reference: https://docs.platen.example/llms.txt</pre>
+
+<p class="sr-only" id="live" role="status" aria-live="polite"></p>
+
+<script>
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var live = document.getElementById("live");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function token(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+  function ms(name) {
+    var v = token(name);
+    return v.slice(-2) === "ms" ? parseFloat(v) : parseFloat(v) * 1000;
+  }
+  function announce(text) {
+    live.textContent = "";
+    window.setTimeout(function () { live.textContent = text; }, 30);
+  }
+
+  /* ---------- 1. copy buttons ---------- */
+  function writeClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    }
+    return legacyCopy(text);
+  }
+  function legacyCopy(text) {
+    return new Promise(function (resolve, reject) {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.className = "sr-only";
+      document.body.appendChild(area);
+      area.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      area.remove();
+      if (ok) { resolve(); } else { reject(new Error("copy refused")); }
+    });
+  }
+  function bracket(word, width) {
+    var inner = Math.max(word.length, width - 4);
+    return "[ " + word + new Array(inner - word.length + 1).join(" ") + " ]";
+  }
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    var label = btn.textContent;
+    var timer = 0;
+    btn.addEventListener("click", function () {
+      var source = document.querySelector(btn.getAttribute("data-copy"));
+      if (!source) { return; }
+      writeClipboard(source.textContent).then(function () {
+        btn.textContent = bracket("copied", label.length);
+        announce("copied");
+      }, function () {
+        btn.textContent = bracket("not copied", label.length);
+        announce("not copied, select the text instead");
+      }).then(function () {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () { btn.textContent = label; }, ms("--confirm"));
+      });
+    });
+  });
+
+  /* ---------- 2. language tabs, arrow keys move and select ---------- */
+  var tablist = document.querySelector('[role="tablist"]');
+  var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
+  var copyExample = document.getElementById("copy-example");
+
+  function selectTab(tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+    copyExample.setAttribute("data-copy", "#" + tab.getAttribute("aria-controls"));
+    if (focus) { tab.focus(); }
+    measureOverflow();
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener("click", function () { selectTab(tab, false); });
+    tab.addEventListener("keydown", function (e) {
+      var next = null;
+      if (e.key === "ArrowRight") { next = tabs[(i + 1) % tabs.length]; }
+      else if (e.key === "ArrowLeft") { next = tabs[(i - 1 + tabs.length) % tabs.length]; }
+      else if (e.key === "Home") { next = tabs[0]; }
+      else if (e.key === "End") { next = tabs[tabs.length - 1]; }
+      if (next) { e.preventDefault(); selectTab(next, true); }
+    });
+  });
+
+  /* ---------- 3. scroll hints: say so when a block scrolls sideways ---------- */
+  function measureOverflow() {
+    document.querySelectorAll(".scroll").forEach(function (el) {
+      if (el.hidden) { return; }
+      var host = el.closest(".listing, .table-wrap");
+      var over = el.scrollWidth > el.clientWidth + 1;
+      if (host) { host.setAttribute("data-overflow", over ? "true" : "false"); }
+      if (over) {
+        el.tabIndex = 0;
+        if (!el.hasAttribute("role")) { el.setAttribute("role", "region"); }
+        if (!el.hasAttribute("aria-label") && !el.hasAttribute("aria-labelledby")) {
+          el.setAttribute("aria-label", "Scrolls sideways");
+        }
+      } else if (el.getAttribute("role") !== "tabpanel") {
+        el.removeAttribute("tabindex");
+      } else {
+        el.tabIndex = 0;
+      }
+    });
+  }
+  var resizeTimer = 0;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(measureOverflow, 100);
+  });
+  measureOverflow();
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(measureOverflow); }
+
+  /* ---------- 4. index: mark the section being read ---------- */
+  var indexLinks = Array.prototype.slice.call(document.querySelectorAll("#index-list a"));
+  var sections = indexLinks.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  var spyQueued = false;
+  function spy() {
+    spyQueued = false;
+    var line = window.innerHeight * 0.3;
+    var current = 0;
+    sections.forEach(function (sec, i) {
+      if (sec.getBoundingClientRect().top <= line) { current = i; }
+    });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+      current = sections.length - 1;
+    }
+    indexLinks.forEach(function (a, i) {
+      if (i === current) { a.setAttribute("aria-current", "location"); }
+      else { a.removeAttribute("aria-current"); }
+    });
+  }
+  window.addEventListener("scroll", function () {
+    if (!spyQueued) { spyQueued = true; window.requestAnimationFrame(spy); }
+  }, { passive: true });
+  spy();
+
+  /* ---------- 5. run a job: print it on the paper, one line per step ---------- */
+  var figure = document.getElementById("printout");
+  var paper = document.getElementById("paper");
+  var runBtn = document.getElementById("run");
+  var runState = document.getElementById("run-state");
+  var CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  var MAX_ROWS = 64;
+  var seed = 20261203;
+  var clock = ((14 * 60 + 2) * 60 + 17) * 1000 + 547; /* the last line already on the paper */
+  var runs = 0;
+  var printing = false;
+
+  function rand(n) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return Math.floor((seed / 4294967296) * n);
+  }
+  function pad(n, w) { var s = String(n); while (s.length < w) { s = "0" + s; } return s; }
+  function stamp(t) {
+    var d = t % 86400000;
+    return pad(Math.floor(d / 3600000), 2) + ":" + pad(Math.floor(d / 60000) % 60, 2) + ":" +
+      pad(Math.floor(d / 1000) % 60, 2) + "." + pad(d % 1000, 3);
+  }
+  function thousands(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function span(cls, text) {
+    var el = document.createElement("span");
+    if (cls) { el.className = cls; }
+    el.textContent = text;
+    return el;
+  }
+  function row(t, name, a, b, extra) {
+    var el = document.createElement("div");
+    el.className = "ev" + (extra ? " " + extra : "");
+    el.appendChild(span("t", stamp(t)));
+    var e = span("e", "");
+    e.appendChild(name);
+    el.appendChild(e);
+    var cellA = span("a", "");
+    a.forEach(function (part) { cellA.appendChild(part); });
+    el.appendChild(cellA);
+    el.appendChild(span("b", b));
+    return el;
+  }
+  function text(s) { return document.createTextNode(s); }
+  function attempt(t, n, code, took) {
+    return row(t, text("attempt " + n),
+      [span(code < 300 ? "ok" : "fail", String(code)), text("  " + thousands(took) + " ms")],
+      "POST /hooks/invoice", "att");
+  }
+
+  /* One run with true arithmetic: every time is the one before it plus what happened. */
+  function composeRun() {
+    var withRetry = runs % 2 === 1; /* clean, one retry, clean, ... */
+    runs += 1;
+    clock += 21000 + rand(64000);
+    var start = clock;
+    var id = "job_01JF7K" + CROCKFORD[(3 + runs) % 32] + CROCKFORD[rand(32)] + CROCKFORD[rand(32)] + CROCKFORD[rand(32)];
+    var rows = [row(start, text("enqueue"), [text("send-invoice")], id)];
+    var t = start + 9 + rand(9);
+    var pauseAfter = -1;
+    if (withRetry) {
+      var failed = [503, 502, 500][rand(3)];
+      var took = failed === 500 ? 24 + rand(60) : 1800 + rand(420);
+      rows.push(attempt(t, 1, failed, took));
+      t += took;
+      rows.push(row(t, span("warn", "retry"), [text("backoff 8 s")], "(1 of 25)"));
+      pauseAfter = rows.length - 1;
+      t += 8000;
+    }
+    var ok = 180 + rand(440);
+    rows.push(attempt(t, withRetry ? 2 : 1, 200, ok));
+    t += ok;
+    var total = t - start;
+    var totalText = total < 1000 ? total + " ms" : (total / 1000).toFixed(1) + " s";
+    var retryText = withRetry ? "1 retry" : "0 retries";
+    rows.push(row(t, text("done"), [text(totalText)], retryText));
+    clock = t;
+    return { rows: rows, pauseAfter: pauseAfter, summary: "Printed send-invoice " + id + ": done in " + totalText + ", " + retryText + "." };
+  }
+
+  function trim() {
+    while (paper.children.length > MAX_ROWS) {
+      /* drop the oldest whole run and its blank band, so the banding keeps its parity */
+      var n = 0;
+      while (paper.children[n] && !paper.children[n].classList.contains("sep")) { n += 1; }
+      n += 1;
+      if (n % 2 === 1) { n += 1; }
+      while (n-- > 0 && paper.firstElementChild) { paper.firstElementChild.remove(); }
+    }
+  }
+  function feedTick() {
+    paper.classList.remove("tick");
+    void paper.offsetWidth;
+    paper.classList.add("tick");
+  }
+  function finish(summary) {
+    printing = false;
+    runBtn.removeAttribute("aria-disabled");
+    runState.textContent = "ready";
+    trim();
+    announce(summary);
+  }
+
+  function runJob() {
+    if (printing) { return; }
+    var run = composeRun();
+    var sep = document.createElement("div");
+    sep.className = "sep";
+
+    if (reduceMotion.matches) {
+      paper.appendChild(sep);
+      run.rows.forEach(function (r) { paper.appendChild(r); });
+      trim();
+      announce(run.summary);
+      return;
+    }
+
+    printing = true;
+    runBtn.setAttribute("aria-disabled", "true");
+    runState.textContent = "printing";
+    var twoLines = parseInt(getComputedStyle(figure).getPropertyValue("--ev-lines"), 10) === 2;
+    var steps = [];
+    function addRow(el, hold) {
+      if (twoLines) {
+        steps.push(function () { el.classList.add("half"); paper.appendChild(el); feedTick(); });
+        steps.push(function () { el.classList.remove("half"); feedTick(); });
+      } else {
+        steps.push(function () { paper.appendChild(el); feedTick(); });
+      }
+      for (var i = 0; i < hold; i += 1) { steps.push(null); }
+    }
+    addRow(sep, 0);
+    run.rows.forEach(function (r, i) { addRow(r, i === run.pauseAfter ? 4 : 0); });
+
+    var stepMs = ms("--step");
+    (function next() {
+      var step = steps.shift();
+      if (step) { step(); }
+      if (steps.length) { window.setTimeout(next, stepMs); }
+      else { window.setTimeout(function () { finish(run.summary); }, stepMs); }
+    })();
+  }
+  runBtn.addEventListener("click", runJob);
+})();
+</script>
+</body>
+</html>

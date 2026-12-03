@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline · Wrenfield Telemetry · Bellows</title>
+<meta name="description" content="Bellows is a CRM pipeline board where attention is heat: deals touched today glow ember, neglected ones cool to slate until someone warms them again.">
+<meta name="theme-color" content="#151210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   Bellows: a pipeline board where attention is heat.
+   Stage is position. Heat is colour. Nothing else gets a colour.
+   Tokens first; every rule below reads them.
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* Ground and structure */
+  --ground: #151210;
+  --panel: #1C1815;
+  --raised: #27211C;
+  --hairline: #3A312A;
+  --control-border: #7A6D62;
+  --ink: #F4EDE4;
+  --muted: #B3A79A;
+  --faint: #8F8478;
+  --track: rgba(244, 237, 228, 0.1);
+
+  /* Ember: the one accent. Primary button, focus ring, hot. */
+  --ember: #FF7A2F;
+  --ember-hover: #FF9152;
+  --on-ember: #1E0E04;
+  --ember-wash: rgba(255, 122, 47, 0.2);
+
+  /* Outcomes */
+  --won: #7FD6A2;
+  --lost: #F08A7B;
+
+  /* The heat scale, hot (0) to cold (4): bar, surface, text, quiet text, edge, level */
+  --heat-0-bar: #FF7A2F;  --heat-0-surface: #3A2418;  --heat-0-ink: #F4EDE4;  --heat-0-muted: #D3BBAA;  --heat-0-line: rgba(255, 122, 47, 0.62);
+  --heat-1-bar: #F2A65A;  --heat-1-surface: #30231A;  --heat-1-ink: #F4EDE4;  --heat-1-muted: #C9B6A5;  --heat-1-line: rgba(242, 166, 90, 0.26);
+  --heat-2-bar: #B9AA98;  --heat-2-surface: #262019;  --heat-2-ink: #E6DED4;  --heat-2-muted: #B5AA9D;  --heat-2-line: rgba(185, 170, 152, 0.14);
+  --heat-3-bar: #8FA3BF;  --heat-3-surface: #1F1E20;  --heat-3-ink: #D5D3D6;  --heat-3-muted: #A6A7AE;  --heat-3-line: rgba(143, 163, 191, 0.16);
+  --heat-4-bar: #7F9BD1;  --heat-4-surface: #1A1B1F;  --heat-4-ink: #B9BCC6;  --heat-4-muted: #9195A1;  --heat-4-line: rgba(127, 155, 209, 0.3);
+  --heat-0-level: 100%;  --heat-1-level: 80%;  --heat-2-level: 60%;  --heat-3-level: 40%;  --heat-4-level: 20%;
+
+  /* Elevation: a still glow for hot, a shadow only for things that float */
+  --glow-hot: 0 0 26px -6px rgba(255, 122, 47, 0.55);
+  --glow-bar: 0 0 10px rgba(255, 122, 47, 0.7);
+  --glow-flare: 0 0 44px -2px rgba(255, 122, 47, 0.8);
+  --shadow-float: 0 20px 44px -14px rgba(0, 0, 0, 0.75), 0 3px 8px rgba(0, 0, 0, 0.45);
+  --backdrop: rgba(12, 9, 7, 0.64);
+
+  /* Type */
+  --font-display: "Bricolage Grotesque", "Arial Narrow", sans-serif;
+  --font-body: Figtree, "Segoe UI", sans-serif;
+  --fs-figure: 44px;
+  --fs-title: 28px;
+  --fs-drawer-title: 22px;
+  --fs-sum: 18px;
+  --fs-company: 15px;
+  --fs-body: 14px;
+  --fs-scope: 13px;
+  --fs-chip: 12px;
+  --fs-initials: 11px;
+  --wdth-figure: 80%;
+  --wdth-sum: 85%;
+
+  /* Space: an 8px grid with a 4px half step */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Shape */
+  --r-panel: 20px;
+  --r-card: 14px;
+  --r-inner: 10px;
+  --r-pill: 999px;
+
+  /* Layout */
+  --w-rail: 56px;
+  --w-side: 320px;
+  --w-drawer: 440px;
+  --w-sheet: 364px;
+  --w-thermo: 4px;
+  --h-topbar: 56px;
+  --h-control: 40px;
+  --h-chip: 32px;
+  --h-bar: 24px;
+  --h-tabbar: 60px;
+  --gutter: var(--sp-6);
+
+  /* Motion: warm and soft */
+  --dur-quick: 200ms;
+  --dur-soft: 300ms;
+  --dur-warm: 900ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-quick: 0ms; --dur-soft: 0ms; --dur-warm: 0ms; }
+}
+
+/* Registered so a card can ease from one heat to the next, colour by colour. */
+@property --c-bg    { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --c-bar   { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --c-ink   { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --c-muted { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --c-line  { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --c-level { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+@property --c-glow  { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+[data-heat="0"] { --c-bg: var(--heat-0-surface); --c-bar: var(--heat-0-bar); --c-ink: var(--heat-0-ink); --c-muted: var(--heat-0-muted); --c-line: var(--heat-0-line); --c-level: var(--heat-0-level); --c-glow: 1; }
+[data-heat="1"] { --c-bg: var(--heat-1-surface); --c-bar: var(--heat-1-bar); --c-ink: var(--heat-1-ink); --c-muted: var(--heat-1-muted); --c-line: var(--heat-1-line); --c-level: var(--heat-1-level); --c-glow: 0; }
+[data-heat="2"] { --c-bg: var(--heat-2-surface); --c-bar: var(--heat-2-bar); --c-ink: var(--heat-2-ink); --c-muted: var(--heat-2-muted); --c-line: var(--heat-2-line); --c-level: var(--heat-2-level); --c-glow: 0; }
+[data-heat="3"] { --c-bg: var(--heat-3-surface); --c-bar: var(--heat-3-bar); --c-ink: var(--heat-3-ink); --c-muted: var(--heat-3-muted); --c-line: var(--heat-3-line); --c-level: var(--heat-3-level); --c-glow: 0; }
+[data-heat="4"] { --c-bg: var(--heat-4-surface); --c-bar: var(--heat-4-bar); --c-ink: var(--heat-4-ink); --c-muted: var(--heat-4-muted); --c-line: var(--heat-4-line); --c-level: var(--heat-4-level); --c-glow: 0; }
+[data-heat] {
+  transition-property: --c-bg, --c-bar, --c-ink, --c-muted, --c-line, --c-level, --c-glow;
+  transition-duration: var(--dur-warm);
+  transition-timing-function: var(--ease-out);
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--fs-body)/1.45 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+svg { display: block; }
+[hidden] { display: none !important; }
+.icon { width: 20px; height: 20px; flex: none; }
+.icon--sm { width: 14px; height: 14px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.skip {
+  position: absolute; left: var(--sp-4); top: var(--sp-3); z-index: 100;
+  padding: var(--sp-2) var(--sp-4); border-radius: var(--r-pill);
+  background: var(--ember); color: var(--on-ember); font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* Money: condensed Bricolage, the currency sign at 60% and raised to the cap height */
+.money {
+  font-family: var(--font-display);
+  font-stretch: var(--wdth-sum);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.money .cur { font-size: 0.6em; vertical-align: 0.5em; margin-right: 0.05em; line-height: 0; }
+
+/* ---------- Shell ---------- */
+.app { display: grid; grid-template-columns: var(--w-rail) minmax(0, 1fr); min-height: 100vh; }
+.rail {
+  position: sticky; top: 0; z-index: 20;
+  height: 100vh;
+  display: flex; flex-direction: column; align-items: center; gap: var(--sp-4);
+  padding: 0 0 var(--sp-4);
+  background: var(--ground);
+  border-right: 1px solid var(--hairline);
+}
+.rail__brand { display: grid; place-items: center; width: var(--w-rail); height: var(--h-topbar); color: var(--ink); border-radius: var(--r-card); }
+.rail__brand:focus-visible { outline-offset: -6px; }
+.rail__list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rail__link {
+  display: grid; place-items: center;
+  width: var(--h-control); height: var(--h-control);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  text-decoration: none;
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.rail__link:hover { background: var(--raised); color: var(--ink); }
+.rail__link[aria-current="page"] { background: var(--hairline); color: var(--ink); }
+.rail__label { display: none; }
+.rail__me { margin-top: auto; }
+
+.page { min-width: 0; display: flex; flex-direction: column; padding: 0 var(--gutter) var(--gutter); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: var(--h-topbar); }
+.topbar__mark { display: none; color: var(--ink); }
+.topbar__brand { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.wordmark { font: 700 20px/1 var(--font-display); font-stretch: 90%; letter-spacing: -0.01em; }
+.workspace {
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding-left: var(--sp-3); border-left: 1px solid var(--hairline);
+  color: var(--muted); font-weight: 500; white-space: nowrap; min-width: 0;
+}
+.workspace span { overflow: hidden; text-overflow: ellipsis; }
+.dateline { display: flex; align-items: center; gap: var(--sp-3); color: var(--muted); white-space: nowrap; }
+.dateline time { color: var(--ink); font-weight: 500; }
+.weeks { display: flex; gap: 3px; }
+.weeks i { width: 4px; height: 12px; border-radius: var(--r-pill); background: var(--ink); }
+.weeks i.is-ahead { background: var(--hairline); }
+
+.avatar {
+  display: inline-grid; place-items: center; flex: none;
+  min-width: 26px; height: 26px; padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--track);
+  color: inherit;
+  font: 600 var(--fs-initials)/1 var(--font-body); letter-spacing: 0.02em;
+}
+
+main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.titlebar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-6); padding: var(--sp-1) 0 var(--sp-4); }
+.titlebar__lead { min-width: 0; }
+h1 { font: 700 var(--fs-title)/1.1 var(--font-display); font-stretch: 92%; letter-spacing: -0.01em; }
+.summary { color: var(--muted); margin-top: var(--sp-1); }
+.summary strong { color: var(--ink); font-weight: 600; }
+.owners { display: flex; gap: var(--sp-2); flex: 1; min-width: 0; }
+.titlebar__actions { display: flex; align-items: center; gap: var(--sp-3); margin-left: auto; }
+
+/* ---------- Controls ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--sp-2); flex: none;
+  height: var(--h-chip); padding: 0 var(--sp-3) 0 var(--sp-1);
+  border: 1px solid var(--control-border); border-radius: var(--r-pill);
+  color: var(--muted); font: 500 var(--fs-scope)/1 var(--font-body);
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
+}
+.chip--all { padding-left: var(--sp-3); }
+.chip .avatar { min-width: 24px; height: 24px; }
+.chip__count { color: var(--faint); font-variant-numeric: tabular-nums; }
+.chip:hover { color: var(--ink); border-color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--hairline); border-color: var(--ink); color: var(--ink); }
+.chip[aria-pressed="true"] .chip__count { color: var(--muted); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); flex: none;
+  height: var(--h-control); padding: 0 var(--sp-5);
+  border-radius: var(--r-pill);
+  font: 600 var(--fs-body)/1 var(--font-body); white-space: nowrap;
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn--primary { background: var(--ember); color: var(--on-ember); padding-left: var(--sp-4); }
+.btn--primary:hover { background: var(--ember-hover); }
+.btn--quiet { border: 1px solid var(--control-border); color: var(--ink); }
+.btn--quiet:hover { border-color: var(--ink); background: var(--raised); }
+.btn--touch {
+  height: var(--h-chip); padding: 0 var(--sp-3) 0 var(--sp-2);
+  border: 1px solid var(--ember); color: var(--ember);
+  font-size: var(--fs-scope);
+}
+.btn--touch:hover { background: var(--ember); color: var(--on-ember); }
+.btn--block { width: 100%; }
+
+.iconbtn {
+  display: grid; place-items: center; flex: none;
+  width: 28px; height: 28px; border-radius: var(--r-pill);
+  color: var(--c-muted, var(--muted));
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--track); color: var(--c-ink, var(--ink)); }
+
+.switch { display: inline-flex; padding: 3px; border: 1px solid var(--control-border); border-radius: var(--r-pill); }
+.switch__tab {
+  height: calc(var(--h-control) - 8px); padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  color: var(--muted); font: 600 var(--fs-scope)/1 var(--font-body);
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out);
+}
+.switch__tab:hover { color: var(--ink); }
+.switch__tab[aria-selected="true"] { background: var(--ink); color: var(--ground); }
+
+/* ---------- Forecast strip ---------- */
+.forecast {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--sp-8);
+  padding: var(--sp-5) var(--sp-6);
+  background: var(--panel); border-radius: var(--r-panel);
+}
+.forecast h2 { font: 500 var(--fs-scope)/1.2 var(--font-body); color: var(--muted); }
+.forecast__figure {
+  margin: var(--sp-2) 0 var(--sp-2);
+  font-size: var(--fs-figure); line-height: 1; font-weight: 800; font-stretch: var(--wdth-figure);
+  letter-spacing: -0.01em;
+}
+.forecast__sub { color: var(--muted); line-height: 1.2; }
+.forecast__sub strong { color: var(--ink); font-weight: 600; }
+.forecast__chart { min-width: 0; }
+.forecast__parts, .forecast__bar { display: flex; gap: var(--sp-1); }
+.part { flex: 1 1 0; min-width: 0; white-space: nowrap; transition: flex-grow var(--dur-soft) var(--ease-out); }
+.part dt { font: 500 var(--fs-chip)/1.2 var(--font-body); color: var(--muted); }
+.part dd { font-size: var(--fs-sum); line-height: 1.2; margin-top: 2px; }
+.part--gap { display: flex; flex-direction: column; align-items: flex-end; }
+.part--gap.is-over dd { color: var(--won); }
+.forecast__bar { height: var(--h-bar); margin-top: var(--sp-2); }
+.seg { flex: 1 1 0; min-width: 0; border-radius: var(--sp-1); transition: flex-grow var(--dur-soft) var(--ease-out); }
+.seg:first-child { border-radius: var(--r-pill) var(--sp-1) var(--sp-1) var(--r-pill); }
+.seg:last-child { border-radius: var(--sp-1) var(--r-pill) var(--r-pill) var(--sp-1); }
+.seg--won { background: var(--ember); }
+.seg--weighted {
+  background:
+    repeating-linear-gradient(-45deg, var(--ember) 0 2px, transparent 2px 7px),
+    var(--ember-wash);
+}
+.seg--gap { border: 1px dashed var(--control-border); }
+.seg[data-zero="true"], .part[data-zero="true"] { display: none; }
+.forecast__foot { display: flex; justify-content: space-between; gap: var(--sp-4); margin-top: var(--sp-2); color: var(--faint); font: 500 var(--fs-chip)/1.2 var(--font-body); }
+
+/* ---------- Work area ---------- */
+.workarea { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) var(--w-side); gap: var(--sp-4); margin-top: var(--sp-4); }
+.boardwrap { min-width: 0; display: flex; flex-direction: column; }
+.boardbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); min-height: var(--h-chip); margin-bottom: var(--sp-3); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); color: var(--faint); font: 500 var(--fs-chip)/1.2 var(--font-body); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend b { color: var(--c-bar); font-weight: 600; }
+.legend i { width: 6px; height: 14px; border-radius: var(--r-pill); background: var(--c-bar); }
+
+.wonpill {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  height: var(--h-chip); padding: 0 var(--sp-2) 0 var(--sp-3);
+  border: 1px solid var(--hairline); border-radius: var(--r-pill);
+  background: var(--panel);
+  color: var(--muted); font: 500 var(--fs-scope)/1 var(--font-body); white-space: nowrap;
+  transition: border-color var(--dur-quick) var(--ease-out);
+}
+.wonpill:hover { border-color: var(--control-border); }
+.wonpill strong { color: var(--ink); font-weight: 600; }
+.wonpill .dot { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--won); }
+.wonpill .icon { transition: transform var(--dur-quick) var(--ease-out); }
+.wonpill[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.wonlist { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.wonlist li {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--panel); border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--muted); font-size: var(--fs-scope); line-height: 1.4;
+}
+.wonlist b { display: block; color: var(--ink); font-weight: 600; font-size: var(--fs-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wonlist .money { color: var(--won); font-size: var(--fs-company); }
+
+/* Stage tabs: only when the board is a scroller */
+.stagetabs { display: none; }
+
+/* ---------- Board ---------- */
+.board { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); }
+.panel-view { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.column {
+  display: flex; flex-direction: column; min-width: 0;
+  padding: var(--sp-2);
+  background: var(--panel); border-radius: var(--r-panel);
+  transition: box-shadow var(--dur-quick) var(--ease-out);
+}
+.column.is-target { box-shadow: inset 0 0 0 1px var(--control-border); }
+.column__head { padding: var(--sp-2) var(--sp-2) var(--sp-3); }
+.column__title { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.column__title h3 { font: 600 var(--fs-body)/1.3 var(--font-body); }
+.count {
+  min-width: 22px; height: 22px; padding: 0 6px;
+  display: inline-grid; place-items: center;
+  border-radius: var(--r-pill); background: var(--hairline);
+  color: var(--muted); font: 600 var(--fs-chip)/1 var(--font-body); font-variant-numeric: tabular-nums;
+}
+.column__sum { margin-top: var(--sp-2); font-size: var(--fs-sum); line-height: 1.2; }
+.column__weighted { color: var(--faint); font: 500 var(--fs-chip)/1.3 var(--font-body); }
+.column__weighted span { color: var(--muted); }
+.column__list { flex: 1; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 88px; }
+.column__empty {
+  display: grid; place-items: center; min-height: 88px; padding: var(--sp-3);
+  border: 1px dashed var(--hairline); border-radius: var(--r-card);
+  color: var(--faint); font-size: var(--fs-scope); text-align: center;
+}
+
+.card {
+  position: relative;
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) calc(var(--sp-2) + var(--w-thermo) + var(--sp-3));
+  background: var(--c-bg); color: var(--c-ink);
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: var(--glow-hot);
+  opacity: var(--c-glow);
+}
+.card:hover { filter: brightness(1.08); }
+.thermo {
+  position: absolute; left: var(--sp-2); top: var(--sp-3); bottom: var(--sp-3);
+  width: var(--w-thermo); border-radius: var(--r-pill);
+  background: var(--track);
+}
+.thermo__fill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--c-level);
+  border-radius: inherit; background: var(--c-bar);
+}
+.thermo__fill::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: var(--glow-bar); opacity: var(--c-glow);
+}
+.card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-1); }
+.card__open {
+  min-width: 0; padding: 2px 0; text-align: left;
+  font: 600 var(--fs-company)/1.3 var(--font-body); color: inherit;
+  cursor: inherit;
+}
+.card__open::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-card); z-index: 1; }
+.card__open:focus-visible { outline: none; }
+.card__open:focus-visible::after { outline: 2px solid var(--ember); outline-offset: 2px; }
+.card__menu { position: relative; z-index: 2; margin: -2px -4px 0 0; cursor: pointer; }
+.card__scope { color: var(--c-muted); font: 400 var(--fs-scope)/1.4 var(--font-body); }
+.card__row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.card__row--money { align-items: baseline; margin-top: var(--sp-3); }
+.card__row--meta { margin-top: var(--sp-2); }
+.card__amount { font-size: var(--fs-sum); line-height: 1; }
+.card__close { color: var(--c-muted); font: 500 var(--fs-chip)/1.2 var(--font-body); white-space: nowrap; }
+.stamp {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  color: var(--c-bar); font: 500 var(--fs-chip)/1.2 var(--font-body); white-space: nowrap;
+}
+.card.is-lifted { opacity: 0; }
+.card.is-warming::before, .card.is-new::before { animation: flare var(--dur-warm) var(--ease-out); }
+.card.is-new { animation: arrive var(--dur-soft) var(--ease-out); }
+@keyframes flare {
+  0% { box-shadow: var(--glow-hot); opacity: 0; }
+  35% { box-shadow: var(--glow-flare); opacity: 1; }
+  100% { box-shadow: var(--glow-hot); opacity: 1; }
+}
+@keyframes arrive { from { opacity: 0; transform: translateY(-8px); } }
+.card--ghost {
+  position: fixed; z-index: 60; margin: 0; pointer-events: none; list-style: none;
+  box-shadow: inset 0 0 0 1px var(--c-line), var(--shadow-float);
+  transform: rotate(2deg);
+  transition: left var(--dur-quick) var(--ease-out), top var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+}
+.card--ghost.is-following { transition: none; }
+.slot { border: 1px dashed var(--control-border); border-radius: var(--r-card); }
+body.is-dragging, body.is-dragging .card { cursor: grabbing; }
+
+/* ---------- Table view ---------- */
+.tablewrap { overflow-x: auto; border-radius: var(--r-panel); background: var(--panel); padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+.deals { width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0 6px; font-size: var(--fs-scope); }
+.deals th, .deals td { padding: var(--sp-2) var(--sp-3); text-align: left; white-space: nowrap; vertical-align: middle; }
+.deals thead th { padding-bottom: var(--sp-1); color: var(--muted); font: 500 var(--fs-chip)/1.2 var(--font-body); }
+.deals .num { text-align: right; font-variant-numeric: tabular-nums; }
+.deals tbody tr { color: var(--c-ink); }
+.deals tbody th, .deals tbody td { background: var(--c-bg); box-shadow: inset 0 1px var(--c-line), inset 0 -1px var(--c-line); height: 52px; }
+.deals tbody th {
+  position: relative; padding-left: calc(var(--sp-2) + var(--w-thermo) + var(--sp-3));
+  border-radius: var(--r-card) 0 0 var(--r-card);
+  box-shadow: inset 1px 0 var(--c-line), inset 0 1px var(--c-line), inset 0 -1px var(--c-line);
+  font-weight: 400;
+}
+.deals tbody td:last-child {
+  border-radius: 0 var(--r-card) var(--r-card) 0;
+  box-shadow: inset -1px 0 var(--c-line), inset 0 1px var(--c-line), inset 0 -1px var(--c-line);
+  width: 44px; padding-left: 0;
+}
+.deals .thermo { top: var(--sp-2); bottom: var(--sp-2); }
+.row__open { display: block; font: 600 var(--fs-body)/1.3 var(--font-body); text-align: left; }
+.row__open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.row__scope { display: block; color: var(--c-muted); }
+.row__sub { color: var(--c-muted); }
+.row__owner { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.deals .money { font-size: var(--fs-company); font-variant-numeric: tabular-nums; }
+.deals tfoot td { padding-top: var(--sp-2); color: var(--muted); }
+.deals tfoot .money { color: var(--ink); }
+.tablenote { color: var(--faint); font-size: var(--fs-chip); padding: var(--sp-2) var(--sp-3) 0; }
+
+/* ---------- Going cold ---------- */
+.side {
+  display: flex; flex-direction: column; gap: var(--sp-5);
+  padding: var(--sp-4);
+  background: var(--panel); border-radius: var(--r-panel);
+  align-self: stretch; min-width: 0;
+}
+.side__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.side h2, .side h3 { font: 600 var(--fs-sum)/1.2 var(--font-display); font-stretch: 92%; }
+.side__note { color: var(--faint); font-size: var(--fs-scope); margin-top: 2px; }
+.coldlist { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-3); }
+.colditem {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) calc(var(--sp-2) + var(--w-thermo) + var(--sp-3));
+  background: var(--c-bg); color: var(--c-ink);
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+  transition: opacity var(--dur-quick) var(--ease-out), transform var(--dur-quick) var(--ease-out);
+}
+.colditem.is-leaving { opacity: 0; transform: translateX(-8px); }
+.colditem__open { font: 600 var(--fs-body)/1.3 var(--font-body); text-align: left; }
+.colditem__open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.colditem__meta { color: var(--c-muted); font-size: var(--fs-scope); line-height: 1.4; }
+.colditem .stamp { grid-column: 1 / -1; white-space: normal; }
+.side__empty {
+  margin-top: var(--sp-3); padding: var(--sp-4);
+  border: 1px dashed var(--hairline); border-radius: var(--r-card);
+  color: var(--muted); font-size: var(--fs-scope);
+}
+.side__empty b { display: block; color: var(--ink); font-weight: 600; font-size: var(--fs-body); }
+
+.tasks { display: flex; flex-direction: column; margin-top: var(--sp-2); }
+.task { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--hairline); }
+.task:first-child { border-top: 0; }
+.task input {
+  appearance: none; -webkit-appearance: none;
+  width: 20px; height: 20px; margin: 1px 0 0;
+  border: 1.5px solid var(--control-border); border-radius: var(--r-pill);
+  display: grid; place-items: center; cursor: pointer;
+  transition: background-color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
+}
+.task input:hover { border-color: var(--ink); }
+.task input:checked { background: var(--ink); border-color: var(--ink); }
+.task input:checked::after {
+  content: ""; width: 9px; height: 5px; margin-top: -2px;
+  border-left: 2px solid var(--ground); border-bottom: 2px solid var(--ground);
+  transform: rotate(-45deg);
+}
+.task label { cursor: pointer; line-height: 1.4; }
+.task__when { display: flex; align-items: center; gap: var(--sp-1); color: var(--faint); font: 500 var(--fs-chip)/1.2 var(--font-body); margin-top: 2px; }
+.task--overdue .task__when { color: var(--lost); }
+.task:has(input:checked) label { color: var(--faint); text-decoration: line-through; }
+.task:has(input:checked) .task__when { color: var(--faint); }
+
+/* ---------- Menu ---------- */
+.menu {
+  position: fixed; z-index: 70; min-width: 204px;
+  padding: var(--sp-1);
+  background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--r-card);
+  box-shadow: var(--shadow-float);
+}
+.menu__label { padding: var(--sp-2) var(--sp-3) var(--sp-1); color: var(--muted); font: 500 var(--fs-chip)/1.2 var(--font-body); }
+.menu__item {
+  display: flex; align-items: center; gap: var(--sp-2);
+  width: 100%; height: 36px; padding: 0 var(--sp-3);
+  border-radius: var(--r-inner); text-align: left; font-weight: 500;
+}
+.menu__item:hover, .menu__item:focus-visible { background: var(--hairline); }
+.menu__item:focus-visible { outline-offset: -2px; }
+.menu__item .icon { margin-left: auto; visibility: hidden; }
+.menu__item[aria-checked="true"] .icon { visibility: visible; }
+.menu__item span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.menu__sep { height: 1px; margin: var(--sp-1) var(--sp-2); background: var(--hairline); }
+.menu__item--touch { color: var(--ember); }
+.menu__item--touch .icon { margin-left: 0; visibility: visible; }
+
+/* ---------- Drawer and sheet ---------- */
+dialog { border: 0; padding: 0; margin: 0; max-width: none; max-height: none; background: var(--panel); color: var(--ink); }
+dialog::backdrop { background: var(--backdrop); }
+.drawer {
+  position: fixed; inset: var(--sp-3) var(--sp-3) var(--sp-3) auto;
+  width: var(--w-drawer); height: auto;
+  border-radius: var(--r-panel);
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-float);
+  overflow-y: auto;
+}
+.drawer[open] { animation: slide-in var(--dur-soft) var(--ease-out); }
+.drawer.is-closing { animation: slide-out var(--dur-quick) var(--ease-out) forwards; }
+@keyframes slide-in { from { transform: translateX(32px); opacity: 0; } }
+@keyframes slide-out { to { transform: translateX(32px); opacity: 0; } }
+.drawer__inner { display: flex; flex-direction: column; gap: var(--sp-5); padding: var(--sp-5) var(--sp-5) var(--sp-6); }
+.drawer__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--muted); font-size: var(--fs-scope); }
+.drawer__top .iconbtn { width: var(--h-chip); height: var(--h-chip); border: 1px solid var(--control-border); color: var(--ink); }
+.drawer h2 { font: 700 var(--fs-drawer-title)/1.15 var(--font-display); font-stretch: 92%; }
+.drawer__scope { color: var(--muted); margin-top: var(--sp-1); }
+.drawer__money { display: flex; align-items: baseline; gap: var(--sp-3); margin-top: var(--sp-3); }
+.drawer__money .money { font-size: var(--fs-title); line-height: 1; font-weight: 700; font-stretch: var(--wdth-figure); }
+.drawer__money small { color: var(--muted); font-size: var(--fs-scope); }
+.drawer h3 { font: 600 var(--fs-scope)/1.2 var(--font-body); color: var(--muted); margin-bottom: var(--sp-2); }
+
+.heatblock {
+  position: relative;
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) calc(var(--sp-3) + var(--w-thermo) + var(--sp-4));
+  background: var(--c-bg); color: var(--c-ink);
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--c-line);
+}
+.heatblock .thermo { left: var(--sp-3); top: var(--sp-4); bottom: var(--sp-4); }
+.heatblock__state { font: 600 var(--fs-sum)/1.2 var(--font-display); font-stretch: 92%; color: var(--c-bar); }
+.heatblock__note { color: var(--c-muted); font-size: var(--fs-scope); margin-top: 2px; }
+.spark { display: flex; align-items: flex-end; gap: var(--sp-1); height: 44px; margin-top: var(--sp-4); }
+.spark i {
+  flex: 1; min-height: 2px; height: calc(var(--v) * 1%);
+  border-radius: 3px 3px 1px 1px;
+  background: var(--c-muted); opacity: 0.45;
+  transition: height var(--dur-soft) var(--ease-out);
+}
+.spark i:last-child { background: var(--c-bar); opacity: 1; }
+.spark__axis { display: flex; justify-content: space-between; margin-top: var(--sp-1); color: var(--c-muted); font: 500 var(--fs-chip)/1.2 var(--font-body); }
+.touchrow { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-4); }
+.touchrow .btn { margin-left: auto; }
+
+.seggroup { display: flex; flex-wrap: wrap; gap: var(--sp-1); border: 0; padding: 0; margin: 0; min-width: 0; }
+.seggroup legend { padding: 0; }
+.seggroup label { position: relative; display: block; }
+.seggroup input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.seggroup span {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  height: var(--h-chip); padding: 0 var(--sp-3);
+  border: 1px solid var(--control-border); border-radius: var(--r-pill);
+  color: var(--muted); font: 500 var(--fs-scope)/1 var(--font-body); white-space: nowrap;
+  transition: background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out);
+}
+.seggroup input:hover + span { color: var(--ink); border-color: var(--muted); }
+.seggroup input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+.seggroup input:focus-visible + span { outline: 2px solid var(--ember); outline-offset: 2px; }
+.heatblock .seggroup span { border-color: var(--c-muted); color: var(--c-muted); }
+.heatblock .seggroup input:checked + span { background: var(--c-ink); border-color: var(--c-ink); color: var(--ground); }
+
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2) var(--sp-5); }
+.facts dt { color: var(--muted); }
+.facts dd { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.facts .is-overdue { color: var(--lost); }
+.timeline { display: flex; flex-direction: column; }
+.timeline li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-2) 0; }
+.timeline li + li { border-top: 1px solid var(--hairline); }
+.timeline .tl-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--raised); color: var(--muted); }
+.timeline b { font-weight: 600; }
+.timeline time { color: var(--faint); font: 500 var(--fs-chip)/1.2 var(--font-body); margin-left: var(--sp-2); }
+.timeline p { color: var(--muted); max-width: 60ch; }
+
+.sheet {
+  position: fixed; top: var(--anchor-top, 96px); right: var(--anchor-right, 24px); left: auto;
+  width: var(--w-sheet);
+  border-radius: var(--r-panel);
+  box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-float);
+}
+.sheet[open] { animation: drop-in var(--dur-quick) var(--ease-out); }
+@keyframes drop-in { from { transform: translateY(-8px); opacity: 0; } }
+.sheet form { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-5); }
+.sheet__head { display: flex; align-items: center; justify-content: space-between; }
+.sheet h2 { font: 700 var(--fs-sum)/1.2 var(--font-display); font-stretch: 92%; }
+.sheet__note { color: var(--muted); font-size: var(--fs-scope); margin-top: calc(var(--sp-3) * -1); }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font: 500 var(--fs-scope)/1.2 var(--font-body); color: var(--muted); }
+.field__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); }
+.input {
+  width: 100%; height: var(--h-control); padding: 0 var(--sp-3);
+  background: var(--ground); border: 1px solid var(--control-border); border-radius: var(--r-card);
+  color: var(--ink);
+  transition: border-color var(--dur-quick) var(--ease-out);
+}
+.input::placeholder { color: var(--faint); }
+.input:hover { border-color: var(--muted); }
+.input[aria-invalid="true"] { border-color: var(--lost); }
+.input--money { padding-left: var(--sp-6); }
+.moneyfield { position: relative; }
+.moneyfield::before { content: "$"; position: absolute; left: var(--sp-3); top: 50%; transform: translateY(-50%); color: var(--muted); }
+select.input { appearance: none; -webkit-appearance: none; padding-right: var(--sp-8); }
+.selectfield { position: relative; }
+.selectfield .icon { position: absolute; right: var(--sp-3); top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+.error { display: flex; align-items: center; gap: var(--sp-1); color: var(--lost); font: 500 var(--fs-chip)/1.2 var(--font-body); }
+.sheet__actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 1279px) {
+  .workarea { grid-template-columns: minmax(0, 1fr); }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+}
+
+@media (max-width: 1023px) {
+  .stagetabs {
+    display: flex; gap: var(--sp-2); overflow-x: auto; scrollbar-width: none;
+    margin: 0 calc(var(--gutter) * -1) var(--sp-3); padding: 2px var(--gutter);
+  }
+  .stagetabs::-webkit-scrollbar { display: none; }
+  .stagetab {
+    display: inline-flex; align-items: center; gap: var(--sp-2); flex: none;
+    height: var(--h-chip); padding: 0 var(--sp-3);
+    border: 1px solid var(--hairline); border-radius: var(--r-pill);
+    color: var(--muted); font: 500 var(--fs-scope)/1 var(--font-body); white-space: nowrap;
+  }
+  .stagetab[aria-current="true"] { background: var(--hairline); border-color: var(--ink); color: var(--ink); }
+  .pips { display: inline-flex; gap: 2px; }
+  .pips i { width: 4px; height: 12px; border-radius: var(--r-pill); background: var(--c-bar); }
+  .board {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin: 0 calc(var(--gutter) * -1); padding: var(--sp-5) var(--gutter); margin-top: calc(var(--sp-5) * -1);
+    scroll-padding-inline: var(--gutter);
+  }
+  .board::-webkit-scrollbar { display: none; }
+  .column { flex: 0 0 min(86vw, 300px); scroll-snap-align: start; }
+  .forecast { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
+  .wonlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 719px) {
+  :root { --gutter: var(--sp-4); }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .rail {
+    position: fixed; top: auto; bottom: 0; left: 0; right: 0;
+    height: calc(var(--h-tabbar) + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--sp-1) env(safe-area-inset-bottom, 0px);
+    flex-direction: row; gap: 0;
+    border-right: 0; border-top: 1px solid var(--hairline);
+  }
+  .rail__brand, .rail__me { display: none; }
+  .rail__list { flex-direction: row; flex: 1; gap: 0; }
+  .rail__list li { flex: 1; }
+  .rail__link { width: 100%; height: var(--h-tabbar); border-radius: var(--r-card); gap: 2px; align-content: center; }
+  .rail__link[aria-current="page"] { background: none; }
+  .rail__link[aria-current="page"] .icon { background: var(--hairline); border-radius: var(--r-pill); box-shadow: 0 0 0 6px var(--hairline); }
+  .rail__label { display: block; font: 500 var(--fs-chip)/1.2 var(--font-body); margin-top: var(--sp-1); }
+  .page { padding-bottom: calc(var(--h-tabbar) + var(--sp-6)); }
+  .topbar__mark { display: block; }
+  .dateline .weeks { display: none; }
+  .dateline { font-size: var(--fs-chip); }
+  .workspace { display: none; }
+  .titlebar { gap: var(--sp-3); }
+  .titlebar__lead { flex: 1; }
+  .owners { order: 3; flex: 0 0 auto; width: calc(100% + var(--gutter) * 2); margin: 0 calc(var(--gutter) * -1); padding: 2px var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .owners::-webkit-scrollbar { display: none; }
+  .titlebar__actions { margin-left: 0; }
+  .forecast { padding: var(--sp-4); }
+  .forecast__chart { display: flex; flex-direction: column; }
+  .forecast__bar { order: -1; margin-top: 0; }
+  .forecast__foot { order: 0; }
+  .forecast__parts { order: 1; flex-direction: column; gap: 0; margin-top: var(--sp-3); }
+  .part, .part--gap { flex: none !important; display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; padding: var(--sp-2) 0; border-top: 1px solid var(--hairline); }
+  .part dd { margin-top: 0; }
+  .column { flex-basis: 86vw; }
+  .side { grid-template-columns: minmax(0, 1fr); }
+  .wonlist { grid-template-columns: minmax(0, 1fr); }
+  .wonpill { width: 100%; justify-content: space-between; }
+  .drawer { inset: 0; width: 100%; border-radius: 0; }
+  .sheet { top: auto; right: 0; left: 0; bottom: 0; width: 100%; border-radius: var(--r-panel) var(--r-panel) 0 0; }
+  .sheet[open] { animation-name: rise-in; }
+  @keyframes rise-in { from { transform: translateY(24px); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
+  .card:hover { filter: none; }
+  .btn:active { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Icons: Phosphor Icons, regular weight. Copyright (c) 2023 Phosphor Icons. MIT licence. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-house" viewBox="0 0 256 256"><path fill="currentColor" d="M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z"/></symbol>
+  <symbol id="i-kanban" viewBox="0 0 256 256"><path fill="currentColor" d="M216,48H40a8,8,0,0,0-8,8V208a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V160h48v16a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V56A8,8,0,0,0,216,48ZM88,208H48V128H88Zm0-96H48V64H88Zm64,32H104V64h48Zm56,32H168V128h40Zm0-64H168V64h40Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 256 256"><path fill="currentColor" d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/></symbol>
+  <symbol id="i-check-square" viewBox="0 0 256 256"><path fill="currentColor" d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM224,48V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM208,208V48H48V208H208Z"/></symbol>
+  <symbol id="i-chart-bar" viewBox="0 0 256 256"><path fill="currentColor" d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 256 256"><path fill="currentColor" d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 256 256"><path fill="currentColor" d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+  <symbol id="i-caret-down" viewBox="0 0 256 256"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+  <symbol id="i-dots-three" viewBox="0 0 256 256"><path fill="currentColor" d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 256 256"><path fill="currentColor" d="M183.89,153.34a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68ZM216,144a88,88,0,0,1-176,0c0-27.92,11-56.47,32.66-84.85a8,8,0,0,1,11.93-.89l24.12,23.41,22-60.41a8,8,0,0,1,12.63-3.41C165.21,36,216,84.55,216,144Zm-16,0c0-46.09-35.79-85.92-58.21-106.33L119.52,98.74a8,8,0,0,1-13.09,3L80.06,76.16C64.09,99.21,56,122,56,144a72,72,0,0,0,144,0Z"/></symbol>
+  <symbol id="i-snowflake" viewBox="0 0 256 256"><path fill="currentColor" d="M223.77,150.09a8,8,0,0,1-5.86,9.68l-24.64,6,6.46,24.11a8,8,0,0,1-5.66,9.8A8.25,8.25,0,0,1,192,200a8,8,0,0,1-7.72-5.93l-7.72-28.8L136,141.86v46.83l21.66,21.65a8,8,0,0,1-11.32,11.32L128,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L120,188.69V141.86L79.45,165.27l-7.72,28.8A8,8,0,0,1,64,200a8.25,8.25,0,0,1-2.08-.27,8,8,0,0,1-5.66-9.8l6.46-24.11-24.64-6a8,8,0,0,1,3.82-15.54l29.45,7.23L112,128,71.36,104.54l-29.45,7.23A7.85,7.85,0,0,1,40,112a8,8,0,0,1-1.91-15.77l24.64-6L56.27,66.07a8,8,0,0,1,15.46-4.14l7.72,28.8L120,114.14V67.31L98.34,45.66a8,8,0,0,1,11.32-11.32L128,52.69l18.34-18.35a8,8,0,0,1,11.32,11.32L136,67.31v46.83l40.55-23.41,7.72-28.8a8,8,0,0,1,15.46,4.14l-6.46,24.11,24.64,6A8,8,0,0,1,216,112a7.85,7.85,0,0,1-1.91-.23l-29.45-7.23L144,128l40.64,23.46,29.45-7.23A8,8,0,0,1,223.77,150.09Z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 256 256"><path fill="currentColor" d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46ZM176,208A128.14,128.14,0,0,1,48,80,40.2,40.2,0,0,1,82.87,40a.61.61,0,0,0,0,.12l21,47L83.2,111.86a6.13,6.13,0,0,0-.57.77,16,16,0,0,0-1,15.7c9.06,18.53,27.73,37.06,46.46,46.11a16,16,0,0,0,15.75-1.14,8.44,8.44,0,0,0,.74-.56L168.89,152l47,21.05h0s.08,0,.11,0A40.21,40.21,0,0,1,176,208Z"/></symbol>
+  <symbol id="i-envelope" viewBox="0 0 256 256"><path fill="currentColor" d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 256 256"><path fill="currentColor" d="M229.66,58.34l-32-32a8,8,0,0,0-11.32,0l-96,96A8,8,0,0,0,88,128v32a8,8,0,0,0,8,8h32a8,8,0,0,0,5.66-2.34l96-96A8,8,0,0,0,229.66,58.34ZM124.69,152H104V131.31l64-64L188.69,88ZM200,76.69,179.31,56,192,43.31,212.69,64ZM224,128v80a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h80a8,8,0,0,1,0,16H48V208H208V128a8,8,0,0,1,16,0Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 256 256"><path fill="currentColor" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 256 256"><path fill="currentColor" d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol>
+  <!-- Brand mark, drawn for this theme: three pleats closing on an ember. -->
+  <symbol id="mark" viewBox="0 0 28 28"><rect x="2" y="4" width="4" height="20" rx="2" fill="currentColor"/><rect x="9" y="7" width="4" height="14" rx="2" fill="currentColor"/><rect x="16" y="10" width="4" height="8" rx="2" fill="currentColor"/><circle cx="24.5" cy="14" r="2.5" fill="var(--ember)"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to the pipeline</a>
+
+<div class="app" id="top">
+
+  <nav class="rail" aria-label="Primary">
+    <a class="rail__brand" href="#top" aria-label="Bellows">
+      <svg width="28" height="28" aria-hidden="true"><use href="#mark"/></svg>
+    </a>
+    <ul class="rail__list">
+      <li><a class="rail__link" href="#top" title="Home"><svg class="icon" aria-hidden="true"><use href="#i-house"/></svg><span class="rail__label">Home</span><span class="sr-only rail__sr">Home</span></a></li>
+      <li><a class="rail__link" href="#main" aria-current="page" title="Deals"><svg class="icon" aria-hidden="true"><use href="#i-kanban"/></svg><span class="rail__label">Deals</span><span class="sr-only rail__sr">Deals</span></a></li>
+      <li><a class="rail__link" href="#top" title="Contacts"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg><span class="rail__label">Contacts</span><span class="sr-only rail__sr">Contacts</span></a></li>
+      <li><a class="rail__link" href="#tasks-h" title="Tasks"><svg class="icon" aria-hidden="true"><use href="#i-check-square"/></svg><span class="rail__label">Tasks</span><span class="sr-only rail__sr">Tasks</span></a></li>
+      <li><a class="rail__link" href="#forecast-h" title="Reports"><svg class="icon" aria-hidden="true"><use href="#i-chart-bar"/></svg><span class="rail__label">Reports</span><span class="sr-only rail__sr">Reports</span></a></li>
+    </ul>
+    <span class="avatar rail__me" title="Signed in as Jonah"><span class="sr-only">Signed in as Jonah</span><span aria-hidden="true">JO</span></span>
+  </nav>
+
+  <div class="page">
+
+    <header class="topbar">
+      <div class="topbar__brand">
+        <svg class="topbar__mark" width="24" height="24" aria-hidden="true"><use href="#mark"/></svg>
+        <span class="wordmark">Bellows</span>
+        <span class="workspace"><span>Wrenfield Telemetry</span></span>
+      </div>
+      <p class="dateline">
+        <time datetime="2026-12-03">Thu 3 Dec 2026</time>
+        <span>Q4 week 10 of 13</span>
+        <span class="weeks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="is-ahead"></i><i class="is-ahead"></i><i class="is-ahead"></i></span>
+      </p>
+    </header>
+
+    <main id="main">
+
+      <div class="titlebar">
+        <div class="titlebar__lead">
+          <h1>Pipeline</h1>
+          <p class="summary" id="summary"><strong>8 open deals</strong> worth $546,550, $241,570 weighted</p>
+        </div>
+
+        <div class="owners" role="group" aria-label="Filter the board by owner" id="owners">
+          <button class="chip chip--all" type="button" data-owner="all" aria-pressed="true">Everyone <span class="chip__count">8</span></button>
+          <button class="chip" type="button" data-owner="priya" aria-pressed="false"><span class="avatar" aria-hidden="true">PR</span>Priya <span class="chip__count">2</span></button>
+          <button class="chip" type="button" data-owner="tomas" aria-pressed="false"><span class="avatar" aria-hidden="true">TO</span>Tomas <span class="chip__count">1</span></button>
+          <button class="chip" type="button" data-owner="amara" aria-pressed="false"><span class="avatar" aria-hidden="true">AM</span>Amara <span class="chip__count">2</span></button>
+          <button class="chip" type="button" data-owner="jonah" aria-pressed="false"><span class="avatar" aria-hidden="true">JO</span>Jonah <span class="chip__count">2</span></button>
+          <button class="chip" type="button" data-owner="mei" aria-pressed="false"><span class="avatar" aria-hidden="true">ME</span>Mei <span class="chip__count">1</span></button>
+        </div>
+
+        <div class="titlebar__actions">
+          <div class="switch" role="tablist" aria-label="View" id="view-switch">
+            <button class="switch__tab" type="button" role="tab" id="tab-board" aria-controls="panel-board" aria-selected="true">Board</button>
+            <button class="switch__tab" type="button" role="tab" id="tab-table" aria-controls="panel-table" aria-selected="false" tabindex="-1">Table</button>
+          </div>
+          <button class="btn btn--primary" type="button" id="add-deal" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Deal</button>
+        </div>
+      </div>
+
+      <!-- Forecast strip: one long bar split into won, weighted and gap -->
+      <section class="forecast" aria-labelledby="forecast-h">
+        <div class="forecast__lead">
+          <h2 id="forecast-h">Q4 forecast, whole team</h2>
+          <p class="forecast__figure money" id="fc-total"><span class="cur">$</span>357,720</p>
+          <p class="forecast__sub"><strong id="fc-pct">94%</strong> of the <span id="fc-target">$380,000</span> target</p>
+        </div>
+        <div class="forecast__chart">
+          <dl class="forecast__parts">
+            <div class="part part--won" id="fc-part-won" style="flex-grow:182000">
+              <dt>Won</dt>
+              <dd class="money" id="fc-won"><span class="cur">$</span>182,000</dd>
+            </div>
+            <div class="part part--weighted" id="fc-part-weighted" style="flex-grow:175720">
+              <dt>Weighted, closing by 31 Dec</dt>
+              <dd class="money" id="fc-weighted"><span class="cur">$</span>175,720</dd>
+            </div>
+            <div class="part part--gap" id="fc-part-gap" style="flex-grow:22280">
+              <dt id="fc-gap-label">Gap to target</dt>
+              <dd class="money" id="fc-gap"><span class="cur">$</span>22,280</dd>
+            </div>
+          </dl>
+          <div class="forecast__bar" id="fc-bar" role="img" aria-label="Forecast bar: $182,000 won, $175,720 weighted, $22,280 short of the $380,000 target">
+            <span class="seg seg--won" id="fc-seg-won" style="flex-grow:182000"></span>
+            <span class="seg seg--weighted" id="fc-seg-weighted" style="flex-grow:175720"></span>
+            <span class="seg seg--gap" id="fc-seg-gap" style="flex-grow:22280"></span>
+          </div>
+          <p class="forecast__foot"><span id="fc-won-pct">48% of target already won</span><span>Target $380,000</span></p>
+        </div>
+      </section>
+
+      <div class="workarea">
+        <div class="boardwrap">
+
+          <div class="boardbar">
+            <ul class="legend" aria-label="Heat scale: time since the last touch">
+              <li data-heat="0"><i></i><b>Hot</b> today</li>
+              <li data-heat="1"><i></i><b>Warm</b> 1 day</li>
+              <li data-heat="2"><i></i><b>Tepid</b> 2 to 3 days</li>
+              <li data-heat="3"><i></i><b>Cool</b> 4 to 6 days</li>
+              <li data-heat="4"><i></i><b>Cold</b> 7 days or more</li>
+            </ul>
+            <button class="wonpill" type="button" id="won-toggle" aria-expanded="false" aria-controls="won-list">
+              <span class="dot" aria-hidden="true"></span>
+              <span>Won this quarter: <strong>4, $182,000</strong></span>
+              <svg class="icon icon--sm" aria-hidden="true"><use href="#i-caret-down"/></svg>
+            </button>
+          </div>
+
+          <ul class="wonlist" id="won-list" hidden>
+            <li><b>Orchard Lane Grocers</b>14 stores · Priya · 6 Nov<br><span class="money"><span class="cur">$</span>71,500</span></li>
+            <li><b>Tamsin Biologics</b>2 cold rooms · Mei · 21 Oct<br><span class="money"><span class="cur">$</span>42,000</span></li>
+            <li><b>Quarryhill Vet Supply</b>9 branches · Priya · 1 Dec<br><span class="money"><span class="cur">$</span>38,600</span></li>
+            <li><b>Hollins Cold Storage</b>Dock sensors · Tomas · 18 Nov<br><span class="money"><span class="cur">$</span>29,900</span></li>
+          </ul>
+
+          <!-- Board -->
+          <section class="panel-view" id="panel-board" role="tabpanel" aria-labelledby="tab-board">
+            <h2 class="sr-only">Board</h2>
+
+            <nav class="stagetabs" id="stagetabs" aria-label="Jump to a stage">
+              <button class="stagetab" type="button" data-stage="discovery" aria-current="true">Discovery <span class="pips" aria-hidden="true"></span></button>
+              <button class="stagetab" type="button" data-stage="survey">Site survey <span class="pips" aria-hidden="true"></span></button>
+              <button class="stagetab" type="button" data-stage="pilot">Pilot <span class="pips" aria-hidden="true"></span></button>
+              <button class="stagetab" type="button" data-stage="proposal">Proposal <span class="pips" aria-hidden="true"></span></button>
+              <button class="stagetab" type="button" data-stage="negotiation">Negotiation <span class="pips" aria-hidden="true"></span></button>
+            </nav>
+
+            <div class="board" id="board">
+              <section class="column" data-stage="discovery" aria-labelledby="col-discovery">
+                <header class="column__head">
+                  <div class="column__title"><h3 id="col-discovery">Discovery</h3><span class="count" data-count>2</span></div>
+                  <p class="column__sum money" data-sum><span class="cur">$</span>54,500</p>
+                  <p class="column__weighted"><span data-weighted>$5,450</span> weighted at 10%</p>
+                </header>
+                <ul class="column__list" data-list></ul>
+              </section>
+              <section class="column" data-stage="survey" aria-labelledby="col-survey">
+                <header class="column__head">
+                  <div class="column__title"><h3 id="col-survey">Site survey</h3><span class="count" data-count>2</span></div>
+                  <p class="column__sum money" data-sum><span class="cur">$</span>166,000</p>
+                  <p class="column__weighted"><span data-weighted>$41,500</span> weighted at 25%</p>
+                </header>
+                <ul class="column__list" data-list></ul>
+              </section>
+              <section class="column" data-stage="pilot" aria-labelledby="col-pilot">
+                <header class="column__head">
+                  <div class="column__title"><h3 id="col-pilot">Pilot</h3><span class="count" data-count>2</span></div>
+                  <p class="column__sum money" data-sum><span class="cur">$</span>133,650</p>
+                  <p class="column__weighted"><span data-weighted>$53,460</span> weighted at 40%</p>
+                </header>
+                <ul class="column__list" data-list></ul>
+              </section>
+              <section class="column" data-stage="proposal" aria-labelledby="col-proposal">
+                <header class="column__head">
+                  <div class="column__title"><h3 id="col-proposal">Proposal</h3><span class="count" data-count>1</span></div>
+                  <p class="column__sum money" data-sum><span class="cur">$</span>63,800</p>
+                  <p class="column__weighted"><span data-weighted>$38,280</span> weighted at 60%</p>
+                </header>
+                <ul class="column__list" data-list></ul>
+              </section>
+              <section class="column" data-stage="negotiation" aria-labelledby="col-negotiation">
+                <header class="column__head">
+                  <div class="column__title"><h3 id="col-negotiation">Negotiation</h3><span class="count" data-count>1</span></div>
+                  <p class="column__sum money" data-sum><span class="cur">$</span>128,600</p>
+                  <p class="column__weighted"><span data-weighted>$102,880</span> weighted at 80%</p>
+                </header>
+                <ul class="column__list" data-list></ul>
+              </section>
+            </div>
+          </section>
+
+          <!-- Table: the same deals, sorted by last touch -->
+          <section class="panel-view" id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>
+            <h2 class="sr-only">Table</h2>
+            <div class="tablewrap" role="region" aria-label="Open deals table" tabindex="0">
+              <table class="deals">
+                <caption class="sr-only">Open deals, most recently touched first</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Deal</th>
+                    <th scope="col">Stage</th>
+                    <th scope="col" class="num">Amount</th>
+                    <th scope="col" class="num">Weighted</th>
+                    <th scope="col">Owner</th>
+                    <th scope="col">Close</th>
+                    <th scope="col" aria-sort="descending">Last touch</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+                <tfoot>
+                  <tr>
+                    <td id="tf-count">8 open deals</td>
+                    <td></td>
+                    <td class="num"><span class="money" id="tf-sum"><span class="cur">$</span>546,550</span></td>
+                    <td class="num"><span id="tf-weighted">$241,570</span></td>
+                    <td colspan="4"></td>
+                  </tr>
+                </tfoot>
+              </table>
+              <p class="tablenote">Sorted by last touch, most recent first. A row cools exactly as its card does.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Going cold -->
+        <aside class="side" aria-label="Going cold and tasks due">
+          <section aria-labelledby="cold-h">
+            <div class="side__head">
+              <h2 id="cold-h" tabindex="-1">Going cold</h2>
+              <span class="count" id="cold-count">2</span>
+            </div>
+            <p class="side__note">No touch in 4 days or more. The limit is 7.</p>
+            <ul class="coldlist" id="cold-list"></ul>
+            <p class="side__empty" id="cold-empty" hidden><b>Nothing is going cold.</b>Every deal in view was touched in the last 3 days.</p>
+          </section>
+
+          <section aria-labelledby="tasks-h">
+            <div class="side__head">
+              <h3 id="tasks-h">Tasks due</h3>
+              <span class="count" id="task-count">5</span>
+            </div>
+            <ul class="tasks" id="tasks">
+              <li class="task task--overdue">
+                <input type="checkbox" id="task-1">
+                <div><label for="task-1">Re-book the Fennick site survey with Desmond Achebe</label>
+                <p class="task__when"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-warning"/></svg>Overdue since Wed 2 Dec · Jonah</p></div>
+              </li>
+              <li class="task">
+                <input type="checkbox" id="task-2">
+                <div><label for="task-2">Send the MSA redlines back to Ines Calloway</label>
+                <p class="task__when">Today · Jonah</p></div>
+              </li>
+              <li class="task">
+                <input type="checkbox" id="task-3">
+                <div><label for="task-3">Review the Saltmarsh excursion report before Friday's call</label>
+                <p class="task__when">Today · Priya</p></div>
+              </li>
+              <li class="task">
+                <input type="checkbox" id="task-4">
+                <div><label for="task-4">Draft Vesper proposal v2 with the audit-trail add-on</label>
+                <p class="task__when">Fri 4 Dec · Amara</p></div>
+              </li>
+              <li class="task">
+                <input type="checkbox" id="task-5">
+                <div><label for="task-5">Collect the pilot sign-off from Ashgrove</label>
+                <p class="task__when">Mon 7 Dec · Mei</p></div>
+              </li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Card menu: move a deal from the keyboard, or log a touch -->
+<div class="menu" id="move-menu" role="menu" aria-label="Deal actions" hidden>
+  <p class="menu__label" aria-hidden="true">Move to</p>
+  <button class="menu__item" type="button" role="menuitemradio" aria-checked="false" data-stage="discovery" tabindex="-1">Discovery <span>10%</span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+  <button class="menu__item" type="button" role="menuitemradio" aria-checked="false" data-stage="survey" tabindex="-1">Site survey <span>25%</span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+  <button class="menu__item" type="button" role="menuitemradio" aria-checked="false" data-stage="pilot" tabindex="-1">Pilot <span>40%</span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+  <button class="menu__item" type="button" role="menuitemradio" aria-checked="false" data-stage="proposal" tabindex="-1">Proposal <span>60%</span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+  <button class="menu__item" type="button" role="menuitemradio" aria-checked="false" data-stage="negotiation" tabindex="-1">Negotiation <span>80%</span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg></button>
+  <div class="menu__sep" role="separator"></div>
+  <button class="menu__item menu__item--touch" type="button" role="menuitem" data-action="touch" tabindex="-1"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-fire"/></svg>Log a touch</button>
+</div>
+
+<!-- Deal drawer -->
+<dialog class="drawer" id="drawer" aria-labelledby="dr-company">
+  <div class="drawer__inner">
+    <div class="drawer__top">
+      <span id="dr-crumb">Deals / Negotiation</span>
+      <button class="iconbtn" type="button" id="dr-close" aria-label="Close deal"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+
+    <div>
+      <h2 id="dr-company">Harrow &amp; Pike Provisions</h2>
+      <p class="drawer__scope" id="dr-scope">Renewal + 240 sensors</p>
+      <p class="drawer__money"><span class="money" id="dr-amount"><span class="cur">$</span>128,600</span><small id="dr-weighted">$102,880 weighted at 80%</small></p>
+    </div>
+
+    <section class="heatblock" id="dr-heat" data-heat="0" aria-labelledby="dr-heat-h">
+      <span class="thermo" aria-hidden="true"><span class="thermo__fill"></span></span>
+      <h3 class="sr-only" id="dr-heat-h">Heat</h3>
+      <p class="heatblock__state" id="dr-state">Hot</p>
+      <p class="heatblock__note" id="dr-note">Last touch 40m ago</p>
+      <div class="spark" id="dr-spark" role="img" aria-label="Touches per week, last 12 weeks">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <p class="spark__axis"><span id="dr-spark-total">24 touches in 12 weeks</span><span>this week</span></p>
+      <div class="touchrow">
+        <fieldset class="seggroup">
+          <legend class="sr-only">Kind of touch</legend>
+          <label><input type="radio" name="touch-kind" value="call" checked><span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg>Call</span></label>
+          <label><input type="radio" name="touch-kind" value="email"><span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-envelope"/></svg>Email</span></label>
+          <label><input type="radio" name="touch-kind" value="note"><span><svg class="icon icon--sm" aria-hidden="true"><use href="#i-note"/></svg>Note</span></label>
+        </fieldset>
+        <button class="btn btn--primary" type="button" id="dr-touch"><svg class="icon" aria-hidden="true"><use href="#i-fire"/></svg>Log a touch</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="dr-stage-h">
+      <h3 id="dr-stage-h">Stage</h3>
+      <fieldset class="seggroup" id="dr-stages">
+        <legend class="sr-only">Move this deal to a stage</legend>
+        <label><input type="radio" name="dr-stage" value="discovery"><span>Discovery</span></label>
+        <label><input type="radio" name="dr-stage" value="survey"><span>Site survey</span></label>
+        <label><input type="radio" name="dr-stage" value="pilot"><span>Pilot</span></label>
+        <label><input type="radio" name="dr-stage" value="proposal"><span>Proposal</span></label>
+        <label><input type="radio" name="dr-stage" value="negotiation"><span>Negotiation</span></label>
+      </fieldset>
+    </section>
+
+    <section aria-labelledby="dr-facts-h">
+      <h3 id="dr-facts-h">Details</h3>
+      <dl class="facts">
+        <dt>Owner</dt><dd id="dr-owner"></dd>
+        <dt>Close date</dt><dd id="dr-close-date"></dd>
+        <dt>Contact</dt><dd id="dr-contact"></dd>
+        <dt>Next task</dt><dd id="dr-next"></dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="dr-activity-h">
+      <h3 id="dr-activity-h">Activity</h3>
+      <ol class="timeline" id="dr-timeline"></ol>
+    </section>
+  </div>
+</dialog>
+
+<!-- New deal -->
+<dialog class="sheet" id="deal-dialog" aria-labelledby="nd-title">
+  <form id="deal-form" novalidate>
+    <div class="sheet__head">
+      <h2 id="nd-title">New deal</h2>
+      <button class="iconbtn" type="button" id="nd-close" aria-label="Close"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <p class="sheet__note">It lands in Discovery, hot.</p>
+    <div class="field">
+      <label for="nd-company">Company</label>
+      <input class="input" id="nd-company" name="company" autocomplete="off" maxlength="40" placeholder="Larkhill Cold Freight" aria-describedby="nd-company-err">
+      <p class="error" id="nd-company-err" hidden><svg class="icon icon--sm" aria-hidden="true"><use href="#i-warning"/></svg>Name the company.</p>
+    </div>
+    <div class="field">
+      <label for="nd-scope">Scope</label>
+      <input class="input" id="nd-scope" name="scope" autocomplete="off" maxlength="40" placeholder="12 reefer trailers">
+    </div>
+    <div class="field__row">
+      <div class="field">
+        <label for="nd-amount">First-year value</label>
+        <div class="moneyfield"><input class="input input--money" id="nd-amount" name="amount" inputmode="numeric" autocomplete="off" placeholder="24,300" aria-describedby="nd-amount-err"></div>
+      </div>
+      <div class="field">
+        <label for="nd-owner">Owner</label>
+        <div class="selectfield">
+          <select class="input" id="nd-owner" name="owner">
+            <option value="jonah">Jonah (you)</option>
+            <option value="priya">Priya</option>
+            <option value="tomas">Tomas</option>
+            <option value="amara">Amara</option>
+            <option value="mei">Mei</option>
+          </select>
+          <svg class="icon icon--sm" aria-hidden="true"><use href="#i-caret-down"/></svg>
+        </div>
+      </div>
+    </div>
+    <p class="error" id="nd-amount-err" hidden><svg class="icon icon--sm" aria-hidden="true"><use href="#i-warning"/></svg>Enter a whole dollar amount above zero.</p>
+    <div class="field">
+      <label for="nd-close-date">Expected close</label>
+      <input class="input" id="nd-close-date" name="close" type="date" value="2027-02-26" min="2026-12-03">
+    </div>
+    <div class="sheet__actions">
+      <button class="btn btn--quiet" type="button" id="nd-cancel">Cancel</button>
+      <button class="btn btn--primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add to Discovery</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="sr-only" id="live" aria-live="polite"></div>
+
+<!-- Card anatomy: thermometer bar, company, scope, amount and close date, last touch and owner -->
+<template id="tpl-card">
+  <li class="card" data-heat="2">
+    <span class="thermo" aria-hidden="true"><span class="thermo__fill"></span></span>
+    <div class="card__top">
+      <button class="card__open" type="button" data-f="open"></button>
+      <button class="iconbtn card__menu" type="button" data-menu aria-haspopup="menu" aria-expanded="false"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-dots-three"/></svg></button>
+    </div>
+    <p class="card__scope" data-f="scope"></p>
+    <div class="card__row card__row--money">
+      <span class="money card__amount" data-f="amount"></span>
+      <span class="card__close"><span class="sr-only">Closes </span><time data-f="close"></time></span>
+    </div>
+    <div class="card__row card__row--meta">
+      <span class="stamp" data-f="stamp"></span>
+      <span class="avatar" data-f="owner"></span>
+    </div>
+  </li>
+</template>
+
+<template id="tpl-row">
+  <tr data-heat="2">
+    <th scope="row"><span class="thermo" aria-hidden="true"><span class="thermo__fill"></span></span><button class="row__open" type="button" data-f="open"></button><span class="row__scope" data-f="scope"></span></th>
+    <td><span data-f="stage"></span> <span class="row__sub" data-f="prob"></span></td>
+    <td class="num"><span class="money" data-f="amount"></span></td>
+    <td class="num" data-f="weighted"></td>
+    <td><span class="row__owner"><span class="avatar" data-f="initials" aria-hidden="true"></span><span data-f="owner"></span></span></td>
+    <td data-f="close"></td>
+    <td><span class="stamp" data-f="stamp"></span></td>
+    <td><button class="iconbtn" type="button" data-menu aria-haspopup="menu" aria-expanded="false"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-dots-three"/></svg></button></td>
+  </tr>
+</template>
+
+<template id="tpl-cold">
+  <li class="colditem" data-heat="4">
+    <span class="thermo" aria-hidden="true"><span class="thermo__fill"></span></span>
+    <div>
+      <button class="colditem__open" type="button" data-f="open"></button>
+      <p class="colditem__meta" data-f="meta"></p>
+    </div>
+    <button class="btn btn--touch" type="button" data-touch><svg class="icon icon--sm" aria-hidden="true"><use href="#i-fire"/></svg>Log touch</button>
+    <p class="stamp" data-f="stamp"></p>
+  </li>
+</template>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------- Data: Wrenfield Telemetry, Thu 3 Dec 2026 ---------- */
+  const STAGES = [
+    { id: "discovery", name: "Discovery", prob: 0.1 },
+    { id: "survey", name: "Site survey", prob: 0.25 },
+    { id: "pilot", name: "Pilot", prob: 0.4 },
+    { id: "proposal", name: "Proposal", prob: 0.6 },
+    { id: "negotiation", name: "Negotiation", prob: 0.8 }
+  ];
+  const OWNERS = {
+    priya: { name: "Priya", initials: "PR" },
+    tomas: { name: "Tomas", initials: "TO" },
+    amara: { name: "Amara", initials: "AM" },
+    jonah: { name: "Jonah", initials: "JO" },
+    mei: { name: "Mei", initials: "ME" }
+  };
+  const ME = "jonah";
+  const TARGET = 380000;
+  const WON = 182000;
+  const QUARTER_END = "2026-12-31";
+  const COLD_LIMIT = 7;
+  const HEAT = ["Hot", "Warm", "Tepid", "Cool", "Cold"];
+  const KINDS = {
+    call: { label: "Call", icon: "i-phone" },
+    email: { label: "Email", icon: "i-envelope" },
+    note: { label: "Note", icon: "i-note" },
+    stage: { label: "Stage change", icon: "i-kanban" },
+    created: { label: "Deal created", icon: "i-plus" },
+    task: { label: "Task done", icon: "i-check" }
+  };
+
+  /* Within a stage, array order is board order. days = whole days since the last touch. */
+  const deals = [
+    { id: "copperleaf", short: "Copperleaf", company: "Copperleaf Floral Wholesale", scope: "Trial fleet", amount: 18500, stage: "discovery", owner: "tomas", close: "2027-03-13", days: 0, ago: "6h ago",
+      weeks: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], contact: null, next: null,
+      timeline: [{ kind: "created", when: "6h ago", text: "Tomas opened the deal in Discovery." }] },
+    { id: "brackwater", short: "Brackwater", company: "Brackwater Seafood Exchange", scope: "3 warehouses", amount: 36000, stage: "discovery", owner: "priya", close: "2027-02-27", days: 2, ago: "2d ago",
+      weeks: [0, 0, 0, 0, 0, 0, 1, 1, 0, 2, 1, 1], contact: null, next: null,
+      timeline: [{ kind: "task", when: "2d ago", text: "Priya sent the 3-site sensor placement map." }] },
+    { id: "kellerby", short: "Kellerby", company: "Kellerby Regional Health", scope: "Pharmacy fridges", amount: 112000, stage: "survey", owner: "amara", close: "2027-01-30", days: 1, ago: "1d ago",
+      weeks: [0, 0, 0, 1, 0, 1, 2, 1, 1, 2, 1, 2], contact: "Rafael Lindqvist, Director of Pharmacy", next: null,
+      timeline: [{ kind: "stage", when: "Wed 16:20", text: "Amara moved the deal from Discovery to Site survey." }] },
+    { id: "fennick", short: "Fennick", company: "Fennick Meal Kits", scope: "60 vans", amount: 54000, stage: "survey", owner: "jonah", close: "2027-01-16", days: 9, ago: "9d ago",
+      weeks: [0, 1, 2, 2, 1, 2, 1, 1, 1, 0, 1, 0], contact: "Desmond Achebe, Fleet Manager",
+      next: { text: "Re-book the site survey", when: "Overdue since Wed 2 Dec", overdue: true },
+      timeline: [{ kind: "call", when: "9d ago", text: "Jonah with Desmond Achebe: the site survey is postponed while the vans are refitted." }] },
+    { id: "saltmarsh", short: "Saltmarsh", company: "Saltmarsh Pharmacy Group", scope: "38 sites", amount: 86400, stage: "pilot", owner: "priya", close: "2026-12-19", days: 0, ago: "3h ago",
+      weeks: [0, 1, 1, 2, 1, 2, 2, 1, 3, 2, 3, 2], contact: "Lucia Ferreira, Procurement Lead",
+      next: { text: "Review the excursion report before Friday's call", when: "Today" },
+      timeline: [{ kind: "email", when: "3h ago", text: "Priya to Lucia Ferreira: week-2 pilot readings and one excursion report." }] },
+    { id: "ashgrove", short: "Ashgrove", company: "Ashgrove Dairy Co-op", scope: "Tanker telemetry", amount: 47250, stage: "pilot", owner: "mei", close: "2027-01-09", days: 4, ago: "4d ago",
+      weeks: [1, 1, 2, 1, 1, 2, 1, 2, 1, 1, 2, 0], contact: null,
+      next: { text: "Collect the pilot sign-off", when: "Mon 7 Dec" },
+      timeline: [{ kind: "call", when: "4d ago", text: "Mei with the Ashgrove fleet team: sensor dropout on pilot tanker 2, gateway swap booked." }] },
+    { id: "vesper", short: "Vesper", company: "Vesper Clinical Labs", scope: "Freezer audit", amount: 63800, stage: "proposal", owner: "amara", close: "2026-12-22", days: 1, ago: "1d ago",
+      weeks: [0, 1, 0, 1, 2, 1, 1, 0, 2, 1, 2, 1], contact: "Hana Sato, Head of Quality Assurance",
+      next: { text: "Draft proposal v2 with the audit-trail add-on", when: "Fri 4 Dec" },
+      timeline: [{ kind: "note", when: "Wed 11:05", text: "Amara met Hana Sato: freezer audit scope agreed, and they need an audit trail export." }] },
+    { id: "harrow", short: "Harrow & Pike", company: "Harrow & Pike Provisions", scope: "Renewal + 240 sensors", amount: 128600, stage: "negotiation", owner: "jonah", close: "2026-12-12", days: 0, ago: "40m ago",
+      weeks: [1, 0, 2, 1, 2, 1, 3, 2, 2, 4, 3, 3], contact: "Ines Calloway, VP Operations",
+      next: { text: "Send the MSA redlines back to Ines", when: "Today" },
+      timeline: [
+        { kind: "call", when: "40m ago", text: "Jonah with Ines Calloway, 18 min: 3-year term agreed, their legal is redlining the MSA." },
+        { kind: "email", when: "2d ago", text: "From Ines Calloway: MSA redlines attached." },
+        { kind: "stage", when: "6d ago", text: "Jonah moved the deal from Proposal to Negotiation." },
+        { kind: "note", when: "9d ago", text: "Pricing approved by their CFO." }
+      ] }
+  ];
+
+  const state = { owner: "all", view: "board", openId: null };
+  let seq = 0;
+
+  /* ---------- Helpers ---------- */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const ms = (name) => (reduceMotion.matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0);
+  const num = (n) => Math.round(n).toLocaleString("en-US");
+  const usd = (n) => "$" + num(n);
+  const setMoney = (el, n) => { el.innerHTML = '<span class="cur">$</span>' + num(n); };
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const fmtDate = (iso, year) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return d + " " + MONTHS[m - 1] + (year ? " " + y : "");
+  };
+  const icon = (id) => '<svg class="icon icon--sm" aria-hidden="true"><use href="#' + id + '"/></svg>';
+  const heatOf = (d) => (d.days === 0 ? 0 : d.days === 1 ? 1 : d.days <= 3 ? 2 : d.days < COLD_LIMIT ? 3 : 4);
+  const stageOf = (id) => STAGES.find((s) => s.id === id);
+  const dealOf = (id) => deals.find((d) => d.id === id);
+  const inView = (d) => state.owner === "all" || d.owner === state.owner;
+  const weightedOf = (d) => d.amount * stageOf(d.stage).prob;
+  const live = (text) => { $("#live").textContent = text; };
+  const limitNote = (d) => {
+    const over = d.days - COLD_LIMIT;
+    return over > 0 ? over + (over === 1 ? " day" : " days") + " past the 7-day limit" : over === 0 ? "at the 7-day limit" : "";
+  };
+  const stampHTML = (d) => {
+    const h = heatOf(d);
+    const mark = h === 4 ? icon("i-snowflake") : h === 0 ? icon("i-fire") : "";
+    return mark + '<span class="sr-only">' + HEAT[h] + ". Last touch </span>" + d.ago;
+  };
+
+  /* ---------- Board ---------- */
+  const board = $("#board");
+  const cards = new Map();
+  const rows = new Map();
+
+  function buildCard(d) {
+    const node = $("#tpl-card").content.firstElementChild.cloneNode(true);
+    node.dataset.id = d.id;
+    cards.set(d.id, node);
+    syncCard(d);
+    return node;
+  }
+  function syncCard(d) {
+    const node = cards.get(d.id);
+    const f = (k) => $('[data-f="' + k + '"]', node);
+    node.dataset.heat = heatOf(d);
+    f("open").textContent = d.short;
+    f("scope").textContent = d.scope;
+    f("scope").hidden = !d.scope;
+    setMoney(f("amount"), d.amount);
+    f("close").textContent = fmtDate(d.close);
+    f("close").dateTime = d.close;
+    f("stamp").innerHTML = stampHTML(d);
+    f("owner").textContent = OWNERS[d.owner].initials;
+    f("owner").title = OWNERS[d.owner].name;
+    $("[data-menu]", node).dataset.id = d.id;
+    $("[data-menu]", node).setAttribute("aria-label", "Move " + d.short + " or log a touch");
+  }
+
+  function layoutBoard() {
+    $$(".column", board).forEach((col) => {
+      const list = $("[data-list]", col);
+      const stage = stageOf(col.dataset.stage);
+      const mine = deals.filter((d) => d.stage === stage.id);
+      const shown = mine.filter(inView);
+      $(".column__empty", list)?.remove();
+      mine.forEach((d) => {
+        const node = cards.get(d.id) || buildCard(d);
+        node.hidden = !inView(d);
+        if (list.children[mine.indexOf(d)] !== node) list.insertBefore(node, list.children[mine.indexOf(d)] || null);
+      });
+      if (!shown.length) {
+        const empty = document.createElement("li");
+        empty.className = "column__empty";
+        empty.textContent = state.owner === "all" ? "No deals in " + stage.name + ". Drop one here." : "Nothing here for " + OWNERS[state.owner].name + ".";
+        list.append(empty);
+      }
+      const sum = shown.reduce((t, d) => t + d.amount, 0);
+      $("[data-count]", col).textContent = shown.length;
+      setMoney($("[data-sum]", col), sum);
+      $("[data-weighted]", col).textContent = usd(sum * stage.prob);
+    });
+    $$(".stagetab").forEach((tab) => {
+      const pips = deals.filter((d) => d.stage === tab.dataset.stage && inView(d)).map((d) => '<i data-heat="' + heatOf(d) + '"></i>').join("");
+      $(".pips", tab).innerHTML = pips;
+    });
+  }
+
+  /* ---------- Sums, forecast, chips ---------- */
+  function renderSummary() {
+    const shown = deals.filter(inView);
+    const sum = shown.reduce((t, d) => t + d.amount, 0);
+    const weighted = shown.reduce((t, d) => t + weightedOf(d), 0);
+    const who = state.owner === "all" ? "" : OWNERS[state.owner].name + ": ";
+    $("#summary").innerHTML = "<strong>" + who + shown.length + " open " + (shown.length === 1 ? "deal" : "deals") + "</strong> worth " + usd(sum) + ", " + usd(weighted) + " weighted";
+    $("#tf-count").textContent = shown.length + " open " + (shown.length === 1 ? "deal" : "deals");
+    setMoney($("#tf-sum"), sum);
+    $("#tf-weighted").textContent = usd(weighted);
+    $$("#owners .chip").forEach((chip) => {
+      const key = chip.dataset.owner;
+      $(".chip__count", chip).textContent = key === "all" ? deals.length : deals.filter((d) => d.owner === key).length;
+      chip.setAttribute("aria-pressed", String(key === state.owner));
+    });
+  }
+
+  function renderForecast() {
+    const weighted = deals.filter((d) => d.close <= QUARTER_END).reduce((t, d) => t + weightedOf(d), 0);
+    const total = WON + weighted;
+    const gap = TARGET - total;
+    const over = gap < 0;
+    setMoney($("#fc-total"), total);
+    $("#fc-pct").textContent = Math.round((total / TARGET) * 100) + "%";
+    setMoney($("#fc-weighted"), weighted);
+    setMoney($("#fc-gap"), Math.abs(gap));
+    $("#fc-gap-label").textContent = over ? "Over target" : "Gap to target";
+    $("#fc-part-gap").classList.toggle("is-over", over);
+    const grow = { won: WON, weighted, gap: Math.max(gap, 0) };
+    Object.entries(grow).forEach(([key, value]) => {
+      $("#fc-part-" + key).style.flexGrow = value;
+      $("#fc-seg-" + key).style.flexGrow = value;
+      $("#fc-seg-" + key).dataset.zero = String(value === 0);
+    });
+    $("#fc-part-weighted").dataset.zero = String(weighted === 0);
+    $("#fc-bar").setAttribute("aria-label", "Forecast bar: " + usd(WON) + " won, " + usd(weighted) + " weighted, " +
+      (over ? usd(-gap) + " over the " : usd(gap) + " short of the ") + usd(TARGET) + " target");
+  }
+
+  /* ---------- Table ---------- */
+  function syncRow(d) {
+    let row = rows.get(d.id);
+    if (!row) {
+      row = $("#tpl-row").content.firstElementChild.cloneNode(true);
+      row.dataset.id = d.id;
+      rows.set(d.id, row);
+    }
+    const f = (k) => $('[data-f="' + k + '"]', row);
+    const stage = stageOf(d.stage);
+    row.dataset.heat = heatOf(d);
+    row.hidden = !inView(d);
+    f("open").textContent = d.company;
+    f("scope").textContent = d.scope;
+    f("stage").textContent = stage.name;
+    f("prob").textContent = Math.round(stage.prob * 100) + "%";
+    setMoney(f("amount"), d.amount);
+    f("weighted").textContent = usd(weightedOf(d));
+    f("initials").textContent = OWNERS[d.owner].initials;
+    f("owner").textContent = OWNERS[d.owner].name;
+    f("close").textContent = fmtDate(d.close, true);
+    f("stamp").innerHTML = stampHTML(d);
+    $("[data-menu]", row).dataset.id = d.id;
+    $("[data-menu]", row).setAttribute("aria-label", "Move " + d.short + " or log a touch");
+    return row;
+  }
+  function orderTable() {
+    const body = $("#table-body");
+    [...deals].sort((a, b) => a.days - b.days || a.touchSeq - b.touchSeq).forEach((d) => body.append(syncRow(d)));
+  }
+
+  /* ---------- Going cold ---------- */
+  function renderCold() {
+    const list = $("#cold-list");
+    const cold = deals.filter((d) => heatOf(d) >= 3 && inView(d)).sort((a, b) => b.days - a.days);
+    list.replaceChildren(...cold.map((d) => {
+      const node = $("#tpl-cold").content.firstElementChild.cloneNode(true);
+      const f = (k) => $('[data-f="' + k + '"]', node);
+      node.dataset.id = d.id;
+      node.dataset.heat = heatOf(d);
+      f("open").textContent = d.company;
+      f("meta").textContent = [d.scope, usd(d.amount), OWNERS[d.owner].name].filter(Boolean).join(" · ");
+      f("stamp").innerHTML = stampHTML(d) + (limitNote(d) ? " · " + limitNote(d) : "");
+      $("[data-touch]", node).setAttribute("aria-label", "Log a touch on " + d.company);
+      return node;
+    }));
+    $("#cold-count").textContent = cold.length;
+    $("#cold-empty").hidden = cold.length > 0;
+  }
+
+  /* ---------- Drawer ---------- */
+  const drawer = $("#drawer");
+  function renderDrawer() {
+    const d = dealOf(state.openId);
+    if (!d) return;
+    const stage = stageOf(d.stage);
+    const h = heatOf(d);
+    $("#dr-crumb").textContent = "Deals / " + stage.name;
+    $("#dr-company").textContent = d.company;
+    $("#dr-scope").textContent = d.scope || "No scope yet";
+    setMoney($("#dr-amount"), d.amount);
+    $("#dr-weighted").textContent = usd(weightedOf(d)) + " weighted at " + Math.round(stage.prob * 100) + "%";
+    $("#dr-heat").dataset.heat = h;
+    $("#dr-state").textContent = HEAT[h];
+    $("#dr-note").textContent = "Last touch " + d.ago + (limitNote(d) ? ", " + limitNote(d) : "");
+    const top = Math.max(4, ...d.weeks);
+    $$("#dr-spark i").forEach((bar, i) => bar.style.setProperty("--v", Math.round((d.weeks[i] / top) * 100)));
+    const touches = d.weeks.reduce((t, n) => t + n, 0);
+    $("#dr-spark-total").textContent = touches + (touches === 1 ? " touch" : " touches") + " in 12 weeks";
+    $("#dr-spark").setAttribute("aria-label", "Touches per week over the last 12 weeks, oldest first: " + d.weeks.join(", "));
+    $$('input[name="dr-stage"]').forEach((input) => { input.checked = input.value === d.stage; });
+    $("#dr-owner").innerHTML = '<span class="avatar" aria-hidden="true">' + OWNERS[d.owner].initials + "</span>" + OWNERS[d.owner].name;
+    $("#dr-close-date").textContent = fmtDate(d.close, true) + (d.close <= QUARTER_END ? ", counts toward Q4" : "");
+    $("#dr-contact").textContent = d.contact || "No contact on file";
+    const next = $("#dr-next");
+    next.classList.toggle("is-overdue", !!(d.next && d.next.overdue));
+    next.innerHTML = "";
+    if (d.next) {
+      if (d.next.overdue) next.insertAdjacentHTML("beforeend", icon("i-warning"));
+      next.append(d.next.text + " · " + d.next.when);
+    } else {
+      next.textContent = "No task scheduled";
+    }
+    $("#dr-timeline").replaceChildren(...d.timeline.map((entry) => {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="tl-icon">' + icon(KINDS[entry.kind].icon) + "</span><div><b></b><time></time><p></p></div>";
+      $("b", li).textContent = KINDS[entry.kind].label;
+      $("time", li).textContent = entry.when;
+      $("p", li).textContent = entry.text;
+      return li;
+    }));
+  }
+  function openDrawer(id) {
+    state.openId = id;
+    renderDrawer();
+    drawer.classList.remove("is-closing");
+    if (!drawer.open) drawer.showModal();
+    drawer.scrollTop = 0;
+  }
+  function closeDrawer() {
+    if (!drawer.open || drawer.classList.contains("is-closing")) return;
+    drawer.classList.add("is-closing");
+    setTimeout(() => {
+      drawer.classList.remove("is-closing");
+      drawer.close();
+      state.openId = null;
+    }, ms("--dur-quick"));
+  }
+  $("#dr-close").addEventListener("click", closeDrawer);
+  drawer.addEventListener("cancel", (e) => { e.preventDefault(); closeDrawer(); });
+  drawer.addEventListener("click", (e) => { if (e.target === drawer) closeDrawer(); });
+  $("#dr-touch").addEventListener("click", () => {
+    logTouch(state.openId, $('input[name="touch-kind"]:checked').value);
+  });
+  $("#dr-stages").addEventListener("change", (e) => moveDeal(state.openId, e.target.value));
+
+  /* ---------- Actions ---------- */
+  function refresh() {
+    layoutBoard();
+    renderSummary();
+    renderForecast();
+    renderCold();
+    deals.forEach(syncRow);
+    if (state.openId) renderDrawer();
+  }
+
+  /* Warm a deal: every surface that shows it eases from its heat to hot, with one soft glow. */
+  function warm(d) {
+    d.days = 0;
+    d.ago = "just now";
+    d.touchSeq = --seq;
+    d.weeks[11] += 1;
+    syncCard(d);
+    const card = cards.get(d.id);
+    card.classList.remove("is-warming");
+    void card.offsetWidth;
+    card.classList.add("is-warming");
+    const settle = ms("--dur-warm");
+    setTimeout(() => { card.classList.remove("is-warming"); orderTable(); }, settle);
+  }
+
+  function logTouch(id, kind = "call") {
+    const d = dealOf(id);
+    if (!d) return;
+    const was = HEAT[heatOf(d)];
+    const text = { call: "Jonah logged a call.", email: "Jonah logged an email.", note: "Jonah added a note." }[kind];
+    d.timeline.unshift({ kind, when: "Just now", text });
+    const leaving = $('.colditem[data-id="' + id + '"]');
+    const hadFocus = leaving && leaving.contains(document.activeElement);
+    warm(d);
+    layoutBoard();
+    deals.forEach(syncRow);
+    if (state.openId) renderDrawer();
+    live(d.company + " warmed from " + was.toLowerCase() + " to hot. Last touch just now.");
+    if (leaving) {
+      leaving.classList.add("is-leaving");
+      setTimeout(() => {
+        renderCold();
+        if (hadFocus) ($("#cold-list [data-touch]") || $("#cold-h")).focus();
+      }, ms("--dur-quick"));
+    } else {
+      renderCold();
+    }
+  }
+
+  /* Move a deal to a stage, before another deal or at the end. A stage change is a touch. */
+  function moveDeal(id, stageId, beforeId = null) {
+    const d = dealOf(id);
+    if (!d) return false;
+    const from = stageOf(d.stage);
+    const to = stageOf(stageId);
+    const siblings = deals.filter((x) => x.stage === stageId && x.id !== id);
+    const current = deals.filter((x) => x.stage === d.stage);
+    const nextNow = current[current.indexOf(d) + 1];
+    if (from === to && (beforeId || null) === (nextNow ? nextNow.id : null)) return false;
+    deals.splice(deals.indexOf(d), 1);
+    const anchor = beforeId ? dealOf(beforeId) : null;
+    if (anchor) {
+      deals.splice(deals.indexOf(anchor), 0, d);
+    } else if (siblings.length) {
+      deals.splice(deals.indexOf(siblings[siblings.length - 1]) + 1, 0, d);
+    } else {
+      deals.push(d);
+    }
+    if (from !== to) {
+      d.stage = stageId;
+      d.timeline.unshift({ kind: "stage", when: "Just now", text: "Jonah moved the deal from " + from.name + " to " + to.name + "." });
+      warm(d);
+    }
+    refresh();
+    if (from !== to) {
+      const sum = deals.filter((x) => x.stage === stageId).reduce((t, x) => t + x.amount, 0);
+      live(d.company + " moved to " + to.name + ". " + to.name + " now holds " + usd(sum) + ". Forecast " + $("#fc-total").textContent + ".");
+    }
+    return true;
+  }
+
+  /* ---------- Drag between columns (mouse and pen; touch and keyboard use the menu) ---------- */
+  let drag = null;
+  let suppressClick = false;
+  board.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.pointerType === "touch") return;
+    const card = e.target.closest(".card");
+    if (!card || e.target.closest("[data-menu]")) return;
+    drag = { id: card.dataset.id, card, x: e.clientX, y: e.clientY, active: false };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    if (!drag.active) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      startDrag();
+    }
+    drag.ghost.style.left = e.clientX - drag.dx + "px";
+    drag.ghost.style.top = e.clientY - drag.dy + "px";
+    placeSlot(e.clientX, e.clientY);
+  });
+  window.addEventListener("pointerup", () => { if (drag) endDrag(true); });
+  window.addEventListener("pointercancel", () => { if (drag) endDrag(false); });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && drag && drag.active) endDrag(false); });
+
+  function startDrag() {
+    closeMenu();
+    const rect = drag.card.getBoundingClientRect();
+    drag.active = true;
+    drag.dx = drag.x - rect.left;
+    drag.dy = drag.y - rect.top;
+    drag.ghost = drag.card.cloneNode(true);
+    drag.ghost.classList.add("card--ghost", "is-following");
+    drag.ghost.removeAttribute("data-id");
+    drag.ghost.setAttribute("aria-hidden", "true");
+    Object.assign(drag.ghost.style, { width: rect.width + "px", height: rect.height + "px", left: rect.left + "px", top: rect.top + "px" });
+    drag.slot = document.createElement("li");
+    drag.slot.className = "slot";
+    drag.slot.style.height = rect.height + "px";
+    drag.slot.setAttribute("aria-hidden", "true");
+    drag.card.after(drag.slot);
+    drag.card.classList.add("is-lifted");
+    drag.card.style.display = "none";
+    document.body.append(drag.ghost);
+    document.body.classList.add("is-dragging");
+  }
+  function placeSlot(x, y) {
+    const col = document.elementFromPoint(x, y)?.closest(".column");
+    $$(".column.is-target", board).forEach((c) => c.classList.toggle("is-target", c === col));
+    if (!col) return;
+    col.classList.add("is-target");
+    const list = $("[data-list]", col);
+    $(".column__empty", list)?.setAttribute("hidden", "");
+    const after = $$(".card:not([hidden])", list).filter((c) => c !== drag.card).find((c) => {
+      const r = c.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    list.insertBefore(drag.slot, after || null);
+  }
+  function endDrag(commit) {
+    const { active, card, ghost, slot, id } = drag;
+    drag = null;
+    if (!active) return;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);
+    document.body.classList.remove("is-dragging");
+    $$(".column.is-target", board).forEach((c) => c.classList.remove("is-target"));
+    const col = slot.closest(".column");
+    let next = slot.nextElementSibling;
+    while (next && (!next.classList.contains("card") || next === card || next.hidden)) next = next.nextElementSibling;
+    slot.remove();
+    card.style.display = "";
+    if (commit && col) moveDeal(id, col.dataset.stage, next ? next.dataset.id : null);
+    else layoutBoard();
+    /* Let the ghost settle into the card's new place, then hand over. */
+    const rect = card.getBoundingClientRect();
+    const land = () => { ghost.remove(); card.classList.remove("is-lifted"); };
+    if (!ms("--dur-quick")) return land();
+    ghost.classList.remove("is-following");
+    Object.assign(ghost.style, { left: rect.left + "px", top: rect.top + "px", transform: "none" });
+    setTimeout(land, ms("--dur-quick"));
+  }
+
+  /* ---------- Card menu (the keyboard path for moving a deal) ---------- */
+  const menu = $("#move-menu");
+  let menuFor = null;
+  const menuItems = () => $$(".menu__item", menu);
+  function openMenu(trigger) {
+    closeMenu();
+    const d = dealOf(trigger.dataset.id);
+    menuFor = { id: d.id, trigger };
+    menuItems().forEach((item) => { if (item.dataset.stage) item.setAttribute("aria-checked", String(item.dataset.stage === d.stage)); });
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    const t = trigger.getBoundingClientRect();
+    const m = menu.getBoundingClientRect();
+    const left = Math.max(8, Math.min(t.right - m.width, innerWidth - m.width - 8));
+    const top = t.bottom + 6 + m.height > innerHeight - 8 ? Math.max(8, t.top - m.height - 6) : t.bottom + 6;
+    Object.assign(menu.style, { left: left + "px", top: top + "px" });
+    (menuItems().find((item) => item.getAttribute("aria-checked") === "true") || menuItems()[0]).focus();
+  }
+  function closeMenu(refocus) {
+    if (!menuFor) return;
+    const { trigger, id } = menuFor;
+    menuFor = null;
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (refocus) {
+      const scope = state.view === "table" ? "#panel-table" : "#panel-board";
+      ($(scope + ' [data-menu][data-id="' + id + '"]') || trigger).focus();
+    }
+  }
+  document.addEventListener("click", (e) => {
+    if (suppressClick) return;
+    const trigger = e.target.closest("[data-menu]");
+    if (trigger) {
+      if (menuFor && menuFor.trigger === trigger) closeMenu(true);
+      else openMenu(trigger);
+      return;
+    }
+    const item = e.target.closest(".menu__item");
+    if (item && menuFor) {
+      const id = menuFor.id;
+      if (item.dataset.action === "touch") logTouch(id);
+      else moveDeal(id, item.dataset.stage);
+      closeMenu(true);
+      return;
+    }
+    if (menuFor) closeMenu();
+    const open = e.target.closest(".card__open, .row__open, .colditem__open");
+    if (open) openDrawer(open.closest("[data-id]").dataset.id);
+    const touch = e.target.closest("[data-touch]");
+    if (touch) logTouch(touch.closest("[data-id]").dataset.id);
+  });
+  menu.addEventListener("keydown", (e) => {
+    const items = menuItems();
+    const i = items.indexOf(document.activeElement);
+    const go = (n) => { e.preventDefault(); items[(n + items.length) % items.length].focus(); };
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(items.length - 1);
+    else if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
+    else if (e.key === "Tab") closeMenu(true);
+  });
+  window.addEventListener("resize", () => closeMenu());
+  window.addEventListener("scroll", () => closeMenu(), { passive: true });
+
+  /* ---------- Owner chips ---------- */
+  $("#owners").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    state.owner = chip.dataset.owner === state.owner ? "all" : chip.dataset.owner;
+    refresh();
+    orderTable();
+    const shown = deals.filter(inView).length;
+    live(state.owner === "all" ? "Showing all " + shown + " open deals." : "Showing " + shown + " for " + OWNERS[state.owner].name + ".");
+  });
+
+  /* ---------- Board and Table switch ---------- */
+  const tabs = $$(".switch__tab");
+  function setView(view, focus) {
+    state.view = view;
+    closeMenu();
+    $$('[role="tab"]').forEach((tab) => {
+      const on = tab.getAttribute("aria-controls") === "panel-" + view;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+    $("#panel-board").hidden = view !== "board";
+    $("#panel-table").hidden = view !== "table";
+    if (focus) $$('[role="tab"][aria-selected="true"]').find((t) => t.offsetParent)?.focus();
+  }
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest('[role="tab"]');
+    if (tab) setView(tab.getAttribute("aria-controls").replace("panel-", ""));
+  });
+  document.addEventListener("keydown", (e) => {
+    const tab = e.target.closest?.('[role="tab"]');
+    if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === "Home" ? "board" : e.key === "End" ? "table" : state.view === "board" ? "table" : "board";
+    setView(next, true);
+  });
+
+  /* ---------- Won this quarter ---------- */
+  $("#won-toggle").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    btn.setAttribute("aria-expanded", String(open));
+    $("#won-list").hidden = !open;
+  });
+
+  /* ---------- Tasks ---------- */
+  $("#tasks").addEventListener("change", () => {
+    const left = $$("#tasks input:not(:checked)").length;
+    $("#task-count").textContent = left;
+    live(left + (left === 1 ? " task" : " tasks") + " still due.");
+  });
+
+  /* ---------- Stage tabs (small screens: the board is a snap scroller) ---------- */
+  $("#stagetabs").addEventListener("click", (e) => {
+    const tab = e.target.closest(".stagetab");
+    if (!tab) return;
+    const col = $('.column[data-stage="' + tab.dataset.stage + '"]', board);
+    board.scrollTo({ left: col.offsetLeft - board.offsetLeft - parseFloat(getComputedStyle(board).paddingLeft), behavior: reduceMotion.matches ? "auto" : "smooth" });
+  });
+  let ticking = false;
+  board.addEventListener("scroll", () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const edge = board.getBoundingClientRect().left + parseFloat(getComputedStyle(board).paddingLeft);
+      const atEnd = board.scrollLeft + board.clientWidth >= board.scrollWidth - 2;
+      const cols = $$(".column", board);
+      let current = cols.reduce((best, col) => (Math.abs(col.getBoundingClientRect().left - edge) < Math.abs(best.getBoundingClientRect().left - edge) ? col : best));
+      if (atEnd) current = cols[cols.length - 1];
+      $$(".stagetab").forEach((tab) => {
+        const on = tab.dataset.stage === current.dataset.stage;
+        if (on) tab.setAttribute("aria-current", "true"); else tab.removeAttribute("aria-current");
+        if (on) tab.scrollIntoView({ inline: "nearest", block: "nearest" });
+      });
+    });
+  }, { passive: true });
+
+  /* ---------- New deal ---------- */
+  const sheet = $("#deal-dialog");
+  const form = $("#deal-form");
+  const addBtn = $("#add-deal");
+  function setError(input, err, on) {
+    input.setAttribute("aria-invalid", String(on));
+    err.hidden = !on;
+  }
+  addBtn.addEventListener("click", () => {
+    const r = addBtn.getBoundingClientRect();
+    sheet.style.setProperty("--anchor-top", r.bottom + 8 + "px");
+    sheet.style.setProperty("--anchor-right", Math.max(8, innerWidth - r.right) + "px");
+    form.reset();
+    setError($("#nd-company"), $("#nd-company-err"), false);
+    setError($("#nd-amount"), $("#nd-amount-err"), false);
+    sheet.showModal();
+    $("#nd-company").focus();
+  });
+  $("#nd-close").addEventListener("click", () => sheet.close());
+  $("#nd-cancel").addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const company = $("#nd-company").value.trim();
+    const amount = Number($("#nd-amount").value.replace(/[$,\s]/g, ""));
+    const badCompany = !company;
+    const badAmount = !Number.isInteger(amount) || amount <= 0;
+    setError($("#nd-company"), $("#nd-company-err"), badCompany);
+    setError($("#nd-amount"), $("#nd-amount-err"), badAmount);
+    if (badCompany) return $("#nd-company").focus();
+    if (badAmount) return $("#nd-amount").focus();
+    const owner = $("#nd-owner").value;
+    const d = {
+      id: "new-" + Date.now().toString(36), short: company, company, scope: $("#nd-scope").value.trim(), amount,
+      stage: "discovery", owner, close: $("#nd-close-date").value || "2027-02-26", days: 0, ago: "just now", touchSeq: --seq,
+      weeks: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], contact: null, next: null,
+      timeline: [{ kind: "created", when: "Just now", text: "Jonah opened the deal in Discovery" + (owner === ME ? "." : " for " + OWNERS[owner].name + ".") }]
+    };
+    deals.unshift(d);
+    if (!inView(d)) state.owner = "all";
+    sheet.close();
+    setView("board");
+    refresh();
+    orderTable();
+    const card = cards.get(d.id);
+    card.classList.add("is-new");
+    setTimeout(() => card.classList.remove("is-new"), ms("--dur-warm"));
+    board.scrollTo({ left: 0 });
+    $(".card__open", card).focus();
+    live(company + " added to Discovery as a hot deal worth " + usd(amount) + ".");
+  });
+
+  /* ---------- First paint: finished state, nothing animates in ---------- */
+  deals.forEach((d, i) => { d.touchSeq = i; });
+  [...deals].sort((a, b) => a.days - b.days || b.amount - a.amount).forEach((d, i) => { d.touchSeq = i; });
+  refresh();
+  orderTable();
+})();
+</script>
+</body>
+</html>

@@ -127,8 +127,33 @@ Not allowed in any theme or asset, however well executed:
 
 The research suggested other names (Tallybook, Tern, Plover, Noor Halvorsen, Studio Orrery, MERROW). They are
 replaced: MERROW sits too close to Morrow Inventory, and the others collided with each other's subject matter
-or with the conceits chosen here. A light web search on 2026-12-03 found no product of the same kind under the
-nine brand names; that is not a trademark clearance, and the people and client names were not searched.
+or with the conceits chosen here. A light web search on 2026-12-03 found no product of the same kind under seven
+of the brand names (section 5 lists them); that is not a trademark clearance, and the people and client names
+were not searched.
+
+### 1.6 Token names for `design.md`
+
+The theme page prints the front matter of each `design.md` as a visible token sheet: a swatch per colour with
+its name (an `on-x` token is not shown alone, it becomes the label colour of `x`), a sample per `typography`
+entry, and the `rounded` and `spacing` values. People read these names, so:
+
+- Name colours in the theme's own words, by role, lowercase with hyphens. Every colour that text sits on gets
+  an `on-` partner holding the text colour measured for it.
+- The CSS custom property in `index.html` has the same name as the token (`paper` is `--paper`).
+- Each `typography` entry has `fontFamily` (with its fallback stack), `fontSize` in px (where the CSS uses
+  `clamp`, give the upper bound), `fontWeight`, `lineHeight` and `letterSpacing`.
+- `rounded` and `spacing` are named by use and written as px.
+
+| Theme | `colors` (the `on-` partner in brackets) | `typography` entries | `rounded` and `spacing` |
+|---|---|---|---|
+| Ibid | `paper` (`on-paper`), `sheet` (`on-sheet`), `ink` (`on-ink`), `muted`, `hairline`, `field-border`, `rubric` (`on-rubric` `#FFFDF7`), `marker-claim`, `marker-method`, `marker-caveat` (each with an `on-` of the ink) | `display`, `heading`, `subheading`, `body`, `margin-note`, `label` | `sheet` 2px, `control` 2px; `base` 8px, `gutter` 24px, `section` 112px |
+| Platen | `paper` (`on-paper`), `greenbar` (`on-greenbar`), `ink` (`on-ink` `#F7F8F3`), `muted`, `muted-on-greenbar`, `rule`, `feed-hole`, `link`, `ok`, `fail`, `warn`, and `ok-on-greenbar`, `fail-on-greenbar`, `warn-on-greenbar` | `name` (48px), `action` (32px), `text` (16px), `text-strong` (16px, 700) | `none` 0px; `line` 24px, `paragraph` 24px, `section` 48px, `indent` 77px |
+| Standfirst | `page` (`on-page`), `band` (`on-band`), `ink` (`on-ink`), `muted`, `hairline`, `context`, `previous`, `lead` (`on-lead` `#FFFFFF`), `ramp-1` to `ramp-5` (each with its `on-`), `good`, `bad` | `headline`, `deck`, `chart-headline`, `figure`, `kicker`, `body`, `axis` | `none` 0px, `control` 2px; `row` 32px, `gutter` 24px, `section` 48px |
+| Bellows | `ground` (`on-ground`), `panel` (`on-panel`), `muted`, `faint`, `hairline`, `control-border`, `ember` (`on-ember`), `heat-hot`, `heat-warm`, `heat-tepid`, `heat-cool`, `heat-cold` (card surfaces, each with its `on-`), `bar-hot` to `bar-cold`, `won`, `lost` | `forecast`, `title`, `column-sum`, `card-title`, `amount`, `body`, `chip` | `card` 14px, `column` 20px, `pill` 999px; `card-gap` 12px, `gutter` 16px, `panel-pad` 24px |
+| Juno Halvard | `field-cobalt` (`on-field-cobalt`), `field-paper` (`on-field-paper`), `field-carbon` (`on-field-carbon`), `muted-on-cobalt`, `muted-on-paper`, `muted-on-carbon`, `rule-on-cobalt`, `rule-on-carbon`, `text-on-paper` | `name`, `project`, `intro`, `body`, `small` | `none` 0px, `circle` 999px; `margin` 32px, `row` 40px, `section` 160px |
+| Calque | `studio` (`on-studio`), `tile` (`on-tile`), `paper` (`on-paper`), `ink` (`on-ink` `#F8F7F3`), `muted`, `muted-on-tile`, `hairline`, `field-border`, `cloth-kelp`, `cloth-rust`, `cloth-slate`, `cloth-ink-navy`, `cloth-oat` (each with its `on-`) | `season-title`, `heading`, `product-name`, `body`, `spec-label` | `none` 0px; `gutter` 16px, `tile-pad` 24px, `section` 120px |
+| Fair Copy | `stage` (`on-stage`), `surface` (`on-surface`), `muted`, `hairline`, `control-border`, `plate-low-hum`, `plate-weights-measures`, `plate-lantern-slide`, `plate-port-ellery`, `plate-tin-leaf`, `plate-common-ground` (each with its `on-` ink) | `sentence`, `statement`, `case-title`, `body`, `caption` | `none` 0px; `gutter` 24px, `wall-top` 160px, `statement-top` 240px |
+| Sundry | `yellow` (`on-yellow`), `receipt` (`on-receipt`), `ink` (`on-ink` `#FFFEFA`), `muted-on-yellow`, `muted-on-receipt`, `leader`, `control-border`, `stamp` (`on-stamp` `#FFFEFA`), `saving` | `headline`, `heading`, `body`, `table`, `label`, `receipt`, `receipt-total` | `control` 4px, `sheet` 0px; `gutter` 24px, `sheet-pad` 40px, `section` 96px |
 
 ## 2. The eight themes
 
@@ -839,71 +864,85 @@ A tomato ground was tried and dropped: at thumbnail size it sat too close to the
 
 ## 3. The asset set: "Drafting Table"
 
-One art direction for all ten pieces, so they read as one family wherever they land. It is direction A of the
-assets research (`2026-12-assets-icons-fonts-licensing.md`, section C6), adopted with the changes noted below.
-Direction B, "Kiln", is not used: its grain and soft gradients cost paint time, and soft glowing forms are the
-look this catalog is trying not to add to.
+One art direction for every asset set, so the pieces read as one family wherever they land. It is direction A
+of the assets research (`2026-12-assets-icons-fonts-licensing.md`, section C6), adapted to how the site and
+real pages show an asset. Direction B, "Kiln", is not used: its grain and soft gradients cost paint time, and
+soft glowing forms are the look this catalog is trying not to add to.
 
-**The idea.** Every piece is a technical drawing: one weight of ink line, one flat tint plate printed slightly
-off register behind the main object, and a single vermilion point that says where to look.
+**The idea.** Every piece is a technical drawing in blue pencil: one weight of slate-blue line, one flat plate
+laid slightly off register behind the main object, and a single vermilion point that says where to look.
 
-**Colour model.** Five tokens, read as CSS custom properties with the light values as fallbacks, for example
-`stroke="var(--wt-ink, #1C232C)"`. The purple in the plan's example and in the fixtures is a placeholder and
-is not used.
+**Where an asset is seen, and what that forces.** The asset page shows each file inline, twice, on a light
+stage (`#F7F7F9`) and a dark stage (`#141418`), with the same fallback colours on both. The catalog card
+shows it through `<img>`, where no page style reaches it, on a surface that is light or dark with the site
+theme. So one set of fallback colours has to read on light and on dark, with no background rectangle to hide
+behind. That rules out a near-black line and a pale plate. Every default below is a mid-tone, measured at 4:1
+or better against both stages.
 
-| Token | Light (fallback) | Dark | Role |
-|---|---|---|---|
-| `--wt-ink` | `#1C232C` | `#E4DED2` | all line work; 14.4:1 on light paper, 13.6:1 on dark |
-| `--wt-accent` | `#D9482B` | `#FF6B4A` | the focal point only, 8% of the area at most; 3.9:1 and 6.5:1 |
-| `--wt-accent-2` | `#1F6E68` | `#4FB8AC` | a second data series or secondary mark; 5.5:1 and 7.6:1 |
-| `--wt-tint` | `#E6E0D2` | `#1F2730` | the offset plate; decorative |
-| `--wt-paper` | `#F6F4EE` | `#11161C` | scene backgrounds and the fill under wave dividers |
+**Colour model: one vocabulary for all sets.** Five custom properties, always written as
+`var(--name, #hex)` with a plain six-digit hex fallback (the site's recolor demo reads them that way: no
+`rgb()`, no nested `var()`, no `currentColor` as a fallback). The same name carries the same fallback in every
+file of every set.
 
-- Spot pieces, blobs and orbs have a transparent background and no knock-out fills, so they sit on any
-  surface. Only the two hero scenes and the grid carry a `--wt-paper` rectangle.
-- The fallbacks are the light set, so a file used through `<img>` renders the designed light version. Each
-  `usage.md` gives the dark set and a snippet that sets all five tokens on a wrapper for inline use.
-- The accent is a graphic mark, never text: at 3.9:1 on light paper it passes for a mark and fails for words.
-- Every piece must be checked on `#FFFFFF`, on `#F6F4EE` and, with the dark tokens, on `#11161C`.
+| Property | Fallback | Role | On light stage | On dark stage |
+|---|---|---|---|---|
+| `--wt-ink` | `#66779A` | all line work | 4.2:1 | 4.1:1 |
+| `--wt-accent` | `#D9482B` | the focal point only, 8% of the area at most | 4.0:1 | 4.3:1 |
+| `--wt-accent-2` | `#23867C` | a second data series or secondary mark | 4.1:1 | 4.2:1 |
+| `--wt-tint` | `#7E8AA0` | the offset plate, always drawn at `fill-opacity="0.16"` | plate 1.2:1 | plate 1.2:1 |
+| `--wt-surface` | `#7E8AA0` | solid fills that stand for a page surface: the area under a wave divider | 3.3:1 | 5.3:1 |
+
+- Line over its own plate still measures 3.6:1 on light and 3.3:1 on dark.
+- The purple in the plan's example and in the fixtures is a placeholder and is not used.
+- No piece has a background rectangle or a knock-out fill. Overlaps are designed so nothing needs hiding.
+- Lighter lines (grids, construction lines, far rings) are the ink at a stated `stroke-opacity`, never a
+  second grey.
+- The accent is a mark, never lettering.
+- `usage.md` for every set shows the five properties, the inline snippet that sets them on a wrapper, and one
+  tip: on a page with strong text contrast, set `--wt-ink` to the page's text colour for a crisper drawing.
+  For wave dividers it says to set `--wt-surface` to the background of the section below.
+- Check every file three ways before delivery: inline on `#F7F7F9`, inline on `#141418`, and as an `<img>` on
+  white.
+
+**Backgrounds are overlays.** The four background sets are transparent like everything else and sit on
+whatever the host page paints. Blobs and orbs are line and low-opacity work. The grid is ink lines at low
+opacity with an accent glow that fades to nothing. Wave dividers are the one place with an opaque area: the
+fill under the wave is `--wt-surface`, shown mid-tone on the stages and meant to be set by the host.
 
 **Line, corners, depth.**
-- Stroke 1.5 units, round caps and joins, `fill="none"` on line work. `vector-effect="non-scaling-stroke"`
-  only on dividers and the grid.
+- Stroke 2 units (the research said 1.5; a mid-tone line needs the extra weight), round caps and joins,
+  `fill="none"` on line work. `vector-effect="non-scaling-stroke"` only on dividers and the grid.
 - All coordinates on a 4-unit grid. Rectangles have a corner radius of 4; nothing else is rounded except true
   circles.
-- Depth has one device: the main object's silhouette repeated as a `--wt-tint` fill, offset by +6, +6, under
-  its outline. No shadows. No gradients, except the two places named below.
-- Things that are absent are drawn dashed (`2 4`): the missing result, the item not yet in the cart.
+- Depth has one device: the main object's silhouette repeated as a `--wt-tint` fill at 16% opacity, offset by
+  +6, +6, under its outline. No shadows. No gradients, except the two places named below.
+- Things that are absent are drawn dashed (`2 5`): the missing result, the item not yet in the cart.
 - Change from the research: the registration crosshair appears only in the two hero scenes and the grid, not
-  in every piece. Repeated ten times it turns into a logo, and it is noise in the small variants.
+  in every piece. Repeated in every file it turns into a logo, and it is noise in the small variants.
 - No people, hands, faces, robots, sparkles, drawn words or numerals. Data is ticks and bars.
 
 **Sizes and detail.**
 - Empty states: `viewBox="0 0 320 240"`, 12 to 30 primitives, 2 to 4 KB. Each also ships a `-small` variant
-  at `0 0 160 120` with 8 to 12 primitives and a 2-unit stroke, redrawn rather than scaled, for use at 96 to
+  at `0 0 160 120` with 8 to 12 primitives and a 2.5-unit stroke, redrawn rather than scaled, for use at 96 to
   160px.
 - Hero scenes: `0 0 640 480`, up to 60 primitives, 6 KB at most.
-- Backgrounds: sizes per piece below. All files carry a `<title>`, and decorative use is marked
-  `aria-hidden="true"` in the usage snippet.
+- Backgrounds: sizes per piece below. Every file carries a `<title>`; the usage snippet marks decorative use
+  `aria-hidden="true"`.
 
-**The ten pieces.**
+**The first ten pieces.**
 
 | Slug | Files | Depicts |
 |---|---|---|
 | `empty-state-no-results` | full, small | A magnifier over a 4 by 3 patch of grid cells. Inside the lens the cells are empty and one is a dashed outline. Vermilion dot at the handle joint. |
-| `empty-state-empty-cart` | full, small | A basket in front elevation on its tint plate. A dashed box hangs above on a dashed drop line. The dot marks where it would land. |
+| `empty-state-empty-cart` | full, small | A basket in front elevation on its plate. A dashed box hangs above on a dashed drop line. The dot marks where it would land. |
 | `empty-state-404` | full, small | A three-panel folded map. A dashed route runs off the edge of the sheet and ends at the dot, outside the paper. No "404" numerals. |
-| `empty-state-first-run` | full, small | A three-column dashboard frame with ruler ticks along the top. Every card is a dashed outline except one solid card with a tint plate and a vermilion plus inside a ring. |
-| `hero-scene-data-analytics` | one | Squared paper. An ink line series over its tint plate, a second series in `--wt-accent-2`, one point ringed in vermilion with a leader to an annotation box holding two bars. Axis ticks, no labels. Crosshairs in two corners. |
+| `empty-state-first-run` | full, small | A three-column dashboard frame with ruler ticks along the top. Every card is a dashed outline except one solid card with a plate and a vermilion plus inside a ring. |
+| `hero-scene-data-analytics` | one | A field of squared construction lines at 20% ink. An ink line series over its plate, a second series in `--wt-accent-2`, one point ringed in vermilion with a leader to an annotation box holding two bars. Axis ticks, no labels. Crosshairs in two corners. |
 | `hero-scene-ai-assistant` | one | A dial: a circle with 24 ticks and the dot at twelve o'clock. Right-angled routing lines lead to three stacked response cards with offset plates, each holding bars for text. No face, no orb, no sparkle. |
-| `organic-blob-set` | four blobs, `0 0 240 240` each | Specimen blobs: ink outlines with their curve handles shown as small squares and thin handle lines, each on a tint plate. The smallest is filled vermilion. |
-| `wave-dividers` | three, `0 0 1440 120`, `preserveAspectRatio="none"` | Four parallel contour strokes; one wave with ruler ticks every 24 units; one stepped square wave. The area below each is `--wt-paper`. |
-| `gradient-orb-set` | three, `0 0 480 480` each | Contour orbs: concentric rings that tighten towards a vermilion core, ink at 15 to 40% opacity, with an optional halftone dot pattern faded by a radial mask. No blur. The mask is the first permitted gradient. |
-| `grid-glow-background` | one, `0 0 1440 900`, `xMidYMid slice` | A 24-unit grid, minor lines at 6% ink and every fourth at 12%, faded to the edges by a radial mask. One intersection carries a crosshair and a `radialGradient` of the accent that peaks at 18%. This is the second permitted gradient. |
-
-**Wave 2 pieces, if they follow.** The three spot scenes (`spot-inventory-boxes`, `spot-logistics-route`,
-`spot-finance-growth`) follow the empty-state rules unchanged. The three decorative pieces (`success-check-burst`,
-`hand-drawn-arrows`, `underline-scribbles`) keep the same ink token, 1.5 stroke and round caps, and treat "hand-drawn" as one confident pen path per mark, with no sketchy double strokes and no tint plate.
+| `organic-blob-set` | four blobs, `0 0 240 240` each | Specimen blobs: ink outlines with their curve handles shown as small squares and thin handle lines, each on a plate. The smallest is filled vermilion. |
+| `wave-dividers` | three, `0 0 1440 120`, `preserveAspectRatio="none"` | Four parallel contour strokes; one wave with ruler ticks every 24 units; one stepped square wave. The area below each is `--wt-surface`. |
+| `gradient-orb-set` | three, `0 0 480 480` each | Contour orbs: concentric rings that tighten towards a vermilion core, ink at 30 to 100% opacity from the outside in, with an optional halftone dot pattern faded by a radial mask. No blur. The mask is the first permitted gradient. |
+| `grid-glow-background` | one, `0 0 1440 900`, `preserveAspectRatio="xMidYMid slice"` | A 24-unit grid, minor lines at 18% ink and every fourth at 36%, faded to the edges by a radial mask. One intersection carries a crosshair and a `radialGradient` of the accent from 30% opacity to zero. This is the second permitted gradient. |
 
 ## 4. The catalog shelf
 
@@ -955,11 +994,16 @@ Shelf rules for every theme:
   Grotesk; not checked for Besley, which is why Sundry sets its figures in Figtree and Martian Mono).
 - Contrast: every ratio in the palette tables was computed with the WCAG 2 formula from the hex values.
   Pairs that are not listed were not measured.
+- Assets: the five fallback colours were measured against the site's two stages (`#F7F7F9` and `#141418`,
+  read from `src/components/asset/AssetStage.astro`). No asset has been drawn yet, so the family has not been
+  seen rendered; the first piece delivered should be checked on both stages before the rest are drawn.
 - Range: a 3 by 3 specimen of the nine grounds, display faces and motifs was rendered and looked at. It
   confirms the range of the shelf. It is a specimen, not a design; the briefs above go further than it did,
   and Bellows in particular should push hot against cold harder than the specimen.
-- Names: the nine brand names were searched once each for a product of the same kind; none was found. This is
-  not a trademark clearance. Names of people, clients, journals and employers were not searched.
+- Names: seven of the wave 1 brand names (Ibid, Platen, Standfirst, Bellows, Sundry, Calque, Fair Copy) were
+  searched once each for a product of the same kind; none was found. Juno Halvard and the existing Morrow
+  Inventory were not searched. This is not a trademark clearance. Names of people, clients, journals and
+  employers were not searched.
 - Not verified: IBM Plex Mono's box-drawing glyphs (hence the ASCII-only rule), the paint cost of the name
   animation in `developer-portfolio` on low-end phones, and whether six convincing garment flats fit the size
   budget of a single file. The last is the highest drawing risk in the collection; start that theme with the
