@@ -58,7 +58,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `apparel-store` | Newsreader, Hanken Grotesk |
 | `banking-dashboard` | Red Hat Text |
 | `coffee-subscription-store` | Figtree |
-| `crm-dashboard` | Figtree |
+| `crm-dashboard` | Public Sans |
 | `hotel-software-landing` | Onest |
 | `interior-studio-site` | Host Grotesk, Source Serif 4 |
 | `mobile-app-landing` | Manrope |

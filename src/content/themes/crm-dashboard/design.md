@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: CRM Dashboard
-description: Ferrule CRM, the sales workspace of Understory, an invented office plantscaping company with a six person sales team. A white canvas, cool grey hairlines, Figtree, and one cobalt accent kept for state and data, around a pipeline board you can drag or drive from the keyboard, a contacts table, and a deal drawer, with figures that add up.
+description: Ferrule CRM, the sales workspace of Understory, an invented office plantscaping company with a six person sales team. A white canvas, cool grey hairlines, Public Sans, and one cobalt accent kept for state and data, around a pipeline board you can drag or drive from the keyboard, a contacts table, and a deal drawer, with figures that add up.
 
 colors:
   bg: "#FFFFFF"
@@ -58,79 +58,79 @@ colors:
 
 typography:
   page-title:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 22px
     fontWeight: 700
     lineHeight: 28px
     letterSpacing: -0.02em
   figure:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 24px
     fontWeight: 700
     lineHeight: 30px
     letterSpacing: -0.025em
   drawer-title:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 19px
     fontWeight: 700
     lineHeight: 26px
     letterSpacing: -0.015em
   deal-value:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 15px
     fontWeight: 700
     lineHeight: 20px
     letterSpacing: -0.01em
   column-title:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 14px
     fontWeight: 600
     lineHeight: 20px
     letterSpacing: 0
   card-title:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 14px
     fontWeight: 600
     lineHeight: 20px
-    letterSpacing: 0
+    letterSpacing: -0.015em
   body:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 14px
     fontWeight: 400
     lineHeight: 20px
     letterSpacing: 0
   body-sm:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 13px
     fontWeight: 400
     lineHeight: 18px
     letterSpacing: 0
   label:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 13px
     fontWeight: 500
     lineHeight: 20px
     letterSpacing: 0
   table-head:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 12px
     fontWeight: 600
     lineHeight: 20px
     letterSpacing: 0
   badge:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 12px
     fontWeight: 600
     lineHeight: 20px
     letterSpacing: 0
   caption:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
     letterSpacing: 0
   keycap:
-    fontFamily: "Figtree, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Public Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: 11px
     fontWeight: 600
     lineHeight: 11px
@@ -165,7 +165,7 @@ components:
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
-    typography: "{typography.card-title}"
+    typography: "{typography.column-title}"
     rounded: "{rounded.md}"
     height: 36px
   button-secondary:
@@ -322,9 +322,11 @@ Hairlines (`line`, `line-strong`) are below 3:1 by design: they separate, they d
 
 ## Typography
 
-Figtree for everything, from Google Fonts, in four weights (400, 500, 600, 700). It is a friendly geometric grotesque with open counters and round dots, warmer than the Inter and Geist that most dashboards use, and it still holds up at 12 and 13px. The body is 14/20; secondary text is 13/18 and 12/16. Hierarchy comes from weight and the three inks, not from many sizes: the only sizes above 15px are the page title (22), the summary figures (24, 20 on phones) and the drawer title (19).
+Public Sans for everything, from Google Fonts, in the four weights the page uses (400, 500, 600, 700). It is a plain, open grotesque drawn for government services, where forms and tables have to be read by everyone: generous counters, clear figures, nothing quirky. That suits a tool people stare at all day. The body is 14/20; secondary text is 13/18 and 12/16. Hierarchy comes from weight and the three inks, not from many sizes: the only sizes above 15px are the page title (22), the summary figures (24, 20 on phones) and the drawer title (19).
 
-Tabular figures (`font-variant-numeric: tabular-nums`) are on wherever digits stack or change in place: column sums, deal values, counts, ages, table figures and the summary strip. Amounts are whole dollars; a CRM forecast with cents is false precision.
+Public Sans sets wider than most dashboard faces, so three places are tuned for it: company names on deal cards are tracked in by 0.015em with a 6px gap after the monogram, the next step on a card may run to three lines, and contact subtitles in the table get 180px (160px below 1024) and wrap freely in the stacked phone layout. Do not set it tighter than that; below about -0.02em the semibold starts to clot.
+
+Tabular figures (`font-variant-numeric: tabular-nums`) are on wherever money, counts, dates or ages sit in a column or change in place: the summary strip and its notes, column sums, deal values and close dates, due labels, counts and ages, every table cell, the drawer facts, the timeline times and the Q4 meter. Amounts are whole dollars; a CRM forecast with cents is false precision.
 
 ## Layout
 
