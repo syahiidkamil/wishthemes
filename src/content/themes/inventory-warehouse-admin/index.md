@@ -1,5 +1,5 @@
 ---
-title: "Inventory / Warehouse Admin"
+title: "Morrow: Inventory Admin"
 category: "admin"
 tags:
   - inventory

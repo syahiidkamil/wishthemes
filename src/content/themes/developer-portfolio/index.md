@@ -1,5 +1,5 @@
 ---
-title: "Developer Portfolio"
+title: "Juno Halvard: Developer Portfolio"
 category: "portfolio"
 tags:
   - portfolio

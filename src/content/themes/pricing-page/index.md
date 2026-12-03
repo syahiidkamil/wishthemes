@@ -1,5 +1,5 @@
 ---
-title: "Pricing Page"
+title: "Sundry: Pricing Page"
 category: "saas"
 tags:
   - pricing

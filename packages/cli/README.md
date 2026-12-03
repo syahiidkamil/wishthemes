@@ -27,7 +27,7 @@ tolerance.
 
 ```console
 $ npx wish-themes search "warehouse inventory"
-published  inventory-warehouse-admin  theme  Inventory / Warehouse Admin       admin/operations
+published  inventory-warehouse-admin  theme  Morrow: Inventory Admin           admin/operations
 planned    T098                       theme  Logistics / freight company site  marketing/industry       tier 3
 planned    T135                       theme  POS dashboard                     dashboards/business-ops  tier 1
 ```

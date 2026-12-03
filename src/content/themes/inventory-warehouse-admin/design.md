@@ -167,7 +167,7 @@ components:
     offset: 2px
 ---
 
-# design.md — Inventory / Warehouse Admin
+# design.md: Morrow Inventory Admin
 
 > This file is the source of truth for the theme. Tokens are normative; prose explains why those values exist and how to apply them without losing the product's character.
 
@@ -179,7 +179,7 @@ The base implementation is `index.html`, a single self-contained HTML/CSS file t
 
 **Personality**: precise, calm, dependable, operational, quietly distinctive.
 
-**Style direction**: **Clinical Control**—mineral teal, cool clinical surfaces, restrained ambient depth, compact information, and highly explicit status language. It must never resemble a bank portal with pharmacy nouns pasted into it, nor a futuristic command center disconnected from everyday warehouse work.
+**Style direction**: **Clinical Control**: mineral teal, cool clinical surfaces, restrained ambient depth, compact information, and highly explicit status language. It must never resemble a bank portal with pharmacy nouns pasted into it, nor a futuristic command center disconnected from everyday warehouse work.
 
 ### What the website is about
 
@@ -202,7 +202,7 @@ The primary surface is a products table rather than an executive analytics dashb
 
 ### UX personas
 
-#### Primary — Maya Chen, inventory coordinator
+#### Primary: Maya Chen, inventory coordinator
 
 Maya is a non-technical internal employee who understands suppliers, SKUs, batches, bins, and reorder points. She works on a desktop near the receiving area, is interrupted often, and may be comparing a carton or handheld scanner with the screen. She needs to find an exact item in seconds and must never confuse available stock with quarantined stock.
 
@@ -210,11 +210,11 @@ Maya is a non-technical internal employee who understands suppliers, SKUs, batch
 
 **Failure risks**: wrong batch selection, missed expiry, stale filter context, or an action applied to the wrong warehouse.
 
-#### Secondary — Daniel Ortiz, warehouse supervisor
+#### Secondary: Daniel Ortiz, warehouse supervisor
 
 Daniel reviews the exception queue, inbound work, transfer demand, and cycle-count accuracy. He values density and an honest result count more than decorative charts. He needs the same interface as Maya with enough context to oversee multiple sites.
 
-#### Occasional — Priya Shah, pharmacy operations manager
+#### Occasional: Priya Shah, pharmacy operations manager
 
 Priya visits periodically to review stock health and export filtered records. The interface must remain understandable without frequent-use muscle memory or technical vocabulary.
 
@@ -277,7 +277,7 @@ The information order is compact page identity and product actions → stock-hea
 
 Use **Tonal Layers with Ambient Shadows**. Most grouping comes from surface tone and a `1px` outline; only the data container, menus, mobile drawer, and transient overlays receive a diffused shadow.
 
-Hover states change border or surface tone before adding elevation. Avoid stacked card shadows and never shadow every KPI card—the screen should feel stable, not floaty.
+Hover states change border or surface tone before adding elevation. Avoid stacked card shadows and never shadow every KPI card: the screen should feel stable, not floaty.
 
 ## Shapes
 
@@ -327,7 +327,7 @@ Badges combine a colored dot and explicit text. Allowed stock states in the refe
 
 ### Feedback and non-default states
 
-- **Empty filtered result**: explain that filters—not missing inventory—caused the empty state, and offer Clear filters.
+- **Empty filtered result**: explain that filters, not missing inventory, caused the empty state, and offer Clear filters.
 - **Toast**: short confirmation for prototype actions, `role="status"`, auto-dismissed without blocking work.
 - **Dialog**: use for destructive or scope-changing confirmation, or a focused create form with no more than six fields. Title the outcome, identify the affected record, preserve visible labels and helper text, and provide a clear escape. Longer workflows belong on a dedicated page.
 - **Loading**: use row-shaped skeletons if integrated into a real data source; preserve table geometry.

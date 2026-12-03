@@ -1,5 +1,5 @@
 ---
-title: "Standfirst Analytics Dashboard"
+title: "Standfirst: Analytics Dashboard"
 category: "dashboard"
 tags:
   - analytics

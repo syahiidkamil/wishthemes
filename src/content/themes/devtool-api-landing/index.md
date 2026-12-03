@@ -1,5 +1,5 @@
 ---
-title: "Developer Tool / API Landing"
+title: "Platen: Dev Tool API Landing"
 category: "landing"
 tags:
   - developer-tool
