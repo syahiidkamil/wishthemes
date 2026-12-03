@@ -28,6 +28,7 @@ other copyright (c) for Lucide are held by Lucide Contributors 2022. https://luc
 Used in:
 
 - `src/content/themes/apparel-store/`
+- `src/content/themes/interior-studio-site/`
 - `src/content/themes/store-admin-dashboard/`
 
 Themes and components not listed here use no third-party icons. Their marks, illustrations and
@@ -43,6 +44,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | Theme | Families |
 |---|---|
 | `apparel-store` | Newsreader, Hanken Grotesk |
+| `interior-studio-site` | Host Grotesk, Source Serif 4 |
 | `inventory-warehouse-admin` | DM Sans |
 | `store-admin-dashboard` | Geist, Geist Mono |
 
