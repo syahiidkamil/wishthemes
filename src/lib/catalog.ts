@@ -108,6 +108,34 @@ export const shelfOrder = (a: CatalogTheme, b: CatalogTheme) => {
   return ao === bo ? newestFirst(a, b) : ao < bo ? -1 : 1;
 };
 
+/** Cards per type on the home grid; it shows the catalog's range, not nine themes. */
+const HOME_MIX = { theme: 6, asset: 2, component: 1 } as const;
+export const HOME_SIZE = 9;
+
+const featuredFirst = <T extends { featured: boolean }>(list: T[]) =>
+  [...list].sort((a, b) => Number(b.featured) - Number(a.featured));
+
+/**
+ * Slugs of the published items the home grid opens with: the first themes by
+ * shelf order, then assets and components (featured first, then newest; the
+ * lists arrive newest-first and the sort is stable). A type with too few items
+ * gives its slots to more themes, then to whatever else is published.
+ *
+ * @param shelf themes already in shelf order
+ */
+export function homeSelection(
+  shelf: CatalogTheme[],
+  assets: CatalogAsset[],
+  components: CatalogComponent[]
+): string[] {
+  const pools = { theme: shelf, asset: featuredFirst(assets), component: featuredFirst(components) };
+  const picks = (Object.keys(HOME_MIX) as (keyof typeof HOME_MIX)[]).flatMap((type) =>
+    pools[type].slice(0, HOME_MIX[type])
+  );
+  const rest = [...pools.theme, ...pools.asset, ...pools.component].filter((item) => !picks.includes(item));
+  return [...picks, ...rest].slice(0, HOME_SIZE).map((item) => item.slug);
+}
+
 /**
  * Fail the build when a published item claims a backlog id that does not
  * exist, belongs to another type, or is already claimed: any of those would

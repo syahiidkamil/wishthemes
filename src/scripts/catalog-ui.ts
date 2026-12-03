@@ -24,6 +24,7 @@ if (grid) {
   // The standalone /catalog page shows everything; the landing section
   // collapses to LIMIT and links to /catalog for the rest.
   const showAll = grid.dataset.showAll === "true";
+  const published: Record<string, number> = JSON.parse(moreLink?.dataset.published || "{}");
   /** id -> rank when a query is active, else null */
   let ranks: Map<string, number> | null = null;
 
@@ -52,7 +53,7 @@ if (grid) {
 
     // A live query shows every match ranked by relevance; landing browse
     // mode collapses to LIMIT and defers the rest to /catalog.
-    const shown = ranks || showAll ? visible : visible.slice(0, LIMIT);
+    const shown = ranks || showAll ? visible : landingSlice(visible);
     const shownSet = new Set(shown);
     items.forEach((el) => {
       const isShown = shownSet.has(el);
@@ -67,9 +68,25 @@ if (grid) {
         : "";
     }
     if (moreLink) {
+      // The label counts what is published (the build's own numbers), not the
+      // planned placeholders, and the link opens the same tab in /catalog.
+      const ready = published[tab] ?? 0;
       moreLink.hidden = shown.length >= visible.length;
-      moreLink.textContent = `See all ${visible.length} in the catalog`;
+      moreLink.textContent = ready > 0 ? `See all ${ready} ready today` : "See the full catalog";
+      moreLink.href = tab === "all" ? "/catalog" : `/catalog?tab=${encodeURIComponent(tab)}`;
     }
+  }
+
+  /**
+   * The landing's first LIMIT cards. Unfiltered, that is the mix the build
+   * picked (data-home: themes, assets and a component), topped up in grid
+   * order if it is short; on a tab or group, simply the first LIMIT.
+   */
+  function landingSlice(visible: HTMLElement[]): HTMLElement[] {
+    if (tab !== "all" || bucket !== "all") return visible.slice(0, LIMIT);
+    const picks = visible.filter((el) => el.dataset.home !== undefined);
+    const fill = visible.filter((el) => el.dataset.home === undefined);
+    return [...picks, ...fill].slice(0, LIMIT);
   }
 
   function setGroupRow() {

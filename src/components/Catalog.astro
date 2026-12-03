@@ -8,7 +8,7 @@ import ThemeCard from "./ThemeCard.astro";
 import AssetCard from "./AssetCard.astro";
 import ComponentCard from "./ComponentCard.astro";
 import PlannedCard from "./PlannedCard.astro";
-import { CATEGORY_BUCKET, loadCatalog, shelfOrder } from "../lib/catalog";
+import { CATEGORY_BUCKET, homeSelection, loadCatalog, shelfOrder } from "../lib/catalog";
 import { toSearchDocs } from "../scripts/catalog-search";
 
 interface Props {
@@ -20,6 +20,21 @@ const catalog = await loadCatalog();
 const { assets, components, planned, counts, tabs } = catalog;
 // Curated shelf order (`order` in index.md), not the registry's date order.
 const themes = [...catalog.themes].sort(shelfOrder);
+// The landing grid opens with a mix of types (see homeSelection); /catalog
+// shows everything, so it marks nothing.
+const homeIds = new Set(standalone ? [] : homeSelection(themes, assets, components));
+const home = (slug: string) => (homeIds.has(slug) ? "" : undefined);
+// Published counts per tab, for the "See all" link label.
+const publishedByTab = {
+  all: counts.published,
+  theme: counts.publishedThemes,
+  asset: counts.publishedAssets,
+  component: counts.publishedComponents,
+};
+// The intro describes only the types that have something published, so it
+// never promises a format the build cannot show.
+const SHIP_LABEL = { theme: "themes", component: "components", asset: "assets" } as const;
+const shipped = (["theme", "component", "asset"] as const).filter((t) => publishedByTab[t] > 0);
 
 // Filter bucket: top-level group for themes, sub-group for components/assets
 // (`marketing/saas` -> `marketing`, `assets/scenes` -> `scenes`).
@@ -46,10 +61,18 @@ const tabIds = new Set(tabs.map((t) => t.id));
     <header class="cat-head">
       <h2 class="section-title">Browse the catalog</h2>
       <p class="section-sub">
-        {counts.all} use cases, {counts.published} ready today. Themes ship as
-        single-file HTML with a <code>design.md</code> spec, components as
-        one working HTML file with a <code>component.md</code>, assets as
-        recolorable SVG. Search by what you're building.
+        {counts.all} use cases, {counts.published} ready today.{" "}
+        {shipped.map((type, i) => (
+          <>
+            {i > 0 && ", "}
+            {i === 0 ? `${SHIP_LABEL[type][0].toUpperCase()}${SHIP_LABEL[type].slice(1)} ship as ` : `${SHIP_LABEL[type]} as `}
+            {type === "theme" && <>single-file HTML with a <code>design.md</code> spec</>}
+            {type === "component" && <>one working HTML file with a <code>component.md</code></>}
+            {type === "asset" && "recolorable SVG"}
+          </>
+        ))}
+        {shipped.length > 0 && ". "}
+        Search by what you're building.
       </p>
     </header>
 
@@ -123,6 +146,7 @@ const tabIds = new Set(tabs.map((t) => t.id));
           <div
             class="cat-item live"
             data-id={t.slug}
+            data-home={home(t.slug)}
             data-type="theme"
             data-bucket={bucket("theme", t.group)}
           >
@@ -135,6 +159,7 @@ const tabIds = new Set(tabs.map((t) => t.id));
           <div
             class="cat-item live"
             data-id={a.slug}
+            data-home={home(a.slug)}
             data-type="asset"
             data-bucket={bucket("asset", a.group)}
           >
@@ -147,6 +172,7 @@ const tabIds = new Set(tabs.map((t) => t.id));
           <div
             class="cat-item live"
             data-id={c.slug}
+            data-home={home(c.slug)}
             data-type="component"
             data-bucket={bucket("component", c.group)}
           >
@@ -176,8 +202,13 @@ const tabIds = new Set(tabs.map((t) => t.id));
       <span class="cat-count" id="cat-count" aria-live="polite"></span>
       {
         !standalone && (
-          <a class="btn btn-secondary" id="cat-more" href="/catalog">
-            See all {counts.all} in the catalog
+          <a
+            class="btn btn-secondary"
+            id="cat-more"
+            href="/catalog"
+            data-published={JSON.stringify(publishedByTab)}
+          >
+            See all {counts.published} ready today
           </a>
         )
       }
