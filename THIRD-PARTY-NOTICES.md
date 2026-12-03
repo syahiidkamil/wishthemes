@@ -32,6 +32,7 @@ Used in:
 - `src/content/themes/coffee-subscription-store/`
 - `src/content/themes/hotel-software-landing/`
 - `src/content/themes/interior-studio-site/`
+- `src/content/themes/photographer-portfolio/`
 - `src/content/themes/real-estate-agency-site/`
 - `src/content/themes/store-admin-dashboard/`
 
@@ -50,9 +51,10 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `ai-receptionist-landing` | Instrument Sans |
 | `apparel-store` | Newsreader, Hanken Grotesk |
 | `coffee-subscription-store` | Figtree |
-| `hotel-software-landing` | Literata, Figtree |
+| `hotel-software-landing` | Onest |
 | `interior-studio-site` | Host Grotesk, Source Serif 4 |
 | `inventory-warehouse-admin` | DM Sans |
+| `photographer-portfolio` | Archivo |
 | `real-estate-agency-site` | Schibsted Grotesk |
 | `store-admin-dashboard` | Geist, Geist Mono |
 
