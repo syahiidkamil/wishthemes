@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPI stat row · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #8C9098;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--wt-bg); color: var(--wt-text); font: 14px/20px var(--wt-font); }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); margin-bottom: calc(var(--wt-space) * 8); }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button { min-height: 30px; padding: 0 calc(var(--wt-space) * 3); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-muted); font: inherit; cursor: pointer; }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 14); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state > h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 4); max-width: 70ch; color: var(--wt-muted); }
+  .spec-pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(var(--wt-space) * 8); }
+  .spec-pair > div { flex: 0 1 auto; }
+  .spec-w520 { width: 520px; max-width: 100%; }
+  .spec-w340 { width: 340px; max-width: 100%; }
+  .spec-caption { margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-kpi {
+    container: wt-kpi / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .wt-kpi *, .wt-kpi *::before, .wt-kpi *::after { box-sizing: border-box; }
+  .wt-kpi :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-kpi [hidden] { display: none !important; }
+  .wt-kpi__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  .wt-kpi__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--wt-space) calc(var(--wt-space) * 4); margin-bottom: calc(var(--wt-space) * 3); }
+  .wt-kpi__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-kpi__meta { margin: 0; color: var(--wt-muted); }
+
+  /* The ruled row: rules above and below, a vertical rule between stats. */
+  .wt-kpi__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    margin: 0;
+    border-top: 1px solid var(--wt-border);
+    border-bottom: 1px solid var(--wt-border);
+  }
+  .wt-kpi__stat {
+    /* Four subgrid rows (label, value, change, trend) keep values level when a label wraps. */
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    min-width: 0;
+    padding: calc(var(--wt-space) * 4) calc(var(--wt-space) * 5);
+  }
+  @supports not (grid-template-rows: subgrid) {
+    .wt-kpi__stat { display: flex; flex-direction: column; }
+    .wt-kpi__trend { margin-top: auto; }
+  }
+  .wt-kpi__stat:not(:nth-child(4n + 1)) { border-left: 1px solid var(--wt-border); }
+  .wt-kpi__stat:nth-child(n + 5) { border-top: 1px solid var(--wt-border); }
+  .wt-kpi__stat > * { margin: 0; min-width: 0; }
+
+  .wt-kpi__label { align-self: start; color: var(--wt-muted); }
+  .wt-kpi__value {
+    align-self: end;
+    margin-top: calc(var(--wt-space) * 2);
+    font-size: clamp(20px, 2.6cqi, 28px);
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .wt-kpi__value--empty { color: var(--wt-muted); font-weight: 500; letter-spacing: 0; }
+  .wt-kpi__change { margin-top: var(--wt-space); }
+  .wt-kpi__delta { display: inline-flex; align-items: center; gap: 2px; margin-right: calc(var(--wt-space) * 1.5); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-kpi__delta svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-kpi__phrase { color: var(--wt-muted); }
+  .wt-kpi__change--better .wt-kpi__delta { color: var(--wt-success); }
+  .wt-kpi__change--worse .wt-kpi__delta { color: var(--wt-danger); }
+  .wt-kpi__change--flat .wt-kpi__delta,
+  .wt-kpi__change--none { color: var(--wt-muted); }
+
+  /* Sparkline: a plain polyline scaled to the cell, the latest point marked. */
+  .wt-kpi__trend { align-self: end; margin-top: calc(var(--wt-space) * 4); }
+  .wt-kpi__plot { position: relative; height: 36px; margin: 0 3px; }
+  .wt-kpi__plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .wt-kpi__line { fill: none; stroke: var(--wt-text); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .wt-kpi__base { stroke: var(--wt-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .wt-kpi__base--dashed { stroke: var(--wt-border-strong); stroke-dasharray: 4 4; }
+  .wt-kpi__dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--wt-text); box-shadow: 0 0 0 2px var(--wt-bg); }
+  .wt-kpi__axis { display: flex; justify-content: space-between; gap: calc(var(--wt-space) * 2); margin-top: var(--wt-space); color: var(--wt-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .wt-kpi__trend-note { display: flex; align-items: flex-end; min-height: 56px; color: var(--wt-muted); font-size: 12px; line-height: 16px; }
+
+  /* Loading skeleton. */
+  .wt-kpi__skel { display: block; height: 12px; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-kpi-pulse 1.4s ease-in-out infinite; }
+  .wt-kpi__value .wt-kpi__skel { width: 55%; height: 1.25em; }
+  .wt-kpi__label .wt-kpi__skel { width: 65%; margin: 4px 0; }
+  .wt-kpi__change .wt-kpi__skel { width: 80%; margin: 4px 0; }
+  .wt-kpi__plot .wt-kpi__skel { height: 100%; }
+  .wt-kpi__axis .wt-kpi__skel { width: 100%; height: 8px; margin: 4px 0; }
+  @keyframes wt-kpi-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-kpi__skel { animation: none; }
+  }
+
+  /* Error, in place of the row. */
+  .wt-kpi__message {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 3) calc(var(--wt-space) * 6);
+    padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 5);
+    border-top: 1px solid var(--wt-border);
+    border-bottom: 1px solid var(--wt-border);
+  }
+  .wt-kpi__message-title { margin: 0; color: var(--wt-danger); font-weight: 600; }
+  .wt-kpi__message-text { margin: 2px 0 0; max-width: 60ch; color: var(--wt-muted); }
+  .wt-kpi__btn {
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-accent);
+    border-radius: var(--wt-radius);
+    background: var(--wt-accent);
+    color: var(--wt-on-accent);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .wt-kpi__btn:hover { text-decoration: underline; }
+
+  /* Two by two below 720px of container width, one column below 400px. */
+  @container wt-kpi (max-width: 719px) {
+    .wt-kpi__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wt-kpi__stat:not(:nth-child(4n + 1)) { border-left: 0; }
+    .wt-kpi__stat:nth-child(n + 5) { border-top: 0; }
+    .wt-kpi__stat:nth-child(even) { border-left: 1px solid var(--wt-border); }
+    .wt-kpi__stat:nth-child(n + 3) { border-top: 1px solid var(--wt-border); }
+    .wt-kpi__value { font-size: clamp(20px, 5cqi, 28px); }
+  }
+  @container wt-kpi (max-width: 399px) {
+    .wt-kpi__list { grid-template-columns: minmax(0, 1fr); }
+    .wt-kpi__stat:nth-child(even) { border-left: 0; }
+    .wt-kpi__stat:nth-child(n + 2) { border-top: 1px solid var(--wt-border); }
+    .wt-kpi__stat { padding: calc(var(--wt-space) * 4) 0; }
+    .wt-kpi__value { font-size: 28px; }
+    .wt-kpi__btn { min-height: 44px; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>KPI stat row</h1>
+      <p>Four figures in a ruled row. Each says which way it moved and whether that is good, in words and sign as well as colour, with a twelve month sparkline and a text alternative for it.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- component: start -->
+    <section class="wt-kpi" id="kpi-main" data-wt-kpi data-stats="#wt-kpi-november" aria-labelledby="wt-kpi-main-title">
+      <div class="wt-kpi__head">
+        <h2 class="wt-kpi__title" id="wt-kpi-main-title">November 2026</h2>
+        <p class="wt-kpi__meta">Compared with October 2026. Updated 1 Dec 2026, 06:00 UTC.</p>
+      </div>
+      <dl class="wt-kpi__list" data-list></dl>
+      <div class="wt-kpi__message" data-error hidden>
+        <div>
+          <p class="wt-kpi__message-title" data-error-title>Figures could not be loaded</p>
+          <p class="wt-kpi__message-text">The reporting service did not answer. The numbers shown last time are still correct up to 1 Dec 2026.</p>
+        </div>
+        <button type="button" class="wt-kpi__btn" data-action="retry">Try again</button>
+      </div>
+      <p class="wt-kpi__sr" data-loading-text hidden>Loading figures.</p>
+      <div class="wt-kpi__sr" role="status" aria-live="polite" data-live></div>
+    </section>
+
+    <script type="application/json" id="wt-kpi-november">
+      {
+        "end": "2026-11",
+        "compareLabel": "last month",
+        "stats": [
+          { "label": "Monthly recurring revenue", "format": "currency", "delta": "relative", "better": "up", "value": 48120, "previous": 46180,
+            "series": [38940, 39410, 40105, 40880, 41320, 42675, 43190, 43960, 44730, 45580, 46180, 48120] },
+          { "label": "Active customers", "format": "number", "delta": "absolute", "better": "up", "value": 1284, "previous": 1248,
+            "series": [1032, 1051, 1077, 1090, 1118, 1135, 1162, 1179, 1203, 1226, 1248, 1284] },
+          { "label": "Customer churn", "format": "percent", "delta": "absolute", "better": "down", "value": 2.9, "previous": 2.5,
+            "series": [3.4, 3.1, 3.3, 2.9, 2.8, 3.0, 2.7, 2.6, 2.4, 2.6, 2.5, 2.9] },
+          { "label": "Median first reply", "format": "duration", "delta": "absolute", "better": "down", "value": 192, "previous": 210,
+            "series": [288, 274, 260, 251, 247, 238, 229, 233, 221, 215, 210, 192] }
+        ]
+      }
+    </script>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>The same component with different data or in a different state. There is no disabled state: the row holds no controls except Try again.</p>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading</h3>
+        <p>A skeleton in the shape of the row, so nothing jumps when figures arrive. Screen readers hear "Loading figures" instead of the empty shapes.</p>
+        <div data-clone data-state="loading" data-title="November 2026 (loading)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-none">
+        <h3 id="st-none">No data</h3>
+        <p>A new workspace with nothing recorded. Each stat says so in words, and the sparkline becomes a dashed baseline.</p>
+        <div data-clone data-stats="#wt-kpi-none" data-title="November 2026 (no data)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-mixed">
+        <h3 id="st-mixed">Partly missing, and no change</h3>
+        <p>A stat with no data yet, one with no earlier month to compare and too little history to draw, and one that did not move.</p>
+        <div data-clone data-stats="#wt-kpi-mixed" data-title="November 2026 (partly missing)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Error</h3>
+        <p>The figures failed to load. Try again shows the loading state, then this example fails again so it stays on show.</p>
+        <div data-clone data-state="error" data-title="November 2026 (error)" data-retry-fails></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long content</h3>
+        <p>Long labels wrap and values stay level across the row; a very large figure scales down with the column before it breaks.</p>
+        <div data-clone data-stats="#wt-kpi-long" data-title="All workspaces, November 2026 (long content)" data-meta="Compared with November 2025. Updated 1 Dec 2026, 06:00 UTC."></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow containers</h3>
+        <p>The layout follows its container, not the window: two by two below 720px, one column below 400px.</p>
+        <div class="spec-pair">
+          <div class="spec-w520">
+            <p class="spec-caption">520px</p>
+            <div data-clone data-stats="#wt-kpi-november" data-title="November 2026 (520px)"></div>
+          </div>
+          <div class="spec-w340">
+            <p class="spec-caption">340px</p>
+            <div data-clone data-stats="#wt-kpi-november" data-title="November 2026 (340px)"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="wt-kpi-none">
+  {
+    "end": "2026-11",
+    "compareLabel": "last month",
+    "stats": [
+      { "label": "Monthly recurring revenue", "format": "currency", "value": null, "note": "Appears after your first paid invoice." },
+      { "label": "Active customers", "format": "number", "value": null, "note": "Appears when a customer signs in." },
+      { "label": "Customer churn", "format": "percent", "value": null, "note": "Needs one full month of customers." },
+      { "label": "Median first reply", "format": "duration", "value": null, "note": "Appears after your first support reply." }
+    ]
+  }
+</script>
+<script type="application/json" id="wt-kpi-mixed">
+  {
+    "end": "2026-11",
+    "compareLabel": "last month",
+    "stats": [
+      { "label": "Active customers", "format": "number", "delta": "absolute", "better": "up", "value": 1284, "previous": 1248,
+        "series": [1032, 1051, 1077, 1090, 1118, 1135, 1162, 1179, 1203, 1226, 1248, 1284] },
+      { "label": "Net revenue retention", "format": "percent", "value": null, "note": "Needs twelve months of billing. Available from August 2027." },
+      { "label": "Trial to paid", "format": "percent", "delta": "absolute", "better": "up", "value": 18.4, "previous": null, "series": [18.4] },
+      { "label": "Refund requests", "format": "number", "delta": "absolute", "better": "down", "value": 14, "previous": 14,
+        "series": [19, 22, 17, 15, 18, 16, 13, 15, 17, 12, 14, 14] }
+    ]
+  }
+</script>
+<script type="application/json" id="wt-kpi-long">
+  {
+    "end": "2026-11",
+    "compareLabel": "the same month last year",
+    "stats": [
+      { "label": "Gross merchandise value across every storefront and marketplace channel", "format": "currency", "delta": "relative", "better": "up", "value": 1204880450, "previous": 1061235900,
+        "series": [802114300, 845902100, 871240600, 910455800, 948120700, 979300450, 1012660200, 1038110900, 1066904300, 1101245600, 1150873200, 1204880450] },
+      { "label": "Seats in use", "format": "number", "delta": "relative", "better": "up", "value": 128406, "previous": 131980,
+        "series": [131980, 132410, 131022, 130588, 129940, 130215, 129470, 128913, 129102, 128655, 128240, 128406] },
+      { "label": "Median time to first reply on priority support tickets", "format": "duration", "delta": "absolute", "better": "down", "value": 1486, "previous": 1312,
+        "series": [1312, 1290, 1345, 1402, 1380, 1366, 1421, 1455, 1430, 1472, 1460, 1486] },
+      { "label": "Uptime", "format": "percent", "delta": "absolute", "better": "up", "value": 99.4, "previous": 99.1,
+        "series": [99.1, 99.6, 99.8, 99.2, 99.7, 99.5, 98.9, 99.6, 99.7, 99.3, 99.8, 99.4] }
+    ]
+  }
+</script>
+
+<script>
+  // Specimen only: copy the live component into each state slot before it initialises.
+  (() => {
+    const source = document.getElementById("kpi-main");
+    let n = 0;
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      const copy = source.cloneNode(true);
+      const titleId = `wt-kpi-copy-${++n}`;
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-labelledby", titleId);
+      const title = copy.querySelector(".wt-kpi__title");
+      title.id = titleId;
+      title.textContent = slot.dataset.title;
+      if (slot.dataset.meta) copy.querySelector(".wt-kpi__meta").textContent = slot.dataset.meta;
+      copy.dataset.stats = slot.dataset.stats || "";
+      if (slot.dataset.state) copy.dataset.state = slot.dataset.state;
+      if (slot.hasAttribute("data-retry-fails")) copy.dataset.retryFails = "";
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG = "http://www.w3.org/2000/svg";
+    const MINUS = "−";
+    const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+    const count = new Intl.NumberFormat("en-US");
+    const monthShort = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+    const monthLong = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    const ARROWS = {
+      up: "M8 13V3.5M3.5 8 8 3.5 12.5 8",
+      down: "M8 3v9.5M3.5 8 8 12.5 12.5 8",
+      flat: "M3 8h10",
+    };
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const svgEl = (tag, attrs) => {
+      const node = document.createElementNS(SVG, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      return node;
+    };
+    const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+    function formatValue(value, format) {
+      if (format === "currency") return money.format(value);
+      if (format === "percent") return `${value.toFixed(1)}%`;
+      if (format === "duration") return formatMinutes(value);
+      return count.format(value);
+    }
+    function formatMinutes(minutes) {
+      const total = Math.round(minutes);
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      return h ? `${h}h ${m}m` : `${m} min`;
+    }
+
+    function speakMinutes(minutes) {
+      const total = Math.round(minutes);
+      const h = Math.floor(total / 60);
+      const m = total % 60;
+      const unit = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+      return [h && unit(h, "hour"), (m || !h) && unit(m, "minute")].filter(Boolean).join(" ");
+    }
+
+    /** Magnitude of the change, for display and for speech. */
+    function describeDelta(stat) {
+      const diff = stat.value - stat.previous;
+      let shown;
+      let spoken;
+      if (stat.delta === "relative") {
+        const pct = stat.previous === 0 ? 0 : Math.abs(diff / stat.previous) * 100;
+        shown = `${pct.toFixed(1)}%`;
+        spoken = shown;
+      } else if (stat.format === "percent") {
+        shown = `${Math.abs(diff).toFixed(1)} pts`;
+        spoken = `${Math.abs(diff).toFixed(1)} percentage points`;
+      } else if (stat.format === "duration") {
+        shown = formatMinutes(Math.abs(diff));
+        spoken = speakMinutes(Math.abs(diff));
+      } else {
+        shown = formatValue(Math.abs(diff), stat.format);
+        spoken = shown;
+      }
+      const flat = Number.parseFloat(shown.replace(/[^0-9.]/g, "")) === 0;
+      const direction = flat ? "flat" : diff > 0 ? "up" : "down";
+      return { shown, spoken, direction };
+    }
+
+    /** Months back from `end` ("2026-11"), oldest first. */
+    function monthsEnding(end, length) {
+      const [y, m] = end.split("-").map(Number);
+      return Array.from({ length }, (_, i) => new Date(Date.UTC(y, m - 1 - (length - 1 - i), 1)));
+    }
+
+    class KpiRow {
+      constructor(root, data) {
+        this.root = root;
+        this.list = root.querySelector("[data-list]");
+        this.error = root.querySelector("[data-error]");
+        this.loadingText = root.querySelector("[data-loading-text]");
+        this.live = root.querySelector("[data-live]");
+        this.state = "ready";
+        this.data = { stats: [] };
+        root.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-action='retry']");
+          if (button && root.contains(button)) root.dispatchEvent(new CustomEvent("wt-kpi:retry", { bubbles: true }));
+        });
+        this.setStats(data, true);
+        root.wtKpi = {
+          setStats: (next) => this.setStats(next),
+          setState: (state) => this.setState(state),
+        };
+      }
+
+      setStats(data, silent = false) {
+        const wasBusy = this.state !== "ready";
+        this.data = data && Array.isArray(data.stats) ? data : { stats: [] };
+        this.state = "ready";
+        this.render();
+        if (!silent && wasBusy) this.announce("Figures updated.");
+      }
+
+      setState(state, silent = false) {
+        if (state === "ready") return this.render();
+        // Read before rendering: a focused element that becomes hidden still reports as active until
+        // the browser's next style update, so checking afterwards would miss it.
+        const focusInError = this.error.contains(document.activeElement);
+        this.state = state === "error" ? "error" : "loading";
+        this.render();
+        if (focusInError && this.error.hidden) this.focusTitle();
+        if (!silent) {
+          this.announce(this.state === "loading" ? "Loading figures." : `${this.root.querySelector("[data-error-title]").textContent.trim()}.`);
+        }
+      }
+
+      // When Try again disappears, focus goes to the row's heading rather than to the page.
+      focusTitle() {
+        const id = this.root.getAttribute("aria-labelledby");
+        const title = id && document.getElementById(id);
+        if (!title) return;
+        title.tabIndex = -1;
+        title.focus();
+      }
+
+      render() {
+        const loading = this.state === "loading";
+        this.error.hidden = this.state !== "error";
+        this.list.hidden = this.state === "error";
+        this.loadingText.hidden = !loading;
+        this.list.setAttribute("aria-busy", String(loading));
+        if (loading) {
+          const n = this.data.stats.length || 4;
+          this.list.setAttribute("aria-hidden", "true");
+          this.list.replaceChildren(...Array.from({ length: n }, () => this.skeleton()));
+          return;
+        }
+        this.list.removeAttribute("aria-hidden");
+        if (this.state === "ready") this.list.replaceChildren(...this.data.stats.map((stat) => this.buildStat(stat)));
+      }
+
+      buildStat(stat) {
+        const group = make("div", "wt-kpi__stat");
+        const label = make("dt", "wt-kpi__label", stat.label);
+        const value = make("dd", "wt-kpi__value");
+        const change = make("dd", "wt-kpi__change");
+        const trend = make("dd", "wt-kpi__trend");
+        group.append(label, value, change, trend);
+
+        if (!isNum(stat.value)) {
+          value.classList.add("wt-kpi__value--empty");
+          value.textContent = "No data";
+          change.classList.add("wt-kpi__change--none");
+          change.textContent = stat.note || "Nothing recorded for this period.";
+          trend.append(this.emptyPlot());
+          return group;
+        }
+
+        value.textContent = formatValue(stat.value, stat.format);
+        this.fillChange(change, stat);
+        const series = (stat.series || []).filter(isNum);
+        if (series.length >= 2) trend.append(...this.sparkline(stat, series));
+        else trend.append(make("p", "wt-kpi__trend-note", "Not enough history for a trend yet."));
+        return group;
+      }
+
+      fillChange(change, stat) {
+        const compare = this.data.compareLabel || "the previous period";
+        if (!isNum(stat.previous)) {
+          change.classList.add("wt-kpi__change--none");
+          change.textContent = `No figure for ${compare} to compare.`;
+          return;
+        }
+        const { shown, spoken, direction } = describeDelta(stat);
+        const better = stat.better === "down" ? "down" : "up";
+        const verdict = direction === "flat" ? "flat" : direction === better ? "better" : "worse";
+        change.classList.add(`wt-kpi__change--${verdict}`);
+
+        const delta = make("span", "wt-kpi__delta");
+        delta.setAttribute("aria-hidden", "true");
+        const icon = svgEl("svg", { viewBox: "0 0 16 16" });
+        icon.append(svgEl("path", { d: ARROWS[direction] }));
+        const sign = direction === "up" ? "+" : direction === "down" ? MINUS : "";
+        delta.append(icon, document.createTextNode(direction === "flat" ? "No change" : `${sign}${shown}`));
+
+        const phrase = make("span", "wt-kpi__phrase", verdict === "flat"
+          ? `same as ${compare}`
+          : `${verdict} than ${compare}`);
+        phrase.setAttribute("aria-hidden", "true");
+
+        const speech = make("span", "wt-kpi__sr", verdict === "flat"
+          ? `No change on ${compare}.`
+          : `${direction === "up" ? "Up" : "Down"} ${spoken} on ${compare}, ${verdict}.`);
+        change.append(delta, phrase, speech);
+      }
+
+      sparkline(stat, series) {
+        const months = monthsEnding(this.data.end || "2026-11", series.length);
+        const min = Math.min(...series);
+        const max = Math.max(...series);
+        const H = 36;
+        const PAD = 3;
+        const y = (v) => (max === min ? H / 2 : PAD + (1 - (v - min) / (max - min)) * (H - PAD * 2));
+        const x = (i) => (i / (series.length - 1)) * 100;
+
+        const plot = make("div", "wt-kpi__plot");
+        const svg = svgEl("svg", { viewBox: `0 0 100 ${H}`, preserveAspectRatio: "none", role: "img", focusable: "false" });
+        svg.setAttribute("aria-label", this.altText(stat, series, months));
+        svg.append(
+          svgEl("line", { class: "wt-kpi__base", x1: 0, x2: 100, y1: H - 0.5, y2: H - 0.5 }),
+          svgEl("polyline", { class: "wt-kpi__line", points: series.map((v, i) => `${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(" ") })
+        );
+        const dot = make("span", "wt-kpi__dot");
+        dot.setAttribute("aria-hidden", "true");
+        dot.style.left = "100%";
+        dot.style.top = `${(y(series[series.length - 1]) / H) * 100}%`;
+        plot.append(svg, dot);
+
+        const axis = make("div", "wt-kpi__axis");
+        axis.setAttribute("aria-hidden", "true");
+        axis.append(make("span", null, monthShort.format(months[0])), make("span", null, monthShort.format(months[months.length - 1])));
+        return [plot, axis];
+      }
+
+      /** One sentence a listener can use in place of the line: span, start, end, low, high. */
+      altText(stat, series, months) {
+        const f = (v) => formatValue(v, stat.format);
+        const first = series[0];
+        const last = series[series.length - 1];
+        const lowAt = series.indexOf(Math.min(...series));
+        const highAt = series.indexOf(Math.max(...series));
+        const verb = last > first ? "rose" : last < first ? "fell" : "ended level";
+        const span = `${monthLong.format(months[0])} to ${monthLong.format(months[months.length - 1])}`;
+        return `${stat.label}, ${span}: ${verb} from ${f(first)} to ${f(last)}. `
+          + `Low ${f(series[lowAt])} in ${monthLong.format(months[lowAt])}, high ${f(series[highAt])} in ${monthLong.format(months[highAt])}.`;
+      }
+
+      emptyPlot() {
+        const plot = make("div", "wt-kpi__plot");
+        const svg = svgEl("svg", { viewBox: "0 0 100 36", preserveAspectRatio: "none", "aria-hidden": "true", focusable: "false" });
+        svg.append(svgEl("line", { class: "wt-kpi__base wt-kpi__base--dashed", x1: 0, x2: 100, y1: 18, y2: 18 }));
+        plot.append(svg);
+        return plot;
+      }
+
+      skeleton() {
+        const group = make("div", "wt-kpi__stat");
+        const parts = [["dt", "wt-kpi__label"], ["dd", "wt-kpi__value"], ["dd", "wt-kpi__change"], ["dd", "wt-kpi__trend"]];
+        parts.forEach(([tag, cls]) => {
+          const part = make(tag, cls);
+          if (cls === "wt-kpi__trend") {
+            // Same height as a drawn trend (plot plus axis), so nothing moves when figures arrive.
+            part.append(make("div", "wt-kpi__plot"), make("div", "wt-kpi__axis"));
+            part.firstChild.append(make("span", "wt-kpi__skel"));
+            part.lastChild.append(make("span", "wt-kpi__skel"));
+          } else {
+            part.append(make("span", "wt-kpi__skel"));
+          }
+          group.append(part);
+        });
+        return group;
+      }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-kpi]").forEach((root) => {
+      let data = null;
+      const source = root.dataset.stats ? document.querySelector(root.dataset.stats) : null;
+      if (source) {
+        try {
+          data = JSON.parse(source.textContent);
+        } catch (error) {
+          console.error("wt-kpi: stats are not valid JSON", error);
+        }
+      }
+      const row = new KpiRow(root, data);
+      if (root.dataset.state === "loading" || root.dataset.state === "error") row.setState(root.dataset.state, true);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    // The error example's retry always fails again, so the state stays visible.
+    document.querySelectorAll("[data-retry-fails]").forEach((el) => {
+      el.addEventListener("wt-kpi:retry", () => {
+        el.wtKpi.setState("loading");
+        setTimeout(() => el.wtKpi.setState("error"), 1200);
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sortable data table · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #8C9098;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-dt {
+    container: wt-dt / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-dt *, .wt-dt *::before, .wt-dt *::after { box-sizing: border-box; }
+  .wt-dt :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-dt [hidden] { display: none !important; }
+  .wt-dt__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Toolbar: filter on the left, selection summary on the right. */
+  .wt-dt__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 3);
+  }
+  .wt-dt__filter { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); min-width: 0; }
+  .wt-dt__filter-label { color: var(--wt-muted); }
+  .wt-dt__input,
+  .wt-dt__select {
+    height: 36px;
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    transition: border-color var(--wt-duration);
+  }
+  .wt-dt__input { width: 18rem; max-width: 100%; min-width: 0; padding: 0 calc(var(--wt-space) * 3); }
+  .wt-dt__input::placeholder { color: var(--wt-muted); }
+  .wt-dt__input:hover:not(:disabled),
+  .wt-dt__select:hover:not(:disabled) { border-color: var(--wt-text); }
+  .wt-dt__input:disabled,
+  .wt-dt__select:disabled { border-color: var(--wt-border); background: var(--wt-surface); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-dt__selection { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); }
+  .wt-dt__selection-text { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .wt-dt__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration), border-color var(--wt-duration);
+  }
+  .wt-dt__btn:hover:not(:disabled) { background: var(--wt-surface-2); }
+  .wt-dt__btn:disabled { border-color: var(--wt-border); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-dt__btn--primary { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); }
+  .wt-dt__btn--primary:hover:not(:disabled) { background: var(--wt-accent); text-decoration: underline; }
+  .wt-dt__btn--quiet { border-color: transparent; background: transparent; }
+  .wt-dt__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* The scroll box owns the sticky header: it scrolls in both directions. */
+  .wt-dt__scroll {
+    max-height: 32rem;
+    overflow: auto;
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+  }
+  .wt-dt__table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .wt-dt__table:focus-visible { outline-offset: -2px; }
+  .wt-dt__caption {
+    caption-side: top;
+    padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 2);
+    text-align: left;
+    font-weight: 600;
+  }
+  .wt-dt__count { margin-left: calc(var(--wt-space) * 2); color: var(--wt-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+  .wt-dt__table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 40px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border-top: 1px solid var(--wt-border);
+    border-bottom: 1px solid var(--wt-border);
+    background: var(--wt-surface);
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .wt-dt__table thead th[data-type="number"] { text-align: right; }
+  .wt-dt__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wt-space);
+    height: 32px;
+    margin: 0 calc(var(--wt-space) * -2);
+    padding: 0 calc(var(--wt-space) * 2);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  th[data-type="number"] .wt-dt__sort { flex-direction: row-reverse; }
+  .wt-dt__sort:hover:not(:disabled) { background: var(--wt-surface-2); }
+  .wt-dt__sort:disabled { cursor: not-allowed; }
+  .wt-dt__sort svg { width: 12px; height: 12px; flex: none; fill: none; stroke: var(--wt-muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  th[aria-sort] .wt-dt__sort svg { stroke: var(--wt-text); stroke-width: 2; }
+  th[aria-sort="ascending"] .wt-dt__sort-down,
+  th[aria-sort="descending"] .wt-dt__sort-up { display: none; }
+
+  .wt-dt__table td,
+  .wt-dt__table tbody th {
+    padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3);
+    border-bottom: 1px solid var(--wt-border);
+    text-align: left;
+    vertical-align: middle;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-dt__table tbody tr:last-child > * { border-bottom: 0; }
+  .wt-dt__table tbody th { font-weight: 500; }
+  @media (hover: hover) {
+    .wt-dt__row:hover > * { background: var(--wt-surface-2); }
+  }
+  .wt-dt__row.is-selected > * { background: var(--wt-surface-2); }
+  .wt-dt__row.is-selected > :first-child { box-shadow: inset 2px 0 0 var(--wt-accent); }
+
+  .wt-dt__table .wt-dt__check { width: 52px; padding: 2px calc(var(--wt-space) * 2) 2px calc(var(--wt-space) * 2); }
+  .wt-dt__label { display: none; }
+  .wt-dt__table .wt-dt__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-dt__table td.wt-dt__num { overflow-wrap: normal; }
+  .wt-dt__date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-dt__code { font-family: var(--wt-font-mono); font-size: 13px; }
+  .wt-dt__none { color: var(--wt-muted); }
+  .wt-dt__row[data-status="void"] .wt-dt__num .wt-dt__value { color: var(--wt-muted); text-decoration: line-through; }
+
+  .wt-dt__status { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 1.5); white-space: nowrap; }
+  .wt-dt__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: currentColor; }
+  /* Paid is quiet: the word stays in text colour (success text misses AA on a hovered row), the dot carries the hue. */
+  .wt-dt__status--paid .wt-dt__dot { color: var(--wt-success); }
+  .wt-dt__status--overdue { color: var(--wt-danger); font-weight: 600; }
+  .wt-dt__status--draft,
+  .wt-dt__status--void { color: var(--wt-muted); }
+  .wt-dt__status--draft .wt-dt__dot,
+  .wt-dt__status--void .wt-dt__dot { background: transparent; border: 1.5px solid currentColor; }
+
+  /* Checkbox: native input, restyled; the tick is an SVG drawn over it. */
+  .wt-check { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; vertical-align: middle; cursor: pointer; }
+  .wt-check input {
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    appearance: none;
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius-sm);
+    background: var(--wt-bg);
+    cursor: pointer;
+    transition: background-color var(--wt-duration), border-color var(--wt-duration);
+  }
+  .wt-check svg { grid-area: 1 / 1; width: 12px; height: 12px; pointer-events: none; fill: none; stroke: var(--wt-on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-check .wt-check__tick,
+  .wt-check .wt-check__dash { display: none; }
+  .wt-check input:checked,
+  .wt-check input:indeterminate { border-color: var(--wt-accent); background: var(--wt-accent); }
+  .wt-check input:checked:not(:indeterminate) ~ svg .wt-check__tick,
+  .wt-check input:indeterminate ~ svg .wt-check__dash { display: inline; }
+  /* On the header and hovered-row grounds border-strong drops under 3:1, so the box border darkens there. */
+  .wt-dt thead .wt-check input:not(:disabled):not(:checked):not(:indeterminate),
+  .wt-dt__row:hover .wt-check input:not(:disabled):not(:checked):not(:indeterminate) { border-color: var(--wt-muted); }
+  .wt-dt .wt-check:hover input:not(:disabled):not(:checked):not(:indeterminate) { border-color: var(--wt-text); }
+  .wt-check input:disabled { border-color: var(--wt-border); background: var(--wt-surface-2); cursor: not-allowed; }
+  .wt-check:has(input:disabled) { cursor: not-allowed; }
+  .wt-check__text { display: none; }
+  @media (forced-colors: active) {
+    .wt-check input { appearance: auto; }
+    .wt-check svg { display: none; }
+  }
+
+  /* Loading skeleton, empty, no-results and error rows. */
+  .wt-dt__skel { display: block; height: 12px; max-width: 100%; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-dt-pulse 1.4s ease-in-out infinite; }
+  .wt-dt__skel--box { width: 16px; height: 16px; margin: 10px; }
+  .wt-dt__num .wt-dt__skel { margin-left: auto; }
+  @keyframes wt-dt-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-dt__skel { animation: none; }
+  }
+  .wt-dt__table td.wt-dt__state { padding: calc(var(--wt-space) * 12) calc(var(--wt-space) * 6); text-align: center; }
+  .wt-dt__state-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-dt__state-text { max-width: 46ch; margin: var(--wt-space) auto calc(var(--wt-space) * 4); color: var(--wt-muted); }
+  .wt-dt__state-text:last-child { margin-bottom: 0; }
+  .wt-dt__state--error .wt-dt__state-title { color: var(--wt-danger); }
+
+  /* Footer: page size, range, pager. */
+  .wt-dt__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4);
+    margin-top: calc(var(--wt-space) * 3);
+  }
+  .wt-dt__size { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); color: var(--wt-muted); }
+  .wt-dt__select-wrap { position: relative; display: inline-flex; }
+  .wt-dt__select { appearance: none; padding: 0 calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 3); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .wt-dt__select-wrap svg { position: absolute; top: 50%; right: calc(var(--wt-space) * 2.5); width: 12px; height: 12px; margin-top: -6px; pointer-events: none; fill: none; stroke: var(--wt-text); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-dt__range { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-dt__pager { display: flex; align-items: center; gap: var(--wt-space); }
+  .wt-dt__pages { display: flex; align-items: center; gap: var(--wt-space); margin: 0; padding: 0; list-style: none; }
+  .wt-dt__page { min-width: 36px; padding: 0 calc(var(--wt-space) * 2); font-variant-numeric: tabular-nums; }
+  .wt-dt__page[aria-current="page"] { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); font-weight: 600; }
+  .wt-dt__page[aria-current="page"]:hover:not(:disabled) { background: var(--wt-accent); }
+  .wt-dt__page[aria-current="page"]:disabled { border-color: var(--wt-border); background: var(--wt-surface-2); color: var(--wt-muted); }
+  .wt-dt__ellipsis { display: inline-block; min-width: 20px; text-align: center; color: var(--wt-muted); }
+
+  /* A medium container keeps the table layout with tighter cells, so it rarely needs to scroll sideways. */
+  @container wt-dt (max-width: 759px) {
+    .wt-dt__table thead th,
+    .wt-dt__table td,
+    .wt-dt__table tbody th { padding-left: calc(var(--wt-space) * 2); padding-right: calc(var(--wt-space) * 2); }
+    .wt-dt__table .wt-dt__check { width: 44px; padding-left: var(--wt-space); padding-right: 0; }
+  }
+
+  /* Under 560px of container width the rows stack and the header becomes a sort bar. */
+  @container wt-dt (max-width: 559px) {
+    .wt-dt__filter { flex: 1 1 100%; }
+    .wt-dt__input { flex: 1; width: auto; }
+    .wt-dt__input, .wt-dt__select, .wt-dt__btn { min-height: 44px; height: 44px; }
+    .wt-dt__scroll { max-height: none; overflow: visible; }
+    .wt-dt__table, .wt-dt__table caption, .wt-dt__table thead, .wt-dt__table tbody { display: block; }
+    .wt-dt__table thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--wt-space) calc(var(--wt-space) * 2);
+      padding: var(--wt-space) calc(var(--wt-space) * 2);
+      border-top: 1px solid var(--wt-border);
+      border-bottom: 1px solid var(--wt-border);
+      background: var(--wt-surface);
+    }
+    .wt-dt__table thead th { position: static; display: block; height: auto; padding: 0; border: 0; background: none; }
+    .wt-dt__table thead th.wt-dt__check { flex: 1 1 100%; width: auto; }
+    .wt-dt__table thead th:not(:has(.wt-dt__sort)):not(.wt-dt__check) {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .wt-dt__table thead .wt-check { width: auto; min-width: 44px; height: 44px; grid-template-columns: 44px auto; justify-items: start; }
+    .wt-dt__table thead .wt-check input,
+    .wt-dt__table thead .wt-check svg { grid-area: 1 / 1; justify-self: center; }
+    .wt-check__text { display: inline; grid-area: 1 / 2; padding-right: calc(var(--wt-space) * 2); font-weight: 400; }
+    .wt-dt__sort { height: 44px; margin: 0; padding: 0 calc(var(--wt-space) * 2.5); border: 1px solid var(--wt-border); background: var(--wt-bg); font-weight: 500; }
+    th[aria-sort] .wt-dt__sort { border-color: var(--wt-border-strong); font-weight: 600; }
+    th[data-type="number"] .wt-dt__sort { flex-direction: row; }
+
+    .wt-dt__table tr.wt-dt__row {
+      position: relative;
+      display: block;
+      padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) 52px;
+      border-bottom: 1px solid var(--wt-border);
+      transition: background-color var(--wt-duration);
+    }
+    .wt-dt__table tbody tr:last-child { border-bottom: 0; }
+    .wt-dt .wt-dt__row > * { display: block; padding: 0; border: 0; background: transparent; box-shadow: none; }
+    .wt-dt .wt-dt__row.is-selected { background: var(--wt-surface-2); box-shadow: inset 2px 0 0 var(--wt-accent); }
+    .wt-dt .wt-dt__row.is-selected > :first-child { box-shadow: none; }
+    .wt-dt .wt-dt__row > .wt-dt__check { position: absolute; top: var(--wt-space); left: var(--wt-space); width: auto; padding: 0; }
+    .wt-dt__row .wt-check { width: 44px; height: 44px; }
+    .wt-dt__row [data-stack="title"] { min-height: 20px; padding-right: 96px; font-weight: 600; }
+    .wt-dt__row [data-stack="aside"] { position: absolute; top: calc(var(--wt-space) * 3); right: calc(var(--wt-space) * 3); }
+    .wt-dt__row [data-stack="subtitle"] { margin-top: 2px; }
+    .wt-dt__row [data-stack="meta"] { display: flex; justify-content: space-between; gap: calc(var(--wt-space) * 4); margin-top: var(--wt-space); text-align: right; }
+    .wt-dt__row [data-stack="meta"] .wt-dt__label { display: inline; flex: none; color: var(--wt-muted); text-align: left; }
+    .wt-dt__row .wt-dt__skel { width: 60%; margin-top: 6px; }
+    .wt-dt__row [data-stack="meta"] .wt-dt__skel { width: 40%; }
+    .wt-dt .wt-dt__table td.wt-dt__state { display: block; padding: calc(var(--wt-space) * 10) calc(var(--wt-space) * 4); }
+
+    .wt-dt__footer { justify-content: space-between; }
+    .wt-dt__range { order: -1; flex: 1 1 100%; }
+    .wt-dt__pages { display: none; }
+    .wt-dt__pager { flex: 1; justify-content: flex-end; }
+  }
+  @media (hover: hover) {
+    @container wt-dt (max-width: 559px) {
+      .wt-dt .wt-dt__row:hover { background: var(--wt-surface-2); }
+    }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Sortable data table</h1>
+      <p>A real table with sortable text, number and date columns, row selection, a sticky header and pagination. Below 560px of width the rows stack.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- component: start -->
+    <div class="wt-dt" id="invoices" data-wt-table data-rows="#wt-dt-invoices" data-sort="issued:descending" data-noun="invoice" data-noun-plural="invoices">
+      <div class="wt-dt__toolbar">
+        <label class="wt-dt__filter">
+          <span class="wt-dt__filter-label">Filter</span>
+          <input class="wt-dt__input" type="search" data-filter placeholder="Customer or invoice number" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="wt-dt__selection" data-selection hidden>
+          <span class="wt-dt__selection-text" data-selection-text></span>
+          <button type="button" class="wt-dt__btn wt-dt__btn--quiet" data-action="select-matching" hidden></button>
+          <button type="button" class="wt-dt__btn" data-action="clear-selection">Clear selection</button>
+        </div>
+      </div>
+
+      <div class="wt-dt__scroll">
+        <table class="wt-dt__table" role="table" tabindex="-1">
+          <caption class="wt-dt__caption"><span data-caption-title>Invoices</span><span class="wt-dt__count" data-count></span></caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th class="wt-dt__check" scope="col" role="columnheader">
+                <label class="wt-check">
+                  <input type="checkbox" data-select-page>
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-check__tick" d="M2.5 6.2l2.3 2.3 4.7-5"/><path class="wt-check__dash" d="M3 6h6"/></svg>
+                  <span class="wt-check__text">Select all on this page</span>
+                </label>
+              </th>
+              <th scope="col" role="columnheader" data-key="id" data-type="text" data-format="code" data-row-header data-filterable data-stack="title">
+                <button type="button" class="wt-dt__sort"><span data-label>Invoice</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-dt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-dt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button>
+              </th>
+              <th scope="col" role="columnheader" data-key="customer" data-type="text" data-filterable data-stack="subtitle">
+                <button type="button" class="wt-dt__sort"><span data-label>Customer</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-dt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-dt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button>
+              </th>
+              <th scope="col" role="columnheader" data-key="status" data-format="status" data-stack="aside">
+                <span data-label>Status</span>
+              </th>
+              <th scope="col" role="columnheader" data-key="issued" data-type="date" data-format="date" data-empty="Not sent" data-stack="meta">
+                <button type="button" class="wt-dt__sort"><span data-label>Issued</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-dt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-dt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button>
+              </th>
+              <th scope="col" role="columnheader" data-key="due" data-type="date" data-format="date" data-empty="Not sent" data-stack="meta">
+                <button type="button" class="wt-dt__sort"><span data-label>Due</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-dt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-dt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button>
+              </th>
+              <th scope="col" role="columnheader" data-key="amount" data-type="number" data-format="money" data-stack="meta">
+                <button type="button" class="wt-dt__sort"><span data-label>Amount</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-dt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-dt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button>
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup"></tbody>
+        </table>
+      </div>
+
+      <div class="wt-dt__footer">
+        <label class="wt-dt__size">
+          <span>Rows per page</span>
+          <span class="wt-dt__select-wrap">
+            <select class="wt-dt__select" data-page-size>
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg>
+          </span>
+        </label>
+        <span class="wt-dt__range" data-range></span>
+        <nav class="wt-dt__pager">
+          <button type="button" class="wt-dt__btn" data-nav="prev"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Previous</button>
+          <ul class="wt-dt__pages" data-pages></ul>
+          <button type="button" class="wt-dt__btn" data-nav="next">Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+        </nav>
+      </div>
+
+      <div class="wt-dt__sr" role="status" aria-live="polite" data-live></div>
+
+      <template data-tpl="empty">
+        <div class="wt-dt__state--empty">
+          <p class="wt-dt__state-title" data-title>No invoices yet</p>
+          <p class="wt-dt__state-text">Invoices you send appear here, newest first, with their status and amount.</p>
+        </div>
+      </template>
+      <template data-tpl="filtered">
+        <div class="wt-dt__state--filtered">
+          <p class="wt-dt__state-title" data-title>No invoices match <q data-query></q></p>
+          <p class="wt-dt__state-text">Search covers the customer name and the invoice number.</p>
+          <button type="button" class="wt-dt__btn" data-action="clear-filter">Clear filter</button>
+        </div>
+      </template>
+      <template data-tpl="error">
+        <div class="wt-dt__state--error">
+          <p class="wt-dt__state-title" data-title>Invoices could not be loaded</p>
+          <p class="wt-dt__state-text">The connection dropped before the list arrived. Nothing was changed.</p>
+          <button type="button" class="wt-dt__btn wt-dt__btn--primary" data-action="retry">Try again</button>
+        </div>
+      </template>
+      <template data-tpl="check">
+        <label class="wt-check">
+          <input type="checkbox">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-check__tick" d="M2.5 6.2l2.3 2.3 4.7-5"/><path class="wt-check__dash" d="M3 6h6"/></svg>
+        </label>
+      </template>
+    </div>
+
+    <script type="application/json" id="wt-dt-invoices">
+      [
+        { "id": "INV-0418", "customer": "Northfield Ceramics", "status": "paid", "issued": "2026-08-04", "due": "2026-09-03", "amount": 1284.50 },
+        { "id": "INV-0419", "customer": "Halden Lift Services", "status": "paid", "issued": "2026-08-11", "due": "2026-09-10", "amount": 12640.00 },
+        { "id": "INV-0420", "customer": "Bramble Street Books", "status": "paid", "issued": "2026-08-19", "due": "2026-09-02", "amount": 312.00 },
+        { "id": "INV-0421", "customer": "Quayside Sailmakers", "status": "paid", "issued": "2026-08-27", "due": "2026-09-26", "amount": 4870.25 },
+        { "id": "INV-0422", "customer": "Oakhollow Veterinary Clinic", "status": "overdue", "issued": "2026-09-02", "due": "2026-10-02", "amount": 2215.75 },
+        { "id": "INV-0423", "customer": "Copperleaf Florists", "status": "paid", "issued": "2026-09-09", "due": "2026-09-23", "amount": 96.40 },
+        { "id": "INV-0424", "customer": "Ridgeway Print Cooperative", "status": "paid", "issued": "2026-09-15", "due": "2026-10-15", "amount": 785.10 },
+        { "id": "INV-0425", "customer": "Marisol Tile Works", "status": "void", "issued": "2026-09-22", "due": "2026-10-22", "amount": 3489.30, "selectable": false },
+        { "id": "INV-0426", "customer": "Tern Harbour Ferries", "status": "paid", "issued": "2026-09-30", "due": "2026-10-30", "amount": 9302.60 },
+        { "id": "INV-0427", "customer": "Kestrel Hill Dairy", "status": "overdue", "issued": "2026-10-06", "due": "2026-11-05", "amount": 438.90 },
+        { "id": "INV-0428", "customer": "Juniper & Vale Architects", "status": "paid", "issued": "2026-10-13", "due": "2026-11-12", "amount": 18420.00 },
+        { "id": "INV-0429", "customer": "Northfield Ceramics", "status": "paid", "issued": "2026-10-20", "due": "2026-11-19", "amount": 1150.00 },
+        { "id": "INV-0430", "customer": "Lowmoor Climbing Wall", "status": "overdue", "issued": "2026-10-27", "due": "2026-11-10", "amount": 540.00 },
+        { "id": "INV-0431", "customer": "Pell Street Dental", "status": "open", "issued": "2026-11-03", "due": "2026-12-03", "amount": 2976.45 },
+        { "id": "INV-0432", "customer": "Cobalt Yard Brewing", "status": "open", "issued": "2026-11-06", "due": "2026-12-06", "amount": 6118.80 },
+        { "id": "INV-0433", "customer": "Saltmarsh Cycle Repair", "status": "paid", "issued": "2026-11-10", "due": "2026-11-24", "amount": 67.85 },
+        { "id": "INV-0434", "customer": "Halden Lift Services", "status": "open", "issued": "2026-11-12", "due": "2026-12-12", "amount": 7045.00 },
+        { "id": "INV-0435", "customer": "Ashgrove Joinery", "status": "overdue", "issued": "2026-11-13", "due": "2026-11-27", "amount": 873.20 },
+        { "id": "INV-0436", "customer": "Wrenfield Primary PTA", "status": "open", "issued": "2026-11-18", "due": "2026-12-18", "amount": 205.15 },
+        { "id": "INV-0437", "customer": "Thistledown Physiotherapy", "status": "open", "issued": "2026-11-20", "due": "2026-12-20", "amount": 1642.95 },
+        { "id": "INV-0438", "customer": "Seven Wells Bakehouse", "status": "open", "issued": "2026-11-24", "due": "2026-12-08", "amount": 359.60 },
+        { "id": "INV-0439", "customer": "Highbeck Mountain Rescue", "status": "open", "issued": "2026-11-27", "due": "2026-12-27", "amount": 2388.70 },
+        { "id": "INV-0440", "customer": "Orchard Row Pharmacy", "status": "draft", "issued": null, "due": null, "amount": 148.30 },
+        { "id": "INV-0441", "customer": "Juniper & Vale Architects", "status": "draft", "issued": null, "due": null, "amount": 4410.15 }
+      ]
+    </script>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example below is the same component with different data or a different state. Try sorting, selecting a page, typing a filter with no matches, and changing the page size above.</p>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading, with disabled controls</h3>
+        <p>Skeleton rows while data is in flight. The table is marked busy and every control is disabled until rows arrive.</p>
+        <div data-clone data-state="loading" data-caption="Invoices (loading)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty</h3>
+        <p>No rows at all. Filter, sorting and the footer have nothing to act on, so they are disabled or hidden.</p>
+        <div data-clone data-rows="#wt-dt-none" data-caption="Invoices (empty)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Error</h3>
+        <p>The load failed. Try again runs the loading state, then this example fails again so it stays on show.</p>
+        <div data-clone data-state="error" data-caption="Invoices (error)" data-retry-fails></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long content and a row that cannot be selected</h3>
+        <p>Long names wrap inside their cell, a long unbroken address breaks rather than overflowing, and the void invoice keeps its checkbox disabled, so select all skips it.</p>
+        <div data-clone data-rows="#wt-dt-long" data-caption="Invoices (long content)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>The layout follows the width of its container, not the window. The header turns into a bar of sort buttons and each row stacks with its labels.</p>
+        <div class="spec-narrow">
+          <div data-clone data-rows="#wt-dt-invoices" data-caption="Invoices (narrow)"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="wt-dt-none">[]</script>
+<script type="application/json" id="wt-dt-long">
+  [
+    { "id": "INV-0442", "customer": "Fenmoor and District Allotment Holders' Association, Eastern Plots Committee", "status": "open", "issued": "2026-11-30", "due": "2026-12-30", "amount": 1204880.00 },
+    { "id": "INV-0443", "customer": "accounts-payable.northern-region@highbeck-mountain-rescue.example", "status": "overdue", "issued": "2026-10-01", "due": "2026-10-31", "amount": 0.85 },
+    { "id": "INV-0444", "customer": "Marisol Tile Works", "status": "void", "issued": "2026-09-22", "due": "2026-10-22", "amount": 3489.30, "selectable": false },
+    { "id": "INV-0445", "customer": "Seven Wells Bakehouse", "status": "draft", "issued": null, "due": null, "amount": 359.60 }
+  ]
+</script>
+
+<script>
+  // Specimen only: copy the live component into each state slot before it initialises.
+  (() => {
+    const source = document.getElementById("invoices");
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      const copy = source.cloneNode(true);
+      copy.removeAttribute("id");
+      copy.dataset.rows = slot.dataset.rows || "";
+      if (slot.dataset.state) copy.dataset.state = slot.dataset.state;
+      if (slot.hasAttribute("data-retry-fails")) copy.dataset.retryFails = "";
+      copy.querySelector("[data-caption-title]").textContent = slot.dataset.caption;
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+    const formatMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const formatDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const STATUS_LABELS = { paid: "Paid", open: "Open", overdue: "Overdue", draft: "Draft", void: "Void" };
+    const SKELETON_WIDTHS = ["64px", "70%", "56px", "80px", "80px", "72px"];
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    // Case- and accent-insensitive text for filtering ("Cafe" finds "Café").
+    const fold = (value) => String(value).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const isVisible = (node) => !!node && !node.disabled && node.getClientRects().length > 0;
+
+    /** Page numbers to show, with null where a run is elided: 0 … 4 5 6 … 11. */
+    function pageList(current, count) {
+      if (count <= 7) return Array.from({ length: count }, (_, i) => i);
+      const keep = new Set([0, count - 1, current - 1, current, current + 1]);
+      if (current <= 3) [1, 2, 3, 4].forEach((p) => keep.add(p));
+      if (current >= count - 4) [count - 5, count - 4, count - 3, count - 2].forEach((p) => keep.add(p));
+      const sorted = [...keep].filter((p) => p >= 0 && p < count).sort((a, b) => a - b);
+      const out = [];
+      sorted.forEach((p, i) => {
+        const gap = i ? p - sorted[i - 1] : 1;
+        if (gap === 2) out.push(p - 1);
+        else if (gap > 2) out.push(null);
+        out.push(p);
+      });
+      return out;
+    }
+
+    class DataTable {
+      constructor(root, rows) {
+        this.root = root;
+        this.uid = `wt-dt-${++instanceCount}`;
+        this.noun = root.dataset.noun || "row";
+        this.nouns = root.dataset.nounPlural || `${this.noun}s`;
+        const q = (selector) => root.querySelector(selector);
+        this.table = q(".wt-dt__table");
+        this.tbody = this.table.tBodies[0];
+        this.scroll = q(".wt-dt__scroll");
+        this.countEl = q("[data-count]");
+        this.filter = q("[data-filter]");
+        this.pageCheck = q("[data-select-page]");
+        this.selectionBar = q("[data-selection]");
+        this.selectionText = q("[data-selection-text]");
+        this.selectMatching = q("[data-action='select-matching']");
+        this.footer = q(".wt-dt__footer");
+        this.sizeSelect = q("[data-page-size]");
+        this.range = q("[data-range]");
+        this.pages = q("[data-pages]");
+        this.prev = q("[data-nav='prev']");
+        this.next = q("[data-nav='next']");
+        this.live = q("[data-live]");
+        this.template = (name) => q(`template[data-tpl='${name}']`);
+
+        this.columns = [...this.table.tHead.querySelectorAll("th[data-key]")].map((th) => ({
+          th,
+          key: th.dataset.key,
+          type: th.dataset.type || "text",
+          format: th.dataset.format || "text",
+          label: (th.querySelector("[data-label]") || th).textContent.trim(),
+          stack: th.dataset.stack || "meta",
+          empty: th.dataset.empty || "",
+          rowHeader: th.hasAttribute("data-row-header"),
+          filterable: th.hasAttribute("data-filterable"),
+          button: th.querySelector("button"),
+        }));
+        this.columnCount = this.table.tHead.rows[0].cells.length;
+
+        const [sortKey, sortDir] = (root.dataset.sort || "").split(":");
+        this.sort = { key: sortKey || null, dir: sortDir === "descending" ? "descending" : "ascending" };
+        this.pageSize = Number(this.sizeSelect.value) || 10;
+        this.page = 0;
+        this.query = "";
+        this.state = "ready";
+        this.rows = [];
+        this.view = [];
+        this.pageRows = [];
+        this.selected = new Set();
+        this.rowEls = new Map();
+
+        const caption = this.table.caption;
+        caption.id = `${this.uid}-caption`;
+        this.captionText = caption.querySelector("[data-caption-title]").textContent.trim();
+        this.pages.closest("nav").setAttribute("aria-label", `${this.captionText} pages`);
+
+        this.bind();
+        this.setRows(rows, true);
+        new ResizeObserver(() => this.updateScrollable()).observe(this.scroll);
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtDataTable = {
+          setRows: (next) => this.setRows(next),
+          setState: (state) => this.setState(state),
+          getSelected: () => [...this.selected],
+          clearSelection: () => this.clearSelection(),
+        };
+      }
+
+      bind() {
+        this.columns.forEach((col) => col.button && col.button.addEventListener("click", () => this.sortBy(col)));
+        this.pageCheck.addEventListener("change", () => this.selectPage(this.pageCheck.checked));
+        this.tbody.addEventListener("change", (event) => {
+          const input = event.target.closest("input[data-id]");
+          if (input) this.toggleRow(input.dataset.id, input.checked);
+        });
+        this.filter.addEventListener("input", () => this.setQuery(this.filter.value));
+        this.sizeSelect.addEventListener("change", () => this.setPageSize(Number(this.sizeSelect.value)));
+        this.root.addEventListener("click", (event) => {
+          const target = event.target.closest("button");
+          if (!target || !this.root.contains(target)) return;
+          if ("page" in target.dataset) this.goTo(Number(target.dataset.page));
+          else if (target.dataset.nav) this.goTo(this.page + (target.dataset.nav === "next" ? 1 : -1));
+          else if (target.dataset.action) this.act(target.dataset.action);
+        });
+      }
+
+      act(action) {
+        if (action === "clear-filter") {
+          this.filter.value = "";
+          this.setQuery("");
+          this.filter.focus();
+        } else if (action === "select-matching") {
+          this.selectableIds(this.view).forEach((id) => this.selected.add(id));
+          this.syncSelection();
+          this.announce(`All ${this.selected.size} ${this.nouns} selected.`);
+          this.selectionBar.querySelector("[data-action='clear-selection']").focus();
+        } else if (action === "clear-selection") {
+          this.clearSelection();
+          this.pageCheck.focus();
+        } else if (action === "retry") {
+          this.root.dispatchEvent(new CustomEvent("wt-datatable:retry", { bubbles: true }));
+        }
+      }
+
+      /* ----- data ----- */
+
+      setRows(rows, silent = false) {
+        this.rows = (Array.isArray(rows) ? rows : []).map((row, index) => ({ ...row, _index: index }));
+        const ids = new Set(this.rows.map((row) => String(row.id)));
+        [...this.selected].forEach((id) => ids.has(id) || this.selected.delete(id));
+        this.rowEls = new Map(this.rows.map((row) => [String(row.id), this.buildRow(row)]));
+        const wasBusy = this.state !== "ready";
+        this.state = "ready";
+        this.render();
+        if (!silent && wasBusy) this.announce(`${this.rows.length} ${this.rows.length === 1 ? this.noun : this.nouns} loaded.`);
+      }
+
+      setState(state, silent = false) {
+        if (state === "ready") return this.render();
+        this.state = state === "error" ? "error" : "loading";
+        this.render();
+        if (silent) return;
+        if (this.state === "loading") this.announce(`Loading ${this.nouns}.`);
+        else this.announce(this.template("error").content.querySelector("[data-title]").textContent.trim() + ".");
+      }
+
+      computeView() {
+        const query = fold(this.query.trim());
+        const filterCols = this.columns.filter((col) => col.filterable);
+        let view = query
+          ? this.rows.filter((row) => filterCols.some((col) => row[col.key] != null && fold(row[col.key]).includes(query)))
+          : this.rows.slice();
+        const col = this.columns.find((c) => c.key === this.sort.key);
+        if (col) {
+          const sign = this.sort.dir === "descending" ? -1 : 1;
+          view.sort((a, b) => {
+            const va = a[col.key];
+            const vb = b[col.key];
+            // Missing values sort last in both directions; ties keep the original order.
+            if (va == null || vb == null) return (va == null) - (vb == null) || a._index - b._index;
+            return sign * this.compare(va, vb, col.type) || a._index - b._index;
+          });
+        }
+        return view;
+      }
+
+      compare(a, b, type) {
+        if (type === "number") return Number(a) - Number(b);
+        if (type === "date") return Date.parse(a) - Date.parse(b);
+        return collator.compare(String(a), String(b));
+      }
+
+      selectableIds(rows) {
+        return rows.filter((row) => row.selectable !== false).map((row) => String(row.id));
+      }
+
+      /* ----- actions ----- */
+
+      sortBy(col) {
+        if (this.state !== "ready") return;
+        const sameColumn = this.sort.key === col.key;
+        this.sort = { key: col.key, dir: sameColumn && this.sort.dir === "ascending" ? "descending" : "ascending" };
+        this.page = 0;
+        this.render();
+        this.announce(`Sorted by ${col.label}, ${this.sort.dir}.`);
+      }
+
+      setQuery(value) {
+        this.query = value;
+        this.page = 0;
+        this.render();
+        clearTimeout(this.queryTimer);
+        this.queryTimer = setTimeout(() => {
+          if (!this.query.trim()) return this.announce(`Filter cleared. ${this.rows.length} ${this.nouns}.`);
+          const n = this.view.length;
+          this.announce(n ? `${n} ${n === 1 ? this.noun : this.nouns} match.` : `No ${this.nouns} match.`);
+        }, 500);
+      }
+
+      setPageSize(size) {
+        const firstRow = this.page * this.pageSize;
+        this.pageSize = size;
+        this.page = Math.floor(firstRow / size);
+        this.render();
+        this.announce(`Showing ${size} ${this.nouns} per page.`);
+      }
+
+      goTo(page) {
+        if (this.state !== "ready") return;
+        const count = this.pageCount();
+        const next = Math.min(Math.max(0, page), count - 1);
+        if (next === this.page) return;
+        this.page = next;
+        this.render();
+        this.scroll.scrollTop = 0;
+        this.announce(`Page ${next + 1} of ${count}.`);
+      }
+
+      toggleRow(id, on) {
+        if (on) this.selected.add(id);
+        else this.selected.delete(id);
+        this.syncSelection();
+      }
+
+      selectPage(on) {
+        const ids = this.selectableIds(this.pageRows);
+        ids.forEach((id) => (on ? this.selected.add(id) : this.selected.delete(id)));
+        this.syncSelection();
+        this.announce(on ? `${ids.length} ${this.nouns} on this page selected.` : `${ids.length} ${this.nouns} on this page deselected.`);
+      }
+
+      clearSelection() {
+        this.selected.clear();
+        this.syncSelection();
+        this.announce("Selection cleared.");
+      }
+
+      pageCount() {
+        return Math.max(1, Math.ceil(this.view.length / this.pageSize));
+      }
+
+      /* ----- rendering ----- */
+
+      render() {
+        const focus = this.captureFocus();
+        this.view = this.state === "ready" ? this.computeView() : [];
+        const count = this.pageCount();
+        this.page = Math.min(Math.max(0, this.page), count - 1);
+        const start = this.page * this.pageSize;
+        this.pageRows = this.view.slice(start, start + this.pageSize);
+        const ready = this.state === "ready";
+        const hasRows = ready && this.rows.length > 0;
+
+        this.table.setAttribute("aria-busy", String(this.state === "loading"));
+        this.filter.disabled = !hasRows;
+        this.columns.forEach((col) => {
+          if (col.button) col.button.disabled = !hasRows;
+          if (col.button && col.key === this.sort.key) col.th.setAttribute("aria-sort", this.sort.dir);
+          else col.th.removeAttribute("aria-sort");
+        });
+
+        let body;
+        if (this.state === "loading") body = this.skeletonRows();
+        else if (this.state === "error") body = [this.stateRow("error")];
+        else if (!this.rows.length) body = [this.stateRow("empty")];
+        else if (!this.view.length) body = [this.stateRow("filtered")];
+        else body = this.pageRows.map((row) => this.rowEls.get(String(row.id)));
+        this.tbody.replaceChildren(...body);
+
+        this.countEl.textContent = !ready || !this.rows.length
+          ? ""
+          : this.query.trim()
+            ? `${this.view.length} of ${this.rows.length}`
+            : String(this.rows.length);
+
+        this.footer.hidden = this.state === "error" || (ready && !this.view.length);
+        this.sizeSelect.disabled = !ready;
+        this.range.textContent = ready
+          ? `${start + 1}–${start + this.pageRows.length} of ${this.view.length}`
+          : "Loading…";
+        this.renderPager(count, ready);
+        this.syncSelection(false);
+        this.restoreFocus(focus);
+        this.updateScrollable();
+      }
+
+      buildRow(row) {
+        const tr = make("tr", "wt-dt__row");
+        tr.setAttribute("role", "row");
+        tr.dataset.row = String(row.id);
+        if (row.status) tr.dataset.status = row.status;
+
+        const checkCell = make("td", "wt-dt__check");
+        checkCell.setAttribute("role", "cell");
+        const check = this.template("check").content.firstElementChild.cloneNode(true);
+        const input = check.querySelector("input");
+        input.dataset.id = String(row.id);
+        const headerCol = this.columns.find((col) => col.rowHeader) || this.columns[0];
+        input.setAttribute("aria-label", `Select ${row[headerCol.key]}`);
+        input.disabled = row.selectable === false;
+        checkCell.append(check);
+        tr.append(checkCell);
+
+        this.columns.forEach((col) => {
+          const cell = make(col.rowHeader ? "th" : "td");
+          if (col.rowHeader) {
+            cell.scope = "row";
+            cell.setAttribute("role", "rowheader");
+          } else {
+            cell.setAttribute("role", "cell");
+          }
+          cell.dataset.stack = col.stack;
+          if (col.type === "number") cell.classList.add("wt-dt__num");
+          if (col.type === "date") cell.classList.add("wt-dt__date");
+          const label = make("span", "wt-dt__label", col.label);
+          label.setAttribute("aria-hidden", "true");
+          cell.append(label, this.formatValue(row[col.key], col));
+          tr.append(cell);
+        });
+        return tr;
+      }
+
+      formatValue(value, col) {
+        const out = make("span", "wt-dt__value");
+        if (value == null || value === "") {
+          out.classList.add("wt-dt__none");
+          out.textContent = col.empty || "None";
+        } else if (col.format === "money") {
+          out.textContent = formatMoney.format(Number(value));
+        } else if (col.format === "date") {
+          const time = make("time", null, formatDate.format(new Date(value)));
+          time.dateTime = value;
+          out.append(time);
+        } else if (col.format === "status") {
+          const status = make("span", `wt-dt__status wt-dt__status--${String(value).replace(/[^a-z-]/gi, "")}`);
+          const dot = make("span", "wt-dt__dot");
+          dot.setAttribute("aria-hidden", "true");
+          status.append(dot, document.createTextNode(STATUS_LABELS[value] || String(value)));
+          out.append(status);
+        } else if (col.format === "code") {
+          out.classList.add("wt-dt__code");
+          out.textContent = String(value);
+        } else {
+          out.textContent = String(value);
+        }
+        return out;
+      }
+
+      skeletonRows() {
+        const rows = [];
+        for (let i = 0; i < 5; i++) {
+          const tr = make("tr", "wt-dt__row");
+          tr.setAttribute("aria-hidden", "true");
+          const checkCell = make("td", "wt-dt__check");
+          checkCell.append(make("span", "wt-dt__skel wt-dt__skel--box"));
+          tr.append(checkCell);
+          this.columns.forEach((col, c) => {
+            const cell = make("td", col.type === "number" ? "wt-dt__num" : "");
+            cell.dataset.stack = col.stack;
+            const bar = make("span", "wt-dt__skel");
+            bar.style.width = SKELETON_WIDTHS[c % SKELETON_WIDTHS.length];
+            cell.append(bar);
+            tr.append(cell);
+          });
+          rows.push(tr);
+        }
+        return rows;
+      }
+
+      stateRow(name) {
+        const tr = make("tr", "wt-dt__state-row");
+        tr.setAttribute("role", "row");
+        const td = make("td", "wt-dt__state");
+        td.setAttribute("role", "cell");
+        td.colSpan = this.columnCount;
+        td.append(this.template(name).content.cloneNode(true));
+        const query = td.querySelector("[data-query]");
+        if (query) query.textContent = this.query.trim();
+        tr.append(td);
+        return tr;
+      }
+
+      renderPager(count, ready) {
+        const items = pageList(this.page, count).map((p) => {
+          const li = make("li");
+          if (p === null) {
+            const gap = make("span", "wt-dt__ellipsis", "…");
+            gap.setAttribute("aria-hidden", "true");
+            li.append(gap);
+            return li;
+          }
+          const button = make("button", "wt-dt__btn wt-dt__page", String(p + 1));
+          button.type = "button";
+          button.dataset.page = String(p);
+          button.setAttribute("aria-label", `Page ${p + 1}`);
+          if (p === this.page) button.setAttribute("aria-current", "page");
+          button.disabled = !ready;
+          li.append(button);
+          return li;
+        });
+        this.pages.replaceChildren(...items);
+        this.prev.disabled = !ready || this.page === 0;
+        this.next.disabled = !ready || this.page >= count - 1;
+      }
+
+      syncSelection(emit = true) {
+        this.rowEls.forEach((tr, id) => {
+          const on = this.selected.has(id);
+          tr.classList.toggle("is-selected", on);
+          tr.querySelector("input[data-id]").checked = on;
+        });
+
+        const pageIds = this.selectableIds(this.pageRows);
+        const onPage = pageIds.filter((id) => this.selected.has(id)).length;
+        this.pageCheck.disabled = this.state !== "ready" || pageIds.length === 0;
+        this.pageCheck.checked = pageIds.length > 0 && onPage === pageIds.length;
+        this.pageCheck.indeterminate = onPage > 0 && onPage < pageIds.length;
+        this.pageCheck.setAttribute("aria-label", `Select all ${this.nouns} on this page`);
+
+        const total = this.selected.size;
+        const viewIds = this.selectableIds(this.view);
+        const inView = viewIds.filter((id) => this.selected.has(id)).length;
+        const hidden = total - inView;
+        this.selectionBar.hidden = total === 0 || this.state !== "ready";
+        this.selectionText.textContent = total
+          ? `${total} selected${hidden ? `, ${hidden} hidden by the filter` : ""}`
+          : "";
+        const canSelectMore = this.pageCheck.checked && inView < viewIds.length;
+        this.selectMatching.hidden = !canSelectMore;
+        if (canSelectMore) {
+          this.selectMatching.textContent = this.query.trim()
+            ? `Select all ${viewIds.length} matching`
+            : `Select all ${viewIds.length} ${this.nouns}`;
+        }
+        if (emit) {
+          this.root.dispatchEvent(new CustomEvent("wt-datatable:selectionchange", {
+            bubbles: true,
+            detail: { ids: [...this.selected] },
+          }));
+        }
+      }
+
+      /* ----- focus, scrolling, announcements ----- */
+
+      captureFocus() {
+        const active = document.activeElement;
+        if (!active || !this.root.contains(active)) return null;
+        return { page: active.dataset.page, nav: active.dataset.nav, inBody: this.tbody.contains(active) };
+      }
+
+      // Re-rendering replaces pager buttons and body rows, so put focus back somewhere sensible.
+      restoreFocus(focus) {
+        if (!focus) return;
+        if (focus.page != null) {
+          const current = this.pages.querySelector("[aria-current='page']");
+          if (isVisible(current)) current.focus();
+        } else if (focus.nav) {
+          const same = focus.nav === "next" ? this.next : this.prev;
+          if (same.disabled) {
+            const other = focus.nav === "next" ? this.prev : this.next;
+            const current = this.pages.querySelector("[aria-current='page']");
+            if (isVisible(current)) current.focus();
+            else if (isVisible(other)) other.focus();
+            else this.table.focus();
+          }
+        } else if (focus.inBody && !this.root.contains(document.activeElement)) {
+          this.table.focus();
+        }
+      }
+
+      // The scroll box is a named, focusable region only while it actually scrolls.
+      updateScrollable() {
+        const s = this.scroll;
+        const scrolls = s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1;
+        if (scrolls) {
+          s.setAttribute("role", "region");
+          s.setAttribute("aria-labelledby", this.table.caption.id);
+          s.tabIndex = 0;
+        } else {
+          s.removeAttribute("role");
+          s.removeAttribute("aria-labelledby");
+          s.removeAttribute("tabindex");
+        }
+      }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-table]").forEach((root) => {
+      let rows = [];
+      const source = root.dataset.rows ? document.querySelector(root.dataset.rows) : null;
+      if (source) {
+        try {
+          rows = JSON.parse(source.textContent);
+        } catch (error) {
+          console.error("wt-datatable: rows are not valid JSON", error);
+        }
+      }
+      const table = new DataTable(root, rows);
+      if (root.dataset.state === "loading" || root.dataset.state === "error") table.setState(root.dataset.state, true);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    // The error example's retry always fails again, so the state stays visible.
+    document.querySelectorAll("[data-retry-fails]").forEach((el) => {
+      el.addEventListener("wt-datatable:retry", () => {
+        el.wtDataTable.setState("loading");
+        setTimeout(() => el.wtDataTable.setState("error"), 1200);
+      });
+    });
+  })();
+</script>
+</body>
+</html>

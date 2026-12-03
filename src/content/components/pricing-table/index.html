@@ -1,0 +1,1399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing table · Wish Themes component</title>
+<meta name="description" content="A three-plan comparison table with a monthly and yearly switch, a grouped feature matrix, sticky plan headers and a stacked per-plan layout in narrow containers.">
+<script>
+  /* specimen: pick the colour scheme before first paint (a host may override data-theme later) */
+  (function () {
+    var root = document.documentElement;
+    if (!root.hasAttribute("data-theme")) {
+      root.setAttribute("data-theme", window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    }
+  })();
+</script>
+<style>
+/* tokens: start (skip this block if the host page already defines the --wt-* tokens) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+/* tokens: end */
+
+/* component: start (pricing table) */
+.pt {
+  /* Offset for a host's own sticky or fixed header, so the plan row sticks below it. */
+  --pt-sticky-top: 0px;
+  container: pt / inline-size;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.pt *,
+.pt *::before,
+.pt *::after { box-sizing: border-box; }
+.pt [hidden] { display: none !important; }
+.pt p { margin: 0; }
+.pt-vh {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Billing period: native radios, drawn as a two-part control. */
+.pt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 3) calc(var(--wt-space) * 6);
+  margin-bottom: calc(var(--wt-space) * 4);
+}
+.pt-billing {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.pt-billing legend {
+  float: left;
+  padding: 0;
+  margin: 0 calc(var(--wt-space) * 3) 0 0;
+  line-height: 36px;
+  font-weight: 600;
+}
+.pt-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  background: var(--wt-bg);
+}
+.pt-seg label {
+  position: relative;
+  display: inline-flex;
+}
+.pt-seg input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pt-seg input:disabled { cursor: not-allowed; }
+.pt-seg-face {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 30px;
+  padding: 0 calc(var(--wt-space) * 3);
+  border-radius: calc(var(--wt-radius) - 2px);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--wt-duration) ease, color var(--wt-duration) ease;
+}
+.pt-seg input:hover:not(:checked):not(:disabled) + .pt-seg-face { background: var(--wt-surface-2); }
+.pt-seg input:checked + .pt-seg-face {
+  background: var(--wt-accent);
+  color: var(--wt-on-accent);
+}
+.pt-seg input:focus-visible + .pt-seg-face {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.pt-seg input:disabled + .pt-seg-face { color: var(--wt-muted); }
+.pt-save {
+  font-weight: 400;
+  font-size: 13px;
+}
+.pt-seg input:not(:checked) + .pt-seg-face .pt-save { color: var(--wt-muted); }
+.pt-billing-hint {
+  clear: left;
+  padding-top: calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.pt-fineprint {
+  color: var(--wt-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Error banner (data-state="error") */
+.pt-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  margin-bottom: calc(var(--wt-space) * 4);
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4);
+  border: 1px solid var(--wt-danger);
+  border-radius: var(--wt-radius);
+  background: var(--wt-bg);
+}
+.pt-error .pt-icon { color: var(--wt-danger); flex: none; }
+.pt-error-text { flex: 1 1 220px; }
+.pt-btn[aria-disabled="true"] { color: var(--wt-muted); cursor: progress; }
+.pt-table:focus-visible,
+.pt-stack:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.pt-table:focus:not(:focus-visible),
+.pt-stack:focus:not(:focus-visible) { outline: none; }
+
+/* The comparison table */
+.pt-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.pt-col-feature { width: 31%; }
+.pt-table th,
+.pt-table td {
+  padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 4);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--wt-border);
+  overflow-wrap: anywhere;
+}
+.pt-table th { font-weight: 400; }
+.pt-table tbody td,
+.pt-table thead th,
+.pt-table thead td.pt-price-cell,
+.pt-table thead td.pt-cta-cell { border-left: 1px solid var(--wt-border); }
+
+/* The two plan rows stay in view while the matrix scrolls under them. */
+.pt-table thead {
+  position: sticky;
+  top: var(--pt-sticky-top);
+  z-index: 1;
+}
+.pt-table thead th,
+.pt-table thead td { background: var(--wt-bg); }
+.pt-table thead tr:first-child > * {
+  padding-top: calc(var(--wt-space) * 3);
+  padding-bottom: calc(var(--wt-space) * 1);
+  border-bottom: 0;
+}
+.pt-table thead td.pt-corner {
+  vertical-align: bottom;
+  border-bottom-color: var(--wt-border-strong);
+}
+.pt-table thead td.pt-price-cell {
+  padding-top: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* Calls to action get their own row, so they line up even when a note wraps. */
+.pt-table thead td.pt-cta-cell {
+  padding-top: calc(var(--wt-space) * 3);
+  padding-bottom: calc(var(--wt-space) * 3);
+  vertical-align: bottom;
+  border-bottom-color: var(--wt-border-strong);
+}
+.pt-plan-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--wt-space) * 2);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.pt-tag {
+  padding: 0 calc(var(--wt-space) * 1.5);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius-sm);
+  color: var(--wt-accent);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.pt-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(var(--wt-space) * 1.5);
+}
+.pt-amount {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.pt-unit,
+.pt-note,
+.pt-unavailable {
+  color: var(--wt-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.pt-unavailable { display: none; padding: calc(var(--wt-space) * 1.5) 0; }
+.pt-note { min-height: 18px; }
+.pt-cta,
+.pt-current,
+.pt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3.5);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease, border-color var(--wt-duration) ease;
+}
+.pt-cta,
+.pt-current { width: 100%; }
+.pt-plan-block > .pt-cta,
+.pt-plan-block > .pt-current { margin-top: calc(var(--wt-space) * 3); }
+.pt-cta:hover,
+.pt-btn:hover { background: var(--wt-surface-2); }
+.pt-cta--primary {
+  border-color: var(--wt-accent);
+  background: var(--wt-accent);
+  color: var(--wt-on-accent);
+}
+.pt-cta--primary:hover {
+  border-color: color-mix(in srgb, var(--wt-accent) 84%, var(--wt-text));
+  background: color-mix(in srgb, var(--wt-accent) 84%, var(--wt-text));
+}
+.pt-cta:focus-visible,
+.pt-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.pt-current {
+  border-style: dashed;
+  border-color: var(--wt-border);
+  background: var(--wt-surface);
+  color: var(--wt-muted);
+  cursor: default;
+}
+
+/* Group rows and feature rows */
+.pt-table .pt-group th {
+  padding-top: calc(var(--wt-space) * 5);
+  padding-bottom: calc(var(--wt-space) * 2);
+  border-left: 0;
+  font-weight: 600;
+}
+.pt-table tbody th[scope="row"] { color: var(--wt-text); }
+.pt-table tbody tr:not(.pt-group):hover > * { background: var(--wt-surface); }
+.pt-hint {
+  display: block;
+  color: var(--wt-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.pt-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+.pt-yes path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pt-no { color: var(--wt-muted); }
+.pt-no path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.pt-alert circle:first-child,
+.pt-alert path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.pt-alert circle:last-child { fill: currentColor; }
+
+/* Loading: amounts and notes become placeholders, and the table is marked busy. */
+.pt[data-state="loading"] .pt-price,
+.pt[data-state="loading"] .pt-note {
+  position: relative;
+  visibility: hidden;
+}
+.pt[data-state="loading"] .pt-price::after,
+.pt[data-state="loading"] .pt-note::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  visibility: visible;
+  border-radius: var(--wt-radius-sm);
+  background: var(--wt-surface-2);
+  animation: pt-pulse 1400ms ease-in-out infinite;
+}
+.pt[data-state="loading"] .pt-price::after { top: 4px; bottom: 4px; width: min(120px, 80%); }
+.pt[data-state="loading"] .pt-note::after { top: 3px; bottom: 3px; width: min(160px, 95%); }
+@keyframes pt-pulse { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .pt[data-state="loading"] .pt-price::after,
+  .pt[data-state="loading"] .pt-note::after { animation: none; }
+}
+/* Error: prices are unknown, so they are replaced, not left stale. */
+.pt[data-state="error"] .pt-price,
+.pt[data-state="error"] .pt-note { display: none; }
+.pt[data-state="error"] .pt-unavailable { display: block; }
+
+/* Stacked, one plan after another, when the component itself is narrower than 640px. */
+.pt-stack { display: none; }
+.pt-plan-block { padding-bottom: calc(var(--wt-space) * 6); }
+.pt-plan-block + .pt-plan-block {
+  padding-top: calc(var(--wt-space) * 2);
+  border-top: 1px solid var(--wt-border-strong);
+}
+.pt-plan-sticky {
+  position: sticky;
+  top: var(--pt-sticky-top);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 calc(var(--wt-space) * 3);
+  padding: calc(var(--wt-space) * 3) 0 calc(var(--wt-space) * 2);
+  border-bottom: 1px solid var(--wt-border);
+  background: var(--wt-bg);
+}
+.pt-plan-heading {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.pt-plan-heading .pt-plan-name { display: inline-flex; }
+.pt-plan-block > .pt-note,
+.pt-plan-block > .pt-unavailable { padding-top: calc(var(--wt-space) * 2); }
+.pt-group-heading {
+  margin: calc(var(--wt-space) * 5) 0 0;
+  padding-bottom: calc(var(--wt-space) * 2);
+  border-bottom: 1px solid var(--wt-border);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.pt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pt-plan-block > .pt-list:first-of-type { margin-top: calc(var(--wt-space) * 4); border-top: 1px solid var(--wt-border); }
+.pt-item {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 2);
+  padding: calc(var(--wt-space) * 2) 0;
+  border-bottom: 1px solid var(--wt-border);
+}
+.pt-item .pt-icon { flex: none; margin-top: 2px; }
+.pt-item-name { flex: 1 1 auto; min-width: 0; }
+.pt-item-value {
+  flex: 0 1 50%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pt-item--no { color: var(--wt-muted); }
+
+@container pt (max-width: 639px) {
+  .pt.is-ready .pt-scroll { display: none; }
+  .pt.is-ready .pt-stack { display: block; }
+  .pt:not(.is-ready) .pt-scroll { overflow-x: auto; }
+  .pt:not(.is-ready) .pt-table { min-width: 600px; }
+  .pt-seg-face,
+  .pt-cta,
+  .pt-current,
+  .pt-btn { min-height: 44px; }
+  .pt-billing legend { line-height: 44px; }
+  .pt-seg { display: flex; }
+  .pt-seg label { flex: 1 1 0; }
+  .pt-seg-face { width: 100%; justify-content: center; }
+  .pt-billing legend { float: none; display: block; line-height: 20px; margin-bottom: calc(var(--wt-space) * 2); }
+  .pt-billing { width: 100%; }
+}
+/* component: end */
+
+/* specimen: everything below styles the page around the component, not the component */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 6) calc(var(--wt-space) * 20);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 3) calc(var(--wt-space) * 6);
+  margin-bottom: calc(var(--wt-space) * 6);
+}
+.sp-head h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p {
+  max-width: 62ch;
+  margin: calc(var(--wt-space) * 1) 0 0;
+  color: var(--wt-muted);
+}
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 30px;
+  padding: 0 calc(var(--wt-space) * 3);
+  border: 0;
+  border-radius: calc(var(--wt-radius) - 2px);
+  background: transparent;
+  color: var(--wt-text);
+  font: inherit;
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] { background: var(--wt-surface-2); font-weight: 600; }
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-state {
+  margin-top: calc(var(--wt-space) * 16);
+  padding-top: calc(var(--wt-space) * 6);
+  border-top: 1px solid var(--wt-border);
+}
+.sp-state:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+.sp-state > h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-state > p {
+  max-width: 70ch;
+  margin: calc(var(--wt-space) * 1) 0 calc(var(--wt-space) * 5);
+  color: var(--wt-muted);
+}
+.sp-state:first-of-type > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sp-narrow {
+  width: 360px;
+  max-width: 100%;
+  min-width: 280px;
+  padding: calc(var(--wt-space) * 4);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  resize: horizontal;
+  overflow: auto;
+}
+.sp-tools { margin-top: calc(var(--wt-space) * 3); }
+.sp-btn {
+  min-height: 32px;
+  padding: 0 calc(var(--wt-space) * 3);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  background: var(--wt-bg);
+  color: var(--wt-text);
+  font: inherit;
+  cursor: pointer;
+}
+.sp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--wt-space) * 4);
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  background: var(--wt-surface);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--wt-text) 14%, transparent);
+  font-family: var(--wt-font-mono);
+  font-size: 13px;
+}
+.sp-toast:empty { display: none; }
+@media (max-width: 640px) {
+  .sp { padding: calc(var(--wt-space) * 5) calc(var(--wt-space) * 4) calc(var(--wt-space) * 16); }
+  .sp-scheme button { min-height: 40px; }
+}
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Pricing table</h1>
+      <p>Three plans compared feature by feature. Switch between monthly and yearly billing, scroll the matrix with the plan row held in view, or narrow the container to get one plan at a time.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-sp-theme="light" aria-pressed="true">Light</button>
+      <button type="button" data-sp-theme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-state" aria-labelledby="st-live">
+      <h2 id="st-live">Live: monthly billing</h2>
+
+<!-- component: start (pricing table) -->
+<div class="pt" data-pricing-table data-locale="en-US" data-currency="USD">
+  <div class="pt-bar">
+    <fieldset class="pt-billing">
+      <legend>Billing</legend>
+      <div class="pt-seg">
+        <label><input type="radio" name="pt-billing-live" value="monthly" checked><span class="pt-seg-face">Monthly</span></label>
+        <label><input type="radio" name="pt-billing-live" value="yearly"><span class="pt-seg-face">Yearly <span class="pt-save">2 months free</span></span></label>
+      </div>
+    </fieldset>
+    <p class="pt-fineprint">Prices in US dollars, excluding sales tax.</p>
+  </div>
+  <div class="pt-error" data-pt-error hidden>
+    <svg class="pt-icon pt-alert" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75"/><circle cx="8" cy="11.1" r="0.9"/></svg>
+    <p class="pt-error-text">Prices for your region could not be loaded. The plans and features below are still accurate.</p>
+    <button type="button" class="pt-btn" data-pt-retry>Try again</button>
+  </div>
+  <p class="pt-vh" data-pt-live aria-live="polite"></p>
+
+  <div class="pt-scroll">
+    <table class="pt-table">
+      <caption class="pt-vh">Plans compared: Starter, Team and Business, with prices and features</caption>
+      <colgroup><col class="pt-col-feature"><col><col><col></colgroup>
+      <thead>
+        <tr>
+          <td class="pt-corner" rowspan="3"></td>
+          <th scope="col" class="pt-plan"><span class="pt-plan-name">Starter</span></th>
+          <th scope="col" class="pt-plan"><span class="pt-plan-name">Team</span></th>
+          <th scope="col" class="pt-plan"><span class="pt-plan-name">Business</span></th>
+        </tr>
+        <tr>
+          <td class="pt-price-cell" data-plan="starter" data-monthly="0" data-yearly="0">
+            <p class="pt-price"><span class="pt-amount">$0</span> <span class="pt-unit">for up to 3 people</span></p>
+            <p class="pt-note">No card needed</p>
+          </td>
+          <td class="pt-price-cell" data-plan="team" data-monthly="18" data-yearly="180" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+            <p class="pt-price"><span class="pt-amount">$18</span> <span class="pt-unit">per seat / month</span></p>
+            <p class="pt-note">Billed monthly, cancel any time</p>
+          </td>
+          <td class="pt-price-cell" data-plan="business" data-monthly="42" data-yearly="420" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+            <p class="pt-price"><span class="pt-amount">$42</span> <span class="pt-unit">per seat / month</span></p>
+            <p class="pt-note">Billed monthly, cancel any time</p>
+          </td>
+        </tr>
+        <tr>
+          <td class="pt-cta-cell"><a class="pt-cta" href="/signup?plan=starter&amp;billing=monthly" data-pt-cta>Start free</a></td>
+          <td class="pt-cta-cell"><a class="pt-cta pt-cta--primary" href="/signup?plan=team&amp;billing=monthly" data-pt-cta>Start 14-day trial</a></td>
+          <td class="pt-cta-cell"><a class="pt-cta" href="/contact-sales?plan=business&amp;billing=monthly" data-pt-cta>Talk to sales</a></td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Best for</th>
+          <td>Trying it out with a small group</td>
+          <td>Teams of 4 to 50 who plan work together</td>
+          <td>Organizations with security reviews and many teams</td>
+        </tr>
+      </tbody>
+      <tbody>
+        <tr class="pt-group"><th scope="rowgroup" colspan="4">Workspace</th></tr>
+        <tr><th scope="row">Members</th><td>Up to 3</td><td>Up to 50</td><td>Unlimited</td></tr>
+        <tr><th scope="row">Projects</th><td>5</td><td>Unlimited</td><td>Unlimited</td></tr>
+        <tr><th scope="row">File storage</th><td>2 GB in total</td><td>25 GB per seat</td><td>100 GB per seat</td></tr>
+        <tr><th scope="row">Version history</th><td>7 days</td><td>90 days</td><td>Unlimited</td></tr>
+        <tr><th scope="row">Guest access</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>5 guests per project</td><td>Unlimited guests</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="pt-group"><th scope="rowgroup" colspan="4">Collaboration</th></tr>
+        <tr><th scope="row">Comments, mentions and assignees</th><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+        <tr><th scope="row">Timeline and workload views</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+        <tr><th scope="row">Private projects</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+        <tr><th scope="row">Automation runs<span class="pt-hint">Rules that assign, move or notify for you</span></th><td>100 a month</td><td>2,500 a month</td><td>25,000 a month</td></tr>
+        <tr><th scope="row">Integrations</th><td>3 of 41</td><td>All 41</td><td>All 41, plus webhooks and the API</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="pt-group"><th scope="rowgroup" colspan="4">Admin and security</th></tr>
+        <tr><th scope="row">Require two-step sign-in</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+        <tr><th scope="row">Audit log</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Last 30 days</td><td>Last 12 months, exportable</td></tr>
+        <tr><th scope="row">Single sign-on (SAML)</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+        <tr><th scope="row">Custom roles</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+        <tr><th scope="row">Data stored in the EU or US</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Your choice, set per workspace</td></tr>
+      </tbody>
+      <tbody>
+        <tr class="pt-group"><th scope="rowgroup" colspan="4">Support</th></tr>
+        <tr><th scope="row">Help center and community forum</th><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+        <tr><th scope="row">Email support</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Reply within 1 business day</td><td>Reply within 4 hours</td></tr>
+        <tr><th scope="row">Onboarding sessions</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Two live sessions of 60 minutes</td></tr>
+        <tr><th scope="row">Uptime commitment</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>99.95% a month, in the contract</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pt-stack"></div>
+</div>
+<!-- component: end -->
+
+    </section>
+
+    <section class="sp-state" aria-labelledby="st-yearly">
+      <h2 id="st-yearly">Yearly billing selected</h2>
+      <p>The yearly option is checked in the markup, so prices are recomputed on load: the per-month equivalent, the yearly total and the saving. Links carry <code>billing=yearly</code>. Trimmed to two groups here.</p>
+      <div class="pt" data-pricing-table data-locale="en-US" data-currency="USD">
+        <div class="pt-bar">
+          <fieldset class="pt-billing">
+            <legend>Billing</legend>
+            <div class="pt-seg">
+              <label><input type="radio" name="pt-billing-yearly" value="monthly"><span class="pt-seg-face">Monthly</span></label>
+              <label><input type="radio" name="pt-billing-yearly" value="yearly" checked><span class="pt-seg-face">Yearly <span class="pt-save">2 months free</span></span></label>
+            </div>
+          </fieldset>
+          <p class="pt-fineprint">Prices in US dollars, excluding sales tax.</p>
+        </div>
+        <div class="pt-error" data-pt-error hidden>
+          <svg class="pt-icon pt-alert" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75"/><circle cx="8" cy="11.1" r="0.9"/></svg>
+          <p class="pt-error-text">Prices for your region could not be loaded. The plans and features below are still accurate.</p>
+          <button type="button" class="pt-btn" data-pt-retry>Try again</button>
+        </div>
+        <p class="pt-vh" data-pt-live aria-live="polite"></p>
+        <div class="pt-scroll">
+          <table class="pt-table">
+            <caption class="pt-vh">Plans compared: Starter, Team and Business, with prices and features</caption>
+            <colgroup><col class="pt-col-feature"><col><col><col></colgroup>
+            <thead>
+              <tr>
+                <td class="pt-corner" rowspan="3"></td>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Starter</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Team</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Business</span></th>
+              </tr>
+              <tr>
+                <td class="pt-price-cell" data-plan="starter" data-monthly="0" data-yearly="0">
+                  <p class="pt-price"><span class="pt-amount">$0</span> <span class="pt-unit">for up to 3 people</span></p>
+                  <p class="pt-note">No card needed</p>
+                </td>
+                <td class="pt-price-cell" data-plan="team" data-monthly="18" data-yearly="180" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">$18</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">Billed monthly, cancel any time</p>
+                </td>
+                <td class="pt-price-cell" data-plan="business" data-monthly="42" data-yearly="420" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">$42</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">Billed monthly, cancel any time</p>
+                </td>
+              </tr>
+              <tr>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/signup?plan=starter&amp;billing=monthly" data-pt-cta>Start free</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta pt-cta--primary" href="/signup?plan=team&amp;billing=monthly" data-pt-cta>Start 14-day trial</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/contact-sales?plan=business&amp;billing=monthly" data-pt-cta>Talk to sales</a></td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="pt-group"><th scope="rowgroup" colspan="4">Workspace</th></tr>
+              <tr><th scope="row">Members</th><td>Up to 3</td><td>Up to 50</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Projects</th><td>5</td><td>Unlimited</td><td>Unlimited</td></tr>
+              <tr><th scope="row">File storage</th><td>2 GB in total</td><td>25 GB per seat</td><td>100 GB per seat</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="pt-group"><th scope="rowgroup" colspan="4">Support</th></tr>
+              <tr><th scope="row">Email support</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Reply within 1 business day</td><td>Reply within 4 hours</td></tr>
+              <tr><th scope="row">Onboarding sessions</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Two live sessions of 60 minutes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pt-stack"></div>
+      </div>
+    </section>
+
+    <section class="sp-state" aria-labelledby="st-narrow">
+      <h2 id="st-narrow">Narrow container: one plan after another</h2>
+      <p>The layout follows the width of the component, not the window. Below 640px each plan becomes its own section, with its name and price held at the top while its features scroll. Drag the corner of the dashed box to resize it.</p>
+      <div class="sp-narrow">
+        <div class="pt" data-pricing-table data-locale="en-US" data-currency="USD">
+          <div class="pt-bar">
+            <fieldset class="pt-billing">
+              <legend>Billing</legend>
+              <div class="pt-seg">
+                <label><input type="radio" name="pt-billing-narrow" value="monthly" checked><span class="pt-seg-face">Monthly</span></label>
+                <label><input type="radio" name="pt-billing-narrow" value="yearly"><span class="pt-seg-face">Yearly <span class="pt-save">2 months free</span></span></label>
+              </div>
+            </fieldset>
+            <p class="pt-fineprint">Prices in US dollars, excluding sales tax.</p>
+          </div>
+          <div class="pt-error" data-pt-error hidden>
+            <svg class="pt-icon pt-alert" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75"/><circle cx="8" cy="11.1" r="0.9"/></svg>
+            <p class="pt-error-text">Prices for your region could not be loaded. The plans and features below are still accurate.</p>
+            <button type="button" class="pt-btn" data-pt-retry>Try again</button>
+          </div>
+          <p class="pt-vh" data-pt-live aria-live="polite"></p>
+          <div class="pt-scroll">
+            <table class="pt-table">
+              <caption class="pt-vh">Plans compared: Starter, Team and Business, with prices and features</caption>
+              <colgroup><col class="pt-col-feature"><col><col><col></colgroup>
+              <thead>
+                <tr>
+                  <td class="pt-corner" rowspan="3"></td>
+                  <th scope="col" class="pt-plan"><span class="pt-plan-name">Starter</span></th>
+                  <th scope="col" class="pt-plan"><span class="pt-plan-name">Team</span></th>
+                  <th scope="col" class="pt-plan"><span class="pt-plan-name">Business</span></th>
+                </tr>
+                <tr>
+                  <td class="pt-price-cell" data-plan="starter" data-monthly="0" data-yearly="0">
+                    <p class="pt-price"><span class="pt-amount">$0</span> <span class="pt-unit">for up to 3 people</span></p>
+                    <p class="pt-note">No card needed</p>
+                  </td>
+                  <td class="pt-price-cell" data-plan="team" data-monthly="18" data-yearly="180" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                    <p class="pt-price"><span class="pt-amount">$18</span> <span class="pt-unit">per seat / month</span></p>
+                    <p class="pt-note">Billed monthly, cancel any time</p>
+                  </td>
+                  <td class="pt-price-cell" data-plan="business" data-monthly="42" data-yearly="420" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                    <p class="pt-price"><span class="pt-amount">$42</span> <span class="pt-unit">per seat / month</span></p>
+                    <p class="pt-note">Billed monthly, cancel any time</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="pt-cta-cell"><a class="pt-cta" href="/signup?plan=starter&amp;billing=monthly" data-pt-cta>Start free</a></td>
+                  <td class="pt-cta-cell"><a class="pt-cta pt-cta--primary" href="/signup?plan=team&amp;billing=monthly" data-pt-cta>Start 14-day trial</a></td>
+                  <td class="pt-cta-cell"><a class="pt-cta" href="/contact-sales?plan=business&amp;billing=monthly" data-pt-cta>Talk to sales</a></td>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Best for</th><td>Trying it out with a small group</td><td>Teams of 4 to 50 who plan work together</td><td>Organizations with security reviews and many teams</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="pt-group"><th scope="rowgroup" colspan="4">Workspace</th></tr>
+                <tr><th scope="row">Members</th><td>Up to 3</td><td>Up to 50</td><td>Unlimited</td></tr>
+                <tr><th scope="row">Projects</th><td>5</td><td>Unlimited</td><td>Unlimited</td></tr>
+                <tr><th scope="row">Guest access</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>5 guests per project</td><td>Unlimited guests</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="pt-group"><th scope="rowgroup" colspan="4">Admin and security</th></tr>
+                <tr><th scope="row">Require two-step sign-in</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+                <tr><th scope="row">Single sign-on (SAML)</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pt-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sp-state" aria-labelledby="st-inapp">
+      <h2 id="st-inapp">In the app: current plan, and a disabled option</h2>
+      <p>Shown to a workspace already on Team, paid monthly under a contract. The current plan has no button, the other plans say what changes, and yearly billing is disabled with the reason given next to it.</p>
+      <div class="pt" data-pricing-table data-locale="en-US" data-currency="USD">
+        <div class="pt-bar">
+          <fieldset class="pt-billing">
+            <legend>Billing</legend>
+            <div class="pt-seg">
+              <label><input type="radio" name="pt-billing-inapp" value="monthly" checked><span class="pt-seg-face">Monthly</span></label>
+              <label><input type="radio" name="pt-billing-inapp" value="yearly" disabled aria-describedby="pt-inapp-hint"><span class="pt-seg-face">Yearly <span class="pt-save">2 months free</span></span></label>
+            </div>
+            <p class="pt-billing-hint" id="pt-inapp-hint">Yearly billing can start at your renewal on 14 January 2027.</p>
+          </fieldset>
+          <p class="pt-fineprint">Prices in US dollars, excluding sales tax.</p>
+        </div>
+        <div class="pt-error" data-pt-error hidden>
+          <svg class="pt-icon pt-alert" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75"/><circle cx="8" cy="11.1" r="0.9"/></svg>
+          <p class="pt-error-text">Prices for your region could not be loaded. The plans and features below are still accurate.</p>
+          <button type="button" class="pt-btn" data-pt-retry>Try again</button>
+        </div>
+        <p class="pt-vh" data-pt-live aria-live="polite"></p>
+        <div class="pt-scroll">
+          <table class="pt-table">
+            <caption class="pt-vh">Plans compared: Starter, Team (your current plan) and Business</caption>
+            <colgroup><col class="pt-col-feature"><col><col><col></colgroup>
+            <thead>
+              <tr>
+                <td class="pt-corner" rowspan="3"></td>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Starter</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Team <span class="pt-tag">Your plan</span></span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Business</span></th>
+              </tr>
+              <tr>
+                <td class="pt-price-cell" data-plan="starter" data-monthly="0" data-yearly="0">
+                  <p class="pt-price"><span class="pt-amount">$0</span> <span class="pt-unit">for up to 3 people</span></p>
+                  <p class="pt-note">Your 11 members would be over the limit</p>
+                </td>
+                <td class="pt-price-cell" data-plan="team" data-monthly="18" data-yearly="180" data-note-monthly="11 seats, $198 a month" data-note-yearly="Billed {total} per seat yearly">
+                  <p class="pt-price"><span class="pt-amount">$18</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">11 seats, $198 a month</p>
+                </td>
+                <td class="pt-price-cell" data-plan="business" data-monthly="42" data-yearly="420" data-note-monthly="11 seats would be $462 a month" data-note-yearly="Billed {total} per seat yearly">
+                  <p class="pt-price"><span class="pt-amount">$42</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">11 seats would be $462 a month</p>
+                </td>
+              </tr>
+              <tr>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/settings/billing/change?plan=starter&amp;billing=monthly" data-pt-cta>Downgrade to Starter</a></td>
+                <td class="pt-cta-cell"><p class="pt-current">Current plan</p></td>
+                <td class="pt-cta-cell"><a class="pt-cta pt-cta--primary" href="/settings/billing/change?plan=business&amp;billing=monthly" data-pt-cta>Upgrade to Business</a></td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="pt-group"><th scope="rowgroup" colspan="4">Admin and security</th></tr>
+              <tr><th scope="row">Audit log</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Last 30 days</td><td>Last 12 months, exportable</td></tr>
+              <tr><th scope="row">Single sign-on (SAML)</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pt-stack"></div>
+      </div>
+    </section>
+
+    <section class="sp-state" aria-labelledby="st-loading">
+      <h2 id="st-loading">Loading prices</h2>
+      <p>With <code>data-state="loading"</code> the amounts become placeholders and the table is marked busy, so stale numbers are never read out. Plan names, features and links stay usable.</p>
+      <div class="pt" data-pricing-table data-state="loading" data-locale="en-US" data-currency="USD">
+        <div class="pt-bar">
+          <fieldset class="pt-billing">
+            <legend>Billing</legend>
+            <div class="pt-seg">
+              <label><input type="radio" name="pt-billing-loading" value="monthly" checked><span class="pt-seg-face">Monthly</span></label>
+              <label><input type="radio" name="pt-billing-loading" value="yearly"><span class="pt-seg-face">Yearly <span class="pt-save">2 months free</span></span></label>
+            </div>
+          </fieldset>
+          <p class="pt-fineprint">Prices in US dollars, excluding sales tax.</p>
+        </div>
+        <div class="pt-error" data-pt-error hidden>
+          <svg class="pt-icon pt-alert" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75"/><circle cx="8" cy="11.1" r="0.9"/></svg>
+          <p class="pt-error-text">Prices for your region could not be loaded. The plans and features below are still accurate.</p>
+          <button type="button" class="pt-btn" data-pt-retry>Try again</button>
+        </div>
+        <p class="pt-vh" data-pt-live aria-live="polite"></p>
+        <div class="pt-scroll">
+          <table class="pt-table">
+            <caption class="pt-vh">Plans compared: Starter, Team and Business, with prices and features</caption>
+            <colgroup><col class="pt-col-feature"><col><col><col></colgroup>
+            <thead>
+              <tr>
+                <td class="pt-corner" rowspan="3"></td>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Starter</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Team</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Business</span></th>
+              </tr>
+              <tr>
+                <td class="pt-price-cell" data-plan="starter" data-monthly="0" data-yearly="0">
+                  <p class="pt-price"><span class="pt-amount">$0</span> <span class="pt-unit">for up to 3 people</span></p>
+                  <p class="pt-note">No card needed</p>
+                </td>
+                <td class="pt-price-cell" data-plan="team" data-monthly="18" data-yearly="180" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">$18</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">Billed monthly, cancel any time</p>
+                </td>
+                <td class="pt-price-cell" data-plan="business" data-monthly="42" data-yearly="420" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">$42</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">Billed monthly, cancel any time</p>
+                </td>
+              </tr>
+              <tr>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/signup?plan=starter&amp;billing=monthly" data-pt-cta>Start free</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta pt-cta--primary" href="/signup?plan=team&amp;billing=monthly" data-pt-cta>Start 14-day trial</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/contact-sales?plan=business&amp;billing=monthly" data-pt-cta>Talk to sales</a></td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="pt-group"><th scope="rowgroup" colspan="4">Workspace</th></tr>
+              <tr><th scope="row">Members</th><td>Up to 3</td><td>Up to 50</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Projects</th><td>5</td><td>Unlimited</td><td>Unlimited</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pt-stack"></div>
+      </div>
+    </section>
+
+    <section class="sp-state" aria-labelledby="st-error">
+      <h2 id="st-error">Prices could not be loaded</h2>
+      <p>With <code>data-state="error"</code> the amounts are replaced, not left stale, and a message offers a retry. The button fires a <code>pricing-table:retry</code> event; here the page answers by loading for a moment, then showing prices.</p>
+      <div class="pt" data-pricing-table data-state="error" id="sp-error-demo" data-locale="en-US" data-currency="USD">
+        <div class="pt-bar">
+          <fieldset class="pt-billing">
+            <legend>Billing</legend>
+            <div class="pt-seg">
+              <label><input type="radio" name="pt-billing-error" value="monthly" checked><span class="pt-seg-face">Monthly</span></label>
+              <label><input type="radio" name="pt-billing-error" value="yearly"><span class="pt-seg-face">Yearly <span class="pt-save">2 months free</span></span></label>
+            </div>
+          </fieldset>
+          <p class="pt-fineprint">Prices in US dollars, excluding sales tax.</p>
+        </div>
+        <div class="pt-error" data-pt-error hidden>
+          <svg class="pt-icon pt-alert" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75"/><circle cx="8" cy="11.1" r="0.9"/></svg>
+          <p class="pt-error-text">Prices for your region could not be loaded. The plans and features below are still accurate.</p>
+          <button type="button" class="pt-btn" data-pt-retry>Try again</button>
+        </div>
+        <p class="pt-vh" data-pt-live aria-live="polite"></p>
+        <div class="pt-scroll">
+          <table class="pt-table">
+            <caption class="pt-vh">Plans compared: Starter, Team and Business, with prices and features</caption>
+            <colgroup><col class="pt-col-feature"><col><col><col></colgroup>
+            <thead>
+              <tr>
+                <td class="pt-corner" rowspan="3"></td>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Starter</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Team</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Business</span></th>
+              </tr>
+              <tr>
+                <td class="pt-price-cell" data-plan="starter" data-monthly="0" data-yearly="0">
+                  <p class="pt-price"><span class="pt-amount">$0</span> <span class="pt-unit">for up to 3 people</span></p>
+                  <p class="pt-note">No card needed</p>
+                </td>
+                <td class="pt-price-cell" data-plan="team" data-monthly="18" data-yearly="180" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">$18</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">Billed monthly, cancel any time</p>
+                </td>
+                <td class="pt-price-cell" data-plan="business" data-monthly="42" data-yearly="420" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">$42</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">Billed monthly, cancel any time</p>
+                </td>
+              </tr>
+              <tr>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/signup?plan=starter&amp;billing=monthly" data-pt-cta>Start free</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta pt-cta--primary" href="/signup?plan=team&amp;billing=monthly" data-pt-cta>Start 14-day trial</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/contact-sales?plan=business&amp;billing=monthly" data-pt-cta>Talk to sales</a></td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="pt-group"><th scope="rowgroup" colspan="4">Workspace</th></tr>
+              <tr><th scope="row">Members</th><td>Up to 3</td><td>Up to 50</td><td>Unlimited</td></tr>
+              <tr><th scope="row">Projects</th><td>5</td><td>Unlimited</td><td>Unlimited</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pt-stack"></div>
+      </div>
+      <div class="sp-tools"><button type="button" class="sp-btn" data-sp-fail="sp-error-demo">Show the error again</button></div>
+    </section>
+
+    <section class="sp-state" aria-labelledby="st-long">
+      <h2 id="st-long">Long content and another currency</h2>
+      <p>Long plan names, long feature names and long values wrap inside their columns. Prices are formatted with <code>Intl.NumberFormat</code> from <code>data-locale="de-DE"</code> and <code>data-currency="EUR"</code>.</p>
+      <div class="pt" data-pricing-table data-locale="de-DE" data-currency="EUR">
+        <div class="pt-bar">
+          <fieldset class="pt-billing">
+            <legend>Billing</legend>
+            <div class="pt-seg">
+              <label><input type="radio" name="pt-billing-long" value="monthly" checked><span class="pt-seg-face">Monthly</span></label>
+              <label><input type="radio" name="pt-billing-long" value="yearly"><span class="pt-seg-face">Yearly <span class="pt-save">2 months free</span></span></label>
+            </div>
+          </fieldset>
+          <p class="pt-fineprint">Prices in euros, including VAT for customers in Germany.</p>
+        </div>
+        <div class="pt-error" data-pt-error hidden>
+          <svg class="pt-icon pt-alert" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75"/><circle cx="8" cy="11.1" r="0.9"/></svg>
+          <p class="pt-error-text">Prices for your region could not be loaded. The plans and features below are still accurate.</p>
+          <button type="button" class="pt-btn" data-pt-retry>Try again</button>
+        </div>
+        <p class="pt-vh" data-pt-live aria-live="polite"></p>
+        <div class="pt-scroll">
+          <table class="pt-table">
+            <caption class="pt-vh">Plans compared, with prices in euros</caption>
+            <colgroup><col class="pt-col-feature"><col><col><col></colgroup>
+            <thead>
+              <tr>
+                <td class="pt-corner" rowspan="3"></td>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Starter for individuals and pairs</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Team with guests and automations</span></th>
+                <th scope="col" class="pt-plan"><span class="pt-plan-name">Business for regulated industries</span></th>
+              </tr>
+              <tr>
+                <td class="pt-price-cell" data-plan="starter" data-monthly="0" data-yearly="0">
+                  <p class="pt-price"><span class="pt-amount">0 €</span> <span class="pt-unit">for up to 3 people</span></p>
+                  <p class="pt-note">No card needed</p>
+                </td>
+                <td class="pt-price-cell" data-plan="team" data-monthly="21.4" data-yearly="214" data-note-monthly="Billed monthly, cancel any time" data-note-yearly="Billed {total} per seat yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">21,40 €</span> <span class="pt-unit">per seat / month</span></p>
+                  <p class="pt-note">Billed monthly, cancel any time</p>
+                </td>
+                <td class="pt-price-cell" data-plan="business" data-monthly="1249" data-yearly="12490" data-note-monthly="Flat fee for up to 40 seats" data-note-yearly="Billed {total} yearly, you save {save}">
+                  <p class="pt-price"><span class="pt-amount">1.249 €</span> <span class="pt-unit">a month, flat</span></p>
+                  <p class="pt-note">Flat fee for up to 40 seats</p>
+                </td>
+              </tr>
+              <tr>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/signup?plan=starter&amp;billing=monthly" data-pt-cta>Start free</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta pt-cta--primary" href="/signup?plan=team&amp;billing=monthly" data-pt-cta>Start a 14-day trial with your whole team</a></td>
+                <td class="pt-cta-cell"><a class="pt-cta" href="/contact-sales?plan=business&amp;billing=monthly" data-pt-cta>Talk to sales</a></td>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="pt-group"><th scope="rowgroup" colspan="4">Admin and security, including identity providers and records retention</th></tr>
+              <tr><th scope="row">Single sign-on with SAML 2.0 and automatic user provisioning through SCIM<span class="pt-hint">Works with any identity provider that speaks SAML 2.0</span></th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>SAML only, provisioning by invitation</td><td><svg class="pt-icon pt-yes" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7"/></svg><span class="pt-vh">Included</span></td></tr>
+              <tr><th scope="row">Email support</th><td><svg class="pt-icon pt-no" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 8h7"/></svg><span class="pt-vh">Not included</span></td><td>Reply within 1 business day</td><td>Reply within 4 business hours, Monday to Friday, in English, German or Spanish</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pt-stack"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<p class="sp-toast" role="status" aria-live="polite" data-sp-toast></p>
+
+<script>
+/* component: start (pricing table) */
+(() => {
+  "use strict";
+  let count = 0;
+
+  /** Format a price in the instance's locale and currency; cents only when there are some. */
+  function money(root, value) {
+    const whole = Math.round(value * 100) % 100 === 0;
+    return new Intl.NumberFormat(root.dataset.locale || "en-US", {
+      style: "currency",
+      currency: root.dataset.currency || "USD",
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  }
+
+  /** Replace {name} placeholders. The result is only ever set as textContent. */
+  function fill(template, values) {
+    return template.replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
+  }
+
+  /** Set one query parameter on a link, keeping its path and hash as written. */
+  function setParam(link, key, value) {
+    const raw = link.getAttribute("href");
+    if (raw === null) return;
+    const hashAt = raw.indexOf("#");
+    const hash = hashAt === -1 ? "" : raw.slice(hashAt);
+    const rest = hashAt === -1 ? raw : raw.slice(0, hashAt);
+    const queryAt = rest.indexOf("?");
+    const path = queryAt === -1 ? rest : rest.slice(0, queryAt);
+    const params = new URLSearchParams(queryAt === -1 ? "" : rest.slice(queryAt + 1));
+    params.set(key, value);
+    link.setAttribute("href", `${path}?${params}${hash}`);
+  }
+
+  function make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  /** Deep-clone a node for the stacked view, dropping ids so nothing is duplicated. */
+  function copy(node) {
+    const clone = node.cloneNode(true);
+    if (clone.nodeType === 1) {
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    }
+    return clone;
+  }
+
+  class PricingTable {
+    constructor(root) {
+      this.root = root;
+      this.n = ++count;
+      this.table = root.querySelector(".pt-table");
+      this.stack = root.querySelector(".pt-stack");
+      this.live = root.querySelector("[data-pt-live]");
+      this.error = root.querySelector("[data-pt-error]");
+      this.radios = Array.from(root.querySelectorAll(".pt-billing input[type='radio']"));
+      if (!this.table || !this.table.tHead || this.table.tHead.rows.length < 2) return;
+
+      this.planNames = Array.from(this.table.tHead.querySelectorAll(".pt-plan"));
+      this.priceCells = Array.from(this.table.tHead.querySelectorAll(".pt-price-cell"));
+      this.ctaCells = Array.from(this.table.tHead.querySelectorAll(".pt-cta-cell"));
+      this.priceCells.forEach((cell) => {
+        const price = cell.querySelector(".pt-price");
+        if (price) price.after(make("p", "pt-unavailable", root.dataset.unavailableText || "Price unavailable right now"));
+      });
+      this.buildStack();
+
+      // Radio names must be unique per instance or two tables would share one group.
+      const group = `pt-billing-${this.n}`;
+      this.radios.forEach((radio) => {
+        radio.name = group;
+        radio.addEventListener("change", () => {
+          if (radio.checked) this.setBilling(radio.value, true);
+        });
+      });
+      const checked = this.radios.find((r) => r.checked);
+      this.setBilling(checked ? checked.value : "monthly", false);
+
+      this.retry = root.querySelector("[data-pt-retry]");
+      if (this.retry) {
+        this.retry.dataset.label = this.retry.textContent;
+        this.retry.addEventListener("click", () => {
+          if (this.retry.getAttribute("aria-disabled") === "true") return;
+          root.dispatchEvent(new CustomEvent("pricing-table:retry", { bubbles: true }));
+        });
+      }
+      this.state = null;
+      this.syncState(false);
+      new MutationObserver(() => this.syncState(true)).observe(root, {
+        attributes: true,
+        attributeFilter: ["data-state"],
+      });
+      root.classList.add("is-ready");
+    }
+
+    /** Recompute every price, note and link for "monthly" or "yearly". */
+    setBilling(billing, announce) {
+      const root = this.root;
+      this.billing = billing;
+      root.dataset.billing = billing;
+      root.querySelectorAll("[data-monthly]").forEach((block) => {
+        const monthly = Number(block.dataset.monthly) || 0;
+        const yearly = block.dataset.yearly !== undefined ? Number(block.dataset.yearly) : monthly * 12;
+        const perMonth = billing === "yearly" ? yearly / 12 : monthly;
+        const amount = block.querySelector(".pt-amount");
+        if (amount) amount.textContent = money(root, perMonth);
+        const template = billing === "yearly" ? block.dataset.noteYearly : block.dataset.noteMonthly;
+        const note = block.querySelector(".pt-note");
+        if (note && template) {
+          note.textContent = fill(template, {
+            total: money(root, yearly),
+            save: money(root, Math.max(0, monthly * 12 - yearly)),
+            monthly: money(root, monthly),
+          });
+        }
+      });
+      root.querySelectorAll("[data-pt-cta]").forEach((link) => setParam(link, "billing", billing));
+      root.dispatchEvent(new CustomEvent("pricing-table:billingchange", { bubbles: true, detail: { billing } }));
+      if (!announce) return;
+      const paid = this.priceCells
+        .map((cell, i) => ({ cell, name: this.planNames[i] }))
+        .filter(({ cell }) => Number(cell.dataset.monthly) > 0)
+        .map(({ cell, name }) => `${this.planName(name)} ${cell.querySelector(".pt-amount").textContent}`);
+      const period = billing === "yearly" ? "Yearly billing" : "Monthly billing";
+      this.say(paid.length ? `${period}. ${paid.join(", ")} a month.` : `${period}.`);
+    }
+
+    planName(th) {
+      const name = th.querySelector(".pt-plan-name");
+      const first = name && name.firstChild;
+      return (first && first.nodeType === 3 ? first.textContent : th.textContent).trim();
+    }
+
+    /** Reflect data-state ("ready", "loading", "error") in busy flags, the banner and the live region. */
+    syncState(announce) {
+      const state = this.root.dataset.state || "ready";
+      if (state === this.state) return;
+      const previous = this.state;
+      this.state = state;
+      const busy = String(state === "loading");
+      this.table.setAttribute("aria-busy", busy);
+      if (this.stack) this.stack.setAttribute("aria-busy", busy);
+      // While a retry is in flight the banner stays, so focus on its button is not lost.
+      const retrying = state === "loading" && previous === "error";
+      const focusWasInBanner = !!this.error && this.error.contains(document.activeElement);
+      if (this.error) this.error.hidden = !(state === "error" || retrying);
+      if (this.retry) {
+        if (retrying) this.retry.setAttribute("aria-disabled", "true");
+        else this.retry.removeAttribute("aria-disabled");
+        this.retry.textContent = retrying ? "Trying again" : this.retry.dataset.label;
+      }
+      if (focusWasInBanner && this.error.hidden) this.focusView();
+      if (!announce) return;
+      if (state === "loading") this.say("Loading prices.");
+      else if (state === "error") this.say(this.error ? this.error.querySelector(".pt-error-text").textContent : "Prices could not be loaded.");
+      else if (previous) this.say("Prices loaded.");
+    }
+
+    /** Send focus to whichever view (table or stack) is showing, e.g. after the banner closes. */
+    focusView() {
+      const target = this.table.offsetParent !== null ? this.table : this.stack;
+      if (!target) return;
+      target.setAttribute("tabindex", "-1");
+      target.focus();
+    }
+
+    say(message) {
+      if (!this.live) return;
+      this.live.textContent = "";
+      window.setTimeout(() => { this.live.textContent = message; }, 60);
+    }
+
+    /** Build the per-plan stacked layout from the table, so the table stays the single source. */
+    buildStack() {
+      if (!this.stack) return;
+      this.stack.replaceChildren();
+      const level = Math.min(Math.max(Number(this.root.dataset.headingLevel) || 3, 2), 5);
+      const bodies = Array.from(this.table.tBodies);
+      this.priceCells.forEach((cell, i) => {
+        const section = make("section", "pt-plan-block");
+        Object.keys(cell.dataset).forEach((key) => { section.dataset[key] = cell.dataset[key]; });
+        const headingId = `pt-${this.n}-plan-${i}`;
+        section.setAttribute("aria-labelledby", headingId);
+
+        const sticky = make("div", "pt-plan-sticky");
+        const heading = make(`h${level}`, "pt-plan-heading");
+        heading.id = headingId;
+        this.planNames[i].childNodes.forEach((n) => heading.append(copy(n)));
+        sticky.append(heading);
+        Array.from(cell.children).forEach((child) => {
+          (child.matches(".pt-price") ? sticky : section).append(copy(child));
+        });
+        if (this.ctaCells[i]) Array.from(this.ctaCells[i].children).forEach((child) => section.append(copy(child)));
+        section.prepend(sticky);
+
+        bodies.forEach((body) => {
+          const rows = Array.from(body.rows);
+          const groupRow = rows.find((r) => r.classList.contains("pt-group"));
+          if (groupRow) section.append(make(`h${level + 1}`, "pt-group-heading", groupRow.textContent.trim()));
+          const list = make("ul", "pt-list");
+          rows.filter((r) => r !== groupRow).forEach((row) => {
+            const label = row.cells[0];
+            const value = row.cells[i + 1];
+            if (!label || !value) return;
+            list.append(this.stackItem(label, value));
+          });
+          section.append(list);
+        });
+        this.stack.append(section);
+      });
+    }
+
+    stackItem(label, value) {
+      const item = make("li", "pt-item");
+      const name = make("span", "pt-item-name");
+      label.childNodes.forEach((n) => name.append(copy(n)));
+      const yes = value.querySelector(".pt-yes");
+      const no = value.querySelector(".pt-no");
+      if (yes || no) {
+        item.classList.add(yes ? "pt-item--yes" : "pt-item--no");
+        item.append(copy(yes || no), make("span", "pt-vh", yes ? "Included: " : "Not included: "), name);
+      } else {
+        const text = make("span", "pt-item-value");
+        value.childNodes.forEach((n) => text.append(copy(n)));
+        item.append(name, make("span", "pt-vh", ": "), text);
+      }
+      return item;
+    }
+  }
+
+  document.querySelectorAll("[data-pricing-table]").forEach((root) => {
+    if (!root.classList.contains("is-ready")) new PricingTable(root);
+  });
+})();
+/* component: end */
+
+/* specimen: colour scheme switch, inert demo links, and a fake price request for the retry event */
+(() => {
+  const root = document.documentElement;
+  const buttons = Array.from(document.querySelectorAll("[data-sp-theme]"));
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  let chosen = false;
+  const sync = () => {
+    const current = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.spTheme === current)));
+  };
+  buttons.forEach((b) =>
+    b.addEventListener("click", () => {
+      chosen = true;
+      root.setAttribute("data-theme", b.dataset.spTheme);
+    })
+  );
+  media.addEventListener("change", (e) => {
+    if (!chosen) root.setAttribute("data-theme", e.matches ? "dark" : "light");
+  });
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const toast = document.querySelector("[data-sp-toast]");
+  let timer = 0;
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("[data-pt-cta]");
+    if (!link) return;
+    e.preventDefault();
+    toast.textContent = `Would open ${link.getAttribute("href")}`;
+    clearTimeout(timer);
+    timer = setTimeout(() => { toast.textContent = ""; }, 3200);
+  });
+
+  document.addEventListener("pricing-table:retry", (e) => {
+    const table = e.target;
+    table.dataset.state = "loading";
+    setTimeout(() => { table.dataset.state = "ready"; }, 1200);
+  });
+  document.querySelectorAll("[data-sp-fail]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const target = document.getElementById(b.dataset.spFail);
+      if (target) target.dataset.state = "error";
+    })
+  );
+})();
+</script>
+</body>
+</html>
