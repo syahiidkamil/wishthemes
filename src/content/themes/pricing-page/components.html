@@ -254,14 +254,17 @@ svg { display: block; }
 .slider::before {
   /* ten ticks, one for each register */
   content: ""; position: absolute; left: calc(var(--thumb) / 2 - 1px); right: calc(var(--thumb) / 2 - 1px); top: 50%; height: 10px; margin-top: -5px;
-  background: linear-gradient(to right, var(--color-ink) var(--outline), transparent var(--outline)) 0 0 / calc((100% - var(--outline)) / 9) 100% repeat-x;
+  background:
+    linear-gradient(var(--color-ink), var(--color-ink)) 0 50% / 100% var(--outline) no-repeat,
+    linear-gradient(to right, var(--color-ink) var(--outline), transparent var(--outline)) 0 0 / calc((100% - var(--outline)) / 9) 100% repeat-x;
 }
 .slider input {
   position: relative; -webkit-appearance: none; appearance: none; display: block; width: 100%; height: var(--target-min); margin: 0;
   background: transparent; cursor: pointer; border-radius: var(--radius-control);
 }
-.slider input::-webkit-slider-runnable-track { height: var(--outline); background: var(--color-ink); }
-.slider input::-moz-range-track { height: var(--outline); background: var(--color-ink); }
+/* the native track is invisible: the line is drawn in ::before so it ends at the first and last tick */
+.slider input::-webkit-slider-runnable-track { height: var(--outline); background: transparent; }
+.slider input::-moz-range-track { height: var(--outline); background: transparent; }
 .slider input::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: var(--thumb); height: 30px; margin-top: -14px;
   background: var(--color-paper); border: var(--outline) solid var(--color-ink); border-radius: var(--radius-control);
@@ -399,8 +402,8 @@ svg { display: block; }
 .sheet-head p { max-width: var(--measure); font-size: var(--size-table); line-height: 1.45; color: var(--color-on-paper-muted); }
 
 /* Comparison table */
-.compare { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--size-table); line-height: 1.4; font-variant-numeric: tabular-nums; }
-.compare col.c-feature { width: 30%; }
+.compare { --feat: 30%; width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--size-table); line-height: 1.4; font-variant-numeric: tabular-nums; }
+.compare col.c-feature { width: var(--feat); }
 .compare th, .compare td { text-align: left; vertical-align: top; padding: var(--space-3) var(--space-4); }
 .compare th:first-child, .compare td:first-child { padding-left: 0; }
 .compare thead th {
@@ -426,6 +429,21 @@ svg { display: block; }
   background-image: linear-gradient(var(--color-ink), var(--color-ink)), linear-gradient(var(--color-ink), var(--color-ink));
   background-size: var(--outline) 100%; background-position: left, right; background-repeat: no-repeat;
 }
+/* A group heading spans all five columns, so it draws the chosen column's two lines itself,
+   at the same place: the feature column, then four equal plan columns. */
+.compare[data-plan="stall"] { --col: 0; }
+.compare[data-plan="shop"] { --col: 1; }
+.compare[data-plan="market"] { --col: 2; }
+.compare[data-plan="chain"] { --col: 3; }
+.compare .group th {
+  --plan-w: calc((100% - var(--feat)) / 4);
+  --l: calc(var(--feat) + var(--col) * var(--plan-w));
+  background-image: linear-gradient(to right,
+    transparent var(--l), var(--color-ink) var(--l) calc(var(--l) + var(--outline)),
+    transparent calc(var(--l) + var(--outline)) calc(var(--l) + var(--plan-w) - var(--outline)),
+    var(--color-ink) calc(var(--l) + var(--plan-w) - var(--outline)) calc(var(--l) + var(--plan-w)),
+    transparent calc(var(--l) + var(--plan-w)));
+}
 .compare[data-plan="stall"] thead th:nth-child(2),
 .compare[data-plan="shop"] thead th:nth-child(3),
 .compare[data-plan="market"] thead th:nth-child(4),
@@ -440,6 +458,7 @@ svg { display: block; }
 .compare[data-plan="market"] tbody td:nth-child(4),
 .compare[data-plan="chain"] tbody td:nth-child(5) { font-weight: 600; }
 .plan-switch { display: none; }
+.sheet-head .narrow-only { display: none; }
 
 /* --------------------------------------------------------------------------
    Hardware: a ruled list with dotted leaders, as on the receipt
@@ -496,6 +515,19 @@ svg { display: block; }
 .closing-copy .display { font-size: clamp(36px, 4.6vw, 68px); color: var(--color-ground); }
 .closing-copy p { margin-top: var(--space-5); max-width: var(--measure); }
 .closing-copy p b { font-variant-numeric: tabular-nums; }
+.btn[hidden] { display: none; }
+/* The end state: a stub torn off the receipt, saying what was kept and where */
+.kept {
+  margin-top: var(--space-5); max-width: var(--measure); padding: var(--space-4) var(--space-5);
+  background: var(--color-paper); color: var(--color-on-paper); border-radius: var(--radius-none);
+  font-family: var(--font-receipt); font-stretch: var(--receipt-width); font-size: var(--size-receipt); line-height: 1.6;
+  text-transform: uppercase; font-variant-numeric: tabular-nums;
+}
+.kept[hidden] { display: none; }
+.closing-copy .kept p { margin-top: 0; }
+.kept-head { font-weight: 600; }
+.closing-copy .kept .kept-note { margin-top: var(--space-2); color: var(--color-on-paper-muted); }
+.kept .link-btn { font: inherit; font-weight: 600; text-transform: inherit; color: var(--color-on-paper); }
 .closing-actions { grid-column: 8 / span 5; display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); justify-content: flex-end; }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3) var(--space-6); margin-top: var(--space-9); padding-top: var(--space-5); border-top: var(--hair) solid var(--color-control-border); font-size: var(--size-label); color: var(--color-on-ink-muted); }
 .site-footer ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); }
@@ -517,7 +549,7 @@ svg { display: block; }
   .closing-copy, .closing-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .sheet { padding-inline: var(--space-6); }
   .compare th, .compare td { padding-inline: var(--space-2); }
-  .compare col.c-feature { width: 26%; }
+  .compare { --feat: 26%; }
   .compare thead .btn { padding: 6px var(--space-1); white-space: normal; line-height: 1.15; }
   :root { --size-receipt-total: 19px; }
   .receipt { padding-inline: 20px; }
@@ -563,9 +595,10 @@ svg { display: block; }
   .plan-switch label + label { margin-left: calc(-1 * var(--outline)); }
   .plan-switch input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
   .plan-switch span {
-    display: grid; place-items: center; min-height: var(--target-min); border: var(--outline) solid var(--color-ink);
-    font-size: var(--size-label); font-weight: 600;
+    display: grid; place-items: center; align-content: center; min-height: var(--target-min); padding-block: var(--space-1); border: var(--outline) solid var(--color-ink);
+    font-size: var(--size-label); font-weight: 600; line-height: 1.25;
   }
+  .plan-switch small { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .plan-switch label:first-child span { border-radius: var(--radius-control) 0 0 var(--radius-control); }
   .plan-switch label:last-child span { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
   .plan-switch input:checked + span { background: var(--color-ink); color: var(--color-on-ink); }
@@ -575,6 +608,12 @@ svg { display: block; }
   .compare col.c-feature { width: 50%; }
   .compare thead th { position: static; }
   .compare thead .btn { display: none; }
+  /* the switch above already names the plan and its price, so the header row is read, not shown */
+  .compare thead th { padding: 0; border-bottom: 0; }
+  .compare thead th > :is(.h3, .plan-cost) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
   .compare :is(th, td) { background-image: none !important; padding-inline: 0 var(--space-3); }
   .compare thead th { border-top-color: transparent !important; }
   .compare tbody tr:last-child td { border-bottom: var(--hair) solid var(--color-hairline) !important; }
@@ -586,6 +625,7 @@ svg { display: block; }
   .compare col { display: none; }
   .compare th:first-child, .compare td:first-child { width: 50%; }
   .sheet-head .wide-only { display: none; }
+  .sheet-head .narrow-only { display: inline; }
 
   .ruled-line .h3, .ruled-price { font-size: 20px; }
   .closing-actions .btn { flex: 1 1 100%; }
@@ -1042,20 +1082,20 @@ code { font-family: var(--font-receipt); font-stretch: var(--receipt-width); fon
   <section class="wrap group" id="sheets" aria-labelledby="sheets-title">
     <div class="group-head">
       <h2 class="h2" id="sheets-title"><span class="group-num">05</span>Sheets</h2>
-      <p>White paper with a perforated top and bottom, for the facts. The chosen plan's column is outlined in ink, not tinted. Under 720px the table shows one plan at a time behind a four-part switch; narrow the window to try it.</p>
+      <p>White paper with a perforated top and bottom, for the facts. The chosen plan's column is outlined in ink, not tinted, and the line runs unbroken through the group headings. Under 720px the table shows one plan at a time behind a four-part switch that carries the prices; narrow the window to try it.</p>
     </div>
 
     <div class="sheet">
       <div class="sheet-head">
         <h3 class="h2">What each plan includes</h3>
-        <p>An excerpt of the comparison table. Where a plan does not do something, the cell says so.</p>
+        <p>An excerpt of the comparison table. Where a plan does not do something, the cell says so. <span class="narrow-only">Shop and Market are priced per register, a month.</span></p>
       </div>
       <fieldset class="plan-switch">
         <legend class="sr-only">Show plan</legend>
-        <label><input type="radio" name="plan-view" value="stall"><span>Stall</span></label>
-        <label><input type="radio" name="plan-view" value="shop" checked><span>Shop</span></label>
-        <label><input type="radio" name="plan-view" value="market"><span>Market</span></label>
-        <label><input type="radio" name="plan-view" value="chain"><span>Chain</span></label>
+        <label><input type="radio" name="plan-view" value="stall"><span>Stall<small>$0</small></span></label>
+        <label><input type="radio" name="plan-view" value="shop" checked><span>Shop<small>$39</small></span></label>
+        <label><input type="radio" name="plan-view" value="market"><span>Market<small>$79</small></span></label>
+        <label><input type="radio" name="plan-view" value="chain"><span>Chain<small>Custom</small></span></label>
       </fieldset>
       <table class="compare" id="compare" data-plan="shop">
         <caption class="sr-only">Sundry plans compared, an excerpt</caption>
@@ -1160,7 +1200,12 @@ code { font-family: var(--font-receipt); font-stretch: var(--receipt-width); fon
     <div class="closing-grid">
       <div class="closing-copy">
         <h2 class="display">That is the whole kit.</h2>
-        <p>The closing strip: full-bleed ink, the receipt's cut along the top, the headline in the ground's yellow. On the page this sentence restates the live quote.</p>
+        <p>The closing strip: full-bleed ink, the receipt's cut along the top, the headline in the ground's yellow. On the page this sentence restates the live quote, and "Keep this quote" tears off the stub below.</p>
+        <div class="kept">
+          <p class="kept-head">Quote 0412 kept on this device</p>
+          <p>$80.83 a month, billed yearly $970.00</p>
+          <p class="kept-note">Come back to this page and the receipt is as you left it.</p>
+        </div>
       </div>
       <div class="closing-actions">
         <a class="btn btn--primary" href="index.html">See the pricing page</a>

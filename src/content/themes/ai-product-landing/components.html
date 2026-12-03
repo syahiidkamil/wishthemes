@@ -113,6 +113,9 @@ a { color: var(--rubric); text-decoration-thickness: 1px; text-underline-offset:
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: var(--focus-width) solid var(--rubric); outline-offset: var(--focus-offset); border-radius: var(--rounded-control); }
 [id] { scroll-margin-top: var(--space-4); }
+.skip { position: absolute; left: var(--space-2); top: var(--space-2); z-index: 10; padding: 12px var(--space-2); background: var(--ink); color: var(--on-ink); font-family: var(--font-sans); font-size: var(--text-button); font-weight: 600; line-height: var(--leading-label); text-decoration: none; border-radius: var(--rounded-control); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+main:focus { outline: none; }
 .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* grid: 12 columns. Column 1 is the folio gutter, 2 to 8 the text, 9 to 12 the margin. */
@@ -175,6 +178,8 @@ mark { background: none; color: inherit; }
 .nav a { color: var(--ink); text-decoration: none; padding-block: var(--space-1); }
 .nav a:hover { text-decoration: underline; text-decoration-color: var(--rubric); text-decoration-thickness: 2px; }
 .nav .nav-signin { margin-left: var(--space-2); color: var(--rubric); text-decoration: underline; text-decoration-thickness: 1px; }
+.nav-sections { display: contents; }
+.contents-toggle { display: none; }
 
 /* hero */
 .hero { padding-top: var(--space-6); }
@@ -224,8 +229,8 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
 
 /* linked and pinned pairs */
 .hl[data-pair] { cursor: pointer; }
-.hl.is-linked, .hl.is-pinned, .hl.is-current { outline: 1.5px solid var(--ink); outline-offset: 0; }
-.hl.is-pinned { outline-width: 2px; }
+.hl.is-linked, .hl.is-pinned, .hl.is-current { text-decoration-line: underline; text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-decoration-skip-ink: none; }
+.hl.is-pinned { text-decoration-thickness: 3px; }
 .hl[data-pair]:focus-visible, .hl.is-current:focus-visible { outline: var(--focus-width) solid var(--rubric); outline-offset: var(--focus-offset); }
 .ev-row.is-linked, .ev-row.is-pinned { background: var(--row-marker); }
 .ev-row.is-linked .ev-where, .ev-row.is-pinned .ev-where { color: var(--ink); }
@@ -399,9 +404,17 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
   :root { --page-pad: 20px; --space-section: 72px; --text-h2: 30px; --text-h3: 23px; --text-body: 18px; --text-answer: 21px; --text-sheet: 16.5px; --viewer-height: 420px; }
   .bar { padding-block: 16px 14px; }
   .wordmark { font-size: 30px; }
-  .nav { gap: var(--space-3); }
-  .nav .nav-extra { display: none; }
+  .nav { gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
   .nav .nav-signin { margin-left: 0; }
+  /* With script, the four section links fold into a Contents list that opens under the running head. */
+  header.wrap { position: relative; }
+  .has-js .contents-toggle { display: inline-flex; align-items: baseline; gap: 6px; padding: var(--space-1) 0; background: none; border: 0; color: var(--ink); cursor: pointer; }
+  .has-js .contents-toggle::after { content: "+"; color: var(--rubric); }
+  .has-js .contents-toggle[aria-expanded="true"]::after { content: "\2212"; }
+  .has-js .nav-sections { display: none; }
+  .has-js .nav-sections.is-open { display: flex; flex-direction: column; position: absolute; z-index: 5; top: 100%; left: var(--page-pad); right: var(--page-pad); padding-bottom: var(--space-1); border-bottom: var(--rule) solid var(--hairline); }
+  .has-js .nav-sections a { padding-block: 12px; border-top: var(--rule) solid var(--hairline); font-size: var(--text-body); }
+  .has-js .nav-sections a:first-child { border-top: 0; }
   .paper-head, .viewer-head { padding-inline: 18px; }
   .viewer-year { display: none; }
   .passage { margin-inline: 18px; }
@@ -428,10 +441,12 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
 @media (prefers-reduced-motion: reduce) {
   html, .viewer { scroll-behavior: auto; }
   .draw, .is-redrawn { animation: none; }
+  #replay { display: none; }
   .radio::before { transition: none; }
 }
 @media (forced-colors: active) {
   .hl { text-decoration: underline; text-decoration-thickness: 2px; }
+  .hl.is-linked, .hl.is-pinned, .hl.is-current { text-decoration-thickness: 4px; }
   .pin-box, .radio { forced-color-adjust: none; }
 }
 
@@ -474,6 +489,16 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
 .question.is-hover { background: var(--sheet); }
 .input.is-hover { border-color: var(--ink); }
 .cite.is-hover { outline: 1.5px solid var(--ink); outline-offset: 0; }
+.skip.is-shown { position: static; transform: none; display: inline-block; }
+.spec-phone { width: 320px; max-width: 100%; }
+.spec-phone .bar { flex-wrap: nowrap; }
+.spec-phone .nav { gap: var(--space-3); }
+.spec-phone .contents-toggle { display: inline-flex; align-items: baseline; gap: 6px; padding: var(--space-1) 0; background: none; border: 0; color: var(--ink); font: inherit; }
+.spec-phone .contents-toggle::after { content: "\2212"; color: var(--rubric); }
+.spec-phone .nav .nav-signin { margin-left: 0; }
+.spec-phone-list { display: flex; flex-direction: column; padding-bottom: var(--space-1); border-bottom: var(--rule) solid var(--hairline); }
+.spec-phone-list a { padding-block: 12px; border-top: var(--rule) solid var(--hairline); color: var(--ink); text-decoration: none; font-size: var(--text-body); }
+.spec-phone-list a:first-child { border-top: 0; }
 .faq summary.is-hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 
 @media (max-width: 959px) {
@@ -488,21 +513,22 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
 </style>
 </head>
 <body>
+<a class="skip" href="#top">Skip to content</a>
 
 <header class="wrap">
   <div class="bar">
     <a class="wordmark" href="#top" aria-label="Ibid components, top">ibid.</a>
     <nav class="nav" aria-label="Component groups">
-      <a class="nav-extra" href="#g-actions">Actions</a>
-      <a class="nav-extra" href="#g-markers">Markers</a>
+      <a href="#g-actions">Actions</a>
+      <a href="#g-markers">Markers</a>
       <a href="#g-evidence">Evidence</a>
-      <a class="nav-extra" href="#g-forms">Forms</a>
+      <a href="#g-forms">Forms</a>
       <a class="nav-signin" href="index.html">The full page</a>
     </nav>
   </div>
 </header>
 
-<main id="top">
+<main id="top" tabindex="-1">
 
 <section class="wrap spec-head" aria-labelledby="spec-title">
   <div class="grid">
@@ -566,6 +592,13 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
           <div class="state"><span class="label">Default</span><button type="button" class="text-button">Type it again</button></div>
           <div class="state"><span class="label">Hover</span><button type="button" class="text-button is-hover" tabindex="-1">Type it again</button></div>
           <div class="state"><span class="label">Focus</span><button type="button" class="text-button is-focus" tabindex="-1">Type it again</button></div>
+          <div class="state"><span class="label">Reduced motion</span><span style="font-style: italic; color: var(--muted);">Not shown; the answer is already whole</span></div>
+        </div>
+      </div>
+      <div class="row-of">
+        <p class="label">Skip link, first stop for the keyboard, shown only on focus</p>
+        <div class="states">
+          <div class="state"><span class="label">Focused</span><a class="skip is-shown is-focus" href="#top" tabindex="-1">Skip to content</a></div>
         </div>
       </div>
     </div>
@@ -584,12 +617,32 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
         <div class="bar">
           <a class="wordmark" href="#top" aria-label="Ibid, home">ibid.</a>
           <nav class="nav" aria-label="Sample primary navigation">
-            <a class="nav-extra" href="#g-markers">How it reads</a>
-            <a class="nav-extra is-hover" href="#g-answer">Worked example</a>
-            <a href="#g-plans">Plans</a>
-            <a class="nav-extra" href="#g-faq">Questions</a>
+            <div class="nav-sections">
+              <a href="#g-markers">How it reads</a>
+              <a class="is-hover" href="#g-answer">Worked example</a>
+              <a href="#g-plans">Plans</a>
+              <a href="#g-faq">Questions</a>
+            </div>
             <a class="nav-signin" href="#g-forms">Sign in</a>
           </nav>
+        </div>
+      </div>
+      <div class="row-of">
+        <p class="label">Below 600px, the four section links fold into Contents, shown open</p>
+        <div class="spec-phone">
+          <div class="bar">
+            <a class="wordmark" href="#top" aria-label="Ibid, home" tabindex="-1">ibid.</a>
+            <div class="nav">
+              <span class="contents-toggle" aria-hidden="true">Contents</span>
+              <a class="nav-signin" href="#g-forms" tabindex="-1">Sign in</a>
+            </div>
+          </div>
+          <div class="spec-phone-list" aria-hidden="true">
+            <a href="#g-markers" tabindex="-1">How it reads</a>
+            <a href="#g-answer" tabindex="-1">Worked example</a>
+            <a href="#g-plans" tabindex="-1">Plans</a>
+            <a href="#g-faq" tabindex="-1">Questions</a>
+          </div>
         </div>
       </div>
       <div class="row-of">
@@ -646,7 +699,7 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
     <h2 class="sec-head" id="g-evidence-title"><span class="sec-no" aria-hidden="true">&sect; 5</span><span class="sec-title">The sheet and its evidence table</span></h2>
   </div>
   <div class="grid">
-    <p class="spec-text">The signature. Live: point at a highlight or a row, Tab to either, press Enter or Space to pin the pair, Escape to let it go.</p>
+    <p class="spec-text">The signature. Live: point at a highlight or a row, Tab to either, press Enter or Space to pin the pair. Pins are independent, so two pairs can stay up side by side; Escape lets them all go.</p>
   </div>
 
   <div class="grid artifact" id="evidence">
@@ -827,7 +880,7 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
             </div>
           </div>
         </div>
-        <p class="viewer-caption">The passage a citation opened is outlined in ink (current). The sheet scrolls on its own and takes keyboard focus.</p>
+        <p class="viewer-caption">The passage a citation opened is underlined in ink (current), and the sheet opens at the top of its page. The sheet scrolls on its own and takes keyboard focus.</p>
       </div>
     </div>
   </div>
@@ -981,19 +1034,25 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
   /* Linked evidence, as in index.html. */
   const artifact = $("#evidence");
   const pinStatus = $("#pin-status");
-  let pinned = null;
+  const pinned = new Set();
   const pairOf = (key) => $$(`[data-pair="${key}"]`, artifact);
   const setLinked = (key, on) => pairOf(key).forEach((el) => el.classList.toggle("is-linked", on));
-  const togglePin = (key) => {
-    pinned = pinned === key ? null : key;
-    $$("[data-pair]", artifact).forEach((el) => {
-      const on = el.dataset.pair === pinned;
+  const setPin = (key, on) => {
+    if (on) pinned.add(key); else pinned.delete(key);
+    pairOf(key).forEach((el) => {
       el.classList.toggle("is-pinned", on);
       const control = el.matches("[aria-pressed]") ? el : $("[aria-pressed]", el);
       control.setAttribute("aria-pressed", String(on));
     });
-    const where = pinned ? $(`#ev-${pinned} .ev-where`).textContent : "";
-    pinStatus.textContent = pinned ? `Pinned the ${pinned} and its row, ${where}.` : "Pin released.";
+  };
+  const togglePin = (key) => {
+    const on = !pinned.has(key);
+    setPin(key, on);
+    pinStatus.textContent = on ? `Pinned the ${key} and its row, ${$(`#ev-${key} .ev-where`).textContent}.` : `Released the ${key}.`;
+  };
+  const releaseAll = () => {
+    Array.from(pinned).forEach((key) => setPin(key, false));
+    pinStatus.textContent = "All pins released.";
   };
   $$("[data-pair]", artifact).forEach((el) => {
     const key = el.dataset.pair;
@@ -1003,7 +1062,7 @@ a.is-hover, .text-button.is-hover { text-decoration-thickness: 2px; }
     el.addEventListener("focusout", () => setLinked(key, false));
     el.addEventListener("click", () => togglePin(key));
     el.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && pinned) { event.preventDefault(); togglePin(pinned); }
+      if (event.key === "Escape" && pinned.size) { event.preventDefault(); releaseAll(); }
     });
     if (el.tagName === "MARK") {
       el.addEventListener("keydown", (event) => {

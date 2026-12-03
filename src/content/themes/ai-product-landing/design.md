@@ -145,8 +145,8 @@ components:
     textColor: "{colors.on-marker-claim}"
     strokeHeight: 84%
     rounded: "{rounded.control}"
-    linkedOutline: "1.5px solid {colors.ink}"
-    pinnedOutline: "2px solid {colors.ink}"
+    linkedUnderline: "2px {colors.ink}, offset 0.2em"
+    pinnedUnderline: "3px {colors.ink}, offset 0.2em"
   note-number:
     textColor: "{colors.rubric}"
     fontWeight: 600
@@ -322,27 +322,27 @@ Motion character: a marker being drawn.
 
 - **On load**, the four marker strokes (the H1 and the three hero passages) sweep left to right, `--dur-stroke` 500ms each, `--stagger` 120ms apart, eased with `cubic-bezier(0.3, 0.7, 0.2, 1)`, once. They animate `background-size` on a linear gradient, so they work on text that wraps (`box-decoration-break: clone`).
 - **The worked example types** its answer at `--type-cps` 30 characters a second. Every text node is split into a typed part and a hidden part that keeps its space, so the lines never reflow while typing. Citation chips appear as the typing reaches them.
-- **A citation opens its passage:** the viewer scrolls smoothly so the passage sits about a third of the way down, the passage gets an ink outline, and its marker is drawn once more.
+- **A citation opens its passage:** the viewer scrolls smoothly to the top of the passage's page (or to its paragraph, when the page is taller than the view), the passage gets an ink underline, and its marker is drawn once more.
 - **State changes** (row backgrounds, button fills, note colour) fade over `--dur-fade` 150ms.
 
-With `prefers-reduced-motion: reduce`: strokes are already drawn, answers appear whole, the viewer jumps instead of scrolling, the marker does not redraw, the radio dot does not scale. Colour fades of 150ms remain, which the collection allows. Nothing loops in either mode.
+With `prefers-reduced-motion: reduce`: strokes are already drawn, answers appear whole, the viewer jumps instead of scrolling, the marker does not redraw, the radio dot does not scale, and "Type it again" is not shown, since there is nothing to replay. Colour fades of 150ms remain, which the collection allows. Nothing loops in either mode.
 
 ## Components
 
 ### Running head
-Wordmark `ibid.` in lowercase Newsreader italic 500 with the full stop, links in ink with a 2px rubric underline on hover, "Sign in" in rubric. A hairline closes it. Below 600px only "Plans" and "Sign in" remain; the footer repeats the full list.
+Wordmark `ibid.` in lowercase Newsreader italic 500 with the full stop, links in ink with a 2px rubric underline on hover, "Sign in" in rubric. A hairline closes it. Below 600px the four section links fold into a "Contents" button (a disclosure, `aria-expanded`, a rubric plus that turns into a minus) beside "Sign in"; it opens the list under the head and moves the page down rather than covering it, and closes on a link, on Escape (focus returns to the button) or on a click elsewhere. Without script the links simply wrap.
 
 ### Primary button
 Ink fill, `on-ink` label in Instrument Sans 600, 48px tall, 2px corners. Hover inverts to `sheet` with ink text (the border stays ink, so the shape holds); active drops to `paper`; disabled is `hairline` with `muted` text. There is one primary action per view and it says what happens: "Start reading, free".
 
 ### Links and the text button
-Rubric, underlined at 1px, 2px on hover. The secondary hero action is a link with a down arrow, because it scrolls. "Type it again" is a real `<button>` styled as a small sans underlined label.
+Rubric, underlined at 1px, 2px on hover. The secondary hero action is a link with a down arrow, because it scrolls. "Type it again" is a real `<button>` styled as a small sans underlined label. A skip link ("Skip to content", ink fill, `on-ink` label) is the first stop for the keyboard and appears only when focused.
 
 ### Highlight (marker stroke)
-A `<mark>` with the marker colour as a background image 84% of the line tall (66% in the H1, sitting low like a real stroke). States: default; linked (1.5px ink outline, when its pair is hovered or focused); pinned (2px ink outline, `aria-pressed="true"`); current (in the viewer, after a citation opens it); focus (2px rubric ring, 2px offset). The interactive ones in the hero are `role="button"` with a visually hidden prefix ("Claim: ") so a screen reader hears what kind of passage it is.
+A `<mark>` with the marker colour as a background image 84% of the line tall (66% in the H1, sitting low like a real stroke). States: default; linked (a 2px ink underline 0.2em under the text, when its pair is hovered or focused); pinned (the underline at 3px, `aria-pressed="true"`); current (the 2px underline, in the viewer, after a citation opens it); focus (2px rubric ring, 2px offset). The state marks are underlines rather than outlines so a passage that wraps reads as one continuous mark instead of a set of boxes. The interactive ones in the hero are `role="button"` with a visually hidden prefix ("Claim: ") so a screen reader hears what kind of passage it is.
 
 ### Evidence table (signature)
-A three-column ARIA table: Marker (a pin toggle with a small square box and the marker word), Supports (a short paraphrase), Where (folio, tabular). The head sits on an ink rule, rows on hairlines. States per row: default; linked (the row fills with its own marker colour, the folio turns ink); pinned (marker fill, 2px ink outline, the pin box filled). Hovering or focusing either half of a pair lights both; click, Enter or Space pins the pair; Escape releases it; a polite live region announces "Pinned the claim and its row, p. 6, ¶ 2."
+A three-column ARIA table: Marker (a pin toggle with a small square box and the marker word), Supports (a short paraphrase), Where (folio, tabular). The head sits on an ink rule, rows on hairlines. States per row: default; linked (the row fills with its own marker colour, the folio turns ink); pinned (marker fill, 2px ink outline, the pin box filled). Hovering or focusing either half of a pair lights both; click, Enter or Space pins or releases the pair. Pins are independent toggles, as their square boxes and `aria-pressed` say, so a reader can keep the claim and its caveat up side by side; Escape releases them all. A polite live region announces "Pinned the claim and its row, p. 6, ¶ 2.", "Released the claim." or "All pins released."
 
 ### Margin note and note number
 Notes are 15px italic muted, hung on a rubric number, max 21.5em. A note number in the text is a link to the reference list; pointing at it or focusing it turns its note ink. The legend notes in § 1 replace the number with the marker word itself.
@@ -354,7 +354,7 @@ A `fieldset` with a sans label, then rows 56px tall between hairlines under an i
 The answer is set at the `answer` size. Each sentence ends in a citation chip: a 22px square in the cited passage's marker colour with an ink numeral, which is a button labelled "Citation 1, a claim on page 6, paragraph 2". The chip and the word before it never part across a line. Hover or current adds a 1.5px ink outline; focus adds the rubric ring. A status line underneath counts sentences and passages, or, for the "not found" case, says how much was searched.
 
 ### Viewer
-A `sheet` 600px tall that scrolls on its own (`tabindex="0"`, `role="region"`, labelled), with a sticky head carrying the paper's authors and a live page counter ("page 6 of 14"). Pages are separated by a dashed `field-border` rule; paragraphs hang their `¶` numbers in a 44px column.
+A `sheet` 600px tall that scrolls on its own (`tabindex="0"`, `role="region"`, labelled), with a sticky head carrying the paper's authors and a live page counter ("page 6 of 14") that names the page at the top of the view. A question whose answer is "Not found" returns the sheet to page 1, so no stale passage stays marked. Pages are separated by a dashed `field-border` rule; paragraphs hang their `¶` numbers in a 44px column.
 
 ### Plans table
 A real `<table>` with a visually hidden caption. Plan names and prices at `subheading` size, descriptions at `sheet-text`, each row ending in a rubric link that carries its plan into the start form. Price notes are numbered and answered in the margin, not with asterisks. No highlighted middle plan, no ribbons, no check lists.
@@ -375,7 +375,7 @@ An ordered list with rubric numerals and an upward arrow back-link per note, and
 | 1200px and up | The full 12-column page as described. |
 | 960 to 1199px | The hero sheet takes 7 columns and the evidence table 5, so the table's middle column stays readable; folios break after the page (`p. 6,` / `¶ 2`). |
 | 600 to 959px | The grid folds to one column. The deck and actions follow the H1; the evidence table goes under the sheet with the highlights intact; every margin note sits under its paragraph with a 2px rubric rule; section signs sit above their headings; the viewer follows the question list at 480px tall. |
-| below 600px | Tighter type (body 18px, heading 30px), 20px page padding, viewer 420px, the plans table becomes stacked rows, the plan picker stacks vertically, the running head keeps "Plans" and "Sign in". |
+| below 600px | Tighter type (body 18px, heading 30px), 20px page padding, viewer 420px, the plans table becomes stacked rows, the plan picker stacks vertically, the running head folds its four section links into "Contents". |
 
 The signature never disappears: at 360px the sheet still shows three coloured passages and the evidence table still pairs with them.
 
@@ -383,7 +383,8 @@ The signature never disappears: at 360px the sheet still shows three coloured pa
 
 - All text pairs pass WCAG AA (table above). Control borders and the focus ring clear 3:1.
 - Focus ring: 2px rubric, 2px offset, on every interactive element, including the highlights, the question rows, the plan radios and the viewer.
-- Tab order follows reading order: head, hero actions, the three highlights, the three pins, the note numbers, the question group, "Type it again", the citations, the viewer, plans, FAQ, form, back-links.
+- A skip link is the first tab stop and moves focus to `main`.
+- Tab order follows reading order: skip link, head, hero actions, the three highlights, the three pins, the note numbers, the question group, "Type it again", the citations, the viewer, plans, FAQ, form, back-links.
 - One `<h1>`; sections are `aria-labelledby` their H2; the footer is labelled "References". Section signs are `aria-hidden`.
 - Live regions announce pins, answers and form results.
 - With forced colours on, highlights fall back to a 2px underline so the three passages are still marked.

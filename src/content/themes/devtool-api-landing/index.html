@@ -69,7 +69,7 @@
       --underline-offset: 0.2em;
 
       /* printout */
-      --strip-lines: 26;
+      --strip-lines: 30; /* exactly the three runs printed at load, so the top line starts a run */
       --ev-lines: 2;
       --ev-gap: 2ch;
       --col-time: 12ch;
@@ -233,7 +233,7 @@
     tbody tr:nth-child(odd) .dim { color: var(--muted-on-greenbar); }
     .dim { color: var(--muted); }
     .table-wrap { margin-left: calc(var(--pad-control) * -1); }
-    .table-hint { display: none; color: var(--muted); margin-left: var(--pad-control); }
+    .table-hint { display: none; color: var(--muted); margin-left: var(--pad-control); text-align: right; }
     [data-overflow="true"] > .table-hint { display: block; }
     .limits td { white-space: normal; }
 
@@ -245,8 +245,11 @@
     .refs dt { font-weight: var(--w-medium); }
     .refs dd { min-width: 0; overflow-wrap: anywhere; }
 
-    .closing { margin-top: calc(var(--line) * 3); }
+    .closing { margin-top: calc(var(--line) * 3); scroll-margin-top: var(--line); }
     .closing .btn-big { margin-top: var(--line); }
+    .key { margin-top: var(--line); }
+    .key > * + * { margin-top: var(--gap-para); }
+    .sub, .opts dt { scroll-margin-top: var(--line); }
 
     /* ---------- the printout: greenbar paper, fed up one line per step ---------- */
     .printout { margin-top: var(--gap-section); }
@@ -319,7 +322,7 @@
 
     /* ---------- one-line events: when the strip is at least 66 characters wide ---------- */
     @media (min-width: 44em) and (max-width: 81.98em) {
-      :root { --ev-lines: 1; --strip-lines: 13; }
+      :root { --ev-lines: 1; --strip-lines: 15; }
       .ev { grid-template-columns: var(--col-time) var(--col-event) max-content max-content; }
       .ev .b { grid-column: auto; color: inherit; }
       .ev.att .a { order: 1; }
@@ -340,7 +343,6 @@
         margin: 0;
       }
       .feed { border-top: 0; }
-      .name-line { margin-right: calc(var(--gutter) * -1); }
       .side {
         display: block;
         padding-top: calc(var(--line) * (var(--strip-lines) + 2 + 2));
@@ -359,6 +361,9 @@
       .has-tabs .copy, [data-overflow="true"] .has-tabs .hint + .copy { margin-left: auto; }
       .limits, .limits tbody, .limits tr, .limits th, .limits td { display: block; }
       .limits td { padding-left: calc(var(--pad-control) + var(--indent)); }
+      /* plans shrink to their content and close up to 1ch, so the Scale column shows at the edge */
+      .plans tbody th, .plans td, .plans thead th + th { width: auto; }
+      .plans th, .plans td { padding-right: var(--pad-control); }
     }
     /* the wide diagram is 64 columns: it needs 64 + 8ch indent + 4ch page padding = 76ch, 45.6em */
     @media (max-width: 45.98em) {
@@ -410,7 +415,7 @@
           </div>
           <p class="sig"><b>platen.enqueue</b>(<var>name</var>, <var>payload</var>, [<var>options</var>])</p>
           <div class="actions">
-            <a class="btn btn-primary" href="#pricing" aria-label="Get an API key">[ Get an API key ]</a>
+            <a class="btn btn-primary" href="#get-key" data-key aria-label="Get an API key">[ Get an API key ]</a>
             <a class="btn" href="#examples" aria-label="Read the docs">[ Read the docs ]</a>
             <button type="button" class="btn copy" data-copy="#setup-prompt" aria-label="Copy setup prompt for a coding agent">[ Copy setup prompt ]</button>
           </div>
@@ -499,7 +504,8 @@
               <span class="hint" aria-hidden="true">scroll -&gt;</span>
               <button type="button" class="btn btn-tight copy" id="copy-example" data-copy="#panel-ts" aria-label="Copy the example">[ copy ]</button>
             </div>
-<pre class="scroll" role="tabpanel" id="panel-ts" aria-labelledby="tab-ts"><b>import</b> { Platen, PlatenError } <b>from</b> "platen";
+<pre class="scroll" role="tabpanel" id="panel-ts" aria-labelledby="tab-ts"><i>// npm install platen</i>
+<b>import</b> { Platen, PlatenError } <b>from</b> "platen";
 
 <b>const</b> platen = <b>new</b> Platen(process.env.PLATEN_API_KEY!);
 
@@ -518,7 +524,8 @@
   <b>if</b> (!(err <b>instanceof</b> PlatenError)) <b>throw</b> err;
   console.error(err.status, err.message);
 }</pre>
-<pre class="scroll" role="tabpanel" id="panel-py" aria-labelledby="tab-py" hidden><b>import</b> os
+<pre class="scroll" role="tabpanel" id="panel-py" aria-labelledby="tab-py" hidden><i># pip install platen</i>
+<b>import</b> os
 
 <b>from</b> platen <b>import</b> Platen, PlatenError
 
@@ -535,7 +542,8 @@ platen = Platen(os.environ["PLATEN_API_KEY"])
     print(job.id)  <i># job_01JF7K2M9Q</i>
 <b>except</b> PlatenError <b>as</b> err:
     print(err.status, err.message)</pre>
-<pre class="scroll" role="tabpanel" id="panel-go" aria-labelledby="tab-go" hidden><b>package</b> main
+<pre class="scroll" role="tabpanel" id="panel-go" aria-labelledby="tab-go" hidden><i>// go get go.platen.example/platen</i>
+<b>package</b> main
 
 <b>import</b> (
 	"context"
@@ -563,7 +571,8 @@ platen = Platen(os.environ["PLATEN_API_KEY"])
 	}
 	log.Println(job.ID) <i>// job_01JF7K2M9Q</i>
 }</pre>
-<pre class="scroll" role="tabpanel" id="panel-rb" aria-labelledby="tab-rb" hidden><b>require</b> "platen"
+<pre class="scroll" role="tabpanel" id="panel-rb" aria-labelledby="tab-rb" hidden><i># gem install platen</i>
+<b>require</b> "platen"
 
 platen = Platen::Client.new(ENV.fetch("PLATEN_API_KEY"))
 
@@ -579,7 +588,8 @@ platen = Platen::Client.new(ENV.fetch("PLATEN_API_KEY"))
 <b>rescue</b> Platen::Error =&gt; e
   warn "#{e.status} #{e.message}"
 <b>end</b></pre>
-<pre class="scroll" role="tabpanel" id="panel-curl" aria-labelledby="tab-curl" hidden>curl https://api.platen.example/v2/jobs \
+<pre class="scroll" role="tabpanel" id="panel-curl" aria-labelledby="tab-curl" hidden><i># nothing to install</i>
+curl https://api.platen.example/v2/jobs \
   -H "Authorization: Bearer $PLATEN_API_KEY" \
   -H "Idempotency-Key: inv_8841" \
   -H "Content-Type: application/json" \
@@ -607,7 +617,7 @@ platen = Platen::Client.new(ENV.fetch("PLATEN_API_KEY"))
 });</pre>
           </div>
 
-          <h3 class="sub">What your endpoint receives</h3>
+          <h3 class="sub" id="ex-endpoint">What your endpoint receives</h3>
           <div class="listing">
             <div class="listing-head">
               <span class="file">request.http</span>
@@ -633,11 +643,11 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
           <dl class="opts">
             <dt><b>url</b> <var>string</var></dt>
             <dd>The HTTPS endpoint that receives the payload. Required.</dd>
-            <dt><b>retries</b> <var>integer</var></dt>
+            <dt id="opt-retries"><b>retries</b> <var>integer</var></dt>
             <dd>Retries after a failed attempt, 0 to 25. Default 3. The wait doubles each time: 8 s, 16 s, 32 s, up to 1 h.</dd>
             <dt><b>delay</b> <var>duration</var></dt>
             <dd>Hold the first attempt, for example "90s", "15m" or "36h". Up to 30 days.</dd>
-            <dt><b>cron</b> <var>string</var></dt>
+            <dt id="opt-cron"><b>cron</b> <var>string</var></dt>
             <dd>A five-field cron expression. The job runs on every match, at a resolution of 1 minute, in UTC.</dd>
             <dt><b>idempotencyKey</b> <var>string</var></dt>
             <dd>Enqueue again with the same key within 24 h and you get the first job back instead of a second one.</dd>
@@ -666,6 +676,7 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
         <h2 class="sh" id="h-pricing">PRICING</h2>
         <div class="sb">
           <div class="table-wrap" id="pricing-wrap">
+            <p class="table-hint" aria-hidden="true">scroll -&gt; for Scale</p>
             <div class="scroll">
               <table class="plans">
                 <thead>
@@ -681,7 +692,6 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
                 </tbody>
               </table>
             </div>
-            <p class="table-hint" aria-hidden="true">scroll -&gt;</p>
           </div>
           <p>A run is one job, however many attempts it takes. Retries are not billed. A Team project that finishes 725,000 runs in a month pays <span class="nb">$25 + 9 x $1 = $34.</span></p>
           <p>On Hobby, jobs past 10,000 wait for the next month. Nothing is dropped.</p>
@@ -691,14 +701,14 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
       <section class="sec" id="see-also" aria-labelledby="h-see-also">
         <h2 class="sh" id="h-see-also">SEE ALSO</h2>
         <div class="sb">
-          <p><a href="#see-also"><b>platen-cli</b>(1)</a>, <a href="#see-also"><b>platen-cron</b>(5)</a>, <a href="#see-also"><b>platen-retries</b>(7)</a>, <a href="#see-also"><b>platen-signatures</b>(7)</a></p>
+          <p><b>platen-cli</b>(1), <a href="#opt-cron"><b>platen-cron</b>(5)</a>, <a href="#opt-retries"><b>platen-retries</b>(7)</a>, <a href="#ex-endpoint"><b>platen-signatures</b>(7)</a></p>
           <dl class="refs">
-            <dt>Docs</dt><dd><a href="#see-also">docs.platen.example</a></dd>
-            <dt>API reference</dt><dd><a href="#see-also">docs.platen.example/api</a></dd>
-            <dt>Changelog</dt><dd><a href="#see-also">platen.example/changelog</a></dd>
-            <dt>Status</dt><dd><a href="#see-also">status.platen.example</a></dd>
-            <dt>Source</dt><dd><a href="#see-also">code.platen.example/platen</a></dd>
-            <dt>Security</dt><dd><a href="#see-also">platen.example/security</a></dd>
+            <dt>Docs</dt><dd>docs.platen.example</dd>
+            <dt>API reference</dt><dd>docs.platen.example/api</dd>
+            <dt>Changelog</dt><dd>platen.example/changelog</dd>
+            <dt>Status</dt><dd>status.platen.example</dd>
+            <dt>Source</dt><dd>code.platen.example/platen</dd>
+            <dt>Security</dt><dd>platen.example/security</dd>
           </dl>
         </div>
       </section>
@@ -711,9 +721,20 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
         </div>
       </section>
 
-      <div class="closing sb">
+      <div class="closing sb" id="get-key">
         <p>The first 10,000 runs of every month are free. No card.</p>
-        <a class="btn btn-primary btn-big" href="#pricing" aria-label="Get an API key">[ Get an API key ]</a>
+        <a class="btn btn-primary btn-big" href="#get-key" data-key aria-label="Get an API key">[ Get an API key ]</a>
+        <div class="key" id="key" hidden>
+          <div class="listing">
+            <div class="listing-head">
+              <span class="file">.env</span>
+              <span class="hint" aria-hidden="true">scroll -&gt;</span>
+              <button type="button" class="btn btn-tight copy" data-copy="#key-line" aria-label="Copy the demo key">[ copy ]</button>
+            </div>
+<pre class="scroll" id="key-line"></pre>
+          </div>
+          <p class="note">A demo key, made in your browser for this page. There is no account behind it, and the API will refuse it.</p>
+        </div>
       </div>
     </main>
 
@@ -736,7 +757,7 @@ Platen-Signature: t=1796306537,v1=5f2a9c41d07be3a86c1e94b2f0d3a7758e6b
         <li><a href="#see-also">SEE ALSO</a></li>
         <li><a href="#bugs">BUGS</a></li>
       </ol>
-      <a class="btn btn-tight" href="#pricing" aria-label="Get an API key">[ Get an API key ]</a>
+      <a class="btn btn-tight" href="#get-key" data-key aria-label="Get an API key">[ Get an API key ]</a>
     </nav>
   </aside>
 </div>
@@ -1065,6 +1086,28 @@ Reference: https://docs.platen.example/llms.txt</pre>
     })();
   }
   runBtn.addEventListener("click", runJob);
+
+  /* ---------- 6. get an API key: print a demo key once, made here and marked as a demo ---------- */
+  var keyBox = document.getElementById("key");
+  var keyLine = document.getElementById("key-line");
+  function demoKey() {
+    var bytes = new Uint8Array(24);
+    window.crypto.getRandomValues(bytes);
+    var s = "";
+    for (var i = 0; i < bytes.length; i += 1) { s += CROCKFORD[bytes[i] % 32]; }
+    return "PLATEN_API_KEY=pk_demo_" + s;
+  }
+  if (keyBox && keyLine) {
+    document.querySelectorAll("[data-key]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        if (!keyBox.hidden) { return; }
+        keyLine.textContent = demoKey();
+        keyBox.hidden = false;
+        measureOverflow();
+        announce("Printed a demo key under Get an API key. It is not a real key.");
+      });
+    });
+  }
 })();
 </script>
 </body>

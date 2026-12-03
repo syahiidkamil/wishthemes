@@ -178,6 +178,7 @@ components:
   slider:
     trackHeight: "{layout.outline}"
     trackColor: "{colors.ink}"
+    trackExtent: first tick to last tick
     thumbWidth: 20px
     thumbHeight: 30px
     thumbColor: "{colors.paper}"
@@ -255,10 +256,19 @@ components:
     textColor: "{colors.on-ink}"
     headlineColor: "{colors.ground}"
     mutedColor: "{colors.on-ink-muted}"
+  kept-stub:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.on-paper}"
+    noteColor: "{colors.on-paper-muted}"
+    typography: "{typography.receipt}"
+    textTransform: uppercase
+    rounded: "{rounded.none}"
+    maxWidth: "{layout.measure}"
   total-bar:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.on-ink}"
     position: fixed bottom, below 720px only
+    hiddenWhile: receipt total or closing strip on screen
   focus-ring:
     color: "{colors.ink}"
     colorOnInk: "{colors.on-ink}"
@@ -290,7 +300,7 @@ Sundry sells point of sale and stock software to independent shops: record shops
 
 ### Page order
 
-Header (wordmark, Features, Pricing, Hardware, Sign in). Hero: headline and quote controls in 7 of 12 columns, the receipt in 5. "What each plan includes": a grouped comparison table on a white sheet. Hardware: a short ruled list on the yellow. One owner's line as a plain quotation. "Questions we get at the counter" on a second sheet. A closing strip on ink with the two actions, then the footer on the same ink.
+Header (wordmark, Features, Pricing, Hardware, Ask us). Hero: headline and quote controls in 7 of 12 columns, the receipt in 5. "What each plan includes": a grouped comparison table on a white sheet. Hardware: a short ruled list on the yellow. One owner's line as a plain quotation. "Questions we get at the counter" on a second sheet. A closing strip on ink with the two actions, then the footer on the same ink.
 
 ### The quote, as rules
 
@@ -356,7 +366,7 @@ Rules: sentence case everywhere except the receipt and the stamp. No tiny upperc
 
 A 12 column grid, 1200px at most, 24px gaps, 32px page gutters (20px under 720px). Spacing is a 4px scale: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128. Sections are separated by 96px of plain yellow (64px on small screens); nothing else divides them.
 
-- **Header**: 80px tall and quiet, because a catalog card crops to this band first. Wordmark left, three plain links and an outlined "Sign in" right. The current page has a 2px ink underline.
+- **Header**: 80px tall and quiet, because a catalog card crops to this band first. Wordmark left, three plain links and an outlined "Ask us" right. Every link lands somewhere real: Features goes to the comparison sheet, Hardware to the ruled list, "Ask us" is the same mailto as the FAQ. A one-page theme has no sign-in or terms pages to point at, so it does not pretend to; a rebuild with those pages adds the links back. The current page has a 2px ink underline.
 - **Hero**: two rows on the left (headline and one sentence, then the quote form) and the receipt spanning both on the right, aligned to the top of the headline. The form itself is two columns: the plan list with the yearly switch under it, then registers, add-ons and two plan facts (card rate, locations). At 1440 by 900 the whole of it, including both buttons and the bottom of the receipt, is inside the first screen.
 - **Sheets** span all 12 columns. The table keeps the feature names in a 30% column and gives each plan an equal share of the rest.
 - **Hardware and FAQ** use a 4 and 7 column split with one empty column between: heading and a sentence on the left, the list on the right.
@@ -398,7 +408,7 @@ The character is a till: things print in steps and counters roll. Nothing eases 
 
 52px tall, 2px ink outline, 4px radius, Figtree 600 at 17px, 24px inline padding. Primary is filled ink with paper text; secondary is transparent with ink text and may carry a 20px icon on the left. Hover inverts each one (primary becomes paper with ink text, secondary fills with ink), only on devices that hover. Active moves down 1px. Focus shows the ring. The small size is 40px tall at 14px. On the ink strip the same two buttons are drawn in paper.
 
-The primary action is "Open the till". On Chain it becomes "Ask for a Chain quote" and points to the FAQ, because there is no price to sign up to yet.
+The primary action is "Open the till". In the hero and on the total bar it goes to the closing strip, where the quote is settled. On Chain it reads "Ask for a Chain quote", because there is no price to sign up to yet.
 
 ### Plan radio list
 
@@ -412,7 +422,7 @@ A real radio group in a `fieldset`. Four joined rows share their 2px borders; on
 
 ### Registers: stepper and slider
 
-A native `input type="range"` from 1 to 10 between a minus and a plus button (44px squares). The track is a 2px ink line with ten ticks, one per register, so the thumb always sits on a tick. The thumb is a 20 by 30px paper tab with an ink outline. The current value is printed at the right of the label ("2 registers"), and a hint line under the control explains the price or the limit. The hint reserves two lines so the layout never jumps.
+A native `input type="range"` from 1 to 10 between a minus and a plus button (44px squares). The track is a 2px ink line with ten ticks, one per register, so the thumb always sits on a tick. The line is drawn with the ticks in the wrapper's `::before` and the native track is transparent, because the native track runs half a thumb past the first and last positions; the line must stop exactly at 1 and 10. The thumb is a 20 by 30px paper tab with an ink outline. The current value is printed at the right of the label ("2 registers"), and a hint line under the control explains the price or the limit. The hint reserves two lines so the layout never jumps.
 
 - At 1 the minus button is disabled; at 10 the plus button is.
 - Disabled (Stall and Chain): dashed outlines in `on-ground-muted`, thumb filled with the ground, and the hint says why.
@@ -427,7 +437,7 @@ Three rows separated by 2px ink rules: a 22px box, the name in 600, the monthly 
 
 ### Plan facts
 
-Under the add-ons, two 14px lines with a 20px icon each state what the plan fixes and the reader cannot change: "Card rate on Shop: 2.5% + 9c" and "Locations on Shop: 1". They are text, not controls, and follow the chosen plan.
+Under the add-ons, two 14px lines with a 20px icon each state what the plan fixes and the reader cannot change: "Card rate on Shop: 2.5% + 9c" and "Locations on Shop: 1". They are text, not controls, and follow the chosen plan. Ticking "Extra location" changes the second to "2 (1 extra)", because the receipt now charges for a second location and the fact under the checkbox must agree with it.
 
 ### The receipt
 
@@ -464,7 +474,7 @@ A real `table` with a caption, column headers and row headers.
 - **Groups**: Selling, Stock, Staff, Locations and add-ons, Help. A group heading is Besley 700 at 18px over a 2px ink rule.
 - **Rows**: 15px text, 12px cell padding, a 1px hairline under each.
 - **Cells say something.** Numbers and words where there is a difference ("Up to 100", "By email and text", "$29 each a month"); a check icon with the word "Included" or an x icon with "Not included" otherwise. "Not included" is muted with a `control-border` icon. Lists are not padded to equal length: Stall has eight "Not included" cells and says so.
-- **The chosen column** has a 2px ink line down each side, closed at the top of the header and under the last row, and its cells are set in 600. It is an outline, not a tint and not a raised card.
+- **The chosen column** has a 2px ink line down each side, closed at the top of the header and under the last row, and its cells are set in 600. It is an outline, not a tint and not a raised card. The line runs unbroken through the group headings: a heading cell spans all five columns, so it draws the two lines itself with a hard-stop gradient placed at the same offsets (`--feat` for the feature column, then four equal plan columns, `--col` set from `data-plan`). Keep the feature column width in that one custom property so the two never drift apart.
 
 ### Hardware list
 
@@ -480,17 +490,19 @@ A plain quotation: Besley italic 400 at 26 to 44px, at most 22em wide, with the 
 
 ### Closing strip and footer
 
-Full-bleed ink with the zigzag along the top. The headline is the display style in yellow. One sentence restates the live quote ("Your quote stands at $80.83 a month: Shop, 2 registers, Online store, billed yearly."). The same two buttons as the hero, in paper. The footer is one row under a 1px rule: copyright and the tax note left, four links right.
+Full-bleed ink with the zigzag along the top. The headline is the display style in yellow. One sentence restates the live quote ("Your quote stands at $80.83 a month: Shop, 2 registers, Online store, billed yearly."). Two buttons in paper: "Keep this quote" and "Print this quote" (on Chain the first becomes "Ask for a Chain quote", a mailto). The footer is one row under a 1px rule: copyright and the tax note left, four links right (Plans, Hardware, Questions, the email address).
+
+**The end state is honest.** There is no sign-up behind this page, so "Keep this quote" does what it says: it stores the quote in `localStorage` and tears off a stub under the sentence, paper on the ink in the receipt's type: "QUOTE 0412 KEPT ON THIS DEVICE", the total and billing line, and "Come back to this page and the receipt is as you left it" with a "Forget it" link. On the next visit the stored quote is read back (every field is checked against what the form could produce; anything else is ignored), the receipt shows it and the stub says "as you kept it". Changing the quote after keeping retires the stub, since it would no longer describe the receipt. A rebuild with a real account swaps the storage call for a request and keeps the stub.
 
 ### Total bar (small screens)
 
-Under 720px a bar is fixed to the bottom of the screen: ink, the plan and register count in 13px muted text over the total in 20px 700, and a small primary button. It slides away while the receipt's own total line is on screen, so the total is never shown twice, and returns when that line scrolls out.
+Under 720px a bar is fixed to the bottom of the screen: ink, the plan and register count in 13px muted text over the total in 20px 700, and a small primary button. It slides away while the receipt's own total line or the closing strip is on screen, so the total is never shown twice and the footer is never covered, and returns in between.
 
 ## Responsive behaviour
 
 - **1080px and up**: the layout described above.
 - **720 to 1079px**: the headline spans the page; under it the controls take the left half in a single column and the receipt the right half, still tilted and sticky while the controls scroll. The table keeps its five columns with tighter padding, and the header buttons may wrap to two lines. Between 720 and 859px a plan column is too narrow for "Not included" on one line, so those cells show the x icon and a short "No"; the full words stay in the markup for screen readers (the short word is CSS generated content with empty alt text). Split sections stack.
-- **Under 720px**: one column, in this order: headline, sentence, **receipt (straight, full width)**, controls, actions. The receipt is never hidden or shrunk into a summary; it is the first thing under the headline. Because it now sits above the controls, adding a line would push the controls down under the reader's finger, so the script scrolls the page by the same amount and the control stays where it was. The navigation folds into a "Menu" button. Sheets run to the screen edges. The comparison table shows the feature column and **one plan**, chosen with a four-part switch pinned to the top of the screen; the switch is the same state as the plan radios, so flicking through plans in the table also reprices the bar at the bottom. The total bar appears.
+- **Under 720px**: one column, in this order: headline, sentence, **receipt (straight, full width)**, controls, actions. The receipt is never hidden or shrunk into a summary; it is the first thing under the headline. Because it now sits above the controls, adding a line would push the controls down under the reader's finger, so the script scrolls the page by the same amount and the control stays where it was. The navigation folds into a "Menu" button. Sheets run to the screen edges. The comparison table shows the feature column and **one plan**, chosen with a four-part switch pinned to the top of the screen. Each part carries the plan's price under its name ("Market / $79"), and the sheet's intro adds "Shop and Market are priced per register, a month", so the table's own header row is no longer needed on screen: its cells collapse and their text stays for screen readers. The switch is the same state as the plan radios, so flicking through plans in the table also reprices the bar at the bottom. The total bar appears.
 - **Under 1080px** the receipt is narrower, so its total is set at 19px instead of 22px and its side padding is 20px.
 - **Under 400px**: the receipt text drops to 12.5px and the stamp to 19px, so "TOTAL PER MONTH" and a seven-character total still share a line.
 - **Print**: "Print this quote" calls the print dialog. The print stylesheet removes everything but the receipt, straightens it, drops the mask and adds a dashed cut line above and below.
@@ -505,6 +517,7 @@ Under 720px a bar is fixed to the bottom of the screen: ink, the plan and regist
 - Icons are decorative and hidden from assistive technology; meaning is always in words ("Included", "Not included", button labels).
 - Disabled controls say why in adjacent text; they are never just greyed out.
 - A skip link goes straight to the quote form.
+- Keeping and forgetting the quote are announced through the same status region; "Forget it" returns focus to "Keep this quote".
 - Motion respects `prefers-reduced-motion` as described under Motion.
 
 ## Icons

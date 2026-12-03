@@ -233,7 +233,7 @@ One family: **Schibsted Grotesk** (400, 500, 700, 800), a news grotesk with real
 | `body` | 13px / 1.4 | 400 | Everything else, including tables |
 | `axis` | 12px | 400 | Axis labels, deltas, sub-labels |
 
-Tabular figures (`tabular-nums`) are used only where digits stack in a column: table number cells, chart axes, the share and count columns of the bar and stacked-bar lists, the funnel counts, the retention cells and the revenue ledger. Everywhere else (readouts, deltas, previous values, running text) figures stay proportional. This is not only taste: in Schibsted Grotesk the tabular comma, full stop and colon are as wide as a digit, so "61,940" set tabular in running text reads as "61 , 940".
+Tabular figures (`tabular-nums`) are used only where digits stack in a column: table number cells, the share and count columns of the bar and stacked-bar lists, the funnel counts, the retention cells and the revenue ledger. Everywhere else (readouts, deltas, previous values, running text) figures stay proportional. This is not only taste: in Schibsted Grotesk the tabular comma, full stop and colon are as wide as a digit, so "61,940" set tabular in running text reads as "61 , 940". Chart axis labels sit left-aligned on their gridlines, so they stay proportional too.
 
 The kicker is the theme's one licensed label. It sits above chart headlines only, never above every heading on the page, and it is always ink, never coloured.
 
@@ -270,7 +270,7 @@ With `prefers-reduced-motion: reduce`, charts appear drawn, zoom changes are ins
 ## Components
 
 ### Masthead and section nav
-Wordmark (three bars in the three rule weights, then "Standfirst" at 19px/800), a hairline, the workspace in bold, the period with a calendar icon, the online count with a square mark, and the Export CSV button pushed right. Under 1080px it wraps to two lines: brand and button on the first, period and online count on the second. The section nav is sticky; the current section is ink, bold, with a 2px ink underline.
+Wordmark (three bars in the three rule weights, then "Standfirst" at 19px/800), a hairline, the workspace in bold, the period with a calendar icon, the online count with a square mark, and the Export CSV button pushed right. Under 1080px it wraps to two lines: brand and button on the first, period and online count on the second. Under 720px the button's visible label shortens to "CSV" beside its download icon ("Export" stays for screen readers), so brand, workspace and button still share the first line at 360px. The section nav is sticky; the current section is ink, bold, with a 2px ink underline.
 
 ### Button
 One button style: ink fill, white bold text, 2px radius, 32px high, 12px padding, a 15px Radix icon before the label. Hover inverts to page fill with ink text; active is band. Focus is the 2px magenta ring, offset 2px. Disabled (in `components.html`) drops to `context` border and `muted` text on page.
@@ -279,7 +279,7 @@ One button style: ink fill, white bold text, 2px radius, 32px high, 12px padding
 The H1 is the screen title and states the period's finding. The deck proves it with two numbers. Beside the deck, "further findings" is a list of three links, each a kicker and a chart headline, jumping to the section that proves it. Links are ink with a 1px magenta underline that thickens to 2px on hover.
 
 ### Figure strip
-Six figures in one ruled strip, never cards. Each: label (muted, 500), value (`figure`), delta (sign, triangle, bold, `good` or `bad`, with "better" or "worse" for screen readers), the previous value (muted), and an 80x24 sparkline with a hairline at the previous period's level. The figure the page headline is about (trial signups) has a magenta sparkline; the rest are grey. At 1079px the strip becomes 3 by 2, at 719px 2 by 3 with the sparkline on its own line.
+Six figures in one ruled strip, never cards. Each: label (muted, 500), value (`figure`), delta (sign, triangle, bold, `good` or `bad`, with "better" or "worse" for screen readers), the previous value (muted), and an 80x24 sparkline with a hairline at the previous period's level: its average day, or for MRR its closing value. A sparkline is the same measure per day, so it reconciles with its figure: Visits days sum to 61,940; bounce rate and visit duration days, weighted by visits, average 41.8% and 2m 47s; Visitors per day count each browser once a day, so they sum to more than the 30-day count (51,980 against 48,210), which the counting method says in so many words. The figure the page headline is about (trial signups) has a magenta sparkline; the rest are grey. At 1079px the strip becomes 3 by 2, at 719px 2 by 3 with the sparkline on its own line.
 
 ### Story
 Every section is a story: a 2px ink rule, a kicker, a chart headline that states the finding, then the chart, then a note (info icon, muted) or an aside (hairline above, muted, the bold word "Also:"). No boxes.
@@ -301,13 +301,13 @@ One row per channel: name, count, share, then an 8px bar on a band track. The le
 Five steps, each a row with an index, name, rate of the previous step and count, then an 18px bar. The grey step is what remains; the band to its right is what was lost. The loss the headline is about ("36,790 never see pricing, 76.3%") is filled magenta with white text inside it.
 
 ### Retention grid
-A real table (`role="grid"`) of weekly cohorts by week since signup, cells filled with the five-step ramp and separated by 2px. Weeks not reached yet are empty with a hairline inset. Pointing at or focusing a cell marks its row (ink rules) and column (3px ink underline on the header) and writes the readout: "16 Nov cohort, week 1: 48% of 498", plus the change against the cohort one week older. Keyboard: one tab stop (roving tabindex), arrows move, Home and End go to week 0 and week 5. The grid starts on the cell the headline is about. Focus is a 2px ink inset with a white gap and a 2px ink outer ring, so it shows on every ramp step.
+A real table (`role="grid"`) of weekly cohorts by week since signup, cells filled with the five-step ramp and separated by 2px. Weeks not reached yet are empty with a hairline inset. Pointing at or focusing a cell marks its row (ink rules) and column (3px ink underline on the header) and writes the readout: "16 Nov cohort, week 1: 48% of 498", plus the change against the cohort one week older. Keyboard: one tab stop (roving tabindex), arrows move, Home and End go to week 0 and week 5. The grid starts on the cell the headline is about. The legend states what the ramp does: under 40%, 40 to 49%, 50 to 59%, 60 to 99%, "100%, week 0", and "Not reached yet". Focus is a 2px ink inset with a white gap and a 2px ink outer ring, so it shows on every ramp step.
 
 ### Data table
-32px rows, hairline dividers, a band header with a 1px ink rule under it, numbers right-aligned in tabular figures. A highlighted row has a band fill and a 3px magenta inset marker on its first cell. Totals sit in the footer under a 1px ink rule. Sortable headers are buttons inside `th` with `aria-sort`; the active column shows a single caret, the others a neutral double caret. Clicking the active column flips the direction.
+32px rows, hairline dividers, a band header with a 1px ink rule under it, numbers right-aligned in tabular figures. A highlighted row has a band fill and a 3px magenta inset marker on its first cell. Totals sit in the footer under a 1px ink rule. Sortable headers are buttons inside `th` with `aria-sort`; the active column shows a single caret, the others a neutral double caret. Clicking the active column flips the direction. In Top pages a bar column draws the sorted column, scaled to its largest value, so bar lengths always step with the rows.
 
 ### Stacked bar with leaders (Countries, Devices)
-A single 14px stacked bar, magenta for the lead item, grey for the rest, hairline for "Other". Elbow leader lines run from each segment's middle to its label row, so the bar needs no legend.
+A single 14px stacked bar, magenta for the lead item, grey for the rest, hairline for "Other". Elbow leader lines run from each segment's middle to its label row through a 56px leader column, so the bar needs no legend and the leaders of small segments have room to bend apart.
 
 ### Revenue ledger
 A ledger table: opening MRR, new and lost flows each with a sub-line and an 8px bar, a net line under a 1px ink rule, the closing figure under a 2px ink rule. Under it, a two-column definition list of facts.
@@ -319,7 +319,7 @@ A 3px ink rule, the wordmark, a line about the product, the copyright and a `.ex
 
 - **1080px and up:** the full 12-column front page; headline sentences on separate lines.
 - **720 to 1079px:** masthead wraps to two lines; deck and further findings stack; figures 3 by 2; every story full width; Countries and Devices side by side.
-- **Under 720px:** 16px page padding; the dateline hides; figures 2 by 3 with hairlines; the chart shortens to 246px and its end label drops the sub-line; the holiday label goes to two lines; the retention grid and every table scroll inside their own box with a sticky first column; the bar column of Top pages hides. Scroll boxes become focusable regions, named after their table, only when they really scroll.
+- **Under 720px:** 16px page padding; the dateline hides; figures 2 by 3 with hairlines; the chart shortens to 246px and its end label drops the sub-line; the holiday label goes to two lines; the retention grid and every table scroll inside their own box with a sticky first column; the bar column of Top pages hides. Scroll boxes become focusable regions, named after their table, only when they really scroll. A box that is wider than the screen fades out over its last 32px on the right (an alpha mask) until it is scrolled to its end; the fade drops while the box has keyboard focus, so its ring is never clipped.
 - The signature (headline, deck, ruled figures, lead chart with its flag) is present at every width, never hidden.
 
 ## Accessibility

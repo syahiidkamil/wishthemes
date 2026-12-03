@@ -112,6 +112,9 @@ a { color: var(--rubric); text-decoration-thickness: 1px; text-underline-offset:
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: var(--focus-width) solid var(--rubric); outline-offset: var(--focus-offset); border-radius: var(--rounded-control); }
 [id] { scroll-margin-top: var(--space-4); }
+.skip { position: absolute; left: var(--space-2); top: var(--space-2); z-index: 10; padding: 12px var(--space-2); background: var(--ink); color: var(--on-ink); font-family: var(--font-sans); font-size: var(--text-button); font-weight: 600; line-height: var(--leading-label); text-decoration: none; border-radius: var(--rounded-control); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+main:focus { outline: none; }
 .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* grid: 12 columns. Column 1 is the folio gutter, 2 to 8 the text, 9 to 12 the margin. */
@@ -174,6 +177,8 @@ mark { background: none; color: inherit; }
 .nav a { color: var(--ink); text-decoration: none; padding-block: var(--space-1); }
 .nav a:hover { text-decoration: underline; text-decoration-color: var(--rubric); text-decoration-thickness: 2px; }
 .nav .nav-signin { margin-left: var(--space-2); color: var(--rubric); text-decoration: underline; text-decoration-thickness: 1px; }
+.nav-sections { display: contents; }
+.contents-toggle { display: none; }
 
 /* hero */
 .hero { padding-top: var(--space-6); }
@@ -223,8 +228,8 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
 
 /* linked and pinned pairs */
 .hl[data-pair] { cursor: pointer; }
-.hl.is-linked, .hl.is-pinned, .hl.is-current { outline: 1.5px solid var(--ink); outline-offset: 0; }
-.hl.is-pinned { outline-width: 2px; }
+.hl.is-linked, .hl.is-pinned, .hl.is-current { text-decoration-line: underline; text-decoration-color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-decoration-skip-ink: none; }
+.hl.is-pinned { text-decoration-thickness: 3px; }
 .hl[data-pair]:focus-visible, .hl.is-current:focus-visible { outline: var(--focus-width) solid var(--rubric); outline-offset: var(--focus-offset); }
 .ev-row.is-linked, .ev-row.is-pinned { background: var(--row-marker); }
 .ev-row.is-linked .ev-where, .ev-row.is-pinned .ev-where { color: var(--ink); }
@@ -398,9 +403,17 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
   :root { --page-pad: 20px; --space-section: 72px; --text-h2: 30px; --text-h3: 23px; --text-body: 18px; --text-answer: 21px; --text-sheet: 16.5px; --viewer-height: 420px; }
   .bar { padding-block: 16px 14px; }
   .wordmark { font-size: 30px; }
-  .nav { gap: var(--space-3); }
-  .nav .nav-extra { display: none; }
+  .nav { gap: var(--space-3); flex-wrap: wrap; justify-content: flex-end; }
   .nav .nav-signin { margin-left: 0; }
+  /* With script, the four section links fold into a Contents list that opens under the running head. */
+  header.wrap { position: relative; }
+  .has-js .contents-toggle { display: inline-flex; align-items: baseline; gap: 6px; padding: var(--space-1) 0; background: none; border: 0; color: var(--ink); cursor: pointer; }
+  .has-js .contents-toggle::after { content: "+"; color: var(--rubric); }
+  .has-js .contents-toggle[aria-expanded="true"]::after { content: "\2212"; }
+  .has-js .nav-sections { display: none; }
+  .has-js .nav-sections.is-open { display: flex; flex-direction: column; position: absolute; z-index: 5; top: 100%; left: var(--page-pad); right: var(--page-pad); padding-bottom: var(--space-1); border-bottom: var(--rule) solid var(--hairline); }
+  .has-js .nav-sections a { padding-block: 12px; border-top: var(--rule) solid var(--hairline); font-size: var(--text-body); }
+  .has-js .nav-sections a:first-child { border-top: 0; }
   .paper-head, .viewer-head { padding-inline: 18px; }
   .viewer-year { display: none; }
   .passage { margin-inline: 18px; }
@@ -427,30 +440,36 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
 @media (prefers-reduced-motion: reduce) {
   html, .viewer { scroll-behavior: auto; }
   .draw, .is-redrawn { animation: none; }
+  #replay { display: none; }
   .radio::before { transition: none; }
 }
 @media (forced-colors: active) {
   .hl { text-decoration: underline; text-decoration-thickness: 2px; }
+  .hl.is-linked, .hl.is-pinned, .hl.is-current { text-decoration-thickness: 4px; }
   .pin-box, .radio { forced-color-adjust: none; }
 }
 </style>
 </head>
 <body>
+<a class="skip" href="#top">Skip to content</a>
 
 <header class="wrap">
   <div class="bar">
     <a class="wordmark" href="#top" aria-label="Ibid, home">ibid.</a>
     <nav class="nav" aria-label="Primary">
-      <a class="nav-extra" href="#how">How it reads</a>
-      <a class="nav-extra" href="#example">Worked example</a>
-      <a href="#plans">Plans</a>
-      <a class="nav-extra" href="#faq">Questions</a>
+      <button type="button" class="contents-toggle" aria-expanded="false" aria-controls="nav-sections">Contents</button>
+      <div class="nav-sections" id="nav-sections">
+        <a href="#how">How it reads</a>
+        <a href="#example">Worked example</a>
+        <a href="#plans">Plans</a>
+        <a href="#faq">Questions</a>
+      </div>
       <a class="nav-signin" href="#start">Sign in</a>
     </nav>
   </div>
 </header>
 
-<main id="top">
+<main id="top" tabindex="-1">
 
 <section class="hero wrap" aria-labelledby="hero-title">
   <div class="grid hero-top">
@@ -796,6 +815,7 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
 <script>
 (() => {
   "use strict";
+  document.documentElement.classList.add("has-js");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const wide = window.matchMedia("(min-width: 960px)");
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -804,19 +824,25 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
   /* 1. Linked evidence: a highlight and its table row are one pair. */
   const artifact = $("#evidence");
   const pinStatus = $("#pin-status");
-  let pinned = null;
+  const pinned = new Set();
   const pairOf = (key) => $$(`[data-pair="${key}"]`, artifact);
   const setLinked = (key, on) => pairOf(key).forEach((el) => el.classList.toggle("is-linked", on));
-  const togglePin = (key) => {
-    pinned = pinned === key ? null : key;
-    $$("[data-pair]", artifact).forEach((el) => {
-      const on = el.dataset.pair === pinned;
+  const setPin = (key, on) => {
+    if (on) pinned.add(key); else pinned.delete(key);
+    pairOf(key).forEach((el) => {
       el.classList.toggle("is-pinned", on);
       const control = el.matches("[aria-pressed]") ? el : $("[aria-pressed]", el);
       control.setAttribute("aria-pressed", String(on));
     });
-    const where = pinned ? $(`#ev-${pinned} .ev-where`).textContent : "";
-    pinStatus.textContent = pinned ? `Pinned the ${pinned} and its row, ${where}.` : "Pin released.";
+  };
+  const togglePin = (key) => {
+    const on = !pinned.has(key);
+    setPin(key, on);
+    pinStatus.textContent = on ? `Pinned the ${key} and its row, ${$(`#ev-${key} .ev-where`).textContent}.` : `Released the ${key}.`;
+  };
+  const releaseAll = () => {
+    Array.from(pinned).forEach((key) => setPin(key, false));
+    pinStatus.textContent = "All pins released.";
   };
   $$("[data-pair]", artifact).forEach((el) => {
     const key = el.dataset.pair;
@@ -826,7 +852,7 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
     el.addEventListener("focusout", () => setLinked(key, false));
     el.addEventListener("click", () => togglePin(key));
     el.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && pinned) { event.preventDefault(); togglePin(pinned); }
+      if (event.key === "Escape" && pinned.size) { event.preventDefault(); releaseAll(); }
     });
     if (el.tagName === "MARK") {
       el.addEventListener("keydown", (event) => {
@@ -888,6 +914,18 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
   const cps = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--type-cps")) || 30;
   let typing = 0;
 
+  /* Where to scroll so a passage is read from the start of its page: the page's top edge sits just under the
+     sticky head. If the page is too long for the passage to fit, start at the passage's paragraph instead. */
+  const headHeight = () => $(".viewer-head", viewer).offsetHeight;
+  const contentTop = (el) => el.getBoundingClientRect().top - viewer.getBoundingClientRect().top + viewer.scrollTop;
+  const passageTop = (target) => {
+    const page = target.closest(".page");
+    const para = target.closest(".para") || target;
+    let top = contentTop(page) + 1 - headHeight();
+    if (contentTop(para) + para.offsetHeight - top > viewer.clientHeight - 24) top = contentTop(para) - headHeight() - 16;
+    return Math.max(0, top);
+  };
+
   const openPassage = (cite, animate) => {
     const target = document.getElementById(cite.dataset.target);
     $$(".hl.is-current", viewer).forEach((el) => el.classList.remove("is-current", "is-redrawn"));
@@ -895,8 +933,8 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
     cite.setAttribute("aria-current", "true");
     target.classList.add("is-current");
     const smooth = animate && !reduceMotion.matches;
-    const top = target.getBoundingClientRect().top - viewer.getBoundingClientRect().top + viewer.scrollTop - viewer.clientHeight * 0.36;
-    viewer.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+    viewer.scrollTo({ top: passageTop(target), behavior: smooth ? "smooth" : "auto" });
+    if (!smooth) updatePage();
     if (smooth) { void target.offsetWidth; target.classList.add("is-redrawn"); }
     if (animate) {
       const box = viewer.getBoundingClientRect();
@@ -965,6 +1003,7 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
     $$(".cite[aria-current]").forEach((el) => el.removeAttribute("aria-current"));
     const first = $(".cite", item);
     if (first) openPassage(first, false);
+    else { viewer.scrollTo({ top: 0, behavior: "auto" }); updatePage(); }
     if (animate && !reduceMotion.matches) typeOut(item);
   };
 
@@ -976,10 +1015,14 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
   });
 
   const pages = $$(".page", viewer);
+  /* The counter names the page at the top of the view; at the end of the scroll, the page of the open passage. */
   const updatePage = () => {
-    const line = viewer.scrollTop + viewer.clientHeight * 0.4;
+    const line = viewer.scrollTop + headHeight() + 24;
     let current = pages[0];
     pages.forEach((page) => { if (page.offsetTop <= line) current = page; });
+    const atEnd = viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 2;
+    const open = $(".hl.is-current", viewer);
+    if (atEnd && open) current = open.closest(".page");
     viewerPage.textContent = `page ${current.dataset.page} of 14`;
   };
   viewer.addEventListener("scroll", updatePage, { passive: true });
@@ -989,6 +1032,27 @@ h1 .hl { --stroke-h: 66%; background-position: 0 74%; padding: 0 0.1em; margin: 
   selectQuestion("effect", false);
   updatePage();
   viewer.style.scrollBehavior = "";
+
+  /* Contents list on narrow screens: opens under the running head, closes on a link, Escape or a click elsewhere. */
+  const toggle = $(".contents-toggle");
+  const sections = $("#nav-sections");
+  const runningHead = toggle.closest("header");
+  const setContents = (open, refocus) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    sections.classList.toggle("is-open", open);
+    // The list is positioned under the head; reserving its height moves the page down instead of covering it.
+    runningHead.style.marginBottom = open ? `${sections.offsetHeight}px` : "";
+    if (!open && refocus) toggle.focus();
+  };
+  window.matchMedia("(min-width: 600px)").addEventListener("change", (event) => { if (event.matches) setContents(false, false); });
+  toggle.addEventListener("click", () => setContents(toggle.getAttribute("aria-expanded") !== "true", false));
+  sections.addEventListener("click", (event) => { if (event.target.closest("a")) setContents(false, false); });
+  $(".nav").addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") { event.preventDefault(); setContents(false, true); }
+  });
+  document.addEventListener("click", (event) => {
+    if (toggle.getAttribute("aria-expanded") === "true" && !event.target.closest(".nav")) setContents(false, false);
+  });
 
   /* 4. Start form. A plan link carries its plan into the form. */
   const form = $("#start-form");

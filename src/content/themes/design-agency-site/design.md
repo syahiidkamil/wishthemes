@@ -105,9 +105,11 @@ components:
     underlineOffset: 0.08em
     role: button
   plain-select:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-surface}"
-    borderColor: "{colors.control-border}"
+    backgroundColor: transparent
+    textColor: "the live ink: {colors.on-stage} at rest, the plate ink when flooded"
+    borderColor: "the live control colour: {colors.control-border} at rest, the plate ink when flooded"
+    optionBackground: "{colors.surface}"
+    optionText: "{colors.on-surface}"
     typography: "{typography.label}"
     rounded: "{rounded.none}"
     height: 44px
@@ -186,11 +188,11 @@ Prospective clients (a museum director, a festival producer, a marketing lead at
 |---|---|---|---|
 | `stage` | `#0D0D0D` | Page ground at rest | |
 | `on-stage` | `#F2EFE9` | All text on the stage | 16.9:1 on stage |
-| `surface` | `#171717` | Case panel and select fields | |
+| `surface` | `#171717` | Case panel and the open list of a select | |
 | `on-surface` | `#F2EFE9` | Text on surface | 15.6:1 on surface |
 | `muted` | `#A6A29A` | Captions, meta lines, the hint | 7.6:1 on stage, 7.1:1 on surface |
 | `hairline` | `#333333` | Rules between list rows, marquee borders | decorative |
-| `control-border` | `#77736C` | Select borders, the empty plate frame | 4.1:1 on stage, 3.8:1 on surface |
+| `control-border` | `#77736C` | Select borders, the empty plate frame | 4.1:1 on stage |
 
 The six plates, each a ground and an ink:
 
@@ -219,7 +221,7 @@ The page does not paint with the tokens directly. It paints with five live colou
 
 They are registered with `@property` as `<color>` so that one transition on `:root` animates the whole page together. When the page floods, muted text and hairlines take the plate's ink at full strength. There is no grey on a coloured ground: a grey that works on black turns to mud on ochre and fails contrast on lilac.
 
-The case panel and the select fields sit on `surface` and never flood. They are the fixed furniture of the room; everything else is lit.
+The case panel sits on `surface` and never floods: it is the fixed reading surface. Everything else is lit, the select fields included. They are transparent with the live ink and live control border, so a light plate never leaves two dark boxes stuck in the hero; only their open option list (drawn by the browser) uses `surface` and `on-surface`.
 
 **Do not** add a brand accent colour. The studio's colour is whichever project you are looking at.
 
@@ -257,7 +259,7 @@ Order, top to bottom:
 
 1. Top line: the wordmark in italic, then Work, Studio, Contact.
 2. The sentence (H1), the count line with its hint, and the plain filter (two labelled selects and "Show all six").
-3. The plate wall: six plates of mixed proportion (4:5, 1:1, 3:2) on a 3-column grid. Tops stagger: column two drops 96px, column three 40px. The top edge of the wall rises into the first screen at 1440x900.
+3. The plate wall: six plates of mixed proportion (4:5, 1:1, 3:2) on a 3-column grid. Tops stagger: column two drops 96px, column three 40px. The order (Low Hum, Tin & Leaf, Common Ground; Lantern Slide, Port Ellery, Weights & Measures) pairs a tall plate with two squares in the first row and puts the tall plate in the unshifted first column of the second, which keeps the gaps under shorter plates small. Rows still align, because the case panel opens under a row. The top edge of the wall rises into the first screen at 1440x900.
 4. The case panel, which opens across the full width under the chosen plate's row.
 5. The studio statement, then a 5-column paragraph block and a 2x2 list of facts.
 6. Clients: a slow marquee of the six names, with a pause button.
@@ -300,13 +302,13 @@ An inline `span` with `role="button"` and `tabindex="0"` inside the H1, so the h
 
 ### Plain filter
 
-Two native selects labelled "Work" and "For" offer the same filter for anyone who does not notice that the italic words are controls. They stay in sync with the sentence both ways. "Show all six" appears only while a filter is active and returns focus to the first word. Selects sit on `surface` with a 1px border in the live control colour and a drawn chevron; 44px tall.
+Two native selects labelled "Work" and "For" offer the same filter for anyone who does not notice that the italic words are controls. They stay in sync with the sentence both ways. "Show all six" appears only while a filter is active and returns focus to the first word. Selects are transparent, with text and a drawn chevron in the live ink and a 1px border in the live control colour; 44px tall. Their options sit on `surface` so the open list reads on every platform. Disabled: dashed border, live muted text.
 
 ### Plate
 
-A `button` holding the artwork (inline SVG, `aria-hidden`), labelled by the caption underneath: project title (`case-title`) and a meta line ("Identity, 2026" in `caption`, muted). A `+` sign at the right of the caption turns to `−` when the case is open. `aria-expanded` and `aria-controls` point to the case panel.
+A `button` holding the artwork (inline SVG, `aria-hidden`), labelled by the caption underneath. The caption (title, meta line and the `+`) opens the case too on click, but the button stays the single keyboard stop. Caption: project title (`case-title`) and a meta line ("Identity, 2026" in `caption`, muted). A `+` sign at the right of the caption turns to `−` when the case is open. `aria-expanded` and `aria-controls` point to the case panel.
 
-- Hover (mouse only) and keyboard focus flood the page with the plate's colours. Touch does not flood on tap; tapping opens the case, which floods.
+- Hover (mouse only) and keyboard focus flood the page with the plate's colours. If both are present, whichever moved last leads, so tabbing to a plate is never overruled by a pointer resting on another. Touch does not flood on tap; tapping opens the case, which floods.
 - While a case is open, its plate holds the stage. Hovering or focusing other plates does not change the colour until the case closes. This keeps the page from changing colour on its own when it scrolls under a resting pointer.
 - Plate lettering is real text in Bodoni Moda or Hanken Grotesk, never outlines.
 
@@ -339,7 +341,7 @@ Underlined, 1px, offset 0.2em; the underline thickens to 2px on hover. Navigatio
 |---|---|
 | 1024px and up | 3-column wall with staggered tops; case text, list and artefact side by side |
 | 600 to 1023px | 2-column wall, the second column drops 64px; 32px page padding; case artefact under the text |
-| Up to 599px | One column; plates keep their own proportions; the sentence reserves four lines so the page does not jump as words change; one select per row; the case opens directly under its plate; the marquee is a wrapped list; 24px page padding |
+| Up to 599px | One column; plates keep their own proportions; the sentence takes only the lines it needs (three at rest, four or five for the longest words; the tapped word stays put because everything that moves is below it); `wall-top` drops to 48px and the hero top to 32px so the first plate shows well over half of itself in a 360x800 screen; one select per row; the case opens directly under its plate; the marquee is a wrapped list; 24px page padding |
 
 The signature survives at 360px: the sentence is still the control, and every plate still floods the page.
 

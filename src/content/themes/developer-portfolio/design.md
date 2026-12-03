@@ -15,6 +15,7 @@ colors:
   muted-on-cobalt: "#C9D0FF"
   muted-on-paper: "#565B70"
   muted-on-carbon: "#A3A7B8"
+  muted-on-panel-carbon: "#80859A"
   rule-on-cobalt: "#8C99F2"
   rule-on-carbon: "#8E9BFF"
   text-on-paper: "#11131F"
@@ -48,13 +49,19 @@ typography:
     fontWeight: 700
     lineHeight: 0.9
     letterSpacing: 0
-    fontVariation: "wdth solved so the address fills the measure"
+    fontVariation: "one line above 1000px, solved to fill the measure; three lines below at one shared width, the longest filling the measure"
   intro:
     fontFamily: 'Geist, "Helvetica Neue", Arial, sans-serif'
     fontSize: 22px
     fontWeight: 400
     lineHeight: 1.4
     letterSpacing: 0
+  wide:
+    fontFamily: 'Anybody, "Arial Black", Impact, sans-serif'
+    fontSize: 0.86em
+    fontWeight: 400
+    letterSpacing: 0
+    fontVariation: "wdth 150"
   body:
     fontFamily: 'Geist, "Helvetica Neue", Arial, sans-serif'
     fontSize: 17px
@@ -106,7 +113,7 @@ layout:
   name-fit: 3.7
   name-fit-short: 4.3
   address-fit: 10
-  address-fit-stacked: 4.2
+  address-fit-stacked: 5.8
   breakpoint-stack: 1000px
   breakpoint-mobile: 600px
 
@@ -146,7 +153,7 @@ modes:
     rule: "{colors.rule-on-carbon}"
     panel: "{colors.panel-carbon}"
     panel-ink: "{colors.on-panel-carbon}"
-    panel-muted: "{colors.muted-on-carbon}"
+    panel-muted: "{colors.muted-on-panel-carbon}"
 
 components:
   button-filled:
@@ -245,7 +252,7 @@ The work section then lets three projects run live: a baseline grid that lays it
 | Long passages | the ink | `text-on-paper` #11131F, 16.8:1 | the ink |
 | Muted text | `muted-on-cobalt` #C9D0FF, 5.3:1 | `muted-on-paper` #565B70, 6.1:1 | `muted-on-carbon` #A3A7B8, 8.0:1 |
 | Rules, control borders | `rule-on-cobalt` #8C99F2, 3.0:1 | the ink | `rule-on-carbon` #8E9BFF, 7.6:1 |
-| Demo panel | paper, cobalt ink 7.2:1, slate muted 6.1:1 | cobalt, paper ink 7.2:1, tint muted 5.3:1 | `panel-carbon` #11131F, `on-panel-carbon` #8E9BFF 7.3:1, ash muted 7.7:1 |
+| Demo panel | paper, cobalt ink 7.2:1, slate muted 6.1:1 | cobalt, paper ink 7.2:1, tint muted 5.3:1 | `panel-carbon` #11131F, `on-panel-carbon` #8E9BFF 7.3:1, `muted-on-panel-carbon` #80859A 5.1:1 |
 
 All ratios were computed with the WCAG 2.x formula. Every text pair passes AA at 4.5:1 or better.
 
@@ -258,6 +265,7 @@ The demo panels are always the inverse of the field. On Cobalt they are paper wi
 ### Rules for colour
 
 - There is no accent colour. Do not add one for links, success states or the call to action. A link is underlined; a primary action is filled with the ink.
+- Inside a panel the muted colour always has less contrast than the panel ink, in every mode, because disabled controls are drawn in it: a disabled "Clear all" must never look brighter than the enabled "Fire a toast" beside it. That is why Carbon panels get their own dimmer `muted-on-panel-carbon` instead of the field's `muted-on-carbon`.
 - `rule-on-cobalt` sits at exactly 3:1 against cobalt. It is for 2px rules and control borders only, never for text.
 - Long passages on Paper use `text-on-paper` (near-black), because cobalt type at 17px over many lines is tiring. Headings, names and controls stay cobalt.
 - Default mode is Cobalt on every load. The choice is not stored: the page should always introduce itself in its own colour.
@@ -274,7 +282,7 @@ Two families, loaded with one Google Fonts link:
 
 ### The gesture: width as emphasis
 
-Nothing on this page is made bold or coloured to stand out. It is made wider. Section headings are set at width 150. In the intro, "200 milliseconds" switches to Anybody at width 150. Project names rest at width 100 and widen to 130 on hover or focus (`--wdth-rest`, `--wdth-pulled`, `--wdth-wide`). If you need emphasis somewhere new, widen it.
+Nothing on this page is made bold or coloured to stand out. It is made wider. Section headings are set at width 150. In the intro, "200 milliseconds" switches to Anybody at width 150, weight 400 and 0.86em, so its strokes and x-height match the Geist 400 around it: the phrase is wider, not heavier. The family switch is what makes this possible (Geist has no width axis); a heavier weight is what would break the rule. Project names rest at width 100 and widen to 130 on hover or focus (`--wdth-rest`, `--wdth-pulled`, `--wdth-wide`). If you need emphasis somewhere new, widen it.
 
 ### The name
 
@@ -283,7 +291,7 @@ Nothing on this page is made bold or coloured to stand out. It is made wider. Se
 - The fit is solved in script. Each letter is a span with its own `font-variation-settings: "wdth" n`. For a line, the script measures each letter's advance at width 50, 100 and 150 once, interpolates between them, and bisects one shared offset so the advances sum exactly to the measure. The side bearings of the edge letters (J and H on the left, O and D on the right) are subtracted so the ink, not the advance box, lands on the margin.
 - The pointer: every frame, a letter's target width is a Gaussian of its distance to the pointer (radius 20% of the measure), blended in by how close the pointer is to the block. Each letter moves towards its target on a spring (stiffness 260, damping 20) that lands in about 200ms with a small overshoot. The shared offset is re-solved after every step, so the line never leaves the measure.
 - The text stays one accessible name: the `<h1>` holds a visually hidden "Juno Halvard" and the letter spans are `aria-hidden`.
-- Under the name, a small readout prints each letter's current width (`J 125  U 125 ...`). It is decoration for sighted users (`aria-hidden`) and is hidden when the variable font is not available.
+- Under the name, a small readout prints each letter's current width (`J 125  U 125 ...`). It is decoration for sighted users (`aria-hidden`) and is hidden when the variable font is not available. On touch screens (`hover: none`) the letters move once, on load, and then rest, so the readout's numbers are hidden there and only its rule stays.
 
 ### Scale
 
@@ -292,8 +300,9 @@ Nothing on this page is made bold or coloured to stand out. It is made wider. Se
 | name | Anybody | fitted, up to 372px at 1440 | 800 | 0.82 | solved per letter |
 | project | Anybody | clamp(32px, 4.5vw, 64px) | 700 | 1 | 100, 130 on hover or focus |
 | heading | Anybody | 22px | 700 | 1 | 150 |
-| address | Anybody | fitted (100cqw / 10) | 700 | 0.9 | solved |
+| address | Anybody | fitted (100cqw / 10; 100cqw / 5.8 below 1000) | 700 | 0.9 | solved |
 | intro | Geist | 22px (20px below 600) | 400 | 1.4 | |
+| wide (emphasis in running text) | Anybody | 0.86em | 400 | inherited | 150 |
 | body | Geist | 17px | 400 | 1.55 | |
 | small | Geist | 14px | 500 | 1.4 | |
 
@@ -336,7 +345,7 @@ Elastic but short. `--dur` is 200ms with `--ease-pull` (a cubic Bezier with over
 
 ### Top line
 
-Brand (Anybody 700 at width 130, links to the top), three in-page links (14px, a 2px underline on hover), and the mode switch. Below 600px the links wrap to their own line and the mode name is hidden.
+Brand (Anybody 700 at width 130, links to the top), three in-page links (14px, a 2px underline on hover), and the mode switch. Below 600px the links wrap to their own line and the mode name drops under the dots, at the right end of the link row.
 
 ### Mode switch
 
@@ -361,10 +370,10 @@ A button inside the `<h3>` carries the project name and `aria-expanded`; a pseud
 
 ### Demo panel
 
-The inverse of the field, 32px padding, a 4 to 7 column split: description and controls on the left (controls pushed to the bottom), the live stage on the right. One column below 1000px.
+The inverse of the field, 32px padding, a 4 to 7 column split: description and controls on the left (the controls 24px under the description, so the panel reads top-down), the live stage on the right. One column below 1000px.
 
 - **Plumb**: the toggle and the G key turn on an 8px baseline grid over the whole page. The field draws its lines in the ink at 42% and each panel draws its own in its ink at 34%, offset so the lines continue across the panel edge. The three specimen lines (56, 32 and 24px line heights) are nudged so each baseline lands on a grid line.
-- **Skerry**: "Fire a toast" adds a toast to a fixed stack in the bottom right corner (`aria-live="polite"`). Toasts stay 6 seconds, pause while the pointer or focus is inside the stack, keep at most four, and leave by their × button or by Escape (newest first). Dismissing by keyboard moves focus to the next toast, or back to "Fire a toast". The facts list counts toasts on screen.
+- **Skerry**: "Fire a toast" adds a toast to a fixed stack in the bottom right corner (`aria-live="polite"`). Toasts stay 6 seconds, pause while the pointer or focus is inside the stack, keep at most four, and leave by their × button or by Escape (newest first). Dismissing by keyboard moves focus to the next toast, or back to "Fire a toast". The facts list counts toasts on screen. The "2.1 kB" figure is set at width 150 and capped by its stage (`min(clamp(64px, 9vw, 128px), 100cqw / 4.8)`, 4.8em being its advance), so it never runs past the panel on a narrow phone.
 - **Tidemark**: a five-item ordered list. Drag by the handle (pointer capture, so it works with mouse, pen and finger), or use the move up and move down buttons, which keep focus on the moved line and hop to the other button when they reach an end. Escape cancels a drag and puts everything back. A status line announces every result ("is now 3 of 5"). Reset restores the original order.
 
 ### Toast
@@ -373,7 +382,7 @@ Panel colours, 2px panel-ink border, 14px text, a 32px × button. Up to 360px wi
 
 ### Contact
 
-The address set in Anybody, fitted to the full width: one line above 1000px, three lines ("hello@", "junohalvard", ".example") below, each solved to fill the measure. It is a `mailto:` link. "Copy the address" writes it to the clipboard and confirms with a toast; when the clipboard is not available it says so and suggests selecting the address.
+The address set in Anybody, fitted to the full width: one line above 1000px, three lines ("hello@", "junohalvard", ".example") below. The three lines share one width (about 90): the longest line fills the measure and the other two end ragged, so the address reads as one face rather than three lines stretched to different widths. It is a `mailto:` link. "Copy the address" writes it to the clipboard and confirms with a toast; when the clipboard is not available it says so and suggests selecting the address.
 
 ### Footer
 
@@ -382,7 +391,7 @@ One line of small muted text: copyright 2026, the typefaces, "Last changed Thurs
 ## Responsive behaviour
 
 - **Above 1000px**: the layout described above.
-- **1000px and below**: demo panels go to one column and full width; row metadata moves to two lines (line on the first, year and role on the second); the address breaks onto three fitted lines; the width readout wraps.
+- **1000px and below**: demo panels go to one column and full width; row metadata moves to two lines (line on the first, year and role on the second); the address breaks onto three lines at one shared width; the width readout wraps.
 - **600px and below**: margins and gutters drop to 16px, sections to 96px, the top line to 56px; nav links take their own line; work rows stack to name, line, then year and role; index numbers are hidden; each demo panel sits full width under its row with 24 by 16px padding.
 - **At 360px** the name still fills the width on two lines (about 89px) and still reacts: by pointer where there is one, by the one-time wave on touch. The signature is never hidden on mobile.
 

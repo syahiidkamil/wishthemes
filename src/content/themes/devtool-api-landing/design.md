@@ -100,8 +100,9 @@ layout:
   plan-column: 19ch
   time-column: 12ch
   event-column: 9ch
-  strip-lines-wide: 26
-  strip-lines-one-line-events: 13
+  # wide and one-line heights equal the three runs printed at load, so the top line starts a run
+  strip-lines-wide: 30
+  strip-lines-one-line-events: 15
   strip-lines-narrow: 18
   breakpoint-two-tracks: 82em
   breakpoint-one-line-events: 44em
@@ -245,7 +246,7 @@ Every colour token has a CSS custom property of the same name in `index.html` (`
 | `layout.manual-column`, `side-column`, `measure` | `--col-manual`, `--col-side`, `--measure` | `80ch`, `44ch`, `70ch` |
 | `layout.time-column`, `event-column` | `--col-time`, `--col-event` | `12ch`, `9ch` |
 | `layout.label-column`, `plan-column` | `--col-label`, `--col-plan` | `17ch`, `19ch` |
-| `layout.strip-lines-*` | `--strip-lines` | 26, 13 or 18 by breakpoint |
+| `layout.strip-lines-*` | `--strip-lines` | 30, 15 or 18 by breakpoint |
 | `rounded.none` | `--radius` | `0` |
 | `motion.step`, `feed-ticks`, `confirm` | `--step`, `--feed-ticks`, `--confirm` | `120ms`, `3`, `1600ms` |
 | `components.focus-ring` | `--focus-width`, `--focus-offset` | `2px`, `2px` |
@@ -329,7 +330,7 @@ A name in bold capitals at the left edge (an `h2`), then a body indented by `--i
 
 Text in square brackets with a space inside each bracket: `[ Get an API key ]`. 1ch of padding each side, half a line above and below, so it is 2 lines tall.
 
-- **Primary**: reverse video, bold. Used for the one primary action, in SYNOPSIS and in the closing block (there at 2x, 3 lines tall). Hover underlines the label. Active flips to ink on band.
+- **Primary**: reverse video, bold. Used for the one primary action, in SYNOPSIS and in the closing block (there at 2x, 3 lines tall). Every `[ Get an API key ]` goes to the closing block and prints a demo key there (see Demo key). Hover underlines the label. Active flips to ink on band.
 - **Secondary**: ink on paper, medium weight. Hover fills with the band. Active flips to reverse video for the length of the press.
 - **Tight**: a quarter line of padding above and below (1.5 lines tall), for buttons inside a head row or the panel.
 - **Disabled** (`aria-disabled="true"`): muted text, no hover fill, default cursor. Used on `[ Run a job ]` while a run is printing. The button keeps focus.
@@ -345,7 +346,7 @@ A code block with a head row (2 lines tall: a muted file name or the tabs on the
 
 ### Tabs
 
-In the head row of the first listing: TypeScript, Python, Go, Ruby, cURL. A tab is plain text with 1ch of padding, the full height of the head. Hover underlines. The selected tab is reverse video and bold. The pattern is the standard one: `role="tablist"`, roving `tabindex`, Left and Right arrows move and select, Home and End jump to the ends, and the selection wraps. The copy button always copies the visible panel. Each panel is written the way that language is really written: the Go sample has a struct and a context, the cURL sample has headers and prints the response.
+In the head row of the first listing: TypeScript, Python, Go, Ruby, cURL. A tab is plain text with 1ch of padding, the full height of the head. Hover underlines. The selected tab is reverse video and bold. The pattern is the standard one: `role="tablist"`, roving `tabindex`, Left and Right arrows move and select, Home and End jump to the ends, and the selection wraps. The copy button always copies the visible panel. Each panel opens with its install line as a comment (`// npm install platen`, `# pip install platen`, `// go get go.platen.example/platen`, `# gem install platen`, `# nothing to install` for cURL), so the selected language always shows how to get the client. Each panel is written the way that language is really written: the Go sample has a struct and a context, the cURL sample has headers and prints the response.
 
 Below 44em the tabs take a row of their own, and the hint and copy button sit on a second row.
 
@@ -361,14 +362,14 @@ A definition list in manual form: the option name in bold followed by its type u
 
 Aligned text in a real `table`. Row labels are medium weight in a fixed 17ch column. Alternate body rows sit on the band, starting with the first. A table head is bold with a 1px ink rule under it. No vertical lines, no cell borders.
 
-- **PRICING** has the plans as columns (Hobby, Team, Scale) and the facts as rows, so the same unit can be compared across a row. Below 44em it scrolls sideways with the hint `scroll ->` beneath it.
+- **PRICING** has the plans as columns (Hobby, Team, Scale) and the facts as rows, so the same unit can be compared across a row. Below 44em it scrolls sideways. The hint sits above the table, right aligned, and names what is off screen: `scroll -> for Scale`. The columns drop their fixed widths for 1ch of right padding, so at 360px the Scale head already shows at the right edge.
 - **LIMITS** has two columns. Below 44em each row stacks: the label, then the value indented.
 
 ### Printout
 
 The hero artifact. Anatomy, from outside in:
 
-- **Feed window**: a fixed number of lines tall (26 at two tracks, 13 with one-line records, 18 when narrow), `overflow: hidden`, with its content anchored to the bottom. New lines arrive at the bottom and push the paper up and out of the top. A 1px rule on each side is the edge of the paper. At two tracks the window starts at the top edge of the page with no top border.
+- **Feed window**: a fixed number of lines tall (30 at two tracks, 15 with one-line records, 18 when narrow), `overflow: hidden`, with its content anchored to the bottom. The 30 and 15 are exactly the three runs printed at load, so the first visible line is the start of a run and never a stray retry line; change the runs at load and the height together. New lines arrive at the bottom and push the paper up and out of the top. A 1px rule on each side is the edge of the paper. At two tracks the window starts at the top edge of the page with no top border.
 - **Paper**: a 2ch margin on each side holding one feed hole per line (a flat dot, radius one sixth of a line), then a dashed 1px perforation, then the print area. The bands cover the print area only, as on real stock.
 - **Record**: one event. Four fields: time (12ch, muted), event name (9ch, medium), a first detail and a second detail. Records alternate band, plain, band, plain.
 - **Blank band**: an empty record between runs. A run has an odd number of records (3 or 5) and the blank makes the count even, so every run starts on a green band and every blank falls on a plain one. Keep that parity if you trim old rows.
@@ -383,11 +384,15 @@ A record wraps to suit the width of the strip:
 
 ### Index
 
-In the side column, sticky two lines from the top: the word INDEX in bold, the nine section names as links, then a secondary `[ Get an API key ]`. Links are link blue and underlined. The section being read is ink, bold, not underlined, and has `->` in the margin and `aria-current="location"`. A section becomes current when its name is four lines from the top of the window; the last short sections, which can never scroll that far, divide the remaining scroll distance between them, and a section chosen by a click stays marked until the reader scrolls on. The index is hidden below 82em, where the page is short enough to read straight through.
+In the side column, sticky two lines from the top: the word INDEX in bold, the nine section names as links, then a secondary `[ Get an API key ]` that goes to the closing block and prints the demo key. Links are link blue and underlined. The section being read is ink, bold, not underlined, and has `->` in the margin and `aria-current="location"`. A section becomes current when its name is four lines from the top of the window; the last short sections, which can never scroll that far, divide the remaining scroll distance between them, and a section chosen by a click stays marked until the reader scrolls on. The index is hidden below 82em, where the page is short enough to read straight through.
 
 ### Link
 
-Link blue, always underlined, 1px, thickening to 2px on hover. Manual references (`platen-cron(5)`) are links with the name in bold.
+Link blue, always underlined, 1px, thickening to 2px on hover. Manual references (`platen-cron(5)`) are links with the name in bold, and each one goes to the part of this page that covers it (`platen-cron(5)` to the cron option, `platen-retries(7)` to the retries option, `platen-signatures(7)` to the endpoint example). A link always has a real target: a page that is not built (`platen-cli(1)`) or an `.example` address is plain ink text, bold for a manual name, never a link to its own section.
+
+### Demo key
+
+The honest end of `[ Get an API key ]`. There is no signup in a theme, so the closing block (`id="get-key"`) holds a hidden listing headed `.env` with a copy button. The first press of any `[ Get an API key ]` fills it with `PLATEN_API_KEY=pk_demo_` and 24 random Crockford base32 characters made in the browser (`crypto.getRandomValues`), shows it, and scrolls the closing block into view; later presses keep the same key. Under it, in the manual voice: "A demo key, made in your browser for this page. There is no account behind it, and the API will refuse it." The live region says "Printed a demo key under Get an API key. It is not a real key." A real product replaces this block with its signup or dashboard link.
 
 ## Do's and Don'ts
 
@@ -408,8 +413,8 @@ Link blue, always underlined, 1px, thickening to 2px on hover. Manual references
 
 | Width | Layout |
 |---|---|
-| 82em and up | Two tracks (80ch and 44ch). Printout at the top of the side column, 26 lines, two-line records. Sticky index below it. |
-| 44em to 82em | One column, up to 80ch, centred. Printout under SYNOPSIS at full column width, 13 lines, one-line records. No index. Narrow diagram until 46em. |
+| 82em and up | Two tracks (80ch and 44ch). Printout at the top of the side column, 30 lines, two-line records. Sticky index below it. |
+| 44em to 82em | One column, up to 80ch, centred. Printout under SYNOPSIS at full column width, 15 lines, one-line records. No index. Narrow diagram until 46em. |
 | 30em to 44em | Body indent drops to 2ch, subsection indent to 1ch. Two-line records, 18 lines. Narrow diagram. Tabs on their own row. LIMITS rows stack. PRICING scrolls sideways. NAME line at 2x below 38em. |
 | Below 30em | Base size 14px on a 21px line, page padding 1ch, about 40 characters a line at 360px. NAME line at 2x. Printout runs edge to edge with no side rules, and the gap between record fields drops to 1ch so a record still fits. |
 
@@ -422,7 +427,7 @@ At every width a `pre` or table that is wider than its column scrolls inside its
 - Landmarks: `header`, `main`, `footer`, and a labelled `nav` for the index. One `h1` (the NAME line), `h2` for sections, `h3` for subsections.
 - Bracket controls carry an `aria-label` without the brackets, so a screen reader says "Get an API key" and not "left bracket".
 - Status never depends on colour: the words `200`, `503`, `retry` and `done` are the signal.
-- Live regions: "copied" after a copy, and one sentence after a run ("Printed send-invoice job_...: done in 318 ms, 0 retries."). The individual log lines are not announced.
+- Live regions: "copied" after a copy, and one sentence after a run ("Printed send-invoice job_...: done in 318 ms, 0 retries."). After a demo key is printed: "Printed a demo key under Get an API key. It is not a real key." The individual log lines are not announced.
 - The diagram is exposed as one image with a sentence that describes the flow.
 - Scrollable blocks become focusable regions with a label, so they can be scrolled with arrow keys.
 - `prefers-reduced-motion: reduce` removes the feed animation and prints a run in one update.
@@ -432,7 +437,7 @@ At every width a `pre` or table that is wider than its column scrolls inside its
 
 When rebuilding in a framework:
 
-- Components map cleanly: `Masthead`, `Section`, `BracketButton`, `CopyButton`, `Listing`, `Tabs`, `Diagram`, `OptionList`, `BandTable`, `Printout`, `Index`. Keep them free of their own spacing; the page sets rhythm in lines.
+- Components map cleanly: `Masthead`, `Section`, `BracketButton`, `CopyButton`, `Listing`, `Tabs`, `Diagram`, `OptionList`, `BandTable`, `Printout`, `Index`, `DemoKey`. Keep them free of their own spacing; the page sets rhythm in lines.
 - The printout's state is a list of runs. Derive the records, the timestamps and the totals from data, and render the banding from position, not from a stored flag.
 - The breakpoints are in `em` because the grid is in characters. If the base font size changes, the breakpoints must change with it.
 - You may change the product, the copy and the section bodies. You may not change the character grid, the single typeface, the section structure or the printout without making it a different theme.
