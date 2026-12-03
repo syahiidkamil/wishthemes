@@ -1,0 +1,28 @@
+# Photographs
+
+The photographs in this folder are not covered by the theme's MIT licence. Each one carries its own licence, listed below. Five are in the public domain by their author's release on Wikimedia Commons and nine are CC0 1.0 (public domain dedication). None of them requires a credit, but the credits are kept here so every file can be traced back to its source.
+
+The product photographs show ordinary workshop hand tools on white. Keelson, Cobbold & Wray, the item names, SKUs, prices, stock levels, customers, suppliers and orders on the page are invented; the tools in the pictures have nothing to do with them. No maker's name or logo is legible in any of them (the staple gun carries a faint embossed model line that does not read at any size the page uses). The portraits are stock photographs of models, used only as avatars of invented staff.
+
+Every file was processed with sharp. Product photographs: flattened onto white, rotated where the tool is long and thin so it fills more of a small square, trimmed to the object, then centred on a white 320 x 320 square with a 12 percent margin, WebP quality 80. A few had a slightly grey studio ground, which was lifted to white with a small linear brightness gain (noted below). Portraits: cropped to the face, 160 x 160, WebP quality 80. The page shows products at 32, 40 and 72px on a white tile in both light and dark mode.
+
+| File | What it shows | Creator | Licence | Source | Width used | Changes |
+|---|---|---|---|---|---|---|
+| photo-claw-hammer.webp | A claw hammer with an orange fibreglass handle | Evan-Amos (Wikimedia Commons) | Public domain (released by the author) | https://commons.wikimedia.org/wiki/File:Claw-hammer.jpg | 1200px render of a 4240px original | Rotated -24 degrees, trimmed, 320 x 320, WebP q80 |
+| photo-tape-measure.webp | A green tape measure with the yellow blade pulled out | Evan-Amos (Wikimedia Commons) | Public domain (released by the author) | https://commons.wikimedia.org/wiki/File:Measuring-tape.jpg | 1200px render of a 3380px original | Trimmed, 320 x 320, WebP q80 |
+| photo-torpedo-level.webp | A red torpedo spirit level with three vials | Evan-Amos (Wikimedia Commons) | Public domain (released by the author) | https://commons.wikimedia.org/wiki/File:Tool-level.jpg | 1200px render of a 2950px original | Rotated -30 degrees, trimmed, 320 x 320, WebP q80 |
+| photo-slip-joint-pliers.webp | Slip joint pliers with blue grips | Evan-Amos (Wikimedia Commons) | Public domain (released by the author) | https://commons.wikimedia.org/wiki/File:Tool-pliers.jpg | 1200px render of a 2800px original | Rotated -18 degrees, trimmed, 320 x 320, WebP q80 |
+| photo-staple-gun.webp | A chrome heavy duty staple gun with a red grip | Evan-Amos (Wikimedia Commons) | Public domain (released by the author) | https://commons.wikimedia.org/wiki/File:Tool-heavy-stapler.jpg | 1200px render of a 2500px original | Trimmed, 320 x 320, WebP q80 |
+| photo-flat-file.webp | A flat metal file with a red and black handle | MdeVicente (Wikimedia Commons) | CC0 1.0 | https://commons.wikimedia.org/wiki/File:Lima.png | 1200px render of a 4317px original | Flattened onto white, rotated -40 degrees, trimmed, 320 x 320, WebP q80 |
+| photo-water-pump-pliers.webp | Water pump pliers with red dipped handles | Not named (rawpixel public domain collection) | CC0 1.0 | https://www.rawpixel.com/image/6053308/free-public-domain-cc0-photo | 1024px (6000px original) | Brightness x1.04, rotated -30 degrees, trimmed, 320 x 320, WebP q80 |
+| photo-needle-nose-pliers.webp | Long nose pliers with brown dipped handles | Not named (rawpixel public domain collection) | CC0 1.0 | https://www.rawpixel.com/image/6019888/flat-nose-pliers-free-public-domain-cc0-photo | 1024px (5427px original) | Rotated -20 degrees, trimmed, 320 x 320, WebP q80 |
+| photo-screwdriver.webp | A Phillips screwdriver with an orange and black handle | Not named (rawpixel public domain collection) | CC0 1.0 | https://www.rawpixel.com/image/6050813/free-public-domain-cc0-photo | 1024px (4471px original) | Brightness x1.07, rotated -38 degrees, trimmed, 320 x 320, WebP q80 |
+| photo-drywall-screws.webp | A small pile of black drywall screws | Not named (rawpixel public domain collection) | CC0 1.0 | https://www.rawpixel.com/image/6032590/photo-image-public-domain-black-free | 1024px (5630px original) | Brightness x1.03, trimmed, 320 x 320, WebP q80 |
+| photo-avatar-abena.webp | A smiling woman with short dark hair, outdoors | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-VTHPEAGBVR | 960px (8256px original) | Face crop, 160 x 160, WebP q80 |
+| photo-avatar-joel.webp | A man with swept back brown hair and stubble | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/business-man-TMNVZBMWEN | 960px (5792px original) | Face crop, 160 x 160, WebP q80 |
+| photo-avatar-elin.webp | A smiling woman with short white hair and glasses | Direct Media (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/taking-picture-CZPLAQDWJN | 960px (8688px original) | Face crop, 160 x 160, WebP q80 |
+| photo-avatar-reuben.webp | A young man with dark tousled hair, smiling | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/confident-business-ZMIFYSYFK8 | 960px (8256px original) | Face crop, 160 x 160, WebP q80 |
+
+## Replacing them
+
+Keep the file names, or change the `photo` field of an item in the `ITEMS` array (and of a person in `PEOPLE`) in the page script. Follow the imagery section of `design.md`: one tool, centred, on plain white, square, no visible brand. Use only photographs you may redistribute (CC0, public domain, or CC BY with a credit here), and portraits only from stock libraries.

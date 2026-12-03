@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Sounding: Space Game UI Kit</title>
+<meta name="description" content="Six interface screens for a calm space survey game: title menu, system map, loadout, flight HUD, pause and settings, and results. Keyboard driven like a game menu, with real NASA imagery under every screen.">
+<meta name="theme-color" content="#02050A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ Tokens ============ */
+:root {
+  --page: #02050A;
+  --space-0: #05090F;
+  --space-1: #0A1018;
+  --space-2: #101824;
+  --panel: rgba(6, 10, 16, 0.84);
+  --scrim: rgba(3, 6, 10, 0.86);
+  --line: rgba(200, 222, 238, 0.14);
+  --line-2: rgba(200, 222, 238, 0.30);
+  --ink: #E7EDF1;
+  --ink-2: #A9B6C0;
+  --ink-3: #8794A0;
+  --friendly: #82DBD2;
+  --friendly-fill: rgba(130, 219, 210, 0.12);
+  --on-friendly: #03201D;
+  --warning: #F2A15B;
+  --warning-fill: rgba(242, 161, 91, 0.12);
+  --on-warning: #251203;
+  --critical: #FF8B7B;
+  --neutral: #C6D2DA;
+  --display: "Barlow Semi Condensed", "Barlow", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --text: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --grade: saturate(0.78) contrast(1.05);
+  --bright: 1;
+  --hud-scale: 1;
+  --hud-opacity: 1;
+  --comms-size: 19px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 140ms;
+  --medium: 220ms;
+  --s: 0.8;
+}
+/* Colour-blind safe palettes swap only the role colours. */
+[data-palette="redgreen"] {
+  --friendly: #7DB8FF; --friendly-fill: rgba(125, 184, 255, 0.13); --on-friendly: #04152B;
+  --warning: #F2D15C; --warning-fill: rgba(242, 209, 92, 0.12); --on-warning: #231C02;
+  --critical: #E9A6FF;
+}
+[data-palette="blueyellow"] {
+  --friendly: #5DDCEB; --friendly-fill: rgba(93, 220, 235, 0.12); --on-friendly: #032027;
+  --warning: #FF7F8C; --warning-fill: rgba(255, 127, 140, 0.13); --on-warning: #2A0509;
+  --critical: #FFC2CA;
+}
+
+/* ============ Page ============ */
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--page); color-scheme: dark; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+img { display: block; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 50; background: var(--friendly); color: var(--on-friendly); padding: 10px 14px; border-radius: 4px; font-weight: 600; }
+.skip:focus { top: 12px; }
+:focus-visible { outline: 2px solid var(--friendly); outline-offset: 2px; }
+
+.site-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 32px 10px; }
+.site-head h1 { margin: 0; font: 500 17px/1.2 var(--text); letter-spacing: 0.01em; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.site-head h1 .wm { font: 500 15px/1 var(--display); letter-spacing: 0.32em; text-transform: uppercase; }
+.site-head h1 .kind { color: var(--ink-2); font-weight: 400; font-size: 15px; }
+.site-head .legend { display: flex; gap: 18px; align-items: center; color: var(--ink-2); font-size: 14px; }
+.site-head .legend span { display: inline-flex; gap: 6px; align-items: center; }
+
+.tabs { padding: 0 32px; border-bottom: 1px solid var(--line); }
+.tabs ol { list-style: none; margin: 0 auto; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.tabs ol::-webkit-scrollbar { display: none; }
+.tabs a { display: flex; align-items: baseline; gap: 8px; padding: 12px 14px 13px; color: var(--ink-2); text-decoration: none; font-size: 15px; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color var(--fast); }
+.tabs a .n { font: 500 13px/1 var(--display); letter-spacing: 0.08em; color: var(--ink-3); }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--friendly); }
+.tabs a[aria-current="true"] .n { color: var(--friendly); }
+
+main { padding: 20px 32px 32px; }
+.stage { position: relative; margin: 0 auto; width: min(100%, calc((100vh - 150px) * 16 / 9), 1600px); min-width: 0; aspect-ratio: 16 / 9; background: var(--space-0); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.stage:focus-visible { outline-offset: 4px; }
+.frame { position: absolute; inset: 0; overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--medium) var(--ease), visibility 0s linear var(--medium); }
+.frame.is-active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity var(--medium) var(--ease); }
+.frame-label { display: none; }
+.stage-note { max-width: 1600px; margin: 16px auto 0; display: flex; justify-content: space-between; gap: 24px; color: var(--ink-2); font-size: 14px; flex-wrap: wrap; }
+.stage-note p { margin: 0; }
+.stage-note a { color: var(--ink); }
+.no-js { margin: 0 auto 16px; max-width: 1600px; color: var(--warning); }
+
+/* ============ Screens (designed at 1600 x 900, scaled by --s) ============ */
+.screen { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; font-variant-numeric: tabular-nums; transform: scale(var(--s)); transform-origin: 0 0; overflow: hidden; background: var(--space-0); color: var(--ink); font: 400 17px/1.45 var(--text); }
+.screen h2, .screen h3, .screen p { margin: 0; }
+.bg { position: absolute; inset: 0; background: var(--space-0); }
+.bg img { width: 100%; height: 100%; object-fit: cover; filter: var(--grade) brightness(var(--bright)); }
+.label { font: 600 13px/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
+.label.friendly { color: var(--friendly); }
+.label.warn { color: var(--warning); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+
+/* head and foot bars, inside title-safe (80 x 48) */
+.head { position: absolute; left: 80px; right: 80px; top: 44px; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.head .crumb { display: grid; gap: 6px; }
+.head h2 { font: 500 30px/1.1 var(--text); letter-spacing: 0.005em; }
+.status { display: flex; gap: 36px; }
+.stat { display: grid; gap: 4px; justify-items: end; }
+.stat .v { font: 500 19px/1.1 var(--display); letter-spacing: 0.02em; }
+.foot { position: absolute; left: 80px; right: 80px; bottom: 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 15px; }
+.hints { display: flex; gap: 26px; align-items: center; margin-left: auto; }
+.hint { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 15px; white-space: nowrap; }
+button.hint { border-radius: 4px; padding: 4px 6px; margin: -4px -6px; }
+button.hint:hover, button.hint:focus { color: var(--ink); background: var(--friendly-fill); outline: none; }
+
+/* key caps */
+.key { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 26px; padding: 0 7px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 4px; font: 600 12px/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: rgba(231, 237, 241, 0.04); }
+.key svg { width: 14px; height: 14px; }
+.ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* menu items and buttons */
+.mi { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 54px; padding: 10px 18px 10px 22px; border-radius: 3px; font: 500 22px/1.2 var(--text); color: var(--ink-2); transition: color var(--fast), background-color var(--fast); }
+.mi::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; background: transparent; transition: background-color var(--fast); }
+.mi .mi-meta { display: block; margin-top: 4px; font: 400 14px/1.3 var(--text); color: var(--ink-3); }
+.mi .chev { opacity: 0; transition: opacity var(--fast); color: var(--friendly); }
+.mi:focus, .mi.is-current { color: var(--ink); background: linear-gradient(90deg, var(--friendly-fill), rgba(130, 219, 210, 0)); outline: none; }
+.mi:focus::before, .mi.is-current::before { background: var(--friendly); }
+.mi:focus .chev { opacity: 1; }
+.mi:focus .mi-meta { color: var(--ink-2); }
+.mi[aria-disabled="true"] { color: var(--ink-3); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 48px; padding: 0 20px; border-radius: 4px; font: 600 17px/1 var(--text); letter-spacing: 0.01em; border: 1px solid var(--line-2); color: var(--ink); transition: background-color var(--fast), border-color var(--fast), color var(--fast); }
+.btn:hover, .btn:focus { border-color: var(--friendly); background: var(--friendly-fill); outline: none; }
+.btn:focus { box-shadow: 0 0 0 1px var(--friendly); }
+.btn-primary { background: var(--friendly); border-color: var(--friendly); color: var(--on-friendly); }
+.btn-primary .key { color: var(--on-friendly); border-color: rgba(3, 32, 29, 0.45); background: transparent; }
+.btn-primary:hover, .btn-primary:focus { background: #A4E8E1; border-color: #A4E8E1; color: var(--on-friendly); }
+[data-palette="redgreen"] .btn-primary:hover, [data-palette="redgreen"] .btn-primary:focus { background: #A6CEFF; border-color: #A6CEFF; }
+[data-palette="blueyellow"] .btn-primary:hover, [data-palette="blueyellow"] .btn-primary:focus { background: #8FE7F1; border-color: #8FE7F1; }
+.btn-primary:focus { box-shadow: 0 0 0 2px var(--space-0), 0 0 0 4px var(--friendly); }
+.btn[aria-disabled="true"] { background: transparent; border-color: var(--line-2); color: var(--ink-3); cursor: not-allowed; }
+.btn[aria-disabled="true"] .key { color: var(--ink-3); border-color: var(--line); }
+.btn[aria-disabled="true"]:focus { box-shadow: 0 0 0 1px var(--warning); border-color: var(--warning); }
+
+/* hazard chip */
+.haz { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 3px; font: 600 13px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid var(--line-2); color: var(--ink-2); white-space: nowrap; }
+.haz-2 { border-color: var(--warning); color: var(--warning); }
+.haz-3 { background: var(--warning); border-color: var(--warning); color: var(--on-warning); }
+[data-hazard-pattern="on"] .haz-2, [data-hazard-pattern="on"] .haz-3, [data-hazard-pattern="on"] .is-warn-bar { background-image: repeating-linear-gradient(135deg, rgba(242, 161, 91, 0) 0 5px, rgba(255, 255, 255, 0.16) 5px 7px); }
+.haz .ico { width: 14px; height: 14px; }
+
+/* bars */
+.bar { position: relative; height: 6px; background: rgba(200, 222, 238, 0.10); border-radius: 1px; }
+.bar-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--friendly); border-radius: 1px; transition: width var(--medium) var(--ease); }
+.bar-fill.is-warn { background: var(--warning); }
+.bar-mark { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+
+/* toasts */
+.toasts { position: absolute; right: 80px; top: 150px; display: grid; gap: 10px; justify-items: end; z-index: 20; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 12px; min-width: 300px; max-width: 420px; padding: 14px 18px; background: var(--space-1); border: 1px solid var(--line-2); border-left: 2px solid var(--friendly); border-radius: 3px; font-size: 16px; color: var(--ink); animation: toast-in var(--medium) var(--ease); }
+.toast.warn { border-left-color: var(--warning); }
+.toast .ico { color: var(--friendly); }
+.toast.warn .ico { color: var(--warning); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* dialog */
+.dialog-back { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(2, 5, 10, 0.72); }
+.dialog-back[hidden] { display: none; }
+.dialog { width: 560px; padding: 32px 36px 28px; background: var(--space-1); border: 1px solid var(--line-2); border-radius: 4px; }
+.dialog h3 { font: 500 26px/1.2 var(--text); margin-bottom: 12px; }
+.dialog p { color: var(--ink-2); font-size: 17px; line-height: 1.55; }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 28px; }
+.dialog dl { display: grid; grid-template-columns: 150px 1fr; gap: 10px 20px; margin: 18px 0 0; font-size: 16px; }
+.dialog dt { color: var(--ink-3); font: 600 13px/1.6 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
+.dialog dd { margin: 0; color: var(--ink); }
+
+/* ---------- 01 Title ---------- */
+.s-title .bg { background: #000; }
+.s-title .bg img { transform: translateX(36%) scale(1.12); transform-origin: 50% 30%; }
+.s-title .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(3, 6, 10, 0.55) 0%, rgba(3, 6, 10, 0) 45%), linear-gradient(0deg, rgba(3, 6, 10, 0.7) 0%, rgba(3, 6, 10, 0) 30%); }
+.t-brand { position: absolute; left: 80px; top: 232px; }
+.wordmark { font: 300 58px/1 var(--text); letter-spacing: 0.34em; text-transform: uppercase; color: var(--ink); margin-left: -2px; }
+.t-sub { margin-top: 18px; font-size: 19px; color: var(--ink-2); }
+.t-menu { position: absolute; left: 80px; top: 384px; width: 420px; list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.t-log { position: absolute; right: 80px; bottom: 118px; width: 380px; padding: 20px 22px; }
+.t-log h3 { font: 500 19px/1.3 var(--text); margin: 8px 0 12px; }
+.t-log dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 16px; margin: 0; }
+.t-log dt { font: 600 12px/1.4 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.t-log dd { margin: 0; font: 500 18px/1.3 var(--display); }
+.t-build { color: var(--ink-3); font-size: 14px; }
+
+/* ---------- 02 System map ---------- */
+.m-list { position: absolute; left: 80px; top: 152px; width: 500px; }
+.m-cols { display: grid; grid-template-columns: 1fr 92px 112px 92px; gap: 12px; padding: 0 16px 10px; border-bottom: 1px solid var(--line); }
+.m-cols span:nth-child(n+2) { text-align: right; }
+.m-cols span:nth-child(3) { text-align: center; }
+.site-row { display: grid; grid-template-columns: 1fr 92px 112px 92px; gap: 12px; align-items: center; width: 100%; min-height: 78px; padding: 12px 16px; border-bottom: 1px solid var(--line); position: relative; transition: background-color var(--fast); }
+.site-row::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; }
+.site-row .sr-name { display: block; font: 500 19px/1.25 var(--text); color: var(--ink); }
+.site-row .sr-region { display: block; margin-top: 3px; font-size: 15px; color: var(--ink-2); }
+.site-row .sr-dist, .site-row .sr-rew { text-align: right; font: 500 17px/1 var(--display); letter-spacing: 0.02em; }
+.site-row .sr-rew { color: var(--ink); }
+.site-row .haz { justify-self: center; }
+.site-row[aria-pressed="true"] { background: var(--friendly-fill); }
+.site-row[aria-pressed="true"]::before { background: var(--friendly); }
+.site-row:focus { outline: none; background: rgba(130, 219, 210, 0.08); box-shadow: inset 0 0 0 1px var(--friendly); }
+.site-row[aria-pressed="true"]:focus { background: var(--friendly-fill); }
+.m-key { margin-top: 30px; padding: 0 16px; }
+.m-key ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; gap: 22px; }
+.m-key li { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink-2); }
+.m-key p { margin-top: 14px; font-size: 15px; line-height: 1.5; color: var(--ink-2); max-width: 440px; }
+.m-map { position: absolute; left: 600px; top: 140px; width: 520px; height: 640px; }
+.m-map .planet { position: absolute; left: 140px; top: 200px; width: 240px; height: 240px; border-radius: 50%; overflow: hidden; -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); mask-image: radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); }
+.m-map .planet img { width: 100%; height: 100%; object-fit: cover; filter: var(--grade) brightness(var(--bright)); }
+.m-map svg { position: absolute; inset: 0; width: 520px; height: 640px; overflow: visible; }
+.orbit { fill: none; stroke: var(--line-2); stroke-width: 1; }
+.orbit.is-sel { stroke: var(--friendly); stroke-opacity: 0.55; }
+.moon { fill: var(--space-0); stroke: var(--ink-2); stroke-width: 1.5; }
+.moon.is-sel { fill: var(--friendly); stroke: var(--friendly); }
+.moon-ring { fill: none; stroke: var(--friendly); stroke-width: 1; }
+.moon-label { font: 600 13px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; fill: var(--ink-2); }
+.moon-label.is-sel { fill: var(--ink); }
+.route { stroke: var(--friendly); stroke-width: 1.5; stroke-dasharray: 4 5; fill: none; }
+.station { fill: var(--ink); }
+.m-scale { position: absolute; left: 0; bottom: 0; color: var(--ink-3); font-size: 13px; }
+.m-detail { position: absolute; right: 80px; top: 152px; width: 380px; bottom: 128px; padding: 26px 26px 24px; display: flex; flex-direction: column; }
+.m-detail h3 { font: 500 30px/1.1 var(--text); margin-top: 8px; }
+.m-detail .region { font-size: 18px; color: var(--ink-2); margin-top: 4px; }
+.m-detail .desc { margin-top: 16px; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.facts dt { font: 600 12px/1.4 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.facts dd { margin: 2px 0 0; font: 500 19px/1.2 var(--display); letter-spacing: 0.02em; }
+.note { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.note .ico { margin-top: 1px; }
+.note.warn { color: var(--warning); }
+.note.ok .ico { color: var(--friendly); }
+.m-detail .btn { margin-top: auto; width: 100%; }
+
+/* ---------- 03 Loadout ---------- */
+.l-left { position: absolute; left: 80px; top: 152px; width: 440px; }
+.l-slots { display: grid; gap: 10px; }
+.slot { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 4px; background: var(--space-1); transition: border-color var(--fast), background-color var(--fast); cursor: pointer; }
+.slot .s-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.slot .s-name { font: 500 20px/1.2 var(--text); }
+.slot .s-arrows { display: flex; gap: 6px; color: var(--ink-3); }
+.slot .s-arrows .ico { width: 20px; height: 20px; }
+.slot .s-meta { font: 500 15px/1.2 var(--display); letter-spacing: 0.03em; color: var(--ink-2); }
+.slot:focus, .slot.is-open { outline: none; border-color: var(--friendly); background: var(--friendly-fill); }
+.slot:focus .s-arrows { color: var(--friendly); }
+.l-haz { margin-top: 14px; padding: 18px 18px 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.l-haz .h-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.l-haz p { font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.l-haz p.is-warn { color: var(--warning); }
+.l-opts { position: absolute; left: 552px; top: 152px; width: 516px; }
+.l-opts h3 { font: 500 22px/1.2 var(--text); margin: 6px 0 14px; }
+.opt { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; width: 100%; padding: 16px 18px; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 10px; background: rgba(10, 16, 24, 0.6); transition: border-color var(--fast), background-color var(--fast); }
+.opt .o-name { font: 500 18px/1.25 var(--text); }
+.opt .o-desc { grid-column: 1 / -1; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.opt .o-stats { display: flex; gap: 14px; font: 500 15px/1.25 var(--display); letter-spacing: 0.03em; color: var(--ink-2); }
+.opt .o-stats b { color: var(--ink); font-weight: 500; }
+.opt .fitted { font: 600 12px/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--friendly); align-self: center; }
+.opt[aria-pressed="true"] { border-color: rgba(130, 219, 210, 0.5); }
+.opt:focus { outline: none; border-color: var(--friendly); background: var(--friendly-fill); }
+.l-side { position: absolute; right: 80px; top: 152px; width: 420px; bottom: 128px; padding: 24px 26px; display: flex; flex-direction: column; gap: 20px; }
+.budget .b-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.budget .b-val { font: 500 18px/1 var(--display); letter-spacing: 0.02em; }
+.budget .b-val.is-warn { color: var(--warning); }
+.est { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; margin: 0; padding-top: 18px; border-top: 1px solid var(--line); font-size: 16px; }
+.est dt { color: var(--ink-2); }
+.est dd { margin: 0; text-align: right; font: 500 17px/1.3 var(--display); letter-spacing: 0.02em; }
+.est dd.is-warn { color: var(--warning); }
+.l-side .btn { width: 100%; margin-top: auto; }
+.l-side .note { margin-top: 0; }
+
+/* ---------- 04 Flight HUD ---------- */
+.s-hud .bg img { object-position: 50% 50%; }
+.s-hud .vignette { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(3, 6, 10, 0.62) 0%, rgba(3, 6, 10, 0) 26%, rgba(3, 6, 10, 0) 64%, rgba(3, 6, 10, 0.7) 100%); }
+.hud-layer { position: absolute; inset: 0; opacity: var(--hud-opacity); }
+.hud-layer > .hud-mod { position: absolute; transform: scale(var(--hud-scale)); }
+.hud-box { position: relative; background: rgba(5, 9, 15, 0.86); border: 1px solid var(--line); border-radius: 2px; }
+.hud-box::before, .hud-box::after { content: ""; position: absolute; width: 8px; height: 8px; border: 1px solid var(--ink-2); }
+.hud-box::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
+.hud-box::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+.tape-wrap { left: 520px; top: 48px; width: 560px; transform-origin: 50% 0; text-align: center; }
+.tape { position: relative; height: 46px; overflow: hidden; background: rgba(5, 9, 15, 0.8); border-bottom: 1px solid var(--line); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.tape-strip { position: absolute; left: 0; top: 0; height: 46px; will-change: transform; }
+.tick { position: absolute; top: 0; width: 1px; height: 8px; background: var(--ink-2); }
+.tick.major { height: 14px; background: var(--ink); }
+.tick-l { position: absolute; top: 20px; transform: translateX(-50%); font: 500 14px/1 var(--display); letter-spacing: 0.04em; color: var(--ink-2); }
+.tick-l.card { color: var(--ink); font-weight: 600; }
+.tape-caret { position: absolute; left: 50%; top: 0; width: 1px; height: 18px; background: var(--friendly); }
+.bug { position: absolute; top: 0; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid var(--friendly); transform: translateX(-7px); transition: left var(--fast) linear; }
+.hdg-read { display: inline-flex; align-items: baseline; gap: 8px; margin-top: 8px; padding: 6px 14px; }
+.hdg-read .v { font: 600 22px/1 var(--display); letter-spacing: 0.06em; }
+.hdg-read .t { font-size: 14px; color: var(--ink-2); }
+.obj { left: 80px; top: 48px; width: 360px; padding: 18px 20px; transform-origin: 0 0; }
+.obj h3 { font: 500 18px/1.25 var(--text); margin: 6px 0 14px; }
+.obj ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.obj li { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; font-size: 16px; line-height: 1.35; color: var(--ink-2); }
+.obj li .box { width: 14px; height: 14px; margin-top: 3px; border: 1px solid var(--ink-2); border-radius: 2px; display: grid; place-items: center; }
+.obj li.done { color: var(--ink-3); }
+.obj li.done .box { background: var(--friendly); border-color: var(--friendly); }
+.obj li.done .box .ico { width: 11px; height: 11px; stroke: var(--on-friendly); stroke-width: 3; }
+.obj li.active { color: var(--ink); }
+.obj li.active .box { border-color: var(--friendly); }
+.obj li.warn { color: var(--warning); }
+.obj li.warn .box { border-color: var(--warning); }
+.obj li .c { font: 500 16px/1.35 var(--display); letter-spacing: 0.03em; }
+.contacts { right: 80px; top: 48px; width: 380px; padding: 18px 20px 14px; transform-origin: 100% 0; }
+.contacts table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.contacts th { font: 600 12px/1.3 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); text-align: right; padding: 0 0 8px; font-weight: 600; }
+.contacts th:first-child { text-align: left; }
+.contacts td { padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; text-align: right; font-family: var(--display); font-weight: 500; letter-spacing: 0.02em; }
+.contacts td:first-child { text-align: left; font-family: var(--text); font-weight: 400; letter-spacing: 0; }
+.contacts .c-kind { display: inline-block; width: 8px; height: 8px; margin-right: 10px; border: 1.5px solid var(--friendly); vertical-align: 1px; }
+.contacts tr.is-next td { color: var(--ink); }
+.contacts tr.is-next .c-kind { background: var(--friendly); }
+.contacts tr.c-neutral .c-kind { border-color: var(--neutral); border-radius: 50%; }
+.contacts tr.c-hazard td { color: var(--warning); }
+.contacts tr.c-hazard .c-kind { border-color: var(--warning); transform: rotate(45deg); }
+.contacts tr td { color: var(--ink-2); }
+.flight { left: 80px; top: 272px; width: 240px; padding: 18px 20px; transform-origin: 0 50%; display: grid; gap: 16px; }
+.readout .v { display: block; margin-top: 4px; font: 500 40px/1 var(--display); letter-spacing: 0.01em; }
+.readout .v small { font-size: 18px; color: var(--ink-2); margin-left: 6px; letter-spacing: 0.04em; }
+.readout .sub { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+.readout .sub.is-warn { color: var(--warning); }
+.gauges { left: 80px; bottom: 56px; width: 360px; padding: 16px 20px 18px; transform-origin: 0 100%; display: grid; gap: 14px; }
+.gauge .g-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.gauge .g-v { font: 500 17px/1 var(--display); letter-spacing: 0.02em; }
+.gauge .g-v.is-warn { color: var(--warning); }
+.reticle { position: absolute; left: 800px; top: 450px; width: 0; height: 0; }
+.reticle .r-c { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; }
+.target { position: absolute; top: 380px; width: 150px; height: 120px; transform: translateX(-75px); transition: left var(--medium) var(--ease); }
+.target .br { position: absolute; width: 18px; height: 18px; border: 1.5px solid var(--friendly); }
+.target .br.tl { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.target .br.tr { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.target .br.bl { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.target .br.brr { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+.target .t-lab { position: absolute; left: 0; top: calc(100% + 8px); white-space: nowrap; padding: 5px 9px; background: rgba(5, 9, 15, 0.82); border-radius: 2px; font: 500 15px/1.2 var(--display); letter-spacing: 0.04em; color: var(--ink); }
+.target .t-lab b { color: var(--friendly); font-weight: 600; }
+.target[hidden] { display: none; }
+.scan { left: 560px; bottom: 132px; width: 480px; padding: 16px 20px 18px; transform-origin: 50% 100%; }
+.scan .s-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.scan .s-top .t { font: 500 18px/1.2 var(--text); }
+.scan .s-top .p { font: 500 18px/1 var(--display); letter-spacing: 0.03em; }
+.scan .bar { height: 8px; }
+.scan .pips { display: flex; gap: 6px; margin-top: 12px; }
+.scan .pip { flex: 1; height: 4px; background: rgba(200, 222, 238, 0.16); border-radius: 1px; }
+.scan .pip.on { background: var(--friendly); }
+.scan .s-foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+.comms { left: 440px; bottom: 56px; width: 720px; text-align: center; transform-origin: 50% 100%; }
+.comms p { display: inline-block; padding: 9px 16px; background: rgba(5, 9, 15, 0.86); border-radius: 2px; font-size: var(--comms-size); line-height: 1.4; }
+.comms .who { font: 600 0.72em/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--friendly); margin-right: 10px; }
+.fit { right: 80px; bottom: 56px; width: 380px; padding: 16px 20px 16px; transform-origin: 100% 100%; }
+.fit ul { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: 15px; color: var(--ink-2); }
+.fit .hints { margin-left: 0; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* ---------- 05 Pause and settings ---------- */
+.s-pause { background: var(--space-0); }
+.p-menu { position: absolute; left: 80px; top: 152px; width: 330px; }
+.p-menu .p-sum { margin: 8px 0 24px; font-size: 16px; color: var(--ink-2); line-height: 1.45; }
+.p-menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.p-menu .mi { font-size: 20px; min-height: 50px; }
+.p-set { position: absolute; left: 456px; top: 152px; width: 640px; bottom: 128px; }
+.p-tabs { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.p-tabs .key { margin: 0 8px 6px 0; }
+.p-tabs .key:last-child { margin: 0 0 6px 8px; }
+.ptab { padding: 10px 14px 14px; font: 500 18px/1 var(--text); color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ptab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--friendly); }
+.ptab:focus { outline: none; color: var(--ink); background: var(--friendly-fill); }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 62px; padding: 10px 16px; border-bottom: 1px solid var(--line); border-radius: 2px; cursor: pointer; transition: background-color var(--fast); }
+.set-row .s-l { font-size: 18px; color: var(--ink); }
+.set-row:focus { outline: none; background: var(--friendly-fill); box-shadow: inset 2px 0 0 var(--friendly); }
+.ctl { display: flex; align-items: center; gap: 14px; }
+.ctl .val { min-width: 64px; text-align: right; font: 500 17px/1 var(--display); letter-spacing: 0.03em; color: var(--ink); }
+.slider { position: relative; width: 240px; height: 24px; display: flex; align-items: center; touch-action: none; }
+.slider .track { position: relative; width: 100%; height: 4px; background: rgba(200, 222, 238, 0.18); border-radius: 2px; }
+.slider .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--friendly); border-radius: 2px; }
+.slider .thumb { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--space-0); }
+.set-row:focus .slider .thumb { background: var(--friendly); }
+.toggle { position: relative; width: 48px; height: 26px; border-radius: 13px; border: 1px solid var(--line-2); background: rgba(200, 222, 238, 0.06); transition: background-color var(--fast), border-color var(--fast); }
+.toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-2); transition: transform var(--fast) var(--ease), background-color var(--fast); }
+[aria-checked="true"] > .ctl .toggle { background: var(--friendly); border-color: var(--friendly); }
+[aria-checked="true"] > .ctl .toggle::after { transform: translateX(22px); background: var(--on-friendly); }
+.seg { display: flex; padding: 3px; border: 1px solid var(--line-2); border-radius: 4px; gap: 2px; }
+.seg [role="radio"] { padding: 7px 12px; border-radius: 2px; font: 500 15px/1 var(--text); color: var(--ink-2); white-space: nowrap; }
+.seg [role="radio"][aria-checked="true"] { background: var(--ink); color: var(--space-0); }
+.set-row:focus .seg [role="radio"][aria-checked="true"] { background: var(--friendly); color: var(--on-friendly); }
+.binds { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 16px; }
+.binds td { padding: 8px 16px; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.binds td:last-child { text-align: right; }
+.binds .key { margin-left: 6px; }
+.p-help { position: absolute; right: 80px; top: 152px; width: 380px; bottom: 128px; padding: 24px 26px; display: flex; flex-direction: column; }
+.p-help h3 { font: 500 22px/1.2 var(--text); margin: 8px 0 10px; }
+.p-help .h-text { font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.p-help .h-def { margin-top: 12px; font-size: 14px; color: var(--ink-3); }
+.preview { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
+.preview .pv-box { position: relative; height: 196px; margin-top: 12px; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; background: var(--space-0); }
+.pv-inner { position: absolute; left: 14px; top: 14px; width: 260px; transform: scale(calc(var(--hud-scale) * 0.92)); transform-origin: 0 0; opacity: var(--hud-opacity); display: grid; gap: 10px; }
+.pv-inner .hud-box { padding: 12px 14px; }
+
+/* ---------- 06 Results ---------- */
+.s-results .bg img { object-position: 70% 50%; transform: translateX(22%) scale(1.05); }
+.s-results .scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 9, 15, 0.96) 0, rgba(5, 9, 15, 0.9) 120px, rgba(5, 9, 15, 0) 220px, rgba(5, 9, 15, 0) 720px, rgba(5, 9, 15, 0.92) 820px), linear-gradient(90deg, rgba(5, 9, 15, 1) 0%, rgba(5, 9, 15, 0.97) 40%, rgba(5, 9, 15, 0.35) 64%, rgba(5, 9, 15, 0) 80%); }
+.r-main { position: absolute; left: 80px; top: 152px; width: 700px; }
+.r-main h3 { font: 500 40px/1.1 var(--text); margin: 10px 0 8px; }
+.r-main .r-meta { font-size: 17px; color: var(--ink-2); }
+.grade { display: flex; gap: 22px; align-items: center; margin: 28px 0 26px; }
+.grade .g-letter { width: 88px; height: 88px; display: grid; place-items: center; border: 1px solid var(--friendly); border-radius: 4px; font: 500 52px/1 var(--display); color: var(--friendly); }
+.grade .g-letter.is-b { border-color: var(--ink-2); color: var(--ink); }
+.grade .g-letter.is-c { border-color: var(--warning); color: var(--warning); }
+.grade .g-why { font-size: 17px; line-height: 1.5; color: var(--ink-2); max-width: 520px; }
+.grade .g-why b { display: block; font: 500 20px/1.3 var(--text); color: var(--ink); margin-bottom: 2px; }
+.r-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.ledger { margin: 10px 0 0; display: grid; grid-template-columns: 1fr auto; font-size: 16px; }
+.ledger dt, .ledger dd { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ledger dt { color: var(--ink-2); }
+.ledger dd { margin: 0; text-align: right; font: 500 17px/1.4 var(--display); letter-spacing: 0.02em; }
+.ledger .tot { color: var(--ink); font-weight: 500; border-bottom: 0; padding-top: 12px; }
+.ledger dd.tot { font-size: 21px; color: var(--friendly); }
+.ledger dd.neg { color: var(--ink-2); }
+.r-actions { display: flex; gap: 12px; margin-top: 30px; }
+
+/* ============ Reduced motion ============ */
+[data-reduce="on"] .screen *, [data-reduce="on"] .frame { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .frame, .screen * { transition: none !important; animation: none !important; }
+}
+
+/* ============ Narrow: every screen as its own frame ============ */
+@media (max-width: 767px) {
+  .site-head { padding: 14px 16px 8px; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .site-head .legend { display: none; }
+  .tabs { padding: 0 8px; }
+  main { padding: 16px 16px 32px; }
+  .stage { width: 100%; aspect-ratio: auto; border: 0; background: none; overflow: visible; border-radius: 0; }
+  .frame { position: relative; inset: auto; visibility: visible; opacity: 1; pointer-events: auto; aspect-ratio: 16 / 9; margin-top: 34px; border: 1px solid var(--line); border-radius: 4px; overflow: visible; transition: none; }
+  .frame:first-child { margin-top: 30px; }
+  .frame .screen { clip-path: inset(0 round 4px); }
+  .frame-label { display: block; position: absolute; left: 0; bottom: calc(100% + 8px); margin: 0; font: 600 13px/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); }
+  .frame-label span { color: var(--friendly); margin-right: 8px; }
+  .stage-note { flex-direction: column; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#stage">Skip to the game screens</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Icons: Lucide (ISC licence), https://lucide.dev -->
+  <defs>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-head">
+  <h1><span class="wm">Long Sounding</span> <span class="kind">Game UI kit, six screens of a calm survey game</span></h1>
+  <div class="legend" aria-label="Controls">
+    <span><kbd class="key key-icon" aria-label="Arrow keys"><svg class="ico"><use href="#i-up"/></svg></kbd> Move</span>
+    <span><kbd class="key">Enter</kbd> Select</span>
+    <span><kbd class="key">Esc</kbd> Back</span>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Screens">
+  <ol>
+    <li><a href="#s-title" data-go="title" aria-current="true"><span class="n">01</span>Title menu</a></li>
+    <li><a href="#s-map" data-go="map"><span class="n">02</span>System map</a></li>
+    <li><a href="#s-loadout" data-go="loadout"><span class="n">03</span>Loadout</a></li>
+    <li><a href="#s-hud" data-go="hud"><span class="n">04</span>Flight HUD</a></li>
+    <li><a href="#s-pause" data-go="pause"><span class="n">05</span>Pause and settings</a></li>
+    <li><a href="#s-results" data-go="results"><span class="n">06</span>Results</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+  <noscript><p class="no-js">The screens are drawn and wired by a small script. Turn JavaScript on to see and play them.</p></noscript>
+  <div class="stage" id="stage" tabindex="-1" role="region" aria-label="Game screens. Arrow keys move, Enter selects, Escape goes back." data-palette="standard" data-hazard-pattern="off" data-reduce="off">
+
+    <!-- ===================== 01 Title ===================== -->
+    <div class="frame is-active" id="s-title" data-screen="title">
+      <p class="frame-label"><span>01</span>Title menu</p>
+      <section class="screen s-title" aria-labelledby="t-h">
+        <div class="bg"><img src="photo-title.webp" width="1920" height="1080" alt="The thin blue crescent of a far, dark world, its haze lit from behind"></div>
+        <div class="scrim"></div>
+        <div class="t-brand">
+          <h2 class="wordmark" id="t-h">Long Sounding</h2>
+          <p class="t-sub">Charting the moons of Hesper, one quiet pass at a time</p>
+        </div>
+        <ul class="t-menu" aria-label="Main menu">
+          <li><button class="mi nav" data-action="continue" data-default><span><span>Continue</span><span class="mi-meta" data-bind="save">Day 14, Hesper Station, 12,480 cr</span></span><svg class="ico chev"><use href="#i-chev-r"/></svg></button></li>
+          <li><button class="mi nav" data-action="new"><span>New survey</span><svg class="ico chev"><use href="#i-chev-r"/></svg></button></li>
+          <li><button class="mi nav" data-action="settings"><span>Settings</span><svg class="ico chev"><use href="#i-chev-r"/></svg></button></li>
+          <li><button class="mi nav" data-action="credits"><span>Credits</span><svg class="ico chev"><use href="#i-chev-r"/></svg></button></li>
+          <li><button class="mi nav" data-action="quit"><span>Quit</span><svg class="ico chev"><use href="#i-chev-r"/></svg></button></li>
+        </ul>
+        <aside class="t-log panel" aria-label="Last survey">
+          <p class="label">Last survey, day 13</p>
+          <h3>Orrin, bright-ray crater</h3>
+          <dl>
+            <div><dt>Grade</dt><dd>A</dd></div>
+            <div><dt>Data</dt><dd class="num">126 GB</dd></div>
+            <div><dt>Earned</dt><dd class="num">4,322 cr</dd></div>
+          </dl>
+        </aside>
+        <div class="foot">
+          <span class="t-build">Build 1.4.2, profile Surveyor 1, autosave on</span>
+          <div class="hints">
+            <span class="hint"><kbd class="key" aria-label="Up arrow"><svg class="ico"><use href="#i-up"/></svg></kbd><kbd class="key" aria-label="Down arrow"><svg class="ico"><use href="#i-down"/></svg></kbd> Select</span>
+            <span class="hint"><kbd class="key">Enter</kbd> Confirm</span>
+          </div>
+        </div>
+        <div class="toasts" aria-hidden="true"></div>
+
+        <div class="dialog-back" data-dialog="new" hidden>
+          <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-new-h">
+            <h3 id="dlg-new-h">Start a new survey?</h3>
+            <p>Your current log stays in slot 1 (day 14, 12,480 cr). The new survey starts in slot 2, docked at Hesper Station with 2,000 cr and the standard fit.</p>
+            <div class="actions">
+              <button class="btn nav" data-action="close" data-default>Keep my log</button>
+              <button class="btn btn-primary nav" data-action="confirm-new">Start in slot 2</button>
+            </div>
+          </div>
+        </div>
+        <div class="dialog-back" data-dialog="credits" hidden>
+          <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-cr-h">
+            <h3 id="dlg-cr-h">Credits</h3>
+            <p>Long Sounding is an invented game, made as an interface template.</p>
+            <dl>
+              <dt>Imagery</dt><dd>NASA, JPL-Caltech, Space Science Institute, Johns Hopkins APL, SwRI and MSSS. Public domain. Processing credits in PHOTOS.md.</dd>
+              <dt>Type</dt><dd>Barlow and Barlow Semi Condensed, SIL Open Font Licence</dd>
+              <dt>Icons</dt><dd>Lucide, ISC licence</dd>
+            </dl>
+            <div class="actions"><button class="btn nav" data-action="close" data-default>Close <kbd class="key">Esc</kbd></button></div>
+          </div>
+        </div>
+        <div class="dialog-back" data-dialog="quit" hidden>
+          <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-q-h">
+            <h3 id="dlg-q-h">Quit to desktop?</h3>
+            <p>Your log was saved on arrival at Hesper Station, day 14, 06:20. Nothing since then is lost.</p>
+            <div class="actions">
+              <button class="btn nav" data-action="close" data-default>Stay</button>
+              <button class="btn btn-primary nav" data-action="confirm-quit">Quit</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== 02 System map ===================== -->
+    <div class="frame" id="s-map" data-screen="map">
+      <p class="frame-label"><span>02</span>System map</p>
+      <section class="screen s-map" aria-labelledby="m-h">
+        <div class="head">
+          <div class="crumb"><span class="label">Hesper system, five survey sites</span><h2 id="m-h">System map</h2></div>
+          <div class="status">
+            <div class="stat"><span class="label">Credits</span><span class="v num" data-bind="balance">12,480 cr</span></div>
+            <div class="stat"><span class="label">Day</span><span class="v num" data-bind="day">14</span></div>
+            <div class="stat"><span class="label">Vessel</span><span class="v">Kittiwake, docked</span></div>
+          </div>
+        </div>
+        <div class="m-list">
+          <div class="m-cols label" aria-hidden="true"><span>Site</span><span>Distance</span><span>Hazard</span><span>Reward</span></div>
+          <div class="m-rows" role="list" aria-label="Survey sites"></div>
+          <div class="m-key"><p class="label">Hazard</p><ul><li><span class="haz haz-1">Low</span>No loss</li><li><span class="haz haz-2"><svg class="ico"><use href="#i-alert"/></svg>Moderate</span>10% loss</li><li><span class="haz haz-3"><svg class="ico"><use href="#i-alert"/></svg>High</span>25% loss</li></ul><p>Contracts pay by points scanned, plus 600 cr for a full survey and a bonus for data quality above 80%. An uncovered hazard costs the quality shown; fit the matching utility to cover it.</p></div>
+        </div>
+        <div class="m-map" aria-hidden="true">
+          <div class="planet"><img src="photo-hesper.webp" width="1000" height="1000" alt=""></div>
+          <svg viewBox="0 0 520 640"></svg>
+          <span class="m-scale">Orbits not to scale. Distances from Hesper Station.</span>
+        </div>
+        <article class="m-detail panel" aria-live="polite"></article>
+        <div class="foot">
+          <span>Hesper Station, ring orbit, docking bay 4</span>
+          <div class="hints">
+            <span class="hint"><kbd class="key" aria-label="Up arrow"><svg class="ico"><use href="#i-up"/></svg></kbd><kbd class="key" aria-label="Down arrow"><svg class="ico"><use href="#i-down"/></svg></kbd> Site</span>
+            <button class="hint" data-action="to-loadout" tabindex="-1"><kbd class="key">Enter</kbd> Plan loadout</button>
+            <button class="hint" data-action="back" tabindex="-1"><kbd class="key">Esc</kbd> Title</button>
+          </div>
+        </div>
+        <div class="toasts" aria-hidden="true"></div>
+      </section>
+    </div>
+
+    <!-- ===================== 03 Loadout ===================== -->
+    <div class="frame" id="s-loadout" data-screen="loadout">
+      <p class="frame-label"><span>03</span>Loadout</p>
+      <section class="screen s-loadout" aria-labelledby="l-h">
+        <div class="head">
+          <div class="crumb"><span class="label" data-bind="dest">Destination: Vell, ridged plains</span><h2 id="l-h">Loadout, Kittiwake</h2></div>
+          <div class="status">
+            <div class="stat"><span class="label">Credits</span><span class="v num" data-bind="balance">12,480 cr</span></div>
+            <div class="stat"><span class="label">Day</span><span class="v num" data-bind="day">14</span></div>
+            <div class="stat"><span class="label">Vessel</span><span class="v">Kittiwake, docked</span></div>
+          </div>
+        </div>
+        <div class="l-left"><div class="l-slots" role="list" aria-label="Equipment slots"></div><div class="l-haz" aria-live="polite"></div></div>
+        <div class="l-opts">
+          <p class="label">Choices</p>
+          <h3 data-bind="opt-title">Drive</h3>
+          <div class="l-opt-list"></div>
+        </div>
+        <aside class="l-side panel" aria-label="Budgets and estimate">
+          <div class="budget" data-budget="mass">
+            <div class="b-top"><span class="label">Mass</span><span class="b-val num"></span></div>
+            <div class="bar"><span class="bar-fill"></span></div>
+          </div>
+          <div class="budget" data-budget="power">
+            <div class="b-top"><span class="label">Power</span><span class="b-val num"></span></div>
+            <div class="bar"><span class="bar-fill"></span></div>
+          </div>
+          <dl class="est"></dl>
+          <p class="note l-reason"></p>
+          <button class="btn btn-primary nav" data-action="launch"><span data-bind="launch-text">Launch</span> <kbd class="key">Enter</kbd></button>
+        </aside>
+        <div class="foot">
+          <span>Fit changes are free while docked</span>
+          <div class="hints">
+            <span class="hint"><kbd class="key" aria-label="Up arrow"><svg class="ico"><use href="#i-up"/></svg></kbd><kbd class="key" aria-label="Down arrow"><svg class="ico"><use href="#i-down"/></svg></kbd> Slot</span>
+            <span class="hint"><kbd class="key" aria-label="Left arrow"><svg class="ico"><use href="#i-left"/></svg></kbd><kbd class="key" aria-label="Right arrow"><svg class="ico"><use href="#i-right"/></svg></kbd> Change</span>
+            <span class="hint"><kbd class="key">Enter</kbd> Select</span>
+            <button class="hint" data-action="back" tabindex="-1"><kbd class="key">Esc</kbd> Map</button>
+          </div>
+        </div>
+        <div class="toasts" aria-hidden="true"></div>
+      </section>
+    </div>
+
+    <!-- ===================== 04 Flight HUD ===================== -->
+    <div class="frame" id="s-hud" data-screen="hud">
+      <p class="frame-label"><span>04</span>Flight HUD</p>
+      <section class="screen s-hud" aria-labelledby="h-h">
+        <h2 class="vh" id="h-h">Flight HUD</h2>
+        <div class="bg"><img data-bind="hud-img" src="photo-vell.webp" width="1920" height="1080" alt=""></div>
+        <div class="vignette"></div>
+        <div class="hud-layer">
+          <div class="hud-mod obj hud-box">
+            <p class="label friendly">Survey</p>
+            <h3 data-bind="obj-title">Vell, ridged plains</h3>
+            <ul data-bind="obj-list"></ul>
+          </div>
+          <div class="hud-mod tape-wrap">
+            <div class="tape" aria-hidden="true"><div class="tape-strip"></div><span class="tape-caret"></span><span class="bug"></span></div>
+            <div class="hdg-read hud-box"><span class="v num" data-bind="hdg">036</span><span class="t">Heading</span></div>
+          </div>
+          <div class="hud-mod contacts hud-box">
+            <p class="label">Contacts</p>
+            <table><thead><tr><th scope="col">Name</th><th scope="col">Bearing</th><th scope="col">Range</th></tr></thead><tbody data-bind="contacts"></tbody></table>
+          </div>
+          <div class="reticle" aria-hidden="true">
+            <svg class="r-c" viewBox="0 0 36 36"><path d="M18 2v10M18 24v10M2 18h10M24 18h10" stroke="rgba(231,237,241,0.85)" stroke-width="1.5" fill="none"/></svg>
+          </div>
+          <div class="target" aria-hidden="true">
+            <span class="br tl"></span><span class="br tr"></span><span class="br bl"></span><span class="br brr"></span>
+            <span class="t-lab"></span>
+          </div>
+          <div class="hud-mod flight hud-box">
+            <div class="readout"><span class="label">Orbital speed</span><span class="v num" data-bind="vel">1,412<small>m/s</small></span></div>
+            <div class="readout"><span class="label">Altitude</span><span class="v num" data-bind="alt">38.2<small>km</small></span><span class="sub" data-bind="alt-band">Survey band 30 to 45 km</span></div>
+          </div>
+          <div class="hud-mod gauges hud-box">
+            <div class="gauge"><div class="g-top"><span class="label">Fuel</span><span class="g-v num" data-bind="fuel"></span></div><div class="bar"><span class="bar-fill" data-bind="fuel-bar"></span><span class="bar-mark" data-bind="fuel-mark" title="Fuel needed to return"></span></div></div>
+            <div class="gauge"><div class="g-top"><span class="label">Power</span><span class="g-v num" data-bind="power"></span></div><div class="bar"><span class="bar-fill" data-bind="power-bar"></span></div></div>
+            <div class="gauge"><div class="g-top"><span class="label">Data hold</span><span class="g-v num" data-bind="data"></span></div><div class="bar"><span class="bar-fill" data-bind="data-bar"></span></div></div>
+          </div>
+          <div class="hud-mod scan hud-box">
+            <div class="s-top"><span class="t" data-bind="scan-title">Scanning SP-5</span><span class="p num" data-bind="scan-pct">64%</span></div>
+            <div class="bar"><span class="bar-fill" data-bind="scan-bar"></span></div>
+            <div class="pips" data-bind="pips"></div>
+            <div class="s-foot"><span data-bind="scan-count">4 of 6 points</span><span data-bind="scan-time"></span></div>
+          </div>
+          <div class="hud-mod comms"><p><span class="who">Hesper Control</span><span data-bind="comms"></span></p></div>
+          <div class="hud-mod fit hud-box">
+            <p class="label">Fitted</p>
+            <ul data-bind="fit"></ul>
+            <div class="hints">
+              <button class="hint nav" data-action="scan" data-default><kbd class="key">Enter</kbd> <span data-bind="scan-hint">Scan</span></button>
+              <span class="hint"><kbd class="key" aria-label="Left arrow"><svg class="ico"><use href="#i-left"/></svg></kbd><kbd class="key" aria-label="Right arrow"><svg class="ico"><use href="#i-right"/></svg></kbd> Turn</span>
+              <button class="hint nav" data-action="pause"><kbd class="key">Esc</kbd> Pause</button>
+            </div>
+          </div>
+        </div>
+        <div class="toasts" aria-hidden="true"></div>
+      </section>
+    </div>
+
+    <!-- ===================== 05 Pause and settings ===================== -->
+    <div class="frame" id="s-pause" data-screen="pause">
+      <p class="frame-label"><span>05</span>Pause and settings</p>
+      <section class="screen s-pause" aria-labelledby="p-h">
+        <div class="head">
+          <div class="crumb"><span class="label" data-bind="pause-crumb">Survey paused</span><h2 id="p-h" data-bind="pause-title">Paused</h2></div>
+          <div class="status">
+            <div class="stat"><span class="label">Credits</span><span class="v num" data-bind="balance">12,480 cr</span></div>
+            <div class="stat"><span class="label">Day</span><span class="v num" data-bind="day">14</span></div>
+            <div class="stat"><span class="label">Vessel</span><span class="v" data-bind="vessel-state">Kittiwake, in orbit</span></div>
+          </div>
+        </div>
+        <div class="p-menu">
+          <p class="label">Mission</p>
+          <p class="p-sum" data-bind="pause-sum">Vell, ridged plains. 4 of 6 points scanned.</p>
+          <ul aria-label="Pause menu">
+            <li data-only="hud"><button class="mi nav" data-action="resume"><span>Resume</span></button></li>
+            <li><button class="mi nav is-current" data-action="focus-settings"><span>Settings</span></button></li>
+            <li data-only="hud"><button class="mi nav" data-action="return"><span>Return to station</span></button></li>
+            <li><button class="mi nav" data-action="to-title"><span data-bind="quit-label">Quit to title</span></button></li>
+          </ul>
+        </div>
+        <div class="p-set">
+          <div class="p-tabs" role="tablist" aria-label="Settings">
+            <kbd class="key">Q</kbd>
+            <button class="ptab nav" role="tab" id="tab-display" aria-controls="pan-display" aria-selected="true" data-tab="display">Display</button>
+            <button class="ptab nav" role="tab" id="tab-audio" aria-controls="pan-audio" aria-selected="false" data-tab="audio" tabindex="-1">Audio</button>
+            <button class="ptab nav" role="tab" id="tab-controls" aria-controls="pan-controls" aria-selected="false" data-tab="controls" tabindex="-1">Controls</button>
+            <button class="ptab nav" role="tab" id="tab-access" aria-controls="pan-access" aria-selected="false" data-tab="access" tabindex="-1">Accessibility</button>
+            <kbd class="key">E</kbd>
+          </div>
+
+          <div role="tabpanel" id="pan-display" aria-labelledby="tab-display">
+            <div class="set-row nav" tabindex="0" role="radiogroup" aria-labelledby="sl-mode" data-adjust="seg" data-key="mode" data-default data-help="How the game owns the screen. Borderless is the quickest to switch away from; fullscreen can give a few frames more." data-def="Borderless">
+              <span class="s-l" id="sl-mode">Display mode</span>
+              <span class="ctl"><span class="seg"><span role="radio" id="mode-win" data-value="windowed" aria-checked="false">Windowed</span><span role="radio" id="mode-bor" data-value="borderless" aria-checked="true">Borderless</span><span role="radio" id="mode-full" data-value="fullscreen" aria-checked="false">Fullscreen</span></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-bright" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" data-adjust="slider" data-key="brightness" data-step="5" data-unit="" data-help="Raises or lowers the brightness of the world behind the interface. The interface itself keeps its contrast." data-def="50">
+              <span class="s-l" id="sl-bright">Brightness</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-hud" aria-valuemin="80" aria-valuemax="120" aria-valuenow="100" data-adjust="slider" data-key="hudScale" data-step="5" data-unit="%" data-help="Scales every HUD module from its own corner, so nothing drifts into the middle of the view. Try it and watch the preview." data-def="100%">
+              <span class="s-l" id="sl-hud">HUD scale</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-hudo" aria-valuemin="60" aria-valuemax="100" aria-valuenow="100" data-adjust="slider" data-key="hudOpacity" data-step="5" data-unit="%" data-help="Lets more of the world show through the HUD. Text stays legible down to 60%." data-def="100%">
+              <span class="s-l" id="sl-hudo">HUD opacity</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="switch" aria-checked="false" aria-labelledby="sl-blur" data-adjust="toggle" data-key="motionBlur" data-help="Smears fast camera turns. Off by default because it fights the scan reticle." data-def="Off">
+              <span class="s-l" id="sl-blur">Motion blur</span>
+              <span class="ctl"><span class="toggle"></span><span class="val">Off</span></span>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="pan-audio" aria-labelledby="tab-audio" hidden>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-master" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" data-adjust="slider" data-key="master" data-step="5" data-unit="" data-help="Everything at once. The other levels are mixed under this one." data-def="80">
+              <span class="s-l" id="sl-master">Master volume</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-music" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" data-adjust="slider" data-key="music" data-step="5" data-unit="" data-help="The score. It thins out on its own while you scan." data-def="60">
+              <span class="s-l" id="sl-music">Music</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-fx" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70" data-adjust="slider" data-key="effects" data-step="5" data-unit="" data-help="Thrusters, the scanner sweep and the hull." data-def="70">
+              <span class="s-l" id="sl-fx">Effects</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-voice" aria-valuemin="0" aria-valuemax="100" aria-valuenow="85" data-adjust="slider" data-key="voice" data-step="5" data-unit="" data-help="Hesper Control and other voices on the comms line. Subtitles show either way." data-def="85">
+              <span class="s-l" id="sl-voice">Comms voice</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="switch" aria-checked="true" aria-labelledby="sl-mute" data-adjust="toggle" data-key="muteUnfocused" data-help="Silences the game when another window has focus." data-def="On">
+              <span class="s-l" id="sl-mute">Mute when unfocused</span>
+              <span class="ctl"><span class="toggle"></span><span class="val">On</span></span>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="pan-controls" aria-labelledby="tab-controls" hidden>
+            <div class="set-row nav" tabindex="0" role="switch" aria-checked="false" aria-labelledby="sl-inv" data-adjust="toggle" data-key="invertPitch" data-help="Pushing forward points the nose down, as in most flight sticks." data-def="Off">
+              <span class="s-l" id="sl-inv">Invert pitch</span>
+              <span class="ctl"><span class="toggle"></span><span class="val">Off</span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="slider" aria-labelledby="sl-sens" aria-valuemin="1" aria-valuemax="10" aria-valuenow="5" data-adjust="slider" data-key="sensitivity" data-step="1" data-unit="" data-help="How far the vessel turns for a given stick or mouse movement." data-def="5">
+              <span class="s-l" id="sl-sens">Turn sensitivity</span>
+              <span class="ctl"><span class="slider"><span class="track"><span class="fill"></span><span class="thumb"></span></span></span><span class="val num"></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="switch" aria-checked="false" aria-labelledby="sl-hold" data-adjust="toggle" data-key="holdScan" data-help="When on, a scan runs only while the key is held. Off means one press starts a full scan." data-def="Off">
+              <span class="s-l" id="sl-hold">Hold to scan</span>
+              <span class="ctl"><span class="toggle"></span><span class="val">Off</span></span>
+            </div>
+            <table class="binds" aria-label="Key bindings">
+              <tr><td>Scan the next point</td><td><kbd class="key">Enter</kbd><kbd class="key">Space</kbd></td></tr>
+              <tr><td>Turn</td><td><kbd class="key" aria-label="Left arrow"><svg class="ico"><use href="#i-left"/></svg></kbd><kbd class="key" aria-label="Right arrow"><svg class="ico"><use href="#i-right"/></svg></kbd><kbd class="key">A</kbd><kbd class="key">D</kbd></td></tr>
+              <tr><td>Climb and descend</td><td><kbd class="key" aria-label="Up arrow"><svg class="ico"><use href="#i-up"/></svg></kbd><kbd class="key" aria-label="Down arrow"><svg class="ico"><use href="#i-down"/></svg></kbd><kbd class="key">W</kbd><kbd class="key">S</kbd></td></tr>
+            </table>
+          </div>
+
+          <div role="tabpanel" id="pan-access" aria-labelledby="tab-access" hidden>
+            <div class="set-row nav" tabindex="0" role="radiogroup" aria-labelledby="sl-pal" data-adjust="seg" data-key="palette" data-help="Swaps the friendly and warning colours of every screen. Red-green safe suits protanopia and deuteranopia; blue-yellow safe suits tritanopia." data-def="Standard">
+              <span class="s-l" id="sl-pal">Colour palette</span>
+              <span class="ctl"><span class="seg"><span role="radio" id="pal-std" data-value="standard" aria-checked="true">Standard</span><span role="radio" id="pal-rg" data-value="redgreen" aria-checked="false">Red-green safe</span><span role="radio" id="pal-by" data-value="blueyellow" aria-checked="false">Blue-yellow safe</span></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="switch" aria-checked="false" aria-labelledby="sl-pat" data-adjust="toggle" data-key="hazardPattern" data-help="Adds a fine stripe to every warning, so a hazard never depends on colour alone." data-def="Off">
+              <span class="s-l" id="sl-pat">Hazard stripes</span>
+              <span class="ctl"><span class="toggle"></span><span class="val">Off</span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="radiogroup" aria-labelledby="sl-sub" data-adjust="seg" data-key="subs" data-help="Size of the comms subtitles at the foot of the HUD." data-def="Medium">
+              <span class="s-l" id="sl-sub">Subtitle size</span>
+              <span class="ctl"><span class="seg"><span role="radio" id="sub-s" data-value="16" aria-checked="false">Small</span><span role="radio" id="sub-m" data-value="19" aria-checked="true">Medium</span><span role="radio" id="sub-l" data-value="23" aria-checked="false">Large</span></span></span>
+            </div>
+            <div class="set-row nav" tabindex="0" role="switch" aria-checked="false" aria-labelledby="sl-red" data-adjust="toggle" data-key="reduce" data-help="Stops screen fades, toasts sliding in and the scan sweep. Starts on when your system asks for reduced motion." data-def="Off">
+              <span class="s-l" id="sl-red">Reduce motion</span>
+              <span class="ctl"><span class="toggle"></span><span class="val">Off</span></span>
+            </div>
+          </div>
+        </div>
+        <aside class="p-help panel" aria-live="polite">
+          <p class="label">About this setting</p>
+          <h3 data-bind="help-title">Display mode</h3>
+          <p class="h-text" data-bind="help-text"></p>
+          <p class="h-def" data-bind="help-def"></p>
+          <div class="preview">
+            <p class="label">HUD preview</p>
+            <div class="pv-box">
+              <div class="pv-inner">
+                <div class="hud-box gauge"><div class="g-top"><span class="label">Fuel</span><span class="g-v num">2.28 t</span></div><div class="bar"><span class="bar-fill" style="width:63%"></span><span class="bar-mark" style="left:37%"></span></div></div>
+                <div><span class="haz haz-3"><svg class="ico"><use href="#i-alert"/></svg>Ice plumes</span></div>
+                <div class="hud-box gauge"><div class="g-top"><span class="label">Scan SP-5</span><span class="g-v num">64%</span></div><div class="bar"><span class="bar-fill" style="width:64%"></span></div></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+        <div class="foot">
+          <div class="hints">
+            <span class="hint"><kbd class="key">Q</kbd><kbd class="key">E</kbd> Tab</span>
+            <span class="hint"><kbd class="key" aria-label="Up arrow"><svg class="ico"><use href="#i-up"/></svg></kbd><kbd class="key" aria-label="Down arrow"><svg class="ico"><use href="#i-down"/></svg></kbd> Setting</span>
+            <span class="hint"><kbd class="key" aria-label="Left arrow"><svg class="ico"><use href="#i-left"/></svg></kbd><kbd class="key" aria-label="Right arrow"><svg class="ico"><use href="#i-right"/></svg></kbd> Adjust</span>
+            <button class="hint" data-action="reset-tab" tabindex="-1"><kbd class="key">R</kbd> Reset tab</button>
+            <button class="hint" data-action="back" tabindex="-1"><kbd class="key">Esc</kbd> <span data-bind="pause-back">Resume</span></button>
+          </div>
+        </div>
+        <div class="toasts" aria-hidden="true"></div>
+      </section>
+    </div>
+
+    <!-- ===================== 06 Results ===================== -->
+    <div class="frame" id="s-results" data-screen="results">
+      <p class="frame-label"><span>06</span>Results</p>
+      <section class="screen s-results" aria-labelledby="r-h">
+        <div class="bg"><img src="photo-results.webp" width="1920" height="1200" alt="A ringed giant seen from inside its own shadow, the rings lit from behind"></div>
+        <div class="scrim"></div>
+        <div class="head">
+          <div class="crumb"><span class="label">Debrief</span><h2 id="r-h">Results</h2></div>
+          <div class="status">
+            <div class="stat"><span class="label">Credits</span><span class="v num" data-bind="balance">12,480 cr</span></div>
+            <div class="stat"><span class="label">Day</span><span class="v num" data-bind="r-day">15</span></div>
+            <div class="stat"><span class="label">Vessel</span><span class="v">Kittiwake, docked</span></div>
+          </div>
+        </div>
+        <div class="r-main">
+          <p class="label friendly" data-bind="r-kicker">Survey complete</p>
+          <h3 data-bind="r-title">Vell, ridged plains</h3>
+          <p class="r-meta" data-bind="r-meta"></p>
+          <div class="grade"><span class="g-letter" data-bind="r-grade">A</span><p class="g-why" data-bind="r-why"></p></div>
+          <div class="r-cols">
+            <div><p class="label">Survey</p><dl class="ledger" data-bind="r-survey"></dl></div>
+            <div><p class="label">Ledger</p><dl class="ledger" data-bind="r-ledger"></dl></div>
+          </div>
+          <div class="r-actions">
+            <button class="btn btn-primary nav" data-action="settle-map" data-default>Continue to map <kbd class="key">Enter</kbd></button>
+            <button class="btn nav" data-action="settle-title">Back to title</button>
+          </div>
+        </div>
+        <div class="foot">
+          <span>Data uploaded to Hesper Station archive</span>
+          <div class="hints">
+            <span class="hint"><kbd class="key">Enter</kbd> Continue</span>
+            <button class="hint" data-action="back" tabindex="-1"><kbd class="key">Esc</kbd> Map</button>
+          </div>
+        </div>
+        <div class="toasts" aria-hidden="true"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="stage-note">
+    <p>Click into the stage, then play it like a game menu: arrows move, Enter selects, Escape goes back. Q and E switch settings tabs. In flight, Enter scans and the arrows steer.</p>
+    <p>Imagery: NASA, public domain (<a href="PHOTOS.md">sources</a>). The game, its places and its vessel are invented.</p>
+  </div>
+  <p class="vh" aria-live="polite" id="announce"></p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  /* ---------- Game data. Every screen reads from here, so numbers agree. ---------- */
+  const SITES = [
+    { id: "vell", body: "Vell", region: "Ridged plains", type: "Icy moon", dist: 671, hazard: 2, hazardName: "Radiation", reward: 4200, points: 6, grav: "0.13 g", temp: "−171 °C", vel: 1412, band: [30, 45], alt: 38.2, img: "photo-vell.webp", alt_text: "The upper half of an icy moon, its pale shell crossed by long rust-coloured ridges",
+      desc: "Long double ridges cross a young ice shell. The track runs along the brightest band, and the plains reflect well, so scans close quickly.",
+      note: "Radiation belt above 52 km. Unshielded scans lose a tenth of their quality.", fix: "shroud", angle: 212, orbit: 186 },
+    { id: "orrin", body: "Orrin", region: "Bright-ray crater", type: "Large moon", dist: 1070, hazard: 1, hazardName: "None", reward: 3600, points: 7, grav: "0.15 g", temp: "−163 °C", vel: 1950, band: [40, 60], alt: 51.6, img: "photo-orrin.webp", alt_text: "A large grey moon, dark old ground broken by a fresh crater throwing pale rays",
+      desc: "A fresh crater throws pale rays across dark, older ground. A quiet orbit with long passes, and an easy first survey for a new drive.",
+      note: "No known hazards on this track.", fix: null, angle: 36, orbit: 222 },
+    { id: "lisle", body: "Lisle", region: "Fracture belt", type: "Small icy moon", dist: 238, hazard: 1, hazardName: "None", reward: 2400, points: 5, grav: "0.01 g", temp: "−198 °C", vel: 168, band: [8, 14], alt: 11.4, img: "photo-lisle.webp", alt_text: "The bright limb of a small icy moon, wrapped in blue-green fractures",
+      desc: "Blue-green fractures wrap the sunlit limb. Gravity is so slight that the vessel drifts between points, so take it slowly.",
+      note: "No known hazards on this track.", fix: null, angle: 300, orbit: 150 },
+    { id: "plumes", body: "Lisle", region: "South plume field", type: "Small icy moon", dist: 238, hazard: 3, hazardName: "Ice plumes", reward: 6800, points: 8, grav: "0.01 g", temp: "−201 °C", vel: 168, band: [20, 30], alt: 24.8, img: "photo-plumes.webp", alt_text: "Jets of ice spraying from the dark limb of a small moon, lit from behind",
+      desc: "Jets of ice vent from four long fractures near the south pole. The richest data in the system, and the hardest pass to hold steady.",
+      note: "Active ice plumes. Without baffles, scans lose a quarter of their quality.", fix: "baffles", angle: 300, orbit: 150 },
+    { id: "cinder", body: "Cinder", region: "Terminator craters", type: "Airless moon", dist: 1883, hazard: 2, hazardName: "Heat", reward: 5400, points: 6, grav: "0.38 g", temp: "−150 to 120 °C", vel: 3010, band: [60, 80], alt: 71.3, img: "photo-cinder.webp", alt_text: "The curved horizon of a cratered grey moon against black space",
+      desc: "An old, dark moon. The survey follows the line between day and night, where crater rims throw long shadows and the rock swings hot to cold.",
+      note: "Dayside rock reaches 120 °C. Without a thermal shield, scans lose a tenth of their quality.", fix: "thermal", angle: 128, orbit: 252 },
+  ];
+  const PARTS = {
+    drive: { label: "Drive", options: [
+      { id: "wren", name: "Wren ion drive", mass: 2.4, power: 10, speed: 12, burn: 0.55, desc: "Slow and frugal. Long trips on little fuel, but it draws the most power." },
+      { id: "tern", name: "Tern hybrid drive", mass: 3.2, power: 7, speed: 20, burn: 0.8, desc: "The station's standard. Balanced speed, burn and power draw." },
+      { id: "halyard", name: "Halyard torch drive", mass: 4.6, power: 5, speed: 36, burn: 1.3, desc: "Fast and heavy. Halves travel time and drinks fuel to do it." } ] },
+    scanner: { label: "Scanner", options: [
+      { id: "ls2", name: "LS-2 survey array", mass: 1.6, power: 8, secs: 40, gb: 18, quality: 0.88, desc: "Reliable, light, modest detail. 18 GB a point at 88% quality." },
+      { id: "prism", name: "Prism spectral mapper", mass: 2.1, power: 10, secs: 55, gb: 24, quality: 0.92, desc: "Reads composition as well as shape. Slower per point." },
+      { id: "ls4", name: "LS-4 deep array", mass: 2.8, power: 13, secs: 32, gb: 32, quality: 0.95, desc: "Fast and detailed, and hungry. Plan the power budget around it." } ] },
+    tank: { label: "Tank", options: [
+      { id: "short", name: "Short-haul tank", mass: 3.0, power: 1, cap: 2.0, desc: "2.0 t of propellant. Enough for the inner moons." },
+      { id: "standard", name: "Standard tank", mass: 5.0, power: 1, cap: 3.6, desc: "3.6 t of propellant. Reaches every site with the hybrid drive." },
+      { id: "long", name: "Long-range tank", mass: 7.4, power: 2, cap: 5.6, desc: "5.6 t of propellant. Heavy, and the only way to run the torch drive far." } ] },
+    utility: { label: "Utility", options: [
+      { id: "shroud", name: "Radiation shroud", mass: 1.8, power: 4, desc: "Shields the scanner from belt radiation. Needed for full quality on Vell." },
+      { id: "baffles", name: "Plume baffles", mass: 1.2, power: 3, desc: "Keeps vented ice off the optics. Needed for full quality in a plume field." },
+      { id: "thermal", name: "Thermal shield", mass: 2.0, power: 2, desc: "Holds the scanner cool on a hot dayside. Needed for full quality on Cinder." },
+      { id: "cell", name: "Auxiliary cell", mass: 1.4, power: -6, desc: "Adds 6 kW to the power budget. No hazard protection." } ] },
+  };
+  const SLOTS = ["drive", "scanner", "tank", "utility"];
+  const LIMIT = { mass: 14.0, power: 26 };
+  const DESCENT = 0.25;         // tonnes of propellant for approach and station keeping
+  const FUEL_PRICE = 120;       // cr per tonne
+  const COMPLETE_BONUS = 600;   // cr
+  const START_HOUR = 6 + 20 / 60;
+  const BEARINGS = [318, 205, 77, 160, 42, 118, 251, 12];
+  const RANGES = [22.1, 35.6, 48.2, 29.4, 12.4, 31.0, 44.8, 27.3];
+  const PENALTY = { 1: 1, 2: 0.9, 3: 0.75 };
+
+  const state = {
+    screen: "title", site: "vell", slotFocus: "drive",
+    fit: { drive: "tern", scanner: "ls2", tank: "standard", utility: "shroud" },
+    balance: 12480, day: 14, pauseFrom: "hud", tab: "display",
+    mission: null,
+    settings: { mode: "borderless", brightness: 50, hudScale: 100, hudOpacity: 100, motionBlur: false, master: 80, music: 60, effects: 70, voice: 85, muteUnfocused: true, invertPitch: false, sensitivity: 5, holdScan: false, palette: "standard", hazardPattern: false, subs: "19", reduce: matchMedia("(prefers-reduced-motion: reduce)").matches },
+  };
+  const DEFAULTS = JSON.parse(JSON.stringify(state.settings));
+  const TAB_KEYS = { display: ["mode", "brightness", "hudScale", "hudOpacity", "motionBlur"], audio: ["master", "music", "effects", "voice", "muteUnfocused"], controls: ["invertPitch", "sensitivity", "holdScan"], access: ["palette", "hazardPattern", "subs", "reduce"] };
+
+  /* ---------- Helpers ---------- */
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const stage = $("#stage");
+  const site = (id = state.site) => SITES.find((s) => s.id === id);
+  const part = (slot, id) => PARTS[slot].options.find((o) => o.id === id);
+  const n0 = (v) => Math.round(v).toLocaleString("en-US");
+  const n1 = (v) => v.toFixed(1);
+  const n2 = (v) => v.toFixed(2);
+  const cr = (v) => n0(v) + " cr";
+  const dur = (sec) => { const m = Math.round(sec / 60); const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return (d ? d + " d " : "") + (d || h ? h + " h " : "") + mm + " m"; };
+  const pad3 = (v) => String(Math.round(((v % 360) + 360) % 360)).padStart(3, "0");
+  const bind = (key) => $$(`[data-bind="${key}"]`);
+  const setText = (key, text) => bind(key).forEach((el) => (el.textContent = text));
+  const setHTML = (key, html) => bind(key).forEach((el) => (el.innerHTML = html));
+  const icon = (id, cls = "ico") => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const announce = (t) => { const a = $("#announce"); a.textContent = ""; setTimeout(() => (a.textContent = t), 30); };
+  const hazLabel = (h) => (h === 3 ? "High" : h === 2 ? "Moderate" : "Low");
+  const hazChip = (h) => `<span class="haz haz-${h}">${h > 1 ? icon("i-alert") : ""}${hazLabel(h)}</span>`;
+
+  /* ---------- Model: one place that turns a site and a fit into numbers ---------- */
+  function plan(siteId = state.site, fit = state.fit) {
+    const s = site(siteId);
+    const p = Object.fromEntries(SLOTS.map((k) => [k, part(k, fit[k])]));
+    const mass = SLOTS.reduce((a, k) => a + p[k].mass, 0);
+    const draw = SLOTS.reduce((a, k) => a + Math.max(0, p[k].power), 0);
+    const output = LIMIT.power + (p.utility.power < 0 ? -p.utility.power : 0);
+    const oneWay = (s.dist / 1000) * p.drive.burn;
+    const fuelNeed = 2 * oneWay + DESCENT;
+    const cap = p.tank.cap;
+    const travelSec = (s.dist * 1000) / p.drive.speed;
+    const scanSec = s.points * p.scanner.secs;
+    const missionSec = 2 * travelSec + scanSec + 3600;
+    const mitigated = s.hazard === 1 || p.utility.id === s.fix;
+    const quality = p.scanner.quality * (mitigated ? 1 : PENALTY[s.hazard]);
+    const reasons = [];
+    if (mass > LIMIT.mass + 1e-9) reasons.push(`Over the mass limit by ${n1(mass - LIMIT.mass)} t.`);
+    if (draw > output) reasons.push(`Over the power budget by ${draw - output} kW.`);
+    if (fuelNeed > cap + 1e-9) reasons.push(`Short of fuel for the round trip by ${n2(fuelNeed - cap)} t.`);
+    return { s, p, mass, draw, output, oneWay, fuelNeed, cap, reserve: (cap - fuelNeed) / cap, travelSec, scanSec, missionSec, mitigated, quality, reasons, ok: reasons.length === 0 };
+  }
+
+  function newMission(siteId, fit, scanned = 0, progress = 0) {
+    const s = site(siteId);
+    return { site: siteId, fit: { ...fit }, scanned, progress, heading: (BEARINGS[scanned] ?? 0) - 6, alt: s.alt, settled: false, ended: false, scanning: false };
+  }
+
+  function result(m = state.mission) {
+    const pl = plan(m.site, m.fit);
+    const s = pl.s, done = m.scanned, completion = done / s.points;
+    const data = done * pl.p.scanner.gb;
+    const fuelUsed = pl.fuelNeed;
+    const contract = Math.round(s.reward * completion);
+    const qBonus = Math.round(s.reward * Math.max(0, pl.quality - 0.8));
+    const cBonus = completion === 1 ? COMPLETE_BONUS : 0;
+    const fuelCost = Math.round(fuelUsed * FUEL_PRICE);
+    const net = contract + qBonus + cBonus - fuelCost;
+    const secs = 2 * pl.travelSec + done * pl.p.scanner.secs + 3600;
+    const endDay = state.day + Math.floor((START_HOUR + secs / 3600) / 24);
+    const endHour = (START_HOUR + secs / 3600) % 24;
+    let grade = "C";
+    if (completion === 1 && pl.quality >= 0.88 && pl.reserve >= 0.15) grade = "A";
+    else if (completion >= 0.8 && pl.quality >= 0.8) grade = "B";
+    return { pl, s, done, completion, data, fuelUsed, contract, qBonus, cBonus, fuelCost, net, secs, endDay, endHour, grade };
+  }
+
+  /* ---------- Scale the 1600 x 900 screens to their frame ---------- */
+  const narrowMQ = matchMedia("(max-width: 767px)");
+  function fit() {
+    const f = $(".frame", stage);
+    const w = f.getBoundingClientRect().width || stage.clientWidth;
+    stage.style.setProperty("--s", (w / 1600).toFixed(5));
+  }
+  new ResizeObserver(fit).observe(stage);
+
+  /* ---------- Rendering ---------- */
+  function renderStatus() {
+    setText("balance", cr(state.balance));
+    setText("day", String(state.day));
+    setText("save", `Day ${state.day}, Hesper Station, ${cr(state.balance)}`);
+  }
+
+  function renderMap() {
+    const rows = $(".m-rows");
+    rows.innerHTML = SITES.map((s) => `
+      <button class="site-row nav" role="listitem" data-site="${s.id}" aria-pressed="${s.id === state.site}" ${s.id === state.site ? "data-default" : ""}>
+        <span><span class="sr-name">${s.body}</span><span class="sr-region">${s.region}</span></span>
+        <span class="sr-dist num">${n0(s.dist)} Mm</span>
+        ${hazChip(s.hazard)}
+        <span class="sr-rew num">${cr(s.reward)}</span>
+      </button>`).join("");
+    renderMapDiagram();
+    renderMapDetail();
+  }
+
+  function renderMapDiagram() {
+    const svg = $(".m-map svg");
+    const cx = 260, cy = 320, sel = site();
+    const orbits = [...new Map(SITES.map((s) => [s.body, s])).values()];
+    const pos = (s) => [cx + s.orbit * Math.cos((s.angle * Math.PI) / 180), cy + s.orbit * Math.sin((s.angle * Math.PI) / 180)];
+    const st = [cx + 132 * Math.cos(-0.5), cy + 132 * Math.sin(-0.5)];
+    const [sx, sy] = pos(sel);
+    let out = orbits.map((s) => `<circle class="orbit ${s.body === sel.body ? "is-sel" : ""}" cx="${cx}" cy="${cy}" r="${s.orbit}"/>`).join("");
+    out += `<line class="route" x1="${st[0]}" y1="${st[1]}" x2="${sx}" y2="${sy}"/>`;
+    out += orbits.map((s) => {
+      const [x, y] = pos(s), is = s.body === sel.body;
+      const lx = x + (x < cx ? -16 : 16), anchor = x < cx ? "end" : "start";
+      return `${is ? `<circle class="moon-ring" cx="${x}" cy="${y}" r="13"/>` : ""}<circle class="moon ${is ? "is-sel" : ""}" cx="${x}" cy="${y}" r="5.5"/><text class="moon-label ${is ? "is-sel" : ""}" x="${lx}" y="${y + 4}" text-anchor="${anchor}">${s.body}</text>`;
+    }).join("");
+    out += `<rect class="station" x="${st[0] - 4}" y="${st[1] - 4}" width="8" height="8" transform="rotate(45 ${st[0]} ${st[1]})"/><text class="moon-label" x="${st[0] + 12}" y="${st[1] - 8}">Station</text>`;
+    svg.innerHTML = out;
+  }
+
+  function renderMapDetail() {
+    const pl = plan(), s = pl.s;
+    const fixPart = s.fix ? part("utility", s.fix) : null;
+    const fitted = s.fix && state.fit.utility === s.fix;
+    $(".m-detail").innerHTML = `
+      <p class="label">${s.type}</p>
+      <h3>${s.body}</h3>
+      <p class="region">${s.region}</p>
+      <p class="desc">${s.desc}</p>
+      <dl class="facts">
+        <div><dt>Distance</dt><dd class="num">${n0(s.dist)} Mm</dd></div>
+        <div><dt>Travel, ${pl.p.drive.name.split(" ")[0]}</dt><dd class="num">${dur(pl.travelSec)}</dd></div>
+        <div><dt>Survey points</dt><dd class="num">${s.points}</dd></div>
+        <div><dt>Reward</dt><dd class="num">${cr(s.reward)}</dd></div>
+        <div><dt>Gravity</dt><dd class="num">${s.grav}</dd></div>
+        <div><dt>Surface</dt><dd class="num">${s.temp}</dd></div>
+      </dl>
+      <p class="note ${s.hazard > 1 ? "warn" : "ok"}">${icon(s.hazard > 1 ? "i-alert" : "i-check")}<span>${s.note}${fixPart ? ` ${fitted ? "Your " + fixPart.name.toLowerCase() + " is fitted." : "Fit the " + fixPart.name.toLowerCase() + "."}` : ""}</span></p>
+      <button class="btn btn-primary nav" data-action="to-loadout">Plan loadout <kbd class="key">Enter</kbd></button>`;
+  }
+
+  function renderLoadout() {
+    const pl = plan();
+    setText("dest", `Destination: ${pl.s.body}, ${pl.s.region.toLowerCase()}`);
+    $(".l-slots").innerHTML = SLOTS.map((k) => {
+      const o = pl.p[k];
+      const pw = o.power < 0 ? `+${-o.power} kW output` : `${o.power} kW`;
+      return `<div class="slot nav" role="listitem" tabindex="0" data-slot="${k}" data-adjust="cycle" ${k === state.slotFocus ? "data-default" : ""} aria-label="${PARTS[k].label}: ${o.name}. Left and right arrows change it.">
+        <span class="label">${PARTS[k].label}</span>
+        <span class="s-row"><span class="s-name">${o.name}</span><span class="s-arrows">${icon("i-chev-l")}${icon("i-chev-r")}</span></span>
+        <span class="s-meta num">${n1(o.mass)} t, ${pw}</span>
+      </div>`;
+    }).join("");
+    renderOptions();
+    renderBudgets();
+  }
+
+  function renderOptions() {
+    const k = state.slotFocus;
+    setText("opt-title", PARTS[k].label);
+    $(".l-opt-list").innerHTML = PARTS[k].options.map((o) => {
+      const on = state.fit[k] === o.id;
+      const extra = k === "drive" ? `<span><b>${o.speed}</b> km/s</span><span><b>${o.burn}</b> t per 1,000 Mm</span>` : k === "scanner" ? `<span><b>${o.gb}</b> GB a point</span><span><b>${o.secs}</b> s a point</span>` : k === "tank" ? `<span><b>${n1(o.cap)}</b> t fuel</span>` : "";
+      const pw = o.power < 0 ? `<b>+${-o.power}</b> kW` : `<b>${o.power}</b> kW`;
+      return `<button class="opt nav" data-slot="${k}" data-opt="${o.id}" aria-pressed="${on}">
+        <span class="o-name">${o.name}</span>${on ? `<span class="fitted">Fitted</span>` : "<span></span>"}
+        <span class="o-stats num" style="grid-column:1/-1"><span><b>${n1(o.mass)}</b> t</span><span>${pw}</span>${extra}</span>
+        <span class="o-desc">${o.desc}</span>
+      </button>`;
+    }).join("");
+  }
+
+  function renderBudgets() {
+    const pl = plan();
+    const m = $('[data-budget="mass"]'), w = $('[data-budget="power"]');
+    const overM = pl.mass > LIMIT.mass + 1e-9, overP = pl.draw > pl.output;
+    m.querySelector(".b-val").textContent = `${n1(pl.mass)} / ${n1(LIMIT.mass)} t`;
+    m.querySelector(".b-val").classList.toggle("is-warn", overM);
+    m.querySelector(".bar-fill").style.width = Math.min(100, (pl.mass / LIMIT.mass) * 100) + "%";
+    m.querySelector(".bar-fill").classList.toggle("is-warn", overM);
+    m.querySelector(".bar-fill").classList.toggle("is-warn-bar", overM);
+    w.querySelector(".b-val").textContent = `${pl.draw} / ${pl.output} kW`;
+    w.querySelector(".b-val").classList.toggle("is-warn", overP);
+    w.querySelector(".bar-fill").style.width = Math.min(100, (pl.draw / pl.output) * 100) + "%";
+    w.querySelector(".bar-fill").classList.toggle("is-warn", overP);
+    w.querySelector(".bar-fill").classList.toggle("is-warn-bar", overP);
+    const short = pl.fuelNeed > pl.cap + 1e-9, low = !short && pl.reserve < 0.15;
+    $(".est").innerHTML = `
+      <dt>Round trip</dt><dd class="num">${n0(pl.s.dist * 2)} Mm</dd>
+      <dt>Fuel needed</dt><dd class="num ${short || low ? "is-warn" : ""}">${n2(pl.fuelNeed)} of ${n1(pl.cap)} t</dd>
+      <dt>Mission time</dt><dd class="num">${dur(pl.missionSec)}</dd>
+      <dt>Expected data</dt><dd class="num">${pl.s.points * pl.p.scanner.gb} GB at ${Math.round(pl.quality * 100)}%</dd>`;
+    const reason = $(".l-reason");
+    const btn = $('[data-action="launch"]');
+    if (!pl.ok) {
+      reason.className = "note warn l-reason";
+      reason.innerHTML = icon("i-lock") + `<span>${pl.reasons.join(" ")}</span>`;
+      btn.setAttribute("aria-disabled", "true");
+    } else {
+      const hz = !pl.mitigated ? `Hazard not covered: ${pl.s.hazardName.toLowerCase()} will cost quality.` : low ? `Fuel reserve under 15%. Grade A needs more margin.` : `Fit is within every budget.`;
+      reason.className = "note l-reason " + (!pl.mitigated || low ? "warn" : "ok");
+      reason.innerHTML = icon(!pl.mitigated || low ? "i-alert" : "i-check") + `<span>${hz}</span>`;
+      btn.setAttribute("aria-disabled", "false");
+    }
+    setText("launch-text", `Launch to ${pl.s.body}`);
+    const fixPart = pl.s.fix ? part("utility", pl.s.fix) : null;
+    const hzText = pl.s.hazard === 1 ? "No known hazard on this track. The utility slot is free for an auxiliary cell."
+      : pl.mitigated ? `Covered by the ${fixPart.name.toLowerCase()}. Scans keep full quality.`
+      : `Not covered. Fit the ${fixPart.name.toLowerCase()}, or scans lose ${pl.s.hazard === 3 ? "a quarter" : "a tenth"} of their quality.`;
+    $(".l-haz").innerHTML = `<div class="h-row"><span class="label">Site hazard${pl.s.hazard > 1 ? ", " + pl.s.hazardName.toLowerCase() : ""}</span>${hazChip(pl.s.hazard)}</div><p class="${pl.s.hazard > 1 && !pl.mitigated ? "is-warn" : ""}">${hzText}</p>`;
+  }
+
+  /* Heading tape strip: built once, moved with transform */
+  const PPD = 4.4;
+  function buildTape() {
+    const strip = $(".tape-strip");
+    let h = "";
+    for (let d = -360; d <= 720; d += 5) {
+      const x = (d + 360) * PPD, deg = ((d % 360) + 360) % 360, major = deg % 15 === 0;
+      h += `<span class="tick ${major ? "major" : ""}" style="left:${x}px"></span>`;
+      if (major) { const card = { 0: "N", 90: "E", 180: "S", 270: "W" }[deg]; h += `<span class="tick-l ${card ? "card" : ""}" style="left:${x}px">${card || pad3(deg)}</span>`; }
+    }
+    strip.innerHTML = h;
+  }
+
+  function nextIndex(m) { return Math.min(m.scanned, site(m.site).points - 1); }
+  function delta(a, b) { return ((b - a + 540) % 360) - 180; }
+
+  function renderHud() {
+    const m = state.mission, pl = plan(m.site, m.fit), s = pl.s;
+    const img = bind("hud-img")[0];
+    if (!img.src.endsWith(s.img)) { img.src = s.img; img.alt = s.alt_text; }
+    img.alt = s.alt_text;
+    const done = m.scanned >= s.points;
+    const ni = nextIndex(m), bearing = BEARINGS[ni];
+    // tape
+    const tapeW = 560;
+    $(".tape-strip").style.transform = `translateX(${-((m.heading + 360) * PPD - tapeW / 2)}px)`;
+    const dl = delta(m.heading, bearing);
+    const bug = $(".bug");
+    bug.style.display = done ? "none" : "";
+    bug.style.left = Math.max(10, Math.min(tapeW - 10, tapeW / 2 + dl * PPD)) + "px";
+    setText("hdg", pad3(m.heading));
+    // target bracket
+    const tgt = $(".target");
+    tgt.hidden = done;
+    tgt.style.left = Math.max(260, Math.min(1340, 800 + dl * 9)) + "px";
+    tgt.querySelector(".t-lab").innerHTML = `<b>SP-${ni + 1}</b> ${pad3(bearing)}°, ${n1(RANGES[ni])} km${Math.abs(dl) <= 6 ? ", aligned" : ""}`;
+    // objectives
+    const inBand = m.alt >= s.band[0] && m.alt <= s.band[1];
+    setText("obj-title", `${s.body}, ${s.region.toLowerCase()}`);
+    setHTML("obj-list", `
+      <li class="${done ? "done" : "active"}"><span class="box">${done ? icon("i-check") : ""}</span><span>Scan the survey points</span><span class="c num">${m.scanned}/${s.points}</span></li>
+      <li class="${inBand ? "done" : "warn"}"><span class="box">${inBand ? icon("i-check") : ""}</span><span>Hold ${s.band[0]} to ${s.band[1]} km altitude</span><span class="c num">${n1(m.alt)}</span></li>
+      <li class="${done ? "active" : ""}"><span class="box"></span><span>Return to Hesper Station</span><span class="c num">${n0(s.dist)} Mm</span></li>`);
+    // contacts
+    const rows = [];
+    for (let i = m.scanned; i < Math.min(s.points, m.scanned + 3); i++) rows.push(`<tr class="${i === m.scanned ? "is-next" : ""}"><td><span class="c-kind"></span>Survey point SP-${i + 1}</td><td class="num">${pad3(BEARINGS[i])}°</td><td class="num">${n1(RANGES[i])} km</td></tr>`);
+    if (s.hazard > 1) rows.push(`<tr class="c-hazard"><td><span class="c-kind"></span>${s.hazardName}</td><td class="num">${s.id === "vell" ? "above" : pad3(170)}${s.id === "vell" ? "" : "°"}</td><td class="num">${s.id === "vell" ? "52 km" : s.id === "plumes" ? "6.2 km" : "dayside"}</td></tr>`);
+    rows.push(`<tr class="c-neutral"><td><span class="c-kind"></span>Relay buoy R-2</td><td class="num">300°</td><td class="num">88.0 km</td></tr>`);
+    rows.push(`<tr class="c-neutral"><td><span class="c-kind"></span>Hesper Station</td><td class="num">${pad3(s.angle + 180)}°</td><td class="num">${n0(s.dist)} Mm</td></tr>`);
+    setHTML("contacts", rows.join(""));
+    // flight readouts
+    setHTML("vel", `${n0(s.vel)}<small>m/s</small>`);
+    setHTML("alt", `${n1(m.alt)}<small>km</small>`);
+    const band = bind("alt-band")[0];
+    band.textContent = inBand ? `Survey band ${s.band[0]} to ${s.band[1]} km` : `Outside the survey band, ${m.alt > s.band[1] ? "descend" : "climb"}`;
+    band.classList.toggle("is-warn", !inBand);
+    // gauges
+    const fuelNow = pl.cap - pl.oneWay - DESCENT;
+    const returnNeed = pl.oneWay;
+    setText("fuel", `${n2(fuelNow)} / ${n1(pl.cap)} t`);
+    bind("fuel-bar")[0].style.width = (fuelNow / pl.cap) * 100 + "%";
+    bind("fuel-mark")[0].style.left = (returnNeed / pl.cap) * 100 + "%";
+    const fuelLow = fuelNow - returnNeed < 0.15 * pl.cap;
+    bind("fuel")[0].classList.toggle("is-warn", fuelLow);
+    bind("fuel-bar")[0].classList.toggle("is-warn", fuelLow);
+    setText("power", `${pl.draw} / ${pl.output} kW`);
+    bind("power-bar")[0].style.width = (pl.draw / pl.output) * 100 + "%";
+    const hold = s.points * pl.p.scanner.gb, got = m.scanned * pl.p.scanner.gb;
+    setText("data", `${got} / ${hold} GB`);
+    bind("data-bar")[0].style.width = (got / hold) * 100 + "%";
+    // scan module
+    const pct = done ? 100 : Math.round(m.progress * 100);
+    setText("scan-title", done ? "Survey complete" : `${m.progress > 0 ? "Scanning" : "Next point"} SP-${ni + 1}`);
+    setText("scan-pct", pct + "%");
+    bind("scan-bar")[0].style.width = pct + "%";
+    setHTML("pips", Array.from({ length: s.points }, (_, i) => `<span class="pip ${i < m.scanned ? "on" : ""}"></span>`).join(""));
+    setText("scan-count", `${m.scanned} of ${s.points} points, ${Math.round(pl.quality * 100)}% quality`);
+    setText("scan-time", done ? "" : `${pl.p.scanner.secs} s a point`);
+    setText("scan-hint", done ? "Return" : "Scan");
+    // comms
+    let msg;
+    if (done) msg = `That's all ${s.points}. Bring her home when you're ready.`;
+    else if (m.scanned === 0) msg = `Kittiwake, you're over the track. ${s.points} points marked, take them in any order.`;
+    else if (!pl.mitigated) msg = `We have ${m.scanned}. ${s.hazardName} is costing you detail, keep the passes short.`;
+    else if (s.id === "vell") msg = `We have ${m.scanned} of ${s.points}. Belt is quiet below 52, you're clear to stay low.`;
+    else msg = `We have ${m.scanned} of ${s.points}. Steady work, Kittiwake.`;
+    setText("comms", msg);
+    // fit list
+    setHTML("fit", SLOTS.map((k) => `<li>${pl.p[k].name}</li>`).join(""));
+  }
+
+  function renderPause() {
+    const fromTitle = state.pauseFrom === "title";
+    $$('#s-pause [data-only="hud"]').forEach((li) => (li.hidden = fromTitle));
+    setText("pause-title", fromTitle ? "Settings" : "Paused");
+    setText("pause-crumb", fromTitle ? "Main menu" : "Survey paused");
+    setText("pause-back", fromTitle ? "Title" : "Resume");
+    setText("quit-label", fromTitle ? "Back to title" : "Quit to title");
+    setText("vessel-state", fromTitle ? "Kittiwake, docked" : "Kittiwake, in orbit");
+    const m = state.mission, s = site(m.site);
+    setText("pause-sum", fromTitle ? `Changes apply at once and are saved to profile Surveyor 1.` : `${s.body}, ${s.region.toLowerCase()}. ${m.scanned} of ${s.points} points scanned.`);
+    $$(".ptab").forEach((t) => { const on = t.dataset.tab === state.tab; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
+    $$('#s-pause [role="tabpanel"]').forEach((p) => (p.hidden = p.id !== "pan-" + state.tab));
+    $$("#s-pause .set-row").forEach(paintRow);
+  }
+
+  function paintRow(row) {
+    const k = row.dataset.key, v = state.settings[k], kind = row.dataset.adjust;
+    if (kind === "slider") {
+      const min = +row.getAttribute("aria-valuemin"), max = +row.getAttribute("aria-valuemax");
+      const f = ((v - min) / (max - min)) * 100;
+      row.setAttribute("aria-valuenow", v);
+      row.setAttribute("aria-valuetext", v + (row.dataset.unit || ""));
+      row.querySelector(".fill").style.width = f + "%";
+      row.querySelector(".thumb").style.left = f + "%";
+      row.querySelector(".val").textContent = v + (row.dataset.unit || "");
+    } else if (kind === "toggle") {
+      row.setAttribute("aria-checked", String(!!v));
+      row.querySelector(".val").textContent = v ? "On" : "Off";
+    } else if (kind === "seg") {
+      $$('[role="radio"]', row).forEach((r) => { const on = r.dataset.value === String(v); r.setAttribute("aria-checked", on); if (on) row.setAttribute("aria-activedescendant", r.id); });
+    }
+  }
+
+  function applySettings() {
+    const st = state.settings;
+    stage.dataset.palette = st.palette;
+    stage.dataset.hazardPattern = st.hazardPattern ? "on" : "off";
+    stage.dataset.reduce = st.reduce ? "on" : "off";
+    stage.style.setProperty("--hud-scale", st.hudScale / 100);
+    stage.style.setProperty("--hud-opacity", st.hudOpacity / 100);
+    stage.style.setProperty("--bright", (0.6 + (st.brightness / 100) * 0.8).toFixed(3));
+    stage.style.setProperty("--comms-size", st.subs + "px");
+  }
+
+  function renderHelp(row) {
+    if (!row || !row.classList.contains("set-row")) return;
+    setText("help-title", row.querySelector(".s-l").textContent);
+    setText("help-text", row.dataset.help || "");
+    setText("help-def", "Default: " + (row.dataset.def || ""));
+  }
+
+  function renderResults() {
+    const m = state.mission;
+    const r = result(m), s = r.s, pl = r.pl;
+    const hh = String(Math.floor(r.endHour)).padStart(2, "0"), mm = String(Math.floor((r.endHour % 1) * 60)).padStart(2, "0");
+    setText("r-kicker", r.completion === 1 ? "Survey complete" : "Survey ended early");
+    bind("r-kicker")[0].className = "label " + (r.completion === 1 ? "friendly" : "warn");
+    setText("r-title", `${s.body}, ${s.region.toLowerCase()}`);
+    setText("r-meta", `Kittiwake docked at Hesper Station on day ${r.endDay}, ${hh}:${mm}, after ${dur(r.secs)} away.`);
+    setText("r-day", String(r.endDay));
+    const g = bind("r-grade")[0];
+    g.textContent = r.grade;
+    g.className = "g-letter" + (r.grade === "B" ? " is-b" : r.grade === "C" ? " is-c" : "");
+    const why = r.grade === "A" ? "Every point, clean data, fuel to spare." : r.completion < 1 ? "Some points were left unscanned." : pl.quality < 0.88 ? "The hazard cost the data some detail." : "The fuel margin ran thin.";
+    setHTML("r-why", `<b>Survey grade ${r.grade}</b>${why} ${r.done} of ${s.points} points at ${Math.round(pl.quality * 100)}% quality, ${Math.round(Math.max(0, pl.reserve) * 100)}% fuel left in reserve.`);
+    setHTML("r-survey", `
+      <dt>Data collected</dt><dd class="num">${r.data} GB</dd>
+      <dt>Points scanned</dt><dd class="num">${r.done} of ${s.points}</dd>
+      <dt>Data quality</dt><dd class="num">${Math.round(pl.quality * 100)}%</dd>
+      <dt>Fuel used</dt><dd class="num">${n2(r.fuelUsed)} of ${n1(pl.cap)} t</dd>
+      <dt>Mission time</dt><dd class="num">${dur(r.secs)}</dd>`);
+    setHTML("r-ledger", `
+      <dt>Contract, ${r.done}/${s.points}</dt><dd class="num">${n0(r.contract)}</dd>
+      <dt>Quality bonus</dt><dd class="num">${n0(r.qBonus)}</dd>
+      <dt>Completion bonus</dt><dd class="num">${n0(r.cBonus)}</dd>
+      <dt>Fuel, ${n2(r.fuelUsed)} t</dt><dd class="num neg">−${n0(r.fuelCost)}</dd>
+      <dt class="tot">Earned</dt><dd class="num tot">${cr(r.net)}</dd>`);
+    bind("balance").forEach((el) => { if (el.closest("#s-results")) el.textContent = cr(state.balance + (m.settled ? 0 : r.net)); });
+  }
+
+  const RENDER = { title: renderStatus, map: renderMap, loadout: renderLoadout, hud: renderHud, pause: renderPause, results: renderResultsView };
+  // Jumping straight to Results (header tab) previews the live survey as finished without ending it.
+  function finished(m) { return { ...m, scanned: site(m.site).points, progress: 0, ended: true }; }
+  function renderResultsView() {
+    const live = state.mission;
+    if (live.ended) return renderResults();
+    state.mission = finished(live); renderResults(); state.mission = live;
+  }
+  const NAMES = { title: "Title menu", map: "System map", loadout: "Loadout", hud: "Flight HUD", pause: "Pause and settings", results: "Results" };
+
+  /* ---------- Navigation between screens ---------- */
+  const frameOf = (name) => $(`.frame[data-screen="${name}"]`, stage);
+  const lastFocus = {};
+  function go(name, { focus = true } = {}) {
+    const prev = state.screen;
+    if (prev && document.activeElement && frameOf(prev)?.contains(document.activeElement)) lastFocus[prev] = document.activeElement.dataset.action || null;
+    state.screen = name;
+    closeDialogs();
+    renderStatus();
+    RENDER[name]();
+    $$(".frame", stage).forEach((f) => f.classList.toggle("is-active", f.dataset.screen === name));
+    $$(".tabs a").forEach((a) => a.setAttribute("aria-current", String(a.dataset.go === name)));
+    if (history.replaceState) history.replaceState(null, "", "#s-" + name);
+    announce(NAMES[name]);
+    if (narrowMQ.matches) { if (focus) frameOf(name).scrollIntoView({ block: "start", behavior: state.settings.reduce ? "auto" : "smooth" }); return; }
+    if (focus) focusDefault(frameOf(name));
+  }
+
+  function scopeEl() {
+    const fr = narrowMQ.matches ? (document.activeElement?.closest?.(".frame") || frameOf(state.screen)) : frameOf(state.screen);
+    const dlg = $$(".dialog-back:not([hidden])", fr)[0];
+    return dlg || fr;
+  }
+  function navItems(scope) {
+    return $$(".nav", scope).filter((el) => el.getClientRects().length && !el.closest("[hidden]"));
+  }
+  function focusEl(el) { if (el) el.focus({ preventScroll: true }); if (el && el.classList.contains("set-row")) renderHelp(el); }
+  function focusDefault(scope) {
+    const items = navItems(scope);
+    const last = lastFocus[state.screen];
+    const want = (last && items.find((el) => el.dataset.action === last)) || items.find((el) => el.hasAttribute("data-default")) || items[0];
+    focusEl(want);
+  }
+  function move(dir) {
+    const scope = scopeEl(), items = navItems(scope), cur = document.activeElement;
+    if (!scope.contains(cur) || !items.includes(cur)) return focusDefault(scope);
+    const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const el of items) {
+      if (el === cur) continue;
+      const q = el.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, dx = x - cx, dy = y - cy;
+      let main, off;
+      if (dir === "down") { if (q.top < r.bottom - 2 && dy <= 4) continue; main = dy; off = Math.abs(dx); }
+      if (dir === "up") { if (q.bottom > r.top + 2 && dy >= -4) continue; main = -dy; off = Math.abs(dx); }
+      if (dir === "right") { if (q.left < r.right - 2 && dx <= 4) continue; main = dx; off = Math.abs(dy); }
+      if (dir === "left") { if (q.right > r.left + 2 && dx >= -4) continue; main = -dx; off = Math.abs(dy); }
+      if (main <= 0) continue;
+      const score = main + off * 2.2;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) focusEl(best);
+  }
+
+  /* ---------- Dialogs and toasts ---------- */
+  let dialogReturn = null;
+  function openDialog(name) {
+    const d = $(`.dialog-back[data-dialog="${name}"]`);
+    dialogReturn = document.activeElement;
+    d.hidden = false;
+    focusDefault(d);
+  }
+  function closeDialogs() {
+    const open = $$(".dialog-back:not([hidden])", stage);
+    open.forEach((d) => (d.hidden = true));
+    if (open.length && dialogReturn && document.contains(dialogReturn)) focusEl(dialogReturn);
+    return open.length > 0;
+  }
+  function toast(text, kind = "") {
+    const box = $(".toasts", frameOf(state.screen));
+    const t = document.createElement("div");
+    t.className = "toast " + kind;
+    t.innerHTML = icon(kind === "warn" ? "i-alert" : "i-check") + `<span>${text}</span>`;
+    box.appendChild(t);
+    announce(text);
+    setTimeout(() => t.remove(), 3200);
+    while (box.children.length > 3) box.firstChild.remove();
+  }
+
+  /* ---------- Actions ---------- */
+  function selectSite(id) {
+    state.site = id;
+    $$(".site-row").forEach((r) => r.setAttribute("aria-pressed", String(r.dataset.site === id)));
+    renderMapDiagram();
+    renderMapDetail();
+  }
+  function cycle(slot, dir) {
+    const opts = PARTS[slot].options, i = opts.findIndex((o) => o.id === state.fit[slot]);
+    state.fit[slot] = opts[(i + dir + opts.length) % opts.length].id;
+    state.slotFocus = slot;
+    refreshLoadout(`.slot[data-slot="${slot}"]`);
+  }
+  function refreshLoadout(focusSel) {
+    renderLoadout();
+    if (focusSel) focusEl($(focusSel));
+  }
+  function launch() {
+    const pl = plan();
+    if (!pl.ok) { toast(pl.reasons[0], "warn"); return; }
+    state.mission = newMission(state.site, state.fit);
+    lastFocus.hud = null;
+    go("hud");
+    toast(`Arrived over ${pl.s.body}, ${pl.s.region.toLowerCase()}`);
+  }
+  let scanTimer = null;
+  function scan() {
+    const m = state.mission, s = site(m.site);
+    if (m.scanned >= s.points) { m.ended = true; go("results"); return; }
+    if (m.scanning) return;
+    m.scanning = true;
+    const pl = plan(m.site, m.fit);
+    const bearing = BEARINGS[m.scanned];
+    const start = performance.now(), from = m.progress, h0 = m.heading, dh = delta(h0, bearing);
+    const T = state.settings.reduce ? 0 : 1300;
+    const step = (now) => {
+      const t = T ? Math.min(1, (now - start) / T) : 1;
+      m.heading = h0 + dh * Math.min(1, t * 2.2);
+      m.progress = from + (1 - from) * t;
+      renderHud();
+      if (t < 1) { scanTimer = requestAnimationFrame(step); return; }
+      m.scanning = false;
+      m.scanned += 1; m.progress = 0;
+      renderHud();
+      toast(`SP-${m.scanned} scanned, ${pl.p.scanner.gb} GB`);
+      if (m.scanned >= s.points) toast("All points scanned. Press Enter to return.");
+    };
+    scanTimer = requestAnimationFrame(step);
+  }
+  function settle(to) {
+    if (!state.mission.ended) state.mission = finished(state.mission);
+    const m = state.mission;
+    if (!m.settled) {
+      const r = result(m);
+      state.balance += r.net; state.day = r.endDay; m.settled = true;
+    }
+    state.mission = newMission(state.site, state.fit);
+    go(to);
+  }
+
+  function action(name, el) {
+    switch (name) {
+      case "continue": go("map"); break;
+      case "new": openDialog("new"); break;
+      case "confirm-new": state.balance = 2000; state.day = 1; state.fit = { drive: "tern", scanner: "ls2", tank: "standard", utility: "shroud" }; state.mission = newMission(state.site, state.fit); go("map"); toast("Slot 2 started at Hesper Station"); break;
+      case "settings": state.pauseFrom = "title"; go("pause"); break;
+      case "credits": openDialog("credits"); break;
+      case "quit": openDialog("quit"); break;
+      case "confirm-quit": closeDialogs(); toast("Quit hands over to your engine's exit call here"); break;
+      case "close": closeDialogs(); break;
+      case "to-loadout": go("loadout"); break;
+      case "launch": launch(); break;
+      case "scan": scan(); break;
+      case "pause": state.pauseFrom = "hud"; go("pause"); break;
+      case "resume": go("hud"); break;
+      case "focus-settings": focusEl($(`#pan-${state.tab} .set-row`) || $(".ptab[aria-selected=true]")); break;
+      case "return": state.mission.ended = true; go("results"); break;
+      case "to-title": go("title"); break;
+      case "reset-tab": resetTab(); break;
+      case "settle-map": settle("map"); break;
+      case "settle-title": settle("title"); break;
+      case "back": back(); break;
+    }
+  }
+  function back() {
+    if (closeDialogs()) return;
+    const sc = state.screen;
+    if (sc === "map") go("title");
+    else if (sc === "loadout") go("map");
+    else if (sc === "hud") { state.pauseFrom = "hud"; go("pause"); }
+    else if (sc === "pause") {
+      const inSet = document.activeElement?.closest?.(".p-set");
+      if (inSet) { focusEl($('#s-pause [data-action="focus-settings"]')); return; }
+      go(state.pauseFrom === "title" ? "title" : "hud");
+    } else if (sc === "results") go("map");
+  }
+  function setTab(tab, focusRow) {
+    state.tab = tab;
+    renderPause();
+    if (focusRow) focusEl($(`#pan-${tab} .set-row`));
+    else focusEl($(`.ptab[data-tab="${tab}"]`));
+  }
+  function resetTab() {
+    TAB_KEYS[state.tab].forEach((k) => (state.settings[k] = DEFAULTS[k]));
+    applySettings(); renderPause();
+    toast(`${$(`.ptab[data-tab="${state.tab}"]`).textContent} settings reset`);
+  }
+  function adjust(row, dir) {
+    const k = row.dataset.key, kind = row.dataset.adjust, st = state.settings;
+    if (kind === "slider") {
+      const min = +row.getAttribute("aria-valuemin"), max = +row.getAttribute("aria-valuemax"), step = +row.dataset.step;
+      st[k] = Math.max(min, Math.min(max, st[k] + dir * step));
+    } else if (kind === "toggle") st[k] = dir === 0 ? !st[k] : dir > 0;
+    else if (kind === "seg") {
+      const vals = $$('[role="radio"]', row).map((r) => r.dataset.value);
+      const i = vals.indexOf(String(st[k]));
+      st[k] = vals[dir === 0 ? (i + 1) % vals.length : Math.max(0, Math.min(vals.length - 1, i + dir))];
+    }
+    paintRow(row); applySettings();
+  }
+
+  /* ---------- Input ---------- */
+  stage.addEventListener("click", (e) => {
+    const radio = e.target.closest('.seg [role="radio"]');
+    if (radio) { const row = radio.closest(".set-row"); state.settings[row.dataset.key] = radio.dataset.value; paintRow(row); applySettings(); focusEl(row); return; }
+    const row = e.target.closest(".set-row");
+    if (row && row.dataset.adjust === "toggle") { adjust(row, 0); focusEl(row); return; }
+    if (row && !e.target.closest(".slider")) { focusEl(row); return; }
+    const sr = e.target.closest(".site-row");
+    if (sr) { if (sr.getAttribute("aria-pressed") === "true") go("loadout"); else selectSite(sr.dataset.site); return; }
+    const slot = e.target.closest(".slot");
+    if (slot) {
+      const arrow = e.target.closest(".s-arrows .ico");
+      if (arrow) { cycle(slot.dataset.slot, arrow === slot.querySelectorAll(".s-arrows .ico")[0] ? -1 : 1); return; }
+      state.slotFocus = slot.dataset.slot; refreshLoadout(`.slot[data-slot="${slot.dataset.slot}"]`); return;
+    }
+    const opt = e.target.closest(".opt");
+    if (opt) { state.fit[opt.dataset.slot] = opt.dataset.opt; state.slotFocus = opt.dataset.slot; refreshLoadout(`.opt[data-opt="${opt.dataset.opt}"]`); return; }
+    const tab = e.target.closest(".ptab");
+    if (tab) { setTab(tab.dataset.tab, false); return; }
+    const act = e.target.closest("[data-action]");
+    if (act) action(act.dataset.action, act);
+  });
+
+  // Sliders: drag on the track
+  stage.addEventListener("pointerdown", (e) => {
+    const sl = e.target.closest(".slider");
+    if (!sl) return;
+    const row = sl.closest(".set-row");
+    const min = +row.getAttribute("aria-valuemin"), max = +row.getAttribute("aria-valuemax"), step = +row.dataset.step;
+    const setFrom = (x) => {
+      const r = sl.querySelector(".track").getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (x - r.left) / r.width));
+      state.settings[row.dataset.key] = Math.round((min + f * (max - min)) / step) * step;
+      paintRow(row); applySettings();
+    };
+    focusEl(row); setFrom(e.clientX);
+    sl.setPointerCapture(e.pointerId);
+    const mv = (ev) => setFrom(ev.clientX);
+    const up = () => { sl.removeEventListener("pointermove", mv); sl.removeEventListener("pointerup", up); };
+    sl.addEventListener("pointermove", mv); sl.addEventListener("pointerup", up);
+  });
+
+  // Hover moves the selection, as in a game menu
+  stage.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.target.closest(".nav");
+    if (el && el !== document.activeElement && scopeEl().contains(el)) focusEl(el);
+  });
+  stage.addEventListener("focusin", (e) => { const row = e.target.closest?.(".set-row"); if (row) renderHelp(row); });
+
+  stage.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key, el = document.activeElement, sc = state.screen;
+    const dirs = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+    const handled = () => e.preventDefault();
+    if (k === "Escape") { handled(); back(); return; }
+    if (sc === "hud" && !scopeEl().querySelector(".dialog-back:not([hidden])")) {
+      const m = state.mission, s = site(m.site);
+      if (k === "ArrowLeft" || k === "a" || k === "A") { handled(); m.heading = (m.heading - 5 + 360) % 360; renderHud(); return; }
+      if (k === "ArrowRight" || k === "d" || k === "D") { handled(); m.heading = (m.heading + 5) % 360; renderHud(); return; }
+      if (k === "ArrowUp" || k === "w" || k === "W") { handled(); m.alt = Math.min(s.band[1] + 20, +(m.alt + 0.4).toFixed(1)); renderHud(); return; }
+      if (k === "ArrowDown" || k === "s" || k === "S") { handled(); m.alt = Math.max(Math.max(1, s.band[0] - 20), +(m.alt - 0.4).toFixed(1)); renderHud(); return; }
+      if ((k === "Enter" || k === " ") && !(el && el.dataset.action === "pause")) { handled(); scan(); return; }
+    }
+    if (sc === "pause") {
+      if (k === "q" || k === "Q" || k === "e" || k === "E") { handled(); const order = ["display", "audio", "controls", "access"]; const i = order.indexOf(state.tab); setTab(order[(i + (k.toLowerCase() === "e" ? 1 : order.length - 1)) % order.length], !!el?.closest?.(".set-row")); return; }
+      if (k === "r" || k === "R") { handled(); resetTab(); return; }
+    }
+    if (dirs[k]) {
+      handled();
+      const d = dirs[k];
+      if ((d === "left" || d === "right") && el?.dataset?.adjust) {
+        if (el.dataset.adjust === "cycle") cycle(el.dataset.slot, d === "left" ? -1 : 1);
+        else adjust(el, d === "left" ? -1 : 1);
+        return;
+      }
+      if ((d === "left" || d === "right") && el?.classList?.contains("ptab")) { const tabs = $$(".ptab"); const i = tabs.indexOf(el); const t = tabs[(i + (d === "right" ? 1 : tabs.length - 1)) % tabs.length]; setTab(t.dataset.tab, false); return; }
+      move(d);
+      if (sc === "map" && document.activeElement?.classList.contains("site-row")) selectSite(document.activeElement.dataset.site);
+      if (sc === "loadout" && document.activeElement?.classList.contains("slot") && document.activeElement.dataset.slot !== state.slotFocus) { state.slotFocus = document.activeElement.dataset.slot; renderOptions(); }
+      return;
+    }
+    if (k === "Enter" || k === " ") {
+      if (!el || !stage.contains(el) || el === stage) { handled(); focusDefault(scopeEl()); return; }
+      if (el.dataset.adjust === "toggle") { handled(); adjust(el, 0); return; }
+      if (el.dataset.adjust === "seg") { handled(); adjust(el, 0); return; }
+      if (el.dataset.adjust === "cycle") { handled(); state.slotFocus = el.dataset.slot; renderOptions(); focusEl($(`.opt[data-opt="${state.fit[el.dataset.slot]}"]`)); return; }
+      if (el.classList.contains("opt")) { handled(); state.fit[el.dataset.slot] = el.dataset.opt; refreshLoadout(`.slot[data-slot="${el.dataset.slot}"]`); return; }
+      if (el.classList.contains("site-row")) { handled(); selectSite(el.dataset.site); go("loadout"); return; }
+      if (el.classList.contains("ptab")) { handled(); setTab(el.dataset.tab, true); return; }
+      if (el.tagName === "BUTTON") { handled(); el.click(); return; }
+    }
+  });
+
+  // Header tabs jump straight to a screen
+  $$(".tabs a").forEach((a) => a.addEventListener("click", (e) => {
+    const name = a.dataset.go;
+    if (name === "pause") state.pauseFrom = "hud";
+    if (narrowMQ.matches) { state.screen = name; RENDER[name](); $$(".tabs a").forEach((x) => x.setAttribute("aria-current", String(x === a))); return; }
+    e.preventDefault();
+    go(name);
+  }));
+
+  /* ---------- Start ---------- */
+  state.mission = newMission("vell", state.fit, 4, 0.64);
+  state.mission.heading = 36;
+  buildTape();
+  applySettings();
+  renderStatus(); renderMap(); renderLoadout(); renderHud(); renderPause(); renderHelp($("#pan-display .set-row"));
+  renderResultsView();
+  fit();
+  const fromHash = (location.hash || "").replace("#s-", "");
+  if (RENDER[fromHash] && !narrowMQ.matches) go(fromHash, { focus: false });
+  window.addEventListener("hashchange", () => {
+    const n = (location.hash || "").replace("#s-", "");
+    if (RENDER[n] && !narrowMQ.matches) { if (n === "pause") state.pauseFrom = "hud"; go(n, { focus: false }); }
+  });
+  narrowMQ.addEventListener("change", () => { fit(); if (!narrowMQ.matches) go(state.screen, { focus: false }); });
+})();
+</script>
+</body>
+</html>
