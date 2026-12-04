@@ -15,7 +15,7 @@ Every file was cropped square to the face from StockSnap's 960px wide preview of
 | photo-team-hana.webp | Hana Novak, sales development | A young woman with long blonde hair, smiling slightly, greenery behind her | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-WD9GZ6WUOA | 2048 x 1437 |
 | photo-contact-1.webp | Claire Donnelly, contact | A smiling woman with glasses in a blue top | Kristin Hardwick (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/woman-business-XHODMIVKSA | 3840 x 5760 |
 | photo-contact-2.webp | Sofia Brandt, contact | A young woman with long braids, outdoors at dusk | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-VDJ2M0I91U | 8256 x 5504 |
-| photo-contact-3.webp | Mateo Ruiz, contact | A laughing young man in a white shirt against a pale wall | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/confident-business-4Q1S53WMQ6 | 3068 x 3674 |
+| photo-contact-3.webp | Mateo Ruiz, contact | A smiling man with dark hair and stubble in a chambray shirt, looking to the side | Ben White (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-man-C2PM96LSJL | 5778 x 3857 |
 | photo-contact-4.webp | Ingrid Vale, contact | A laughing woman with shoulder length blonde hair, chin on her hand, at an outdoor cafe | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-5F32PMQCSI | 4752 x 3168 |
 | photo-contact-5.webp | Adaeze Nwosu, contact | A laughing woman with short natural hair, outdoors | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-VTHPEAGBVR | 8256 x 5504 |
 

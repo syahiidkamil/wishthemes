@@ -19,7 +19,7 @@ Every file was square cropped, resized and converted to WebP with sharp. Product
 | photo-skillet.webp | A black cast iron skillet on a white ground | Evan-Amos (Wikimedia Commons) | Public domain (released by the author) | https://commons.wikimedia.org/wiki/File:Cast-Iron-Pan.jpg | Square crop, white ground extended, 320 x 320, WebP q80 |
 | photo-avatar-1.webp | A smiling woman with shoulder length wavy hair tinted magenta, looking at the camera | Candace McDaniel (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-woman-TI7XCCOF5U | Face crop, 160 x 160, WebP q80 |
 | photo-avatar-3.webp | A young man with a swept back undercut and a short beard, looking to the side | Nathan Fertig (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/people-man-LXQU6N0DL9 | Face crop, 160 x 160, WebP q80 |
-| photo-avatar-4.webp | A young man smiling, one hand in his hair | Matt Moloney (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/smiling-man-3LMPSCJQGQ | Face crop, 160 x 160, WebP q80 |
+| photo-avatar-4.webp | An older man with a grey beard in a black hat and leather jacket | Leroy Skalstad (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/cowboy-man-09YLYTDCOY | Face crop, 160 x 160, WebP q80 |
 | photo-avatar-owner.webp | A young woman with long auburn curls, used for the shop owner | Jonas Svidras (StockSnap) | CC0 1.0 | https://stocksnap.io/photo/beautiful-bright-RQV7KR0AAW | Face crop, 160 x 160, WebP q80 |
 
 ## Replacing them
