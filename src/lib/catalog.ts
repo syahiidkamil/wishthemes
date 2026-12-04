@@ -81,11 +81,26 @@ export interface CatalogTab {
   count: number;
 }
 
-// Tab id = item `type` (data-type in the grid). Order is the display order.
+/**
+ * Theme groups that get a tab of their own instead of a chip under Themes.
+ * They stay themes in the data (same bundle, registry `themes[]`, CLI); only
+ * the catalog files them apart, because people look for a deck or a reel as
+ * a format of its own, not as a kind of website.
+ */
+export const OWN_TAB_GROUPS = new Set(["slides", "motion"]);
+
+/** The catalog tab an item sits under (data-type in the grid). */
+export function tabOf(type: string, group: string): string {
+  const top = group.split("/")[0];
+  return type === "theme" && OWN_TAB_GROUPS.has(top) ? top : type;
+}
+
+// Tab id = tabOf(item) (data-type in the grid). Order is the display order.
 const TAB_LABELS: [id: string, label: string][] = [
   ["theme", "Themes"],
   ["mobile", "Mobile"],
   ["slides", "Slides"],
+  ["motion", "Motion"],
   ["component", "Components"],
   ["asset", "Assets"],
   ["tips", "Tips & Options"],
@@ -264,16 +279,19 @@ export async function loadCatalog() {
       a.id.localeCompare(b.id)
   );
 
-  const publishedOf: Record<string, number> = {
-    theme: themes.length,
-    asset: assets.length,
-    component: components.length,
-  };
+  // Published items per tab: decks and motion templates leave the Themes count.
+  const publishedOf: Record<string, number> = { asset: assets.length, component: components.length };
+  for (const t of themes) {
+    const tab = tabOf("theme", t.group);
+    publishedOf[tab] = (publishedOf[tab] ?? 0) + 1;
+  }
   const published = themes.length + assets.length + components.length;
   const counts = {
     all: published + planned.length,
     published,
-    publishedThemes: themes.length,
+    /** Published items per tab id (theme, slides, motion, component, asset). */
+    publishedByTab: publishedOf,
+    publishedThemes: publishedOf.theme ?? 0,
     publishedAssets: assets.length,
     publishedComponents: components.length,
     planned: planned.length,
@@ -284,7 +302,7 @@ export async function loadCatalog() {
   const tabs: CatalogTab[] = TAB_LABELS.map(([id, label]) => ({
     id,
     label,
-    count: (publishedOf[id] ?? 0) + planned.filter((i) => i.type === id).length,
+    count: (publishedOf[id] ?? 0) + planned.filter((i) => tabOf(i.type, i.group) === id).length,
   })).filter((tab) => tab.count > 0);
 
   return { themes, assets, components, planned, counts, tabs };

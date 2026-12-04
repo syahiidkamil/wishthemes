@@ -251,7 +251,11 @@ if (grid) {
   const params = new URLSearchParams(location.search);
   if (params.get("view") === "planned") view = "planned";
   const deepCat = params.get("category");
-  const deepTab = deepCat && liveBucket[deepCat] ? "theme" : params.get("tab");
+  // Slides and motion are tabs of their own: their bucket names the tab, and
+  // there is no chip row to preselect.
+  const catBucket = deepCat ? liveBucket[deepCat] : undefined;
+  const ownTab = catBucket && tabs.some((x) => x.dataset.tab === catBucket);
+  const deepTab = catBucket ? (ownTab ? catBucket : "theme") : params.get("tab");
   const deepBucket = deepCat ? liveBucket[deepCat] : params.get("bucket");
   if (deepTab && tabs.some((x) => x.dataset.tab === deepTab)) {
     tab = deepTab;

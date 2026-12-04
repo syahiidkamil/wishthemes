@@ -8,7 +8,7 @@ import ThemeCard from "./ThemeCard.astro";
 import AssetCard from "./AssetCard.astro";
 import ComponentCard from "./ComponentCard.astro";
 import PlannedCard from "./PlannedCard.astro";
-import { CATEGORY_BUCKET, homeSelection, loadCatalog, shelfOrder } from "../lib/catalog";
+import { CATEGORY_BUCKET, homeSelection, loadCatalog, shelfOrder, tabOf } from "../lib/catalog";
 import { toSearchDocs } from "../scripts/catalog-search";
 
 interface Props {
@@ -29,19 +29,23 @@ const home = (slug: string) => (homeIds.has(slug) ? "" : undefined);
 // reads both from data-ready / data-planned when the view changes.
 const publishedByTab: Record<string, number> = {
   all: counts.published,
-  theme: counts.publishedThemes,
-  asset: counts.publishedAssets,
-  component: counts.publishedComponents,
+  ...counts.publishedByTab,
 };
 const plannedByTab = (id: string) =>
-  id === "all" ? counts.planned : planned.filter((i) => i.type === id).length;
+  id === "all" ? counts.planned : planned.filter((i) => tabOf(i.type, i.group) === id).length;
 // The intro describes only the types that have something published, so it
 // never promises a format the build cannot show.
-const SHIP_LABEL = { theme: "themes", component: "components", asset: "assets" } as const;
-const shipped = (["theme", "component", "asset"] as const).filter((t) => publishedByTab[t] > 0);
+const SHIP_LABEL = {
+  theme: "themes",
+  slides: "slide decks",
+  motion: "motion templates",
+  component: "components",
+  asset: "assets",
+} as const;
+const shipped = (["theme", "slides", "motion", "component", "asset"] as const).filter((t) => publishedByTab[t] > 0);
 // "1 theme, 8 components and 16 assets": what exists, named, so a small
 // ready number still reads as concrete rather than thin.
-const ONE = { theme: "theme", component: "component", asset: "asset" } as const;
+const ONE = { theme: "theme", slides: "slide deck", motion: "motion template", component: "component", asset: "asset" } as const;
 const readyParts = shipped.map((t) => `${publishedByTab[t]} ${publishedByTab[t] === 1 ? ONE[t] : SHIP_LABEL[t]}`);
 const readyList =
   readyParts.length > 1 ? `${readyParts.slice(0, -1).join(", ")} and ${readyParts.at(-1)}` : readyParts[0] ?? "";
@@ -52,7 +56,8 @@ const bucket = (type: string, group: string) =>
   type === "theme" ? group.split("/")[0] : group.split("/")[1];
 
 const GROUP_CHIPS: Record<string, string[]> = {
-  theme: ["marketing", "shops", "admin", "dashboards", "apps", "games", "slides", "motion"],
+  // Slides and motion have tabs of their own (OWN_TAB_GROUPS), not chips here.
+  theme: ["marketing", "shops", "admin", "dashboards", "apps", "games"],
   component: ["inputs", "data", "nav", "overlay", "content"],
   asset: ["empty-states", "scenes", "blobs-bg", "spot-vertical", "decorative", "sprites", "isometric", "animated"],
 };
@@ -88,7 +93,7 @@ const filled = new Set([
             {i === 0 ? `${SHIP_LABEL[type][0].toUpperCase()}${SHIP_LABEL[type].slice(1)} ship as ` : `${SHIP_LABEL[type]} as `}
             {/* One line on purpose: a line break between expressions renders
                 as a space, which put one before the period ("SVG ."). */}
-            {type === "theme" ? <>an HTML page with a component sheet and a <code>design.md</code> spec</> : type === "component" ? <>one working HTML file with a <code>component.md</code></> : "recolorable SVG"}{i === shipped.length - 1 && ". "}
+            {type === "theme" ? <>an HTML page with a component sheet and a <code>design.md</code> spec</> : type === "slides" ? "a keyboard-driven HTML deck" : type === "motion" ? "an HTML composition you can record" : type === "component" ? <>one working HTML file with a <code>component.md</code></> : "recolorable SVG"}{i === shipped.length - 1 && ". "}
           </>
         ))}
         Search by what you're building.
@@ -193,7 +198,7 @@ const filled = new Set([
             class="cat-item live"
             data-id={t.slug}
             data-home={home(t.slug)}
-            data-type="theme"
+            data-type={tabOf("theme", t.group)}
             data-bucket={bucket("theme", t.group)}
           >
             <ThemeCard theme={t} />
@@ -231,7 +236,7 @@ const filled = new Set([
           <div
             class="cat-item"
             data-id={it.id}
-            data-type={it.type}
+            data-type={tabOf(it.type, it.group)}
             data-bucket={bucket(it.type, it.group)}
           >
             <PlannedCard item={it} />
