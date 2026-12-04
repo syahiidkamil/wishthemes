@@ -1,8 +1,10 @@
 ---
-// A published SVG asset tile. Same footprint as ThemeCard so the grid stays
-// uniform; the art sits on a soft checkerboard (the universal "transparent
-// background" cue) instead of a browser frame, because an asset is not a page.
+// A published asset tile (SVG or raster). Same footprint as ThemeCard so the
+// grid stays uniform; the art sits on a soft checkerboard (the universal
+// "transparent background" cue) instead of a browser frame, because an asset
+// is not a page. Sprite sheets keep hard pixel edges when scaled.
 import type { CatalogAsset } from "../lib/catalog";
+import { badgeLabel } from "../lib/assetFormats";
 
 interface Props {
   asset: CatalogAsset;
@@ -12,7 +14,7 @@ const fileCount = asset.files.length;
 ---
 
 <a class="asset-card" href={`/assets/${asset.slug}`} data-slug={asset.slug}>
-  <div class="asset-frame">
+  <div class:list={["asset-frame", { raster: asset.format !== "svg", pixel: asset.kind === "sprite" }]}>
     <img
       src={asset.preview}
       alt={`${asset.title} preview`}
@@ -28,9 +30,9 @@ const fileCount = asset.files.length;
     </div>
     <p class="asset-desc">{asset.description}</p>
     <div class="asset-badges">
-      <span class="badge">SVG</span>
+      <span class="badge">{badgeLabel(asset.kind, asset.format)}</span>
       <span class="badge">{fileCount} {fileCount === 1 ? "file" : "files"}</span>
-      <span class="badge">recolorable</span>
+      {asset.format === "svg" && <span class="badge">recolorable</span>}
     </div>
   </div>
 </a>
@@ -82,6 +84,22 @@ const fileCount = asset.files.length;
   }
   .asset-card:hover .asset-frame img {
     transform: scale(1.04);
+  }
+  /* A definite row, so a raster preview of any aspect fits inside the frame
+     instead of overflowing it. */
+  .asset-frame.raster {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  /* Smooth raster art blurs when enlarged, so it shows at most at its own
+     size. Sprites scale up with hard pixel edges instead. */
+  .asset-frame.raster:not(.pixel) img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .asset-frame.pixel img {
+    image-rendering: pixelated;
   }
   @media (prefers-reduced-motion: reduce) {
     .asset-card,

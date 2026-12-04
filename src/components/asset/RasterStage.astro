@@ -1,0 +1,283 @@
+---
+// A raster asset shown large on a checkerboard (the usual "transparent" cue).
+// Sprites sit at 1x with whole-number zoom and pixelated scaling, so pixel
+// art stays crisp; other renders fit the stage without being enlarged. An
+// animated GIF simply plays. A sprite sheet with a JSON frame map also gets a
+// frame player that steps through the frames at their own durations. Without
+// JS the image and the player's first frame still render.
+import type { Frame, FrameMap, ImageFile } from "../../lib/rasterAssets";
+
+interface Props {
+  /** Site path of the asset's files, e.g. /asset-files/<slug>. */
+  base: string;
+  images: ImageFile[];
+  preview: string;
+  /** Pixel art: show at 1x with whole-number zoom and pixelated scaling. */
+  pixelArt: boolean;
+  /** The frame map that describes the preview sheet, if there is one. */
+  frameMap?: FrameMap;
+}
+const { base, images, preview, pixelArt, frameMap } = Astro.props;
+const current = images.find((i) => i.name === preview) ?? images[0];
+const sizeText = (i: ImageFile) => `${i.width} x ${i.height} px${i.animated ? ", animated" : ""}`;
+const ZOOMS = [1, 2, 4];
+
+// The player draws one frame at a whole-number scale that makes it about
+// 192px on its long side (never below 1x, never above 8x).
+const sheet = frameMap && images.find((i) => i.name === frameMap.image);
+const first = frameMap?.frames[0];
+const longest = frameMap ? Math.max(...frameMap.frames.map((f) => Math.max(f.sourceW, f.sourceH))) : 1;
+const scale = Math.min(8, Math.max(1, Math.floor(192 / longest)));
+const boxW = frameMap ? Math.max(...frameMap.frames.map((f) => f.sourceW)) : 0;
+const boxH = frameMap ? Math.max(...frameMap.frames.map((f) => f.sourceH)) : 0;
+const frameStyle = (f: Frame) =>
+  sheet
+    ? [
+        `left: ${f.offsetX * scale}px`,
+        `top: ${f.offsetY * scale}px`,
+        `width: ${f.w * scale}px`,
+        `height: ${f.h * scale}px`,
+        `background-image: url("${base}/${sheet.name}")`,
+        `background-size: ${sheet.width * scale}px ${sheet.height * scale}px`,
+        `background-position: ${-f.x * scale}px ${-f.y * scale}px`,
+      ].join("; ")
+    : "";
+---
+
+<div class="rs" data-raster-stage data-pixel={pixelArt ? "" : undefined}>
+  {
+    images.length > 1 && (
+      <div class="rs-files" role="group" aria-label="Choose a file">
+        {images.map((i) => (
+          <button
+            type="button"
+            class="rs-chip"
+            data-file={`${base}/${i.name}`}
+            data-w={i.width}
+            data-h={i.height}
+            data-size={sizeText(i)}
+            aria-pressed={i.name === current.name ? "true" : "false"}
+          >
+            {i.name}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  <figure class="rs-ground">
+    <img
+      data-view
+      src={`${base}/${current.name}`}
+      alt={`${current.name} at its own size`}
+      width={current.width}
+      height={current.height}
+      style={`--w: ${current.width}`}
+      decoding="async"
+    />
+  </figure>
+
+  <div class="rs-bar">
+    <span class="rs-size" data-size-label>{sizeText(current)}</span>
+    {
+      pixelArt && (
+        <div class="rs-zoom" role="group" aria-label="Zoom">
+          {ZOOMS.map((z) => (
+            <button type="button" class="rs-chip" data-zoom={z} aria-pressed={z === 1 ? "true" : "false"}>
+              {z}x
+            </button>
+          ))}
+        </div>
+      )
+    }
+  </div>
+
+  {
+    frameMap && first && sheet && (
+      <div class="rs-player" data-player data-frames={JSON.stringify(frameMap.frames)} data-scale={scale}>
+        <div class="rs-player-ground">
+          <div class="rs-frame-box" style={`width: ${boxW * scale}px; height: ${boxH * scale}px`}>
+            <div class="rs-frame" data-frame style={frameStyle(first)} />
+          </div>
+        </div>
+        <div class="rs-player-side">
+          <p class="rs-player-title">
+            Frame player <span>{frameMap.name}, {frameMap.frames.length} frames at {scale}x</span>
+          </p>
+          <div class="rs-controls">
+            <button type="button" class="btn btn-secondary rs-play" data-play aria-pressed="true">
+              Pause
+            </button>
+            <button type="button" class="rs-chip" data-step="-1" aria-label="Previous frame">
+              ‹
+            </button>
+            <button type="button" class="rs-chip" data-step="1" aria-label="Next frame">
+              ›
+            </button>
+            <span class="rs-count" data-count aria-live="polite">
+              Frame 1 of {frameMap.frames.length}
+            </span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+</div>
+
+<script>
+  import "../../scripts/raster-stage";
+</script>
+
+<style>
+  .rs-files,
+  .rs-zoom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .rs-files {
+    margin-bottom: 0.9rem;
+  }
+  .rs-chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    border-radius: 9999px;
+    font: inherit;
+    font-size: 0.78rem;
+    padding: 0.3rem 0.8rem;
+    cursor: pointer;
+  }
+  .rs-chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .rs-chip:focus-visible,
+  .rs-play:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Checkerboard, as on the catalog card, so transparent pixels read as such. */
+  .rs-ground,
+  .rs-player-ground {
+    margin: 0;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    background-image:
+      linear-gradient(45deg, var(--surface-2) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--surface-2) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--surface-2) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--surface-2) 75%);
+    background-size: 18px 18px;
+    background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+  }
+  .rs-ground {
+    min-height: 320px;
+    max-height: 640px;
+    padding: 2rem;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+  }
+  /* Renders fit the stage and are never enlarged past their own size. */
+  .rs-ground img {
+    display: block;
+    max-width: 100%;
+    max-height: 576px;
+    width: auto;
+    height: auto;
+  }
+  /* Pixel art: the zoom sets a whole-number multiple of the real width, and
+     the stage scrolls rather than shrinking it to a blurry fraction. */
+  .rs[data-pixel] .rs-ground img {
+    width: calc(var(--w) * var(--zoom, 1) * 1px);
+    max-width: none;
+    max-height: none;
+  }
+  .rs[data-pixel] .rs-ground img,
+  .rs-frame {
+    image-rendering: pixelated;
+  }
+  .rs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.7rem;
+  }
+  .rs-size {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .rs-player {
+    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .rs-player-ground {
+    padding: 1.25rem;
+    display: grid;
+    place-items: center;
+    min-width: 160px;
+    min-height: 160px;
+  }
+  .rs-frame-box {
+    position: relative;
+  }
+  .rs-frame {
+    position: absolute;
+    background-repeat: no-repeat;
+  }
+  .rs-player-title {
+    margin: 0 0 0.6rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .rs-player-title span {
+    display: block;
+    font-weight: 400;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+  }
+  .rs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .rs-play {
+    padding: 0.35rem 0.9rem;
+    font-size: 0.8rem;
+    min-width: 4.5rem;
+  }
+  /* The step arrows are single glyphs: give them a real target size. */
+  .rs-controls [data-step] {
+    font-size: 1.1rem;
+    line-height: 1;
+    min-width: 2.25rem;
+    min-height: 2.1rem;
+    padding: 0.2rem 0.6rem;
+  }
+  .rs-count {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    margin-left: 0.25rem;
+  }
+  @media (max-width: 640px) {
+    .rs-ground {
+      padding: 1.25rem;
+      min-height: 220px;
+    }
+    .rs-player {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

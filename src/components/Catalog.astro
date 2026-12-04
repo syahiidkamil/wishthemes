@@ -10,6 +10,7 @@ import ComponentCard from "./ComponentCard.astro";
 import PlannedCard from "./PlannedCard.astro";
 import { CATEGORY_BUCKET, homeSelection, loadCatalog, shelfOrder, tabOf } from "../lib/catalog";
 import { toSearchDocs } from "../scripts/catalog-search";
+import { PREVIEW_FORMATS, formatLabel } from "../lib/assetFormats";
 
 interface Props {
   /** Standalone /catalog page: show everything, no "See all" link. */
@@ -49,6 +50,20 @@ const ONE = { theme: "theme", slides: "slide deck", motion: "motion template", c
 const readyParts = shipped.map((t) => `${publishedByTab[t]} ${publishedByTab[t] === 1 ? ONE[t] : SHIP_LABEL[t]}`);
 const readyList =
   readyParts.length > 1 ? `${readyParts.slice(0, -1).join(", ")} and ${readyParts.at(-1)}` : readyParts[0] ?? "";
+// Asset formats, from what is published: "recolorable SVG" while every asset
+// is SVG, "recolorable SVG plus PNG and GIF" once raster sets ship (only the
+// SVG recolors, so the raster formats are listed apart from it).
+const formatRank = (f: string) => (PREVIEW_FORMATS as readonly string[]).indexOf(f);
+const assetFormatSet = new Set(assets.map((a) => a.format));
+const rasterNames = [...assetFormatSet]
+  .filter((f) => f !== "svg")
+  .sort((x, y) => formatRank(x) - formatRank(y))
+  .map(formatLabel);
+const rasterText =
+  rasterNames.length > 1 ? `${rasterNames.slice(0, -1).join(", ")} and ${rasterNames.at(-1)}` : rasterNames[0] ?? "";
+const assetFormatText = assetFormatSet.has("svg")
+  ? `recolorable SVG${rasterText ? ` plus ${rasterText}` : ""}`
+  : rasterText;
 
 // Filter bucket: top-level group for themes, sub-group for components/assets
 // (`marketing/saas` -> `marketing`, `assets/scenes` -> `scenes`).
@@ -93,7 +108,7 @@ const filled = new Set([
             {i === 0 ? `${SHIP_LABEL[type][0].toUpperCase()}${SHIP_LABEL[type].slice(1)} ship as ` : `${SHIP_LABEL[type]} as `}
             {/* One line on purpose: a line break between expressions renders
                 as a space, which put one before the period ("SVG ."). */}
-            {type === "theme" ? <>an HTML page with a component sheet and a <code>design.md</code> spec</> : type === "slides" ? "a keyboard-driven HTML deck" : type === "motion" ? "an HTML composition you can record" : type === "component" ? <>one working HTML file with a <code>component.md</code></> : "recolorable SVG"}{i === shipped.length - 1 && ". "}
+            {type === "theme" ? <>an HTML page with a component sheet and a <code>design.md</code> spec</> : type === "slides" ? "a keyboard-driven HTML deck" : type === "motion" ? "an HTML composition you can record" : type === "component" ? <>one working HTML file with a <code>component.md</code></> : assetFormatText}{i === shipped.length - 1 && ". "}
           </>
         ))}
         Search by what you're building.

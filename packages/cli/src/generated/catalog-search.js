@@ -36,7 +36,7 @@
                 
  
 
-/** A theme as published in /registry.json v1.2. */
+/** A theme as published in /registry.json v1.3. */
                                 
                
                 
@@ -62,15 +62,18 @@
                 
  
 
-/** An SVG asset set as published in /registry.json v1.2. */
+/** An asset set (SVG or raster) as published in /registry.json v1.3. */
                                 
                
                 
                
+                                                                                                              
+                  
                  
                       
                   
-                                         
+                                                                                      
+                                                          
                  
                      
                 
@@ -115,9 +118,12 @@ export const KIND_GROUP                         = {
   scene: "assets/scenes",
   background: "assets/blobs-bg",
   decorative: "assets/decorative",
+  sprite: "assets/sprites",
+  isometric: "assets/isometric",
+  animated: "assets/animated",
 };
 
-/** A standalone component as published in /registry.json v1.2. */
+/** A standalone component as published in /registry.json v1.3. */
                                     
                
                 
@@ -139,7 +145,7 @@ export const KIND_GROUP                         = {
                                                                                                       
                  
   
-                                                                                                  
+                                                                                                             
                  
   
                                                                                                         
@@ -171,7 +177,8 @@ export function toSearchDocs(input
       id: a.slug,
       name: a.title,
       group: a.group || KIND_GROUP[a.kind] || "",
-      extra: `${a.description} ${a.tags.join(" ")} ${a.kind} svg`,
+      // Registries before 1.3 carry no format: every asset there was SVG.
+      extra: `${a.description} ${a.tags.join(" ")} ${a.kind} ${a.format || "svg"}`,
       published: true,
     })),
     ...components.map((c) => ({

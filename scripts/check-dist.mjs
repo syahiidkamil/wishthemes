@@ -40,9 +40,15 @@ test("dist/ exists (run `npm run build` first)", () => {
   assert.ok(existsSync(join(DIST, "index.html")), `no build found in ${DIST}`);
 });
 
-test("registry.json matches the v1.2 shape", () => {
+// Asset kinds and file formats (src/content.config.ts, src/lib/assetFormats.ts).
+const ASSET_KINDS = ["empty-state", "scene", "background", "decorative", "sprite", "isometric", "animated"];
+const ASSET_FILE_FORMATS = ["svg", "png", "webp", "gif", "webm", "json", "md"];
+const PREVIEW_FORMATS = ["svg", "png", "webp", "gif"];
+const extOf = (nameOrUrl) => nameOrUrl.slice(nameOrUrl.lastIndexOf(".") + 1).toLowerCase();
+
+test("registry.json matches the v1.3 shape", () => {
   const r = readJson("registry.json");
-  assert.equal(r.version, "1.2.0");
+  assert.equal(r.version, "1.3.0");
   assert.ok(!Number.isNaN(Date.parse(r.generatedAt)), "generatedAt is a date");
   for (const key of ["themes", "assets", "components", "skills"]) {
     assert.ok(Array.isArray(r[key]), `registry.${key} is a list`);
@@ -74,9 +80,16 @@ test("registry.json matches the v1.2 shape", () => {
     for (const key of ["slug", "title", "kind", "description", "preview", "bundle", "group"]) {
       assert.ok(isString(a[key]), `${where}: ${key}`);
     }
-    assert.ok(["empty-state", "scene", "background", "decorative"].includes(a.kind), `${where}: kind`);
+    assert.ok(ASSET_KINDS.includes(a.kind), `${where}: kind`);
     assert.ok(isStringArray(a.tags), `${where}: tags`);
     assert.ok(isFileList(a.files), `${where}: files`);
+    // v1.3: the asset's format is its preview's; every file's is its extension.
+    assert.ok(PREVIEW_FORMATS.includes(a.format), `${where}: format is an image format`);
+    assert.equal(a.format, extOf(a.preview), `${where}: format matches the preview file`);
+    for (const f of a.files) {
+      assert.ok(ASSET_FILE_FORMATS.includes(f.format), `${where}: ${f.name} has a known format`);
+      assert.equal(f.format, extOf(f.name), `${where}: ${f.name} format matches its extension`);
+    }
     assert.ok(isDay(a.date), `${where}: date`);
     if ("backlogId" in a) assert.match(a.backlogId, /^A\d{3}$/, `${where}: backlogId`);
   }
@@ -263,6 +276,97 @@ test("the photograph check catches missing, uncredited, and oversized photos", (
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// Raster asset budgets (docs/decision_logs/2026-12-04-raster-assets.md): an
+// asset page and every copy of the bundle download these whole, so a heavy
+// GIF or PNG slows everyone who opens the set.
+const ASSET_BUDGETS = {
+  gif: { bytes: 2 * 1024 * 1024, label: "2 MB" },
+  png: { bytes: 1.5 * 1024 * 1024, label: "1.5 MB" },
+};
+
+/** Asset files in `dir` over their format's budget, named with their size. */
+export function assetSizeProblems(slug, dir) {
+  return readdirSync(dir)
+    .filter((name) => ASSET_BUDGETS[extOf(name)])
+    .flatMap((name) => {
+      const bytes = statSync(join(dir, name)).size;
+      const limit = ASSET_BUDGETS[extOf(name)];
+      if (bytes <= limit.bytes) return [];
+      const size = `${(bytes / 1024 / 1024).toFixed(2)} MB (${bytes} bytes)`;
+      return [`${slug}: ${name} is ${size}, over the ${limit.label} limit for .${extOf(name)}`];
+    });
+}
+
+test("asset GIFs are at most 2 MB and asset PNGs at most 1.5 MB", () => {
+  const r = readJson("registry.json");
+  const problems = r.assets.flatMap((a) => assetSizeProblems(a.slug, join(DIST, "asset-files", a.slug)));
+  assert.deepEqual(problems, [], "asset files over budget");
+});
+
+// While no raster asset is published the check above passes vacuously; this
+// proves it catches each case on a throwaway folder.
+test("the asset size check catches an oversized GIF and PNG, and passes files at the limit", () => {
+  const dir = mkdtempSync(join(tmpdir(), "wt-assets-"));
+  try {
+    writeFileSync(join(dir, "walk.gif"), Buffer.alloc(ASSET_BUDGETS.gif.bytes + 1));
+    writeFileSync(join(dir, "sheet.png"), Buffer.alloc(ASSET_BUDGETS.png.bytes + 1));
+    writeFileSync(join(dir, "ok.gif"), Buffer.alloc(ASSET_BUDGETS.gif.bytes));
+    writeFileSync(join(dir, "ok.png"), Buffer.alloc(ASSET_BUDGETS.png.bytes));
+    writeFileSync(join(dir, "big.webm"), Buffer.alloc(ASSET_BUDGETS.gif.bytes + 1));
+    assert.deepEqual(assetSizeProblems("fixture", dir).sort(), [
+      "fixture: sheet.png is 1.50 MB (1572865 bytes), over the 1.5 MB limit for .png",
+      "fixture: walk.gif is 2.00 MB (2097153 bytes), over the 2 MB limit for .gif",
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** Entries of a STORE-method ZIP (what src/lib/createZip.ts writes), by name. */
+function readStoredZip(path) {
+  const zip = readFileSync(path);
+  const entries = new Map();
+  let at = 0;
+  while (at + 30 <= zip.length && zip.readUInt32LE(at) === 0x04034b50) {
+    assert.equal(zip.readUInt16LE(at + 8), 0, `${path}: entry at ${at} is compressed, expected STORE`);
+    const size = zip.readUInt32LE(at + 18);
+    const nameLength = zip.readUInt16LE(at + 26);
+    const extraLength = zip.readUInt16LE(at + 28);
+    const name = zip.toString("utf8", at + 30, at + 30 + nameLength);
+    const start = at + 30 + nameLength + extraLength;
+    entries.set(name, zip.subarray(start, start + size));
+    at = start + size;
+  }
+  return entries;
+}
+
+// Binary files must survive the build untouched: an image that passed through
+// a string anywhere would come out corrupted. Every asset file, served alone
+// and inside bundle.zip, must equal its source in src/content/assets/.
+test("asset files and bundle.zip entries are byte for byte their sources", (t) => {
+  const r = readJson("registry.json");
+  const SRC = resolve("src/content/assets");
+  const problems = [];
+  let compared = 0;
+  let raster = 0;
+  for (const a of r.assets) {
+    const source = (name) => readFileSync(join(SRC, a.slug, name));
+    const zip = readStoredZip(join(DIST, "asset-files", a.slug, "bundle.zip"));
+    for (const f of a.files) {
+      const built = readFileSync(join(DIST, "asset-files", a.slug, f.name));
+      if (!built.equals(source(f.name))) problems.push(`${a.slug}/${f.name}: served file differs from its source`);
+      const entry = zip.get(f.name);
+      if (!entry) problems.push(`${a.slug}/${f.name}: missing from bundle.zip`);
+      else if (!entry.equals(source(f.name))) problems.push(`${a.slug}/${f.name}: bundle.zip copy differs from its source`);
+      compared++;
+      if (["png", "webp", "gif", "webm"].includes(extOf(f.name))) raster++;
+    }
+  }
+  t.diagnostic(`compared ${compared} asset files (${raster} raster) with their sources`);
+  assert.ok(compared > 0, "no asset files to compare");
+  assert.deepEqual(problems, [], "asset files changed by the build");
 });
 
 // Social cards. Crawlers (LinkedIn, X, Slack) show og:image at about 1.91:1

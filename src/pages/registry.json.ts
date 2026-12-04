@@ -1,10 +1,11 @@
 import type { APIRoute } from "astro";
 import { loadCatalog } from "../lib/catalog";
 import { DESIGN_SKILL } from "../config/site";
+import { formatOf } from "../lib/assetFormats";
 import type { RegistryAsset, RegistryComponent, RegistryTheme } from "../scripts/catalog-search";
 
-// Static machine-readable registry served at /registry.json, version 1.2:
-// published themes, components, SVG assets, and the agent skill. One source of
+// Static machine-readable registry served at /registry.json, version 1.3:
+// published themes, components, assets, and the agent skill. One source of
 // truth shared by the website catalog, AI coding agents, and the
 // `wish-themes` CLI. Absolute URLs come from `site` in astro.config.mjs so
 // external fetchers get full links. 1.1 is additive over 1.0: `count` still
@@ -12,6 +13,11 @@ import type { RegistryAsset, RegistryComponent, RegistryTheme } from "../scripts
 // `skills` are new. 1.2 is additive over 1.1: a theme's `files.media` lists
 // the bundle files beyond the core four (photographs and PHOTOS.md) as
 // `{ name, url }`, always present, empty when there are none, like asset files.
+// 1.3 is additive over 1.2, for raster assets (sprite sheets, isometric
+// renders, animated GIFs): every asset `files[]` entry gains `format`, its
+// extension (`svg`, `png`, `webp`, `gif`, `webm`, `json`, and `md` for
+// usage.md), and each asset gains a top-level `format`, its preview's. An
+// asset without `format` (a 1.2 registry) is SVG.
 // `group` is the resolved catalog group (the fulfilled backlog item's group,
 // else the category/kind fallback): /backlog.json drops that item, so without
 // it the CLI could not place or rank a published item the way the site does.
@@ -58,10 +64,15 @@ export const GET: APIRoute = async ({ site }) => {
       slug: a.slug,
       title: a.title,
       kind: a.kind,
+      format: a.format,
       tags: a.tags,
       description: a.description,
       preview: abs(a.preview),
-      files: [...a.files, ...(a.hasUsage ? ["usage.md"] : [])].map((name) => ({ name, url: fileUrl(name) })),
+      files: [...a.files, ...(a.hasUsage ? ["usage.md"] : [])].map((name) => ({
+        name,
+        url: fileUrl(name),
+        format: formatOf(name),
+      })),
       bundle: fileUrl("bundle.zip"),
       ...(a.backlogId ? { backlogId: a.backlogId } : {}),
       group: a.group,
@@ -95,7 +106,7 @@ export const GET: APIRoute = async ({ site }) => {
   ];
 
   const body = {
-    version: "1.2.0",
+    version: "1.3.0",
     generatedAt: new Date().toISOString(),
     count: themes.length,
     themes,

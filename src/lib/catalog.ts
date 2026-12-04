@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import backlog from "../data/backlog.json";
 import { CATEGORY_GROUP, KIND_GROUP, type BacklogItem } from "../scripts/catalog-search";
 import { bundleDir, servableFiles } from "./bundleFiles";
+import { formatOf } from "./assetFormats";
 
 // One view of "what exists": published themes, assets and components, plus
 // the planned backlog minus anything already published. The catalog grid, its
@@ -48,8 +49,10 @@ export interface CatalogAsset {
   description: string;
   tags: string[];
   files: string[];
-  /** Site-relative URL of the SVG used on cards. */
+  /** Site-relative URL of the image used on cards (SVG, PNG, WebP or GIF). */
   preview: string;
+  /** The preview file's format (`svg`, `png`, `webp`, `gif`); see src/lib/assetFormats.ts. */
+  format: string;
   featured: boolean;
   date: Date;
   backlogId?: string;
@@ -253,6 +256,7 @@ export async function loadCatalog() {
       tags: data.tags,
       files: data.files,
       preview: `/asset-files/${id}/${data.preview}`,
+      format: formatOf(data.preview),
       featured: data.featured,
       date: data.date,
       backlogId: data.backlogId,

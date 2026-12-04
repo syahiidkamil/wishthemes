@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { isThemePhoto, loadCatalog, type CatalogTheme } from "../lib/catalog";
+import { countByFormat } from "../lib/assetFormats";
 import {
   CLI_PUBLISHED,
   DESIGN_SKILL,
@@ -31,13 +32,16 @@ export const GET: APIRoute = async ({ site }) => {
       )
       .join("\n") || "No theme bundles are published yet.";
 
+  // "3 SVG" for a vector set, "1 PNG, 1 JSON" for a sprite sheet and its frame map.
+  const fileSummary = (files: string[]) =>
+    countByFormat(files).map((c) => `${c.count} ${c.label}`).join(", ");
   const assetLines =
     assets
       .map(
         (a) =>
-          `- [${a.title}](${base}/assets/${a.slug}) (${a.kind}, ${a.files.length} SVG): ${a.description} [ZIP bundle](${base}/asset-files/${a.slug}/bundle.zip)`
+          `- [${a.title}](${base}/assets/${a.slug}) (${a.kind}, ${fileSummary(a.files)}): ${a.description} [ZIP bundle](${base}/asset-files/${a.slug}/bundle.zip)`
       )
-      .join("\n") || "No SVG assets are published yet.";
+      .join("\n") || "No assets are published yet.";
 
   const componentLines =
     components
@@ -60,7 +64,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const body = `# Wish Themes
 
-> Free, open-source, human-curated design for AI coding agents. Every theme is one HTML page (index.html, the ground truth, with inline CSS and JS and no build step) with a design.md that documents its tokens, layout, components, and reasoning, so an agent can rebuild the design in any stack: React, Vue, Svelte, Laravel, anything. Themes that use photographs ship them alongside as WebP files, with a PHOTOS.md that lists the credit and licence of each. Components are single working HTML files with a component.md spec. Assets are recolorable SVG sets. MIT licensed, donation-supported, never gated.
+> Free, open-source, human-curated design for AI coding agents. Every theme is one HTML page (index.html, the ground truth, with inline CSS and JS and no build step) with a design.md that documents its tokens, layout, components, and reasoning, so an agent can rebuild the design in any stack: React, Vue, Svelte, Laravel, anything. Themes that use photographs ship them alongside as WebP files, with a PHOTOS.md that lists the credit and licence of each. Components are single working HTML files with a component.md spec. Assets are recolorable SVG sets, or raster sets (PNG or WebP sprite sheets with a JSON frame map, isometric renders, animated GIFs) whose colours are fixed; each asset's \`format\` in the registry says which. MIT licensed, donation-supported, never gated.
 
 Wish Themes exists because LLMs hold design knowledge without design experience: they can build anything but can't tell good from generic. The catalog encodes human taste, information density, and vertical nuance in files an agent can read.
 
@@ -74,19 +78,19 @@ Each is one working index.html (every state, themed through CSS custom propertie
 
 ${componentLines}
 
-## Published SVG assets
+## Published assets
 
 ${assetLines}
 
 ## Machine access
 
-- [Registry (JSON, v1.2)](${base}/registry.json): published themes (with their photographs as \`files.media\`), components, assets, and the agent skill, with absolute file URLs
+- [Registry (JSON, v1.3)](${base}/registry.json): published themes (with their photographs as \`files.media\`), components, assets (each with a \`format\`, and a \`format\` per file), and the agent skill, with absolute file URLs
 - [Agent skill](${base}${DESIGN_SKILL.path}): ${DESIGN_SKILL.description}
 ${cliLines}
 
 ## Catalog (in development)
 
-Still planned: ${plannedOf("theme")} themes, ${plannedOf("component")} components, and ${plannedOf("asset")} SVG assets, prioritized in four tiers. Published items are removed from this list. Full machine-readable list: [backlog.json](${base}/backlog.json). Tier 1 (shipping first):
+Still planned: ${plannedOf("theme")} themes, ${plannedOf("component")} components, and ${plannedOf("asset")} assets, prioritized in four tiers. Published items are removed from this list. Full machine-readable list: [backlog.json](${base}/backlog.json). Tier 1 (shipping first):
 
 ${tier1Lines}
 

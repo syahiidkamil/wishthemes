@@ -16,6 +16,9 @@ export const contentTypes: Record<string, string> = {
   ".md": "text/markdown; charset=utf-8",
   ".png": "image/png",
   ".webp": "image/webp",
+  // Raster asset sets: animated GIFs, and WebM loops beside them.
+  ".gif": "image/gif",
+  ".webm": "video/webm",
   ".svg": "image/svg+xml; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".zip": "application/zip",

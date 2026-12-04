@@ -34,6 +34,7 @@ Examples:
       ["title", item.title],
       ["status", item.status],
       ["kind", item.assetKind ? `${item.kind} (${item.assetKind})` : item.kind],
+      ["format", item.assetFormat],
       ["group", item.group],
       ["category", item.category],
       ["tier", item.tier],

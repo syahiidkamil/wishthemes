@@ -90,7 +90,8 @@ export function mirrorDocs(items) {
     const facet = {
       theme: i.category,
       component: "component",
-      asset: `${i.assetKind} svg`,
+      // The site's toSearchDocs: a registry before 1.3 has no format, and was all SVG.
+      asset: `${i.assetKind} ${i.assetFormat || "svg"}`,
       skill: "agent skill",
     }[i.kind];
     const extra = `${i.description} ${tags} ${facet ?? ""}`;

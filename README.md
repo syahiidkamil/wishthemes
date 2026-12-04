@@ -93,13 +93,15 @@ A standalone component lives in `src/content/components/<slug>/`: an `index.html
 
 An SVG asset set lives in `src/content/assets/<slug>/`: one or more `.svg` files that take their colours from CSS custom properties with fallbacks (`var(--wt-accent, #6C5CE7)`) or `currentColor`, a `usage.md` that says how to embed and recolor them, and an `index.md` with the metadata.
 
+A raster asset set (kind `sprite`, `isometric` or `animated`) lives in the same place: `.png`, `.webp` or `.gif` files (a `.webm` may sit beside a GIF), a `usage.md`, and an `index.md` whose `preview` is an image. A sprite sheet adds a `.json` frame map in the shape Aseprite and TexturePacker export (`frames` and `meta`); the build validates it, and the asset page plays the preview sheet's map. Raster files are not recolorable. Assets are made by code by default; see `docs/decision_logs/2026-12-04-raster-assets.md` for the image-generation rule and the size budgets.
+
 ## The registry
 
 Machine access is static and unauthenticated:
 
 | URL | What it returns |
 |---|---|
-| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.2: published `themes`, `components`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. A theme's `files.media` lists its photographs and `PHOTOS.md` as `{ name, url }` (empty when it has none). |
+| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.3: published `themes`, `components`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. A theme's `files.media` lists its photographs and `PHOTOS.md` as `{ name, url }` (empty when it has none). Each asset has a `format` (its preview's: `svg`, `png`, `webp` or `gif`) and each of its `files` a `format` (the extension). |
 | [`/backlog.json`](https://wishthemes.com/backlog.json) | Everything still planned. Published items are removed at build time, matched by `backlogId`. |
 | [`/llms.txt`](https://wishthemes.com/llms.txt) | A short markdown map of the site for LLMs ([llmstxt.org](https://llmstxt.org)). |
 | `/theme-files/<slug>/<file>` | Any file of a theme bundle, plus `bundle.zip`. |
@@ -124,7 +126,7 @@ npm run preview    # serve dist/
 npm run og         # regenerate public/og.png from scripts/og/ after themes change
 ```
 
-`npm run check` fails when `registry.json` does not match the v1.2 shape, a registry file URL has no built file, a published item is still listed in `backlog.json`, built copy contains an em dash, or a theme photograph is missing, uncredited in `PHOTOS.md`, or over 400 KB.
+`npm run check` fails when `registry.json` does not match the v1.3 shape, a registry file URL has no built file, a published item is still listed in `backlog.json`, built copy contains an em dash, a theme photograph is missing, uncredited in `PHOTOS.md`, or over 400 KB, an asset GIF is over 2 MB or an asset PNG over 1.5 MB, or an asset file in a built ZIP differs from its source.
 
 `node scripts/shot.mjs http://localhost:4321 out 'home|/|390|844'` screenshots a page and reports console errors, failed requests, and horizontal overflow.
 

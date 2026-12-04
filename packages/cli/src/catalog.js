@@ -6,7 +6,7 @@ import { wishUrlFor } from "./wish.js";
  * @typedef {{
  *   id: string, kind: string, status: "published" | "planned", title: string,
  *   group: string, description: string, tags: string[],
- *   category?: string, assetKind?: string, tier?: number, backlogId?: string,
+ *   category?: string, assetKind?: string, assetFormat?: string, tier?: number, backlogId?: string,
  *   files: { name: string, url: string }[], page?: string, preview?: string, wishUrl?: string,
  *   photos?: number, photoCredits?: string,
  *   date?: string, raw: object
@@ -39,6 +39,9 @@ export const KIND_GROUP = {
   scene: "assets/scenes",
   background: "assets/blobs-bg",
   decorative: "assets/decorative",
+  sprite: "assets/sprites",
+  isometric: "assets/isometric",
+  animated: "assets/animated",
 };
 const themeGroup = (t) => t.group || CATEGORY_GROUP[t.category] || "marketing/saas";
 const assetGroup = (a) => a.group || KIND_GROUP[a.kind] || "assets/decorative";
@@ -110,6 +113,9 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
     title: String(a.title ?? a.slug),
     group: assetGroup(a),
     assetKind: a.kind,
+    // Registry 1.3: the preview's format (svg, png, webp, gif). Before 1.3
+    // every asset was SVG and had no field, so it stays undefined there.
+    assetFormat: typeof a.format === "string" && a.format ? a.format : undefined,
     preview: abs(a.preview),
     description: String(a.description ?? ""),
     tags: list(a.tags).map(String),

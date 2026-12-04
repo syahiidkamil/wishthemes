@@ -33,7 +33,7 @@ export interface SearchResult {
   score: number;
 }
 
-/** A theme as published in /registry.json v1.2. */
+/** A theme as published in /registry.json v1.3. */
 export interface RegistryTheme {
   slug: string;
   title: string;
@@ -59,15 +59,18 @@ export interface RegistryTheme {
   group: string;
 }
 
-/** An SVG asset set as published in /registry.json v1.2. */
+/** An asset set (SVG or raster) as published in /registry.json v1.3. */
 export interface RegistryAsset {
   slug: string;
   title: string;
   kind: string;
+  /** v1.3: the preview file's format (`svg`, `png`, `webp`, `gif`). Absent before 1.3, which was SVG only. */
+  format?: string;
   tags: string[];
   description: string;
   preview: string;
-  files: { name: string; url: string }[];
+  /** v1.3 adds `format` per file: its extension (`svg`, `png`, `json`, `md`, ...). */
+  files: { name: string; url: string; format?: string }[];
   bundle: string;
   backlogId?: string;
   group: string;
@@ -112,9 +115,12 @@ export const KIND_GROUP: Record<string, string> = {
   scene: "assets/scenes",
   background: "assets/blobs-bg",
   decorative: "assets/decorative",
+  sprite: "assets/sprites",
+  isometric: "assets/isometric",
+  animated: "assets/animated",
 };
 
-/** A standalone component as published in /registry.json v1.2. */
+/** A standalone component as published in /registry.json v1.3. */
 export interface RegistryComponent {
   slug: string;
   title: string;
@@ -136,7 +142,7 @@ export interface RegistryComponent {
 type SearchableTheme = Pick<RegistryTheme, "slug" | "title" | "category" | "description" | "tags"> & {
   group?: string;
 };
-type SearchableAsset = Pick<RegistryAsset, "slug" | "title" | "kind" | "description" | "tags"> & {
+type SearchableAsset = Pick<RegistryAsset, "slug" | "title" | "kind" | "description" | "tags" | "format"> & {
   group?: string;
 };
 type SearchableComponent = Pick<RegistryComponent, "slug" | "title" | "group" | "description" | "tags">;
@@ -168,7 +174,8 @@ export function toSearchDocs(input: {
       id: a.slug,
       name: a.title,
       group: a.group || KIND_GROUP[a.kind] || "",
-      extra: `${a.description} ${a.tags.join(" ")} ${a.kind} svg`,
+      // Registries before 1.3 carry no format: every asset there was SVG.
+      extra: `${a.description} ${a.tags.join(" ")} ${a.kind} ${a.format || "svg"}`,
       published: true,
     })),
     ...components.map((c) => ({

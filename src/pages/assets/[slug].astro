@@ -1,12 +1,17 @@
 ---
-// Asset detail: the art large on light and dark with a recolor demo, then the
-// files (copy SVG or download), the usage notes from usage.md, and the CLI.
+// Asset detail, by the preview's format. SVG: the art large on light and dark
+// with a recolor demo, files to copy or download. Raster (PNG, WebP, GIF):
+// the image on a checkerboard, a frame player for a sprite sheet with a JSON
+// frame map, files to download. Then the usage notes from usage.md, and the CLI.
 import { getCollection, getEntry, render } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import CopyButton from "../../components/CopyButton.astro";
 import CliCommand from "../../components/CliCommand.astro";
 import AssetStage from "../../components/asset/AssetStage.astro";
+import RasterStage from "../../components/asset/RasterStage.astro";
 import { readColorProps, readSvgFiles } from "../../lib/svgAssets";
+import { readFrameMaps, readImageFiles } from "../../lib/rasterAssets";
+import { countByFormat, formatLabel, formatOf, isPreviewFormat, isRaster } from "../../lib/assetFormats";
 import { cli } from "../../config/site";
 import "../../styles/detail.css";
 
@@ -19,14 +24,37 @@ const { entry } = Astro.props;
 const a = entry.data;
 const slug = entry.id;
 const base = `/asset-files/${slug}`;
-const svgFiles = await readSvgFiles(slug, a.files);
+const isSvg = formatOf(a.preview) === "svg";
+const svgFiles = isSvg ? await readSvgFiles(slug, a.files.filter((n) => formatOf(n) === "svg")) : [];
 const colorProps = readColorProps(svgFiles);
+// Raster pages size every image (SVGs included) the same way, through sharp.
+const images = isSvg ? [] : await readImageFiles(slug, a.files.filter((n) => isPreviewFormat(formatOf(n))));
+// Frame maps belong to raster sheets; an SVG set's JSON is served as-is.
+const frameMaps = isSvg ? [] : await readFrameMaps(slug, a.files.filter((n) => formatOf(n) === "json"), images);
+const previewMap = frameMaps.find((m) => m.image === a.preview);
+const imageOf = new Map(images.map((i) => [i.name, i]));
+const mapOf = new Map(frameMaps.map((m) => [m.name, m]));
 const usageEntry = await getEntry("assetUsage", slug);
 const Usage = usageEntry ? (await render(usageEntry)).Content : undefined;
 const kindLabel = a.kind.replace("-", " ");
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const fileCounts = countByFormat(a.files);
+
+/** The line under a file name in the Files list. */
+function describe(name: string): string {
+  const format = formatOf(name);
+  const map = mapOf.get(name);
+  if (map) return `Frame map for ${map.image}, ${plural(map.frames.length, "frame")} (Aseprite / TexturePacker JSON)`;
+  if (format === "webm") return "WebM video";
+  const img = imageOf.get(name);
+  if (!img) return formatLabel(format);
+  const what = frameMaps.some((m) => m.image === name) ? " sprite sheet" : img.animated ? ", animated" : "";
+  const detail = `${formatLabel(format)}${what}, ${img.width} x ${img.height} px`;
+  return name === a.preview ? `Preview file · ${detail}` : detail;
+}
 ---
 
-<BaseLayout title={`${a.title} · SVG asset · Wish Themes`} description={a.description}>
+<BaseLayout title={`${a.title} · ${isSvg ? "SVG asset" : "asset"} · Wish Themes`} description={a.description}>
   <section class="dp">
     <div class="container">
       <a class="dp-back" href="/catalog?tab=asset">
@@ -39,7 +67,13 @@ const kindLabel = a.kind.replace("-", " ");
           <p class="dp-desc">{a.description}</p>
           <div class="dp-tags">
             <span class="dp-chip">{kindLabel}</span>
-            <span class="dp-tag">{a.files.length} SVG {a.files.length === 1 ? "file" : "files"}</span>
+            {
+              isSvg ? (
+                <span class="dp-tag">{a.files.length} SVG {a.files.length === 1 ? "file" : "files"}</span>
+              ) : (
+                fileCounts.map((c) => <span class="dp-tag">{c.count} {c.label} {c.count === 1 ? "file" : "files"}</span>)
+              )
+            }
             {a.tags.map((tag) => <span class="dp-tag">#{tag}</span>)}
           </div>
         </div>
@@ -50,34 +84,82 @@ const kindLabel = a.kind.replace("-", " ");
         </div>
       </div>
 
-      <AssetStage files={svgFiles} preview={a.preview} props={colorProps} />
+      {
+        isSvg ? (
+          <AssetStage files={svgFiles} preview={a.preview} props={colorProps} />
+        ) : (
+          <>
+            <RasterStage
+              base={base}
+              images={images}
+              preview={a.preview}
+              pixelArt={a.kind === "sprite"}
+              frameMap={previewMap}
+            />
+            <p class="dp-note">
+              Raster art is not recolorable: its colours are baked into the
+              pixels. Use it as drawn, or change the colours in the source file.
+            </p>
+          </>
+        )
+      }
 
       <section class="dp-section" aria-labelledby="files-h">
         <h2 id="files-h">Files</h2>
-        <p class="dp-lede">
-          Copy the SVG markup to paste inline (so it recolors from your CSS),
-          or download the file.
-        </p>
+        {
+          isSvg ? (
+            <p class="dp-lede">
+              Copy the SVG markup to paste inline (so it recolors from your CSS),
+              or download the file.
+            </p>
+          ) : (
+            <p class="dp-lede">
+              Download each file, or the whole set as a ZIP. Images are not
+              recolorable, so use them at the size they were made for.
+            </p>
+          )
+        }
         <ul class="dp-files">
           {
-            a.files.map((name) => (
-              <li class="dp-file">
-                <code>{name}</code>
-                <p>{name === a.preview ? "Preview file" : "SVG"}</p>
-                <div class="dp-file-actions">
-                  <CopyButton targetUrl={`${base}/${name}`} label="Copy SVG" />
-                  <a class="btn btn-secondary" href={`${base}/${name}`} download={name}>
-                    Download
-                  </a>
-                </div>
-              </li>
-            ))
+            isSvg &&
+              a.files.map((name) => (
+                <li class="dp-file">
+                  <code>{name}</code>
+                  <p>{name === a.preview ? "Preview file" : "SVG"}</p>
+                  <div class="dp-file-actions">
+                    <CopyButton targetUrl={`${base}/${name}`} label="Copy SVG" />
+                    <a class="btn btn-secondary" href={`${base}/${name}`} download={name}>
+                      Download
+                    </a>
+                  </div>
+                </li>
+              ))
+          }
+          {
+            !isSvg &&
+              a.files.map((name) => (
+                <li class="dp-file">
+                  <code>{name}</code>
+                  <p>{describe(name)}</p>
+                  <div class="dp-file-actions">
+                    {formatOf(name) === "svg" && <CopyButton targetUrl={`${base}/${name}`} label="Copy SVG" />}
+                    {formatOf(name) === "json" && <CopyButton targetUrl={`${base}/${name}`} label="Copy" />}
+                    <a
+                      class:list={["btn", isRaster(formatOf(name)) ? "btn-primary" : "btn-secondary"]}
+                      href={`${base}/${name}`}
+                      download={name}
+                    >
+                      Download
+                    </a>
+                  </div>
+                </li>
+              ))
           }
           {
             usageEntry && (
               <li class="dp-file">
                 <code>usage.md</code>
-                <p>How to embed and recolor it.</p>
+                <p>{isSvg ? "How to embed and recolor it." : "How to use it, and the sizes it was made for."}</p>
                 <div class="dp-file-actions">
                   <CopyButton targetUrl={`${base}/usage.md`} label="Copy" />
                   <a class="btn btn-secondary" href={`${base}/usage.md`} download="usage.md">

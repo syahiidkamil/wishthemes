@@ -1,5 +1,12 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
+import {
+  ASSET_FILE_FORMATS,
+  ASSET_FILE_NAME,
+  PREVIEW_FORMATS,
+  formatOf,
+  isPreviewFormat,
+} from "./lib/assetFormats";
 
 // A bundle folder's id is its directory name: `<slug>/index.md` -> `<slug>`.
 const folderId = ({ entry }: { entry: string }) => entry.replace(/\/[^/]+\.md$/, "");
@@ -87,8 +94,12 @@ const designs = defineCollection({
     .passthrough(),
 });
 
-// SVG asset sets under src/content/assets/<slug>/: one or more recolorable
-// SVGs, a usage.md, and index.md (metadata, written last).
+// Asset sets under src/content/assets/<slug>/: one or more files, a usage.md,
+// and index.md (metadata, written last). Vector sets are recolorable SVG.
+// Raster sets (sprite sheets, isometric renders, animated GIFs) are PNG, WebP
+// or GIF, may add a WebM, and a sprite sheet may add a JSON frame map in the
+// Aseprite / TexturePacker shape (`frames` and `meta`). The preview is the
+// file the card and page show, so it must be an image.
 const assets = defineCollection({
   loader: glob({
     pattern: "*/index.md",
@@ -98,11 +109,24 @@ const assets = defineCollection({
   schema: z
     .object({
       title: z.string(),
-      kind: z.enum(["empty-state", "scene", "background", "decorative"]),
+      kind: z.enum([
+        "empty-state",
+        "scene",
+        "background",
+        "decorative",
+        // Raster kinds: a sprite sheet, an isometric 3D render, an animated GIF.
+        "sprite",
+        "isometric",
+        "animated",
+      ]),
       tags: z.array(z.string()).default([]),
       description: z.string(),
       files: z
-        .array(z.string().regex(/^[a-z0-9][a-z0-9._-]*\.svg$/i, "files lists SVG file names"))
+        .array(
+          z
+            .string()
+            .regex(ASSET_FILE_NAME, `files lists file names ending in .${ASSET_FILE_FORMATS.join(", .")}`)
+        )
         .min(1),
       preview: z.string(),
       backlogId: backlogId("A"),
@@ -111,6 +135,10 @@ const assets = defineCollection({
     })
     .refine((a) => a.files.includes(a.preview), {
       message: "preview must be one of the names in files",
+      path: ["preview"],
+    })
+    .refine((a) => isPreviewFormat(formatOf(a.preview)), {
+      message: `preview must be an image (.${PREVIEW_FORMATS.join(", .")})`,
       path: ["preview"],
     }),
 });

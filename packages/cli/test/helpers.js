@@ -64,8 +64,9 @@ const INVENTORY = {
 };
 
 /**
- * Bytes a .webp fixture serves: a RIFF header then every byte value, so the
- * body is not valid UTF-8 and any trip through a string would change it.
+ * Bytes a .webp, .png or .gif fixture serves: a RIFF header then every byte
+ * value, so the body is not valid UTF-8 and any trip through a string would
+ * change it.
  */
 export function binaryFor(name) {
   const body = Array.from({ length: 512 }, (_, i) => (i * 7 + name.length) & 0xff);
@@ -167,6 +168,34 @@ const SCENARIOS = {
       ],
     };
   },
+  // 1.3: assets carry `format` (the preview's) and a `format` per file. Adds a
+  // raster sprite sheet: a PNG, its JSON frame map, and usage.md.
+  v13: (base) => {
+    const v12 = SCENARIOS.v12(base);
+    const formatted = (a, format) => ({
+      ...a,
+      format,
+      files: a.files.map((f) => ({ ...f, format: f.name.split(".").pop() })),
+    });
+    const url = (name) => file(base, "v13", "pixel-hero-walk", name);
+    const sprite = {
+      slug: "pixel-hero-walk",
+      title: "Pixel hero walk cycle",
+      kind: "sprite",
+      group: "assets/sprites",
+      tags: ["pixel-art", "character", "game"],
+      description: "An eight-frame walk cycle for a 16 by 16 hero.",
+      preview: url("walk.png"),
+      files: ["walk.png", "walk.json", "usage.md"].map((name) => ({ name, url: url(name) })),
+      bundle: url("bundle.zip"),
+      date: "2026-12-04",
+    };
+    return {
+      ...v12,
+      version: "1.3.0",
+      assets: [...v12.assets.map((a) => formatted(a, "svg")), formatted(sprite, "png")],
+    };
+  },
   v10: (base) => ({
     version: "1.0.0",
     count: 1,
@@ -223,8 +252,9 @@ export async function startServer() {
       res.writeHead(404);
       return res.end("not found");
     }
-    if (scenario === "files" && rest.endsWith(".webp")) {
-      res.writeHead(200, { "content-type": "image/webp" });
+    const binaryType = { ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif" }[path.extname(rest)];
+    if (scenario === "files" && binaryType) {
+      res.writeHead(200, { "content-type": binaryType });
       return res.end(binaryFor(path.basename(rest)));
     }
     if (scenario === "files") {
