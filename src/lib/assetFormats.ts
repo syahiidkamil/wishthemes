@@ -5,8 +5,11 @@
 //
 // Kept free of astro:content so src/content.config.ts can import it.
 
-/** Extensions allowed in an asset's `files` (index.md). */
-export const ASSET_FILE_FORMATS = ["svg", "png", "webp", "gif", "webm", "json"] as const;
+/**
+ * Extensions allowed in an asset's `files` (index.md). `html` is a live HTML
+ * and CSS version of an animated loop, shipped beside its GIF.
+ */
+export const ASSET_FILE_FORMATS = ["svg", "png", "webp", "gif", "webm", "json", "html"] as const;
 
 /** Formats an asset's `preview` may be: something an <img> can show. */
 export const PREVIEW_FORMATS = ["svg", "png", "webp", "gif"] as const;
@@ -35,6 +38,7 @@ const FORMAT_LABEL: Record<string, string> = {
   gif: "GIF",
   webm: "WebM",
   json: "JSON",
+  html: "HTML",
   md: "Markdown",
 };
 

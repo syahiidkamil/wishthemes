@@ -42,7 +42,7 @@ test("dist/ exists (run `npm run build` first)", () => {
 
 // Asset kinds and file formats (src/content.config.ts, src/lib/assetFormats.ts).
 const ASSET_KINDS = ["empty-state", "scene", "background", "decorative", "sprite", "isometric", "animated"];
-const ASSET_FILE_FORMATS = ["svg", "png", "webp", "gif", "webm", "json", "md"];
+const ASSET_FILE_FORMATS = ["svg", "png", "webp", "gif", "webm", "json", "html", "md"];
 const PREVIEW_FORMATS = ["svg", "png", "webp", "gif"];
 const extOf = (nameOrUrl) => nameOrUrl.slice(nameOrUrl.lastIndexOf(".") + 1).toLowerCase();
 
