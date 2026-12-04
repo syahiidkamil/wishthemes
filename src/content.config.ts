@@ -36,6 +36,10 @@ const themes = defineCollection({
       // Shown as "Mobile app" and "Game" (categoryLabel in src/lib/catalog.ts).
       "mobile-app",
       "game",
+      // Presentation decks (16:9 HTML slides) and motion templates (reels,
+      // transitions, title sequences). Shown as "Slides" and "Motion".
+      "slides",
+      "motion",
     ]),
     tags: z.array(z.string()).default([]),
     frameworks: z.array(z.string()).default(["HTML"]),

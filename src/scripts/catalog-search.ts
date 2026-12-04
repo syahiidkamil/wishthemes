@@ -104,6 +104,8 @@ export const CATEGORY_GROUP: Record<string, string> = {
   // No backlog items yet: these two groups exist only through this fallback.
   "mobile-app": "apps/mobile",
   game: "games/gaming",
+  slides: "slides/decks",
+  motion: "motion/reels",
 };
 export const KIND_GROUP: Record<string, string> = {
   "empty-state": "assets/empty-states",
@@ -245,6 +247,10 @@ const CONCEPTS: string[][] = [
   ["mobile", "ios", "android", "iphone", "phone", "smartphone", "native", "flutter", "reactnative", "screens", "apps"],
   // Not "player": media players (podcast, video) would read as games.
   ["game", "games", "gaming", "gamer", "gamers", "hud", "esports", "arcade", "rpg", "multiplayer", "leaderboard"],
+  ["slides", "slide", "deck", "decks", "presentation", "presentations", "pitch", "keynote", "powerpoint", "pptx"],
+  // "video" stays out: a video player page is not a motion template.
+  ["motion", "animation", "animations", "animated", "reel", "reels", "shorts", "tiktok", "transition", "transitions", "intro", "outro", "kinetic", "composition", "videography"],
+  ["sprite", "sprites", "spritesheet", "pixel", "pixelart", "isometric", "3d", "gif", "gifs", "lottie"],
   ["community", "forum", "social", "directory", "dating", "membership"],
   ["photographer", "photography", "artist", "gallery", "music", "band"],
   ["hero", "feature", "features", "testimonial", "testimonials", "cta", "section", "block", "blocks"],
@@ -270,6 +276,8 @@ const GROUP_KEYWORDS: Record<string, string> = {
   "dashboards/vertical": "dashboard admin app panel industry",
   "apps/mobile": "mobile app ios android native screens",
   "games/gaming": "game gaming hud interface",
+  "slides/decks": "slides deck presentation pitch keynote",
+  "motion/reels": "motion animation reels transition video composition",
   "components/inputs": "component input form field ui",
   "components/data": "component data display ui",
   "components/nav": "component navigation ui",
@@ -280,6 +288,9 @@ const GROUP_KEYWORDS: Record<string, string> = {
   "assets/blobs-bg": "asset svg background pattern blob",
   "assets/spot-vertical": "asset svg illustration spot art",
   "assets/decorative": "asset svg decorative graphic",
+  "assets/sprites": "asset sprite sheet frames animation game pixel",
+  "assets/isometric": "asset isometric 3d icon render illustration",
+  "assets/animated": "asset animated gif loop animation",
 };
 
 const tokenize = (s: string): string[] =>

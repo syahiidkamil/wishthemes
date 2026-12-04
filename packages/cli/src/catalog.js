@@ -31,6 +31,8 @@ export const CATEGORY_GROUP = {
   admin: "admin/operations",
   "mobile-app": "apps/mobile",
   game: "games/gaming",
+  slides: "slides/decks",
+  motion: "motion/reels",
 };
 export const KIND_GROUP = {
   "empty-state": "assets/empty-states",
