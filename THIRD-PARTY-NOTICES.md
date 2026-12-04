@@ -27,6 +27,7 @@ other copyright (c) for Lucide are held by Lucide Contributors 2022. https://luc
 
 Used in:
 
+- `src/content/themes/accounting-dashboard/`
 - `src/content/themes/ai-receptionist-landing/`
 - `src/content/themes/apparel-store/`
 - `src/content/themes/banking-dashboard/`
@@ -61,6 +62,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 
 | Theme | Families |
 |---|---|
+| `accounting-dashboard` | Chivo, Chivo Mono |
 | `ai-receptionist-landing` | Instrument Sans |
 | `apparel-store` | Newsreader, Hanken Grotesk |
 | `banking-dashboard` | Red Hat Text |
