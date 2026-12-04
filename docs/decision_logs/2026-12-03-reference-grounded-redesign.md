@@ -1,7 +1,7 @@
 # Redesign the launch themes from real template references, with real photographs
 
 Date: 2026-12-03
-Status: accepted (pilot of four themes running; the rest follow if the pilot holds up)
+Status: accepted (pilot held up and the approach was applied: by 2026-12-04, 22 themes, 1 slide deck and 1 motion template are live on main)
 
 ## Context
 

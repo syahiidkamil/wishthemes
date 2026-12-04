@@ -30,7 +30,7 @@ const OPTIONS = {
 };
 
 const HELP = `wish-themes ${VERSION}
-Free single-file HTML themes, UI components, SVG assets and agent skills
+Free single-file HTML themes, UI components, SVG and raster assets and agent skills
 from wishthemes.com, each documented in markdown your AI coding agent can read.
 
 Usage: wish-themes <command> [options]

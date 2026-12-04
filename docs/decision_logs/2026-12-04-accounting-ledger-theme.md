@@ -1,7 +1,7 @@
 # Accounting theme: a working double-entry ledger, not a finance dashboard
 
 Date: 2026-12-04
-Status: accepted (theme `accounting-dashboard`, backlog T147, in build)
+Status: accepted (shipped 2026-12-04: theme `accounting-dashboard`, backlog T147, live on main)
 
 ## Context
 

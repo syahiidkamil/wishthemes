@@ -1,7 +1,7 @@
 # Raster assets: sprite sheets, isometric renders and animated GIFs beside the SVG sets
 
 Date: 2026-12-04
-Status: accepted (plumbing shipped; no raster asset published yet, backlog A051 to A056 planned)
+Status: accepted (plumbing shipped; three raster sets live on 2026-12-04: A051 pixel courier sprites, A053 isometric workspace objects, A055 animated feedback loops; the rest of A051 to A056 stay planned)
 
 ## Context
 
