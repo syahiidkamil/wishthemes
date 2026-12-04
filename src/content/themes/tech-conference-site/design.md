@@ -312,7 +312,7 @@ Buttons, tabs, tags, inputs and steppers are fully round. Cards, tiers and portr
 
 ## Imagery
 
-Twelve photographs. Ten speaker portraits are CC0 from StockSnap; the hero and venue photographs are CC BY from Wikimedia Commons and must keep their credit. Full credits in `PHOTOS.md`.
+Twelve photographs. Ten speaker portraits are CC0, three from StockSnap and seven from Wikimedia Commons; the hero and venue photographs are CC BY from Wikimedia Commons and must keep their credit. Full credits in `PHOTOS.md`.
 
 Shot list, and what to shoot when you replace them:
 
