@@ -46,6 +46,7 @@ Used in:
 - `src/content/themes/restaurant-booking-site/`
 - `src/content/themes/social-reels-template/`
 - `src/content/themes/space-game-ui-kit/`
+- `src/content/themes/startup-pitch-deck/`
 - `src/content/themes/store-admin-dashboard/`
 - `src/content/themes/tech-conference-site/`
 - `src/content/themes/web-analytics-dashboard/`
@@ -82,6 +83,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `restaurant-booking-site` | Fraunces, Albert Sans |
 | `social-reels-template` | Outfit, Spectral, Fira Code |
 | `space-game-ui-kit` | Barlow, Barlow Semi Condensed |
+| `startup-pitch-deck` | Plus Jakarta Sans, Spline Sans Mono |
 | `store-admin-dashboard` | Geist, Geist Mono |
 | `tech-conference-site` | Bricolage Grotesque |
 | `web-analytics-dashboard` | IBM Plex Sans, IBM Plex Mono |
