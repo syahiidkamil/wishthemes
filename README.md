@@ -30,21 +30,24 @@ Every brand, person and company in a theme is invented. The photographs are real
 <tr>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/fitness-tracker-mobile-app"><img src="src/content/themes/fitness-tracker-mobile-app/thumbnail.png" alt="Chalkline: Workout Tracker Mobile App"></a><br><b>Chalkline</b><br>Workout Tracker Mobile App</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/banking-dashboard"><img src="src/content/themes/banking-dashboard/thumbnail.png" alt="Tolvan: Business Banking Dashboard"></a><br><b>Tolvan</b><br>Business Banking Dashboard</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/coffee-subscription-store"><img src="src/content/themes/coffee-subscription-store/thumbnail.png" alt="Brimwell Coffee: Coffee Subscription Store"></a><br><b>Brimwell Coffee</b><br>Coffee Subscription Store</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/social-reels-template"><img src="src/content/themes/social-reels-template/thumbnail.png" alt="Rindle Stoneware: Social Reels Template"></a><br><b>Rindle Stoneware</b><br>Social Reels Template</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/coffee-subscription-store"><img src="src/content/themes/coffee-subscription-store/thumbnail.png" alt="Brimwell Coffee: Coffee Subscription Store"></a><br><b>Brimwell Coffee</b><br>Coffee Subscription Store</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/store-admin-dashboard"><img src="src/content/themes/store-admin-dashboard/thumbnail.png" alt="Counter: Store Admin Dashboard"></a><br><b>Counter</b><br>Store Admin Dashboard</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/hotel-software-landing"><img src="src/content/themes/hotel-software-landing/thumbnail.png" alt="Fanlight: Hotel Software Landing"></a><br><b>Fanlight</b><br>Hotel Software Landing</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/crm-dashboard"><img src="src/content/themes/crm-dashboard/thumbnail.png" alt="Ferrule CRM: CRM Dashboard"></a><br><b>Ferrule CRM</b><br>CRM Dashboard</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/crm-dashboard"><img src="src/content/themes/crm-dashboard/thumbnail.png" alt="Ferrule CRM: CRM Dashboard"></a><br><b>Ferrule CRM</b><br>CRM Dashboard</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/ai-receptionist-landing"><img src="src/content/themes/ai-receptionist-landing/thumbnail.png" alt="Hollin: AI Receptionist Landing"></a><br><b>Hollin</b><br>AI Receptionist Landing</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/tech-conference-site"><img src="src/content/themes/tech-conference-site/thumbnail.png" alt="Joinery: Tech Conference Site"></a><br><b>Joinery</b><br>Tech Conference Site</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/mobile-app-landing"><img src="src/content/themes/mobile-app-landing/thumbnail.png" alt="Lacet: Mobile App Landing"></a><br><b>Lacet</b><br>Mobile App Landing</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/mobile-app-landing"><img src="src/content/themes/mobile-app-landing/thumbnail.png" alt="Lacet: Mobile App Landing"></a><br><b>Lacet</b><br>Mobile App Landing</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/inventory-warehouse-admin"><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow: Inventory Admin"></a><br><b>Morrow</b><br>Inventory Admin</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/web-analytics-dashboard"><img src="src/content/themes/web-analytics-dashboard/thumbnail.png" alt="Plover: Web Analytics Dashboard"></a><br><b>Plover</b><br>Web Analytics Dashboard</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/real-estate-agency-site"><img src="src/content/themes/real-estate-agency-site/thumbnail.png" alt="Vang & Holm: Real Estate Agency Site"></a><br><b>Vang & Holm</b><br>Real Estate Agency Site</td>
 </tr>
 </table>

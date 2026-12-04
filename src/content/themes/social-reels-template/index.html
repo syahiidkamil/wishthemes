@@ -1,0 +1,2981 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rindle Stoneware · Social Reels Template (9:16 · 30 fps)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23A6C85A'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='system-ui,sans-serif' font-size='20' font-weight='700' fill='%23141412'%3ER%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Deterministic 9:16 vertical social reels pack for Rindle Stoneware with 30 fps frame scrubber, platform safe-area overlays, and Playwright plus ffmpeg MP4 export.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <!-- Icons from Lucide (https://lucide.dev), ISC license -->
+  <style>
+    :root {
+      --bg: #111110;
+      --on-bg: #F2EFE9;
+      --surface: #1A1917;
+      --on-surface: #F2EFE9;
+      --surface-2: #23221F;
+      --on-surface-2: #F2EFE9;
+      --line: #2D2C28;
+      --line-strong: #46443F;
+      --ink: #F2EFE9;
+      --ink-2: #B8B3A9;
+      --ink-3: #959086;
+      --accent: #A6C85A;
+      --on-accent: #13160B;
+      --accent-soft: #262E19;
+      --on-accent-soft: #CBE48A;
+      --danger: #F07864;
+      --on-danger: #1A0B08;
+      --focus: #A6C85A;
+
+      /* Brand reel tokens (Rindle Stoneware) */
+      --reel-dark: #141311;
+      --reel-bone: #F4EFE6;
+      --reel-clay: #D8CBB8;
+      --reel-ink: #171614;
+      --reel-ink-2: #524E47;
+      --reel-terracotta: #C96A42;
+      --reel-moss: #8AA384;
+
+      --font-sans: "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-serif: "Spectral", Georgia, "Times New Roman", serif;
+      --font-mono: "Fira Code", ui-monospace, "SF Mono", Menlo, monospace;
+
+      --r-sm: 6px;
+      --r-md: 10px;
+      --r-lg: 14px;
+      --r-reel: 18px;
+      --r-pill: 999px;
+      --topbar-h: 56px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums lining-nums;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: clip;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    button, input, a {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 200;
+      background: var(--accent);
+      color: var(--on-accent);
+      padding: 8px 14px;
+      border-radius: var(--r-sm);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      left: 12px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Export-only mode (?export=reel-drop) for clean 1080x1920 Playwright frame capture */
+    body.is-export {
+      background: #000000;
+      overflow: hidden;
+    }
+    body.is-export .studio-header,
+    body.is-export .transport-dock,
+    body.is-export .below-fold,
+    body.is-export .reel-card-head,
+    body.is-export .inspector-panel {
+      display: none !important;
+    }
+    body.is-export .screening-stage {
+      padding: 0 !important;
+      min-height: 0 !important;
+      display: block !important;
+    }
+    body.is-export .stage-inner {
+      max-width: none !important;
+      margin: 0 !important;
+    }
+    body.is-export .reels-grid {
+      display: block !important;
+      gap: 0 !important;
+      max-width: none !important;
+      width: 540px !important;
+      margin: 0 !important;
+    }
+    body.is-export .reel-slot {
+      display: none !important;
+    }
+    body.is-export .reel-slot.is-export-target {
+      display: block !important;
+      width: 540px !important;
+      height: 960px !important;
+      max-width: none !important;
+      margin: 0 !important;
+    }
+    body.is-export .reel-viewport {
+      width: 540px !important;
+      height: 960px !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    body.is-export .reel-canvas {
+      transform: scale(1) !important;
+    }
+
+    /* Top Studio Bar */
+    .studio-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--topbar-h);
+      background: rgba(17, 17, 16, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .studio-header-inner {
+      max-width: 1360px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .brand-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      padding: 2px 8px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      white-space: nowrap;
+    }
+
+    .switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .switcher-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 140ms ease, background-color 140ms ease;
+    }
+
+    .switcher-btn:hover {
+      color: var(--ink);
+    }
+
+    .switcher-btn[aria-selected="true"] {
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .chrome-toggle {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    }
+
+    .chrome-toggle:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    .chrome-toggle[aria-checked="true"],
+    .chrome-toggle[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: rgba(166, 200, 90, 0.45);
+      color: var(--on-accent-soft);
+    }
+
+    .chrome-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .chrome-link:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-2);
+    }
+
+    /* Screening Stage (First 900px Viewport = Thumbnail) */
+    .screening-stage {
+      min-height: calc(900px - var(--topbar-h));
+      padding: 20px 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      background:
+        radial-gradient(960px 480px at 50% 42%, rgba(255, 250, 240, 0.03), transparent 72%),
+        var(--bg);
+    }
+
+    .stage-inner {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+    }
+
+    /* Triptych grid */
+    .reels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 356px));
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+    }
+
+    .reels-grid.is-single {
+      display: flex;
+      justify-content: center;
+      width: auto;
+    }
+
+    .reel-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .reels-grid.is-single .reel-slot:not(.is-focused) {
+      display: none;
+    }
+
+    .reel-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .reel-select-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 2px 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--ink-2);
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      min-width: 0;
+    }
+
+    .reel-select-btn:hover {
+      color: var(--ink);
+    }
+
+    .reel-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--line-strong);
+      flex-shrink: 0;
+      transition: background-color 140ms ease;
+    }
+
+    .reel-slot.is-active .reel-dot {
+      background: var(--accent);
+    }
+
+    .reel-slot.is-active .reel-select-btn {
+      color: var(--ink);
+    }
+
+    .reel-duration-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    /* Scaled 9:16 Viewport Frame */
+    .reel-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 632px;
+      border-radius: var(--r-reel);
+      overflow: hidden;
+      background: var(--reel-dark);
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.52);
+      cursor: pointer;
+      transition: border-color 180ms ease;
+    }
+
+    .reels-grid.is-single .reel-slot.is-focused {
+      width: 382px;
+    }
+
+    .reels-grid.is-single .reel-slot.is-focused .reel-viewport {
+      max-height: 680px;
+    }
+
+    .reel-slot.is-active .reel-viewport {
+      border-color: rgba(166, 200, 90, 0.55);
+    }
+
+    .reel-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 540px;
+      height: 960px;
+      transform-origin: top left;
+      overflow: hidden;
+      background: var(--reel-dark);
+      color: var(--reel-bone);
+      user-select: none;
+    }
+
+    /* Shared Reel Layer Primitives (540x960 coordinate grid = 1/2 scale of 1080x1920) */
+    .r-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      will-change: transform, opacity, clip-path;
+    }
+
+    .r-photo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      will-change: transform;
+    }
+
+    .r-scrim-top {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 48%;
+      background: linear-gradient(180deg, rgba(16, 15, 13, 0.86) 0%, rgba(16, 15, 13, 0.56) 54%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .r-scrim-bottom {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 54%;
+      background: linear-gradient(0deg, rgba(16, 15, 13, 0.86) 0%, rgba(16, 15, 13, 0.42) 56%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* Top Story / Beat Progress Bar (inside safe area top) */
+    .r-top-progress {
+      position: absolute;
+      top: 46px;
+      left: 34px;
+      right: 34px;
+      z-index: 20;
+      display: flex;
+      gap: 6px;
+    }
+
+    .r-seg-track {
+      flex: 1;
+      height: 3px;
+      border-radius: 3px;
+      background: rgba(244, 239, 230, 0.24);
+      overflow: hidden;
+    }
+
+    .r-seg-track.is-light {
+      background: rgba(23, 22, 20, 0.15);
+    }
+
+    .r-seg-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--reel-bone);
+      border-radius: 3px;
+    }
+
+    .r-seg-track.is-light .r-seg-fill {
+      background: var(--reel-ink);
+    }
+
+    /* Brand Header Tag inside Reel (below 270px/2 = 135px top safe line? Wait: compact micro tag at y=68 or inside safe box y=144) */
+    .r-brand-bar {
+      position: absolute;
+      top: 142px;
+      left: 36px;
+      right: 92px;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .r-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(20, 19, 17, 0.78);
+      color: var(--reel-bone);
+      border: 1px solid rgba(244, 239, 230, 0.18);
+    }
+
+    .r-pill.is-light {
+      background: rgba(23, 22, 20, 0.08);
+      color: var(--reel-ink);
+      border-color: rgba(23, 22, 20, 0.16);
+    }
+
+    .r-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Caption Track (anchored cleanly inside universal safe box: bottom >= 340px in 960px canvas = 680px in 1920px!) */
+    .r-caption-wrap {
+      position: absolute;
+      left: 36px;
+      right: 92px;
+      bottom: 344px;
+      z-index: 22;
+      pointer-events: none;
+    }
+
+    .r-caption-box {
+      display: inline-block;
+      background: rgba(17, 16, 14, 0.84);
+      color: var(--reel-bone);
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(244, 239, 230, 0.14);
+      font-family: var(--font-sans);
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      max-width: 100%;
+    }
+
+    .r-caption-box.is-light {
+      background: #171614;
+      color: #F4EFE6;
+      border-color: rgba(23, 22, 20, 0.2);
+    }
+
+    .r-caption-word {
+      color: rgba(244, 239, 230, 0.56);
+      transition: none;
+    }
+
+    .r-caption-word.is-past {
+      color: #F4EFE6;
+    }
+
+    .r-caption-word.is-now {
+      color: #13160B;
+      background: var(--accent);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin: 0 -2px;
+    }
+
+    /* Lower Third Spec Card (positioned above caption inside safe zone) */
+    .r-lower-third {
+      position: absolute;
+      left: 36px;
+      right: 92px;
+      bottom: 432px;
+      z-index: 19;
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      background: rgba(20, 19, 17, 0.82);
+      border: 1px solid rgba(244, 239, 230, 0.16);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .r-lt-bar {
+      width: 3px;
+      border-radius: 3px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .r-lt-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--reel-clay);
+      margin-bottom: 2px;
+    }
+
+    .r-lt-title {
+      font-family: var(--font-sans);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--reel-bone);
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+
+    .r-lt-sub {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #D2CBBF;
+      margin-top: 3px;
+    }
+
+    /* Masked Kinetic Headline */
+    .r-mask-line {
+      overflow: hidden;
+      display: block;
+    }
+
+    .r-mask-inner {
+      display: block;
+      will-change: transform, opacity;
+    }
+
+    /* Reel 1 specific styling */
+    .r1-headline-block {
+      position: absolute;
+      left: 36px;
+      right: 90px;
+      top: 200px;
+      z-index: 16;
+    }
+
+    .r1-display {
+      font-family: var(--font-serif);
+      font-size: 56px;
+      font-weight: 400;
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+      color: var(--reel-bone);
+      margin: 0;
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .r1-display em {
+      font-style: italic;
+      color: var(--reel-clay);
+    }
+
+    .r1-spec-row {
+      position: absolute;
+      left: 36px;
+      right: 90px;
+      top: 344px;
+      z-index: 16;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .r1-spec-chip {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 6px;
+      background: rgba(18, 17, 15, 0.90);
+      border: 1px solid rgba(244, 239, 230, 0.24);
+      color: var(--reel-bone);
+    }
+
+    .r1-batch-meter {
+      position: absolute;
+      left: 36px;
+      right: 92px;
+      bottom: 432px;
+      z-index: 18;
+      background: rgba(20, 19, 17, 0.84);
+      border: 1px solid rgba(244, 239, 230, 0.16);
+      border-radius: 10px;
+      padding: 13px 16px;
+    }
+
+    .r1-meter-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--reel-clay);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .r1-meter-track {
+      height: 6px;
+      border-radius: 6px;
+      background: rgba(244, 239, 230, 0.16);
+      overflow: hidden;
+    }
+
+    .r1-meter-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 6px;
+    }
+
+    /* Reel 2 specific styling (Warm Bone Linen Kinetic Tip) */
+    .r2-bg {
+      background: var(--reel-bone);
+      color: var(--reel-ink);
+    }
+
+    .r2-texture {
+      position: absolute;
+      inset: 0;
+      opacity: 0.12;
+      filter: grayscale(100%) contrast(1.08);
+      pointer-events: none;
+    }
+
+    .r2-grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(23, 22, 20, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(23, 22, 20, 0.05) 1px, transparent 1px);
+      background-size: 90px 90px;
+      pointer-events: none;
+    }
+
+    .r2-stage-block {
+      position: absolute;
+      left: 36px;
+      right: 92px;
+      top: 188px;
+      z-index: 14;
+    }
+
+    .r2-index-num {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--reel-ink-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .r2-index-pill {
+      display: inline-block;
+      background: var(--reel-ink);
+      color: var(--reel-bone);
+      padding: 3px 9px;
+      border-radius: 5px;
+    }
+
+    .r2-kinetic-head {
+      font-family: var(--font-serif);
+      font-size: 58px;
+      font-weight: 400;
+      line-height: 0.98;
+      letter-spacing: -0.028em;
+      color: var(--reel-ink);
+      margin: 0;
+    }
+
+    .r2-kinetic-head em {
+      font-style: italic;
+      color: #8E4728;
+    }
+
+    .r2-inset-card {
+      position: absolute;
+      left: 36px;
+      right: 92px;
+      top: 376px;
+      height: 138px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(23, 22, 20, 0.14);
+      background: #E8E1D5;
+      z-index: 15;
+    }
+
+    .r2-inset-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .r2-inset-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(23, 22, 20, 0.88);
+      color: var(--reel-bone);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+
+    .r2-metric-card {
+      position: absolute;
+      left: 36px;
+      right: 92px;
+      top: 380px;
+      border-radius: 12px;
+      border: 1px solid rgba(23, 22, 20, 0.16);
+      background: #EAE3D7;
+      padding: 16px 20px;
+      z-index: 15;
+    }
+
+    .r2-metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(23, 22, 20, 0.1);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--reel-ink-2);
+    }
+
+    .r2-metric-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .r2-metric-val {
+      font-family: var(--font-sans);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--reel-ink);
+    }
+
+    /* Reel 3 specific styling (Before & After Split Wipe) */
+    .r3-split-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .r3-split-after {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .r3-split-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--reel-bone);
+      z-index: 17;
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .r3-split-knob {
+      position: absolute;
+      top: 37%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--reel-bone);
+      color: var(--reel-ink);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .r3-ba-tags {
+      position: absolute;
+      top: 204px;
+      left: 36px;
+      right: 92px;
+      z-index: 18;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .r3-ba-chip {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 11px;
+      border-radius: 6px;
+      background: rgba(20, 19, 17, 0.84);
+      color: var(--reel-bone);
+      border: 1px solid rgba(244, 239, 230, 0.22);
+    }
+
+    .r3-ba-chip.is-after {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: transparent;
+    }
+
+    /* End Card Overlay */
+    .r-endcard {
+      position: absolute;
+      inset: 0;
+      z-index: 24;
+      background: #141311;
+      color: var(--reel-bone);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 150px 92px 350px 40px;
+      gap: 18px;
+    }
+
+    .r-endcard.is-light {
+      background: var(--reel-bone);
+      color: var(--reel-ink);
+    }
+
+    .r-end-kicker {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .r-endcard.is-light .r-end-kicker {
+      color: #5C4E37;
+    }
+
+    .r-end-title {
+      font-family: var(--font-serif);
+      font-size: 52px;
+      font-weight: 400;
+      line-height: 1.04;
+      letter-spacing: -0.025em;
+      margin: 0;
+    }
+
+    .r-end-sub {
+      font-size: 18px;
+      line-height: 1.45;
+      color: #C7C1B7;
+      margin: 0;
+    }
+
+    .r-endcard.is-light .r-end-sub {
+      color: var(--reel-ink-2);
+    }
+
+    .r-end-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      align-self: flex-start;
+      padding: 12px 20px;
+      border-radius: var(--r-pill);
+      background: var(--accent);
+      color: var(--on-accent);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .r-endcard.is-light .r-end-cta {
+      background: var(--reel-ink);
+      color: var(--reel-bone);
+    }
+
+    .r-end-handle {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #A49E94;
+      margin-top: 4px;
+    }
+
+    /* Platform Safe-Area Guide Overlay (rendered in 540x960 coords = 1/2 of 1080x1920) */
+    .r-safe-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+
+    body.show-safe-area .r-safe-overlay {
+      opacity: 1;
+    }
+
+    .safe-zone-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 135px; /* 270px at 1080x1920 */
+      background: rgba(240, 120, 100, 0.24);
+      border-bottom: 1.5px dashed rgba(240, 120, 100, 0.92);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 8px 16px;
+    }
+
+    .safe-zone-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 335px; /* 670px at 1080x1920 */
+      background: rgba(240, 120, 100, 0.26);
+      border-top: 1.5px dashed rgba(240, 120, 100, 0.92);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .safe-zone-right {
+      position: absolute;
+      top: 135px;
+      bottom: 335px;
+      right: 0;
+      width: 90px; /* 180px at 1080x1920 */
+      background: rgba(240, 120, 100, 0.22);
+      border-left: 1.5px dashed rgba(240, 120, 100, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 18px;
+      padding-bottom: 18px;
+    }
+
+    .safe-zone-box {
+      position: absolute;
+      top: 135px;
+      left: 32px; /* 64px at 1080x1920 */
+      right: 90px;
+      bottom: 335px;
+      border: 1.5px dashed rgba(166, 200, 90, 0.92);
+      border-radius: 6px;
+    }
+
+    .safe-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(26, 11, 8, 0.9);
+      color: #F6A899;
+      padding: 3px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    .safe-tag.is-ok {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(19, 22, 11, 0.92);
+      color: #CBE48A;
+    }
+
+    .safe-mock-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    .safe-mock-caption-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 72%;
+      margin-bottom: 24px;
+    }
+
+    .safe-mock-line {
+      height: 11px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Inspector Panel (Single Reel Mode) */
+    .inspector-panel {
+      display: none;
+      width: 356px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .stage-inner.is-single .inspector-panel {
+      display: flex;
+    }
+
+    .insp-heading {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .insp-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .cue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .cue-btn {
+      width: 100%;
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink-2);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .cue-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    .cue-btn.is-current {
+      background: var(--accent-soft);
+      border-color: rgba(166, 200, 90, 0.45);
+      color: var(--on-accent-soft);
+    }
+
+    .cue-label {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .cue-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+
+    .insp-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+      color: var(--on-accent-soft);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Quiet Bottom Transport Bar */
+    .transport-dock {
+      width: 100%;
+      max-width: 1132px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .transport-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .t-btn {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .t-btn:hover {
+      border-color: var(--line-strong);
+    }
+
+    .t-btn.is-primary {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: transparent;
+    }
+
+    .t-btn.is-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .scrubber-group {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .scrubber-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .scrubber-active-name {
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .timecode {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .timecode-muted {
+      color: var(--ink-3);
+    }
+
+    .scrubber-track-wrap {
+      position: relative;
+      height: 18px;
+      display: flex;
+      align-items: center;
+    }
+
+    .scrubber-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--line-strong);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .scrubber-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1px rgba(166, 200, 90, 0.7);
+      cursor: pointer;
+    }
+
+    .scrubber-range::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+      cursor: pointer;
+    }
+
+    .transport-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .fps-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      padding: 4px 8px;
+      border-radius: var(--r-sm);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    /* Below-the-Fold Studio Documentation & Cue Sheet */
+    .below-fold {
+      border-top: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .section-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 64px 24px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 6px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .section-desc {
+      margin: 6px 0 0;
+      color: var(--ink-2);
+      max-width: 58ch;
+    }
+
+    .cue-sheets-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .sheet-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .sheet-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .sheet-card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .sheet-card-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .sheet-beat-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sheet-beat-btn {
+      width: 100%;
+      appearance: none;
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink-2);
+      cursor: pointer;
+      text-align: left;
+      font-size: 12px;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .sheet-beat-btn:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    .sheet-beat-range {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+
+    .spec-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .spec-panel h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      text-align: left;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .spec-table th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .spec-table td:last-child {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .code-box {
+      position: relative;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--r-sm);
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-2);
+      overflow-x: auto;
+      max-width: 100%;
+      margin: 0;
+    }
+
+    .code-box code {
+      font-family: inherit;
+      color: var(--on-accent-soft);
+    }
+
+    .studio-footer {
+      border-top: 1px solid var(--line);
+      padding: 24px;
+      color: var(--ink-3);
+      font-size: 12px;
+    }
+
+    .studio-footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .studio-footer a {
+      color: var(--ink-2);
+      text-decoration: none;
+    }
+
+    .studio-footer a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Responsive Breakpoints (Zero horizontal overflow down to 360px) */
+    @media (max-width: 1160px) {
+      .reels-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .brand-meta {
+        display: none;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .studio-header {
+        height: auto;
+        padding: 10px 0;
+      }
+      .studio-header-inner {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 0 16px;
+      }
+      .switcher {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        overflow-x: auto;
+      }
+      .switcher-btn {
+        flex: 1;
+        text-align: center;
+        padding: 6px 8px;
+      }
+      .stage-inner {
+        flex-direction: column;
+        align-items: center;
+      }
+      .inspector-panel {
+        width: 100%;
+        max-width: 440px;
+      }
+      .cue-sheets-grid,
+      .spec-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .screening-stage {
+        min-height: auto;
+        padding: 16px 14px 20px;
+      }
+      .reels-grid {
+        grid-template-columns: 1fr;
+        max-width: 332px;
+        margin: 0 auto;
+        gap: 22px;
+      }
+      .reels-grid.is-single .reel-slot.is-focused {
+        width: 100%;
+        max-width: 332px;
+      }
+      .transport-dock {
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .scrubber-group {
+        order: 3;
+        flex-basis: 100%;
+      }
+      .transport-right {
+        margin-left: auto;
+      }
+      .header-actions {
+        gap: 6px;
+      }
+      .chrome-toggle span.toggle-long {
+        display: none;
+      }
+      .section-wrap {
+        padding: 40px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#stage">Skip to reel player</a>
+
+  <header class="studio-header">
+    <div class="studio-header-inner">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2"/>
+            <line x1="6" y1="7" x2="18" y2="7"/>
+            <line x1="6" y1="17" x2="18" y2="17"/>
+          </svg>
+        </div>
+        <h1 class="brand-title">Rindle Stoneware</h1>
+        <span class="brand-meta">9:16 · 1080×1920 · 30 fps</span>
+      </div>
+
+      <nav class="switcher" role="tablist" aria-label="Reel view switcher">
+        <button class="switcher-btn" type="button" role="tab" id="tab-all" aria-selected="true" data-view="all">All 3</button>
+        <button class="switcher-btn" type="button" role="tab" id="tab-drop" aria-selected="false" data-view="reel-drop">01 Teaser</button>
+        <button class="switcher-btn" type="button" role="tab" id="tab-tip" aria-selected="false" data-view="reel-tip">02 Kinetic Tip</button>
+        <button class="switcher-btn" type="button" role="tab" id="tab-process" aria-selected="false" data-view="reel-process">03 Before &amp; After</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="chrome-toggle" type="button" id="safeAreaBtn" role="switch" aria-checked="false" aria-label="Toggle platform safe area overlay">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <rect x="7" y="7" width="10" height="10" rx="1"/>
+          </svg>
+          <span>Safe area</span>
+        </button>
+        <a class="chrome-link" href="components.html">
+          <span>Parts library</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7"/>
+            <path d="M7 7h10v10"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section class="screening-stage" aria-label="Vertical reels screening stage">
+      <div class="stage-inner" id="stageInner">
+        <div class="reels-grid" id="reelsGrid">
+
+          <!-- REEL 1: PRODUCT TEASER (12.0s / 360 frames) -->
+          <article class="reel-slot is-active" data-reel-slot="reel-drop">
+            <div class="reel-card-head">
+              <button class="reel-select-btn" type="button" data-select-reel="reel-drop">
+                <span class="reel-dot" aria-hidden="true"></span>
+                <span>01 · Product teaser</span>
+              </button>
+              <span class="reel-duration-tag">12.0s · 360f</span>
+            </div>
+            <div class="reel-viewport" data-viewport="reel-drop" tabindex="0" role="region" aria-label="Reel 01: Batch 14 product teaser. Press Enter to focus or Space to play.">
+              <div class="reel-canvas" id="canvas-reel-drop">
+                <!-- Scene 1: Iron Teapot (0.0 - 4.5s) -->
+                <div class="r-layer" id="r1-scene-teapot">
+                  <img class="r-photo" id="r1-img-teapot" src="photo-iron-teapot.webp" width="960" height="640" alt="Matte black iron-slip stoneware teapot in warm studio light">
+                  <div class="r-scrim-top"></div>
+                  <div class="r-scrim-bottom"></div>
+                </div>
+
+                <!-- Scene 2: Oak Mug (4.5 - 7.6s) -->
+                <div class="r-layer" id="r1-scene-mug">
+                  <img class="r-photo" id="r1-img-mug" src="photo-oak-mug.webp" width="1024" height="683" alt="Speckled cream stoneware mug on a raw oak table">
+                  <div class="r-scrim-top"></div>
+                  <div class="r-scrim-bottom"></div>
+                </div>
+
+                <!-- Scene 3: Celadon Vessels (7.6 - 9.8s) -->
+                <div class="r-layer" id="r1-scene-celadon">
+                  <img class="r-photo" id="r1-img-celadon" src="photo-celadon-vessels.webp" width="1024" height="683" alt="Rows of matte celadon and moss hand-thrown stoneware vessels">
+                  <div class="r-scrim-top"></div>
+                  <div class="r-scrim-bottom"></div>
+                </div>
+
+                <!-- Top 4-segment progress bar -->
+                <div class="r-top-progress" aria-hidden="true">
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r1-seg-0"></div></div>
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r1-seg-1"></div></div>
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r1-seg-2"></div></div>
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r1-seg-3"></div></div>
+                </div>
+
+                <!-- Brand pill -->
+                <div class="r-brand-bar" id="r1-brand-bar">
+                  <span class="r-pill"><span class="r-pill-dot"></span>Batch 14 · Nelson</span>
+                  <span class="r-pill" id="r1-temp-pill">1,260°C</span>
+                </div>
+
+                <!-- Dynamic Headline Block -->
+                <div class="r1-headline-block" id="r1-head-hook">
+                  <h2 class="r1-display">
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r1-h1-l1">Fired 38 hours</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r1-h1-l2">in <em>iron &amp; ash.</em></span></span>
+                  </h2>
+                </div>
+
+                <div class="r1-headline-block" id="r1-head-mug">
+                  <h2 class="r1-display">
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r1-h2-l1">Heavy base,</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r1-h2-l2">thin <em>drinking lip.</em></span></span>
+                  </h2>
+                </div>
+
+                <div class="r1-spec-row" id="r1-specs-mug">
+                  <span class="r1-spec-chip">395 g</span>
+                  <span class="r1-spec-chip">240 ml</span>
+                  <span class="r1-spec-chip">Raw foot ring</span>
+                </div>
+
+                <!-- Lower third: Teapot product card -->
+                <div class="r-lower-third" id="r1-lt-teapot">
+                  <div class="r-lt-bar"></div>
+                  <div>
+                    <div class="r-lt-kicker">Rindle Stoneware · New Drop</div>
+                    <div class="r-lt-title">Iron-Slip Teapot</div>
+                    <div class="r-lt-sub">680 ml · Strainer spout · NZ$148</div>
+                  </div>
+                </div>
+
+                <!-- Batch meter: Celadon sweep -->
+                <div class="r1-batch-meter" id="r1-meter">
+                  <div class="r1-meter-top">
+                    <span>Batch 14 numbered run</span>
+                    <span id="r1-meter-count">42 pieces</span>
+                  </div>
+                  <div class="r1-meter-track">
+                    <div class="r1-meter-bar" id="r1-meter-bar" style="width: 72%"></div>
+                  </div>
+                </div>
+
+                <!-- Synced Caption Track -->
+                <div class="r-caption-wrap" id="r1-caption-wrap">
+                  <div class="r-caption-box" id="r1-caption-text">Hand-thrown black iron slip, sealed inside with clear ash glaze.</div>
+                </div>
+
+                <!-- End Card (9.8 - 12.0s) -->
+                <div class="r-endcard" id="r1-endcard">
+                  <div class="r-end-kicker">Batch 14 · Small Kiln Run</div>
+                  <h2 class="r-end-title">Opens Friday<br>10:00 NZDT.</h2>
+                  <p class="r-end-sub">42 numbered stoneware vessels from our Nelson wood-reduction kiln.</p>
+                  <div class="r-end-cta">rindle.example/batch-14</div>
+                  <div class="r-end-handle">@rindlestoneware</div>
+                </div>
+
+                <!-- Safe Area Overlay -->
+                <div class="r-safe-overlay" aria-hidden="true">
+                  <div class="safe-zone-top"><span class="safe-tag">TOP 270px (14%)</span><span class="safe-tag">IG + TIKTOK</span></div>
+                  <div class="safe-zone-right">
+                    <div class="safe-mock-icon"></div>
+                    <div class="safe-mock-icon"></div>
+                    <div class="safe-mock-icon"></div>
+                    <span class="safe-tag">180px</span>
+                  </div>
+                  <div class="safe-zone-box"><span class="safe-tag is-ok">SAFE 836 × 980px</span></div>
+                  <div class="safe-zone-bottom">
+                    <span class="safe-tag" style="align-self:flex-start;">BOTTOM 670px (35% CAPTION + UI)</span>
+                    <div class="safe-mock-caption-lines">
+                      <div class="safe-mock-line" style="width:48%"></div>
+                      <div class="safe-mock-line" style="width:88%"></div>
+                      <div class="safe-mock-line" style="width:66%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- REEL 2: KINETIC TYPE TIP (10.0s / 300 frames) -->
+          <article class="reel-slot" data-reel-slot="reel-tip">
+            <div class="reel-card-head">
+              <button class="reel-select-btn" type="button" data-select-reel="reel-tip">
+                <span class="reel-dot" aria-hidden="true"></span>
+                <span>02 · Kinetic type tip</span>
+              </button>
+              <span class="reel-duration-tag">10.0s · 300f</span>
+            </div>
+            <div class="reel-viewport" data-viewport="reel-tip" tabindex="0" role="region" aria-label="Reel 02: 3 tests of high-fire stoneware kinetic typography tip. Press Enter to focus or Space to play.">
+              <div class="reel-canvas r2-bg" id="canvas-reel-tip">
+                <!-- Subtle architectural grid lines -->
+                <div class="r2-grid-lines" id="r2-texture" aria-hidden="true"></div>
+
+                <!-- Top 4-segment progress bar (light ground) -->
+                <div class="r-top-progress" aria-hidden="true">
+                  <div class="r-seg-track is-light"><div class="r-seg-fill" id="r2-seg-0"></div></div>
+                  <div class="r-seg-track is-light"><div class="r-seg-fill" id="r2-seg-1"></div></div>
+                  <div class="r-seg-track is-light"><div class="r-seg-fill" id="r2-seg-2"></div></div>
+                  <div class="r-seg-track is-light"><div class="r-seg-fill" id="r2-seg-3"></div></div>
+                </div>
+
+                <!-- Brand bar -->
+                <div class="r-brand-bar" id="r2-brand-bar">
+                  <span class="r-pill is-light">Kiln Notes · 04</span>
+                  <span class="r-pill is-light" id="r2-step-counter">02 / 03</span>
+                </div>
+
+                <!-- Hook (0.0 - 1.4s) -->
+                <div class="r2-stage-block" id="r2-beat-hook">
+                  <div class="r2-index-num"><span class="r2-index-pill">GUIDE</span> BUYER CHECK</div>
+                  <h2 class="r2-kinetic-head">
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-hk-1">3 tests before</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-hk-2">you buy</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-hk-3"><em>stoneware.</em></span></span>
+                  </h2>
+                </div>
+
+                <!-- Beat 01: Tap the rim (1.4 - 3.8s) -->
+                <div class="r2-stage-block" id="r2-beat-1">
+                  <div class="r2-index-num"><span class="r2-index-pill">01</span> ACOUSTIC CHECK</div>
+                  <h2 class="r2-kinetic-head">
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-b1-1">Tap the rim</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-b1-2">with a <em>knuckle.</em></span></span>
+                  </h2>
+                </div>
+
+                <div class="r2-metric-card" id="r2-card-1">
+                  <div class="r2-metric-row"><span>Vitrified stoneware</span><span class="r2-metric-val">Clear bell ring</span></div>
+                  <div class="r2-metric-row"><span>Low-fire porous clay</span><span class="r2-metric-val">Dull thud</span></div>
+                </div>
+
+                <!-- Beat 02: Check the raw foot (3.8 - 6.2s) - HERO POSTER MOMENT -->
+                <div class="r2-stage-block" id="r2-beat-2">
+                  <div class="r2-index-num"><span class="r2-index-pill">02</span> FOOT RING</div>
+                  <h2 class="r2-kinetic-head">
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-b2-1">Check the</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-b2-2"><em>raw foot</em> ring.</span></span>
+                  </h2>
+                </div>
+
+                <div class="r2-inset-card" id="r2-card-2">
+                  <img src="photo-kiln-shelves.webp" width="960" height="640" alt="Close-up of unglazed stoneware feet resting on timber drying shelves" style="object-position: 50% 72%;">
+                  <span class="r2-inset-badge">CONE 9 · ZERO CHALKY DUST</span>
+                </div>
+
+                <!-- Beat 03: Weigh in one hand (6.2 - 8.2s) -->
+                <div class="r2-stage-block" id="r2-beat-3">
+                  <div class="r2-index-num"><span class="r2-index-pill">03</span> THERMAL MASS</div>
+                  <h2 class="r2-kinetic-head">
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-b3-1">Weigh the base</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r2-b3-2">in <em>one hand.</em></span></span>
+                  </h2>
+                </div>
+
+                <div class="r2-metric-card" id="r2-card-3">
+                  <div class="r2-metric-row"><span>Base weight</span><span class="r2-metric-val">395 g dense</span></div>
+                  <div class="r2-metric-row"><span>Heat retention</span><span class="r2-metric-val">+18 min warm</span></div>
+                </div>
+
+                <!-- Word-by-Word Highlighted Caption -->
+                <div class="r-caption-wrap" id="r2-caption-wrap">
+                  <div class="r-caption-box is-light" id="r2-caption-text"></div>
+                </div>
+
+                <!-- End Card (8.2 - 10.0s) -->
+                <div class="r-endcard is-light" id="r2-endcard">
+                  <div class="r-end-kicker">Rindle Kiln Notes</div>
+                  <h2 class="r-end-title">Save before your<br>next table set.</h2>
+                  <p class="r-end-sub">Full clay and glaze firing specs for every vessel we make.</p>
+                  <div class="r-end-cta">Bookmark guide · rindle.example</div>
+                  <div class="r-end-handle">@rindlestoneware</div>
+                </div>
+
+                <!-- Safe Area Overlay -->
+                <div class="r-safe-overlay" aria-hidden="true">
+                  <div class="safe-zone-top"><span class="safe-tag">TOP 270px (14%)</span><span class="safe-tag">IG + TIKTOK</span></div>
+                  <div class="safe-zone-right">
+                    <div class="safe-mock-icon"></div>
+                    <div class="safe-mock-icon"></div>
+                    <div class="safe-mock-icon"></div>
+                    <span class="safe-tag">180px</span>
+                  </div>
+                  <div class="safe-zone-box"><span class="safe-tag is-ok">SAFE 836 × 980px</span></div>
+                  <div class="safe-zone-bottom">
+                    <span class="safe-tag" style="align-self:flex-start;">BOTTOM 670px (35% CAPTION + UI)</span>
+                    <div class="safe-mock-caption-lines">
+                      <div class="safe-mock-line" style="width:48%"></div>
+                      <div class="safe-mock-line" style="width:88%"></div>
+                      <div class="safe-mock-line" style="width:66%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- REEL 3: BEFORE & AFTER / 3-STEP HOW-TO (14.0s / 420 frames) -->
+          <article class="reel-slot" data-reel-slot="reel-process">
+            <div class="reel-card-head">
+              <button class="reel-select-btn" type="button" data-select-reel="reel-process">
+                <span class="reel-dot" aria-hidden="true"></span>
+                <span>03 · Before &amp; after</span>
+              </button>
+              <span class="reel-duration-tag">14.0s · 420f</span>
+            </div>
+            <div class="reel-viewport" data-viewport="reel-process" tabindex="0" role="region" aria-label="Reel 03: From raw clay to kiln-fired before and after reel. Press Enter to focus or Space to play.">
+              <div class="reel-canvas" id="canvas-reel-process">
+                <!-- Hook: Overhead wheel (0.0 - 1.6s) -->
+                <div class="r-layer" id="r3-scene-hook">
+                  <img class="r-photo" id="r3-img-hook" src="photo-wheel-overhead.webp" width="1024" height="683" alt="Overhead view of potter hands centering wet stoneware clay on a wheel">
+                  <div class="r-scrim-top"></div>
+                  <div class="r-scrim-bottom"></div>
+                </div>
+
+                <!-- Step 1: Pull cylinder (1.6 - 4.6s) -->
+                <div class="r-layer" id="r3-scene-pull">
+                  <img class="r-photo" id="r3-img-pull" src="photo-wheel-pull.webp" width="1024" height="683" alt="Potter hands pulling a wet stoneware wall upward in golden side light">
+                  <div class="r-scrim-top"></div>
+                  <div class="r-scrim-bottom"></div>
+                </div>
+
+                <!-- Step 2: Trim leather-hard foot (4.6 - 7.5s) -->
+                <div class="r-layer" id="r3-scene-trim">
+                  <img class="r-photo" id="r3-img-trim" src="photo-wheel-trim.webp" width="1024" height="576" alt="Clay-dusted hands trimming the rim and foot of a leather-hard stoneware bowl">
+                  <div class="r-scrim-top"></div>
+                  <div class="r-scrim-bottom"></div>
+                </div>
+
+                <!-- Step 3: Live Before & After Wipe (7.5 - 11.6s) - HERO POSTER MOMENT -->
+                <div class="r-layer" id="r3-scene-ba">
+                  <div class="r3-split-wrap">
+                    <!-- BEFORE layer (left / base) -->
+                    <img class="r-photo" id="r3-img-before" src="photo-raw-wheel-bw.webp" width="660" height="1024" alt="Raw unfired monochrome clay cylinder centered on a spinning potter wheel">
+                    <!-- AFTER layer (clipped right of wipe line) -->
+                    <div class="r3-split-after" id="r3-after-clip">
+                      <img class="r-photo" id="r3-img-after" src="photo-teacup-stack.webp" width="683" height="1024" alt="Finished high-fired speckled stoneware cups and saucers stacked on dark slate">
+                    </div>
+                    <div class="r-scrim-top"></div>
+                    <div class="r-scrim-bottom"></div>
+                    <div class="r3-split-divider" id="r3-divider">
+                      <div class="r3-split-knob" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M8 7l-5 5 5 5"/>
+                          <path d="M16 7l5 5-5 5"/>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Top 4-segment progress bar -->
+                <div class="r-top-progress" aria-hidden="true">
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r3-seg-0"></div></div>
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r3-seg-1"></div></div>
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r3-seg-2"></div></div>
+                  <div class="r-seg-track"><div class="r-seg-fill" id="r3-seg-3"></div></div>
+                </div>
+
+                <!-- Brand pill -->
+                <div class="r-brand-bar" id="r3-brand-bar">
+                  <span class="r-pill"><span class="r-pill-dot"></span>3-Step Kiln Process</span>
+                  <span class="r-pill" id="r3-step-tag">BEFORE / AFTER</span>
+                </div>
+
+                <!-- Hook Title -->
+                <div class="r1-headline-block" id="r3-head-hook">
+                  <h2 class="r1-display">
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r3-hk-1">1.2 kg raw clay</span></span>
+                    <span class="r-mask-line"><span class="r-mask-inner" id="r3-hk-2">to <em>tableware.</em></span></span>
+                  </h2>
+                </div>
+
+                <!-- Before / After Chips -->
+                <div class="r3-ba-tags" id="r3-ba-tags">
+                  <span class="r3-ba-chip">Before · Raw 20°C</span>
+                  <span class="r3-ba-chip is-after">After · Cone 9</span>
+                </div>
+
+                <!-- Step Lower Third -->
+                <div class="r-lower-third" id="r3-lt">
+                  <div class="r-lt-bar"></div>
+                  <div>
+                    <div class="r-lt-kicker" id="r3-lt-kicker">Step 03 · Reduction Firing</div>
+                    <div class="r-lt-title" id="r3-lt-title">Raw Clay vs. 1,260°C Ash Glaze</div>
+                    <div class="r-lt-sub" id="r3-lt-sub">12% kiln shrinkage · Iron speckles pulled to surface</div>
+                  </div>
+                </div>
+
+                <!-- Synced Caption Track -->
+                <div class="r-caption-wrap" id="r3-caption-wrap">
+                  <div class="r-caption-box" id="r3-caption-text">Reduction firing pulls iron speckles straight through the ash glaze.</div>
+                </div>
+
+                <!-- End Card (11.6 - 14.0s) -->
+                <div class="r-endcard" id="r3-endcard">
+                  <div class="r-end-kicker">Nelson Workshop · Open Studio</div>
+                  <h2 class="r-end-title">Watch the kiln<br>unstack live.</h2>
+                  <p class="r-end-sub">First Saturday of every month at our Tahunanui workshop.</p>
+                  <div class="r-end-cta">rindle.example/visit</div>
+                  <div class="r-end-handle">@rindlestoneware</div>
+                </div>
+
+                <!-- Safe Area Overlay -->
+                <div class="r-safe-overlay" aria-hidden="true">
+                  <div class="safe-zone-top"><span class="safe-tag">TOP 270px (14%)</span><span class="safe-tag">IG + TIKTOK</span></div>
+                  <div class="safe-zone-right">
+                    <div class="safe-mock-icon"></div>
+                    <div class="safe-mock-icon"></div>
+                    <div class="safe-mock-icon"></div>
+                    <span class="safe-tag">180px</span>
+                  </div>
+                  <div class="safe-zone-box"><span class="safe-tag is-ok">SAFE 836 × 980px</span></div>
+                  <div class="safe-zone-bottom">
+                    <span class="safe-tag" style="align-self:flex-start;">BOTTOM 670px (35% CAPTION + UI)</span>
+                    <div class="safe-mock-caption-lines">
+                      <div class="safe-mock-line" style="width:48%"></div>
+                      <div class="safe-mock-line" style="width:88%"></div>
+                      <div class="safe-mock-line" style="width:66%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Single-Reel Inspector Panel (visible when focused on one reel) -->
+        <aside class="inspector-panel" id="inspectorPanel" aria-label="Selected reel beat cues and export call">
+          <div>
+            <h2 class="insp-heading" id="inspTitle">01 · Product teaser</h2>
+            <p class="insp-sub" id="inspDesc">Fast-cut Batch 14 stoneware launch reel with lower-third specs and synced captions.</p>
+          </div>
+          <div>
+            <div class="section-kicker" style="margin-bottom:8px;">Beat cues (click to seek)</div>
+            <ul class="cue-list" id="inspCueList"></ul>
+          </div>
+          <div>
+            <div class="section-kicker" style="margin-bottom:8px;">Deterministic frame call</div>
+            <div class="insp-code" id="inspCode">window.renderAt("reel-drop", 2.40)</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Quiet Transport Dock -->
+      <div class="transport-dock" role="region" aria-label="Playback transport controls">
+        <div class="transport-controls">
+          <button class="t-btn is-primary" type="button" id="playPauseBtn" aria-label="Pause playback" title="Play or Pause (Space)">
+            <svg id="iconPause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"/>
+              <rect x="14" y="4" width="4" height="16" rx="1"/>
+            </svg>
+            <svg id="iconPlay" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none;">
+              <polygon points="6,4 20,12 6,20"/>
+            </svg>
+          </button>
+          <button class="t-btn" type="button" id="stepBackBtn" aria-label="Previous frame" title="Step back 1 frame (Left arrow)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="19 20 9 12 19 4 19 20"/>
+              <line x1="5" y1="19" x2="5" y2="5"/>
+            </svg>
+          </button>
+          <button class="t-btn" type="button" id="stepFwdBtn" aria-label="Next frame" title="Step forward 1 frame (Right arrow)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 4 15 12 5 20 5 4"/>
+              <line x1="19" y1="5" x2="19" y2="19"/>
+            </svg>
+          </button>
+          <button class="t-btn" type="button" id="restartBtn" aria-label="Restart from frame 0" title="Jump to 00:00 (Home)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="scrubber-group">
+          <div class="scrubber-meta">
+            <span class="scrubber-active-name" id="scrubberActiveLabel">01 · Product teaser (active scrubber)</span>
+            <span class="timecode" id="timecodeDisplay" aria-live="off">00:02.12 <span class="timecode-muted">· F072 / 360</span></span>
+          </div>
+          <div class="scrubber-track-wrap">
+            <input class="scrubber-range" type="range" id="scrubber" min="0" max="360" step="1" value="72" aria-label="Scrub timeline frame">
+          </div>
+        </div>
+
+        <div class="transport-right">
+          <button class="chrome-toggle" type="button" id="loopBtn" aria-pressed="true" aria-label="Toggle loop playback">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="17 2 21 6 17 10"/>
+              <path d="M3 11v-1a4 4 0 0 1 4-4h14"/>
+              <polyline points="7 22 3 18 7 14"/>
+              <path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+            </svg>
+            <span class="toggle-long">Loop</span>
+          </button>
+          <span class="fps-pill" id="motionStatusPill">30 fps</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Below the Fold: Cue Sheets & Technical Export Reference -->
+    <div class="below-fold">
+      <section class="section-wrap" aria-labelledby="cue-sheet-heading">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Composition Architecture</p>
+            <h2 class="section-title" id="cue-sheet-heading">Three reel structures, one deterministic clock</h2>
+            <p class="section-desc">Every cut, wipe, mask reveal, and caption word is calculated from a single seconds value. Click any beat below to jump the player to that exact frame.</p>
+          </div>
+          <a class="chrome-link" href="components.html">Inspect looping parts library</a>
+        </div>
+
+        <div class="cue-sheets-grid" id="cueSheetsGrid"></div>
+
+        <div class="spec-grid">
+          <div class="spec-panel">
+            <h3>Universal 9:16 Safe-Area Geometry (1080 × 1920)</h3>
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>Zone</th>
+                  <th>Platform UI Covered</th>
+                  <th>Reserved Margin</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Top header</td>
+                  <td>Reels camera, TikTok Following / For You tabs</td>
+                  <td>270 px (14%)</td>
+                </tr>
+                <tr>
+                  <td>Bottom stack</td>
+                  <td>Account handle, caption text, audio ticker</td>
+                  <td>670 px (35%)</td>
+                </tr>
+                <tr>
+                  <td>Right rail</td>
+                  <td>Like, comment, bookmark, share action column</td>
+                  <td>180 px (16.7%)</td>
+                </tr>
+                <tr>
+                  <td>Left edge</td>
+                  <td>Device screen bleed and rounded corners</td>
+                  <td>64 px (6%)</td>
+                </tr>
+                <tr>
+                  <td>Safe text box</td>
+                  <td>Hooks, lower thirds, captions, end-card CTA</td>
+                  <td>836 × 980 px</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="spec-panel">
+            <h3>Deterministic MP4 Export (Playwright + ffmpeg)</h3>
+            <p style="margin:0; color:var(--ink-2); font-size:13px;">
+              Open <code style="font-family:var(--font-mono); color:var(--ink);">index.html?export=reel-drop</code> at a 540 × 960 viewport with <code style="font-family:var(--font-mono); color:var(--ink);">deviceScaleFactor: 2</code> to render clean borderless 1080 × 1920 PNG frames via <code style="font-family:var(--font-mono); color:var(--ink);">window.renderAt(reelId, seconds)</code>, then assemble with ffmpeg. Full runnable script in <code style="font-family:var(--font-mono); color:var(--ink);">export.md</code>.
+            </p>
+            <pre class="code-box"><code>// Render frame f of 360 at 30 fps
+await page.evaluate(
+  ([id, s]) =&gt; window.renderAt(id, s),
+  ["reel-drop", f / 30]
+);
+
+// Encode 1080x1920 H.264 MP4 at 30 fps
+ffmpeg -framerate 30 -i frames/frame_%04d.png \
+  -c:v libx264 -pix_fmt yuv420p -crf 18 reel-drop.mp4</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <footer class="studio-footer">
+        <div class="studio-footer-inner">
+          <span>Rindle Stoneware · Small-batch stoneware workshop, Nelson, New Zealand · rindle.example</span>
+          <span><a href="components.html">Components library</a> · <a href="#stage">Back to screening stage</a></span>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const FPS = 30;
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const seg = (t, a, b) => clamp01((t - a) / (b - a));
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const easeOutCubic = (p) => 1 - Math.pow(1 - clamp01(p), 3);
+      const easeInOutQuart = (p) => {
+        const x = clamp01(p);
+        return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+      };
+      const easeOutExpo = (p) => {
+        const x = clamp01(p);
+        return x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
+      };
+
+      const REELS = {
+        "reel-drop": {
+          id: "reel-drop",
+          title: "01 · Product teaser",
+          subtitle: "Batch 14: Iron & Ash",
+          desc: "Fast-cut stoneware product drop with a first-second hook, lower-third specs, numbered run meter, and Friday release end card.",
+          duration: 12.0,
+          totalFrames: 360,
+          posterTime: 2.4,
+          startOffset: 1.8,
+          cues: [
+            { label: "Hook · Fired 38 hours", start: 0.0, end: 1.5, jump: 0.6 },
+            { label: "Product 1 · Iron-Slip Teapot", start: 1.5, end: 4.9, jump: 2.4 },
+            { label: "Product 2 · Oak Table Mug", start: 4.9, end: 7.7, jump: 5.8 },
+            { label: "Sweep · 42 Numbered Vessels", start: 7.7, end: 9.8, jump: 8.6 },
+            { label: "End Card · Opens Friday", start: 9.8, end: 12.0, jump: 10.8 }
+          ]
+        },
+        "reel-tip": {
+          id: "reel-tip",
+          title: "02 · Kinetic type tip",
+          subtitle: "3 Tests of High-Fire Stoneware",
+          desc: "Editorial kinetic typography reel on warm bone linen with active word-by-word caption highlights and kiln-note callouts.",
+          duration: 10.0,
+          totalFrames: 300,
+          posterTime: 4.8,
+          startOffset: 3.9,
+          cues: [
+            { label: "Hook · 3 tests before you buy", start: 0.0, end: 1.3, jump: 0.6 },
+            { label: "Beat 01 · Tap the rim", start: 1.3, end: 3.4, jump: 2.3 },
+            { label: "Beat 02 · Check the raw foot", start: 3.4, end: 6.4, jump: 4.8 },
+            { label: "Beat 03 · Weigh in one hand", start: 6.4, end: 8.2, jump: 7.2 },
+            { label: "End Card · Save this guide", start: 8.2, end: 10.0, jump: 9.1 }
+          ]
+        },
+        "reel-process": {
+          id: "reel-process",
+          title: "03 · Before & after",
+          subtitle: "Wet Clay to Cone 9 Stoneware",
+          desc: "Three-step studio pottery how-to culminating in a live animated before-and-after wipe comparing raw wheel clay with 1,260°C stoneware.",
+          duration: 14.0,
+          totalFrames: 420,
+          posterTime: 9.4,
+          startOffset: 8.4,
+          cues: [
+            { label: "Hook · 1.2 kg raw clay", start: 0.0, end: 1.6, jump: 0.7 },
+            { label: "Step 01 · Center & pull walls", start: 1.6, end: 4.6, jump: 2.9 },
+            { label: "Step 02 · Leather-hard foot trim", start: 4.6, end: 7.5, jump: 5.9 },
+            { label: "Step 03 · Before & after wipe", start: 7.5, end: 11.6, jump: 9.4 },
+            { label: "End Card · Open Kiln Saturday", start: 11.6, end: 14.0, jump: 12.6 }
+          ]
+        }
+      };
+
+      const REEL_ORDER = ["reel-drop", "reel-tip", "reel-process"];
+      const el = (id) => document.getElementById(id);
+
+      // Helper to render word-by-word active caption HTML deterministically
+      function renderActiveCaption(container, words, localProgress) {
+        const activeIdx = Math.min(words.length - 1, Math.floor(clamp01(localProgress) * words.length));
+        let html = "";
+        for (let i = 0; i < words.length; i++) {
+          const cls = i < activeIdx ? "r-caption-word is-past" : i === activeIdx ? "r-caption-word is-now" : "r-caption-word";
+          html += `<span class="${cls}">${words[i]}</span>${i < words.length - 1 ? " " : ""}`;
+        }
+        container.innerHTML = html;
+      }
+
+      /* -----------------------------------------------------------
+       * REEL 1 RENDERER: Product Teaser ("Batch 14: Iron & Ash")
+       * ----------------------------------------------------------- */
+      function drawReelDrop(rawT) {
+        const dur = REELS["reel-drop"].duration;
+        const t = ((rawT % dur) + dur) % dur;
+
+        // Top 4-segment progress bar
+        el("r1-seg-0").style.width = `${seg(t, 0, 4.9) * 100}%`;
+        el("r1-seg-1").style.width = `${seg(t, 4.9, 7.7) * 100}%`;
+        el("r1-seg-2").style.width = `${seg(t, 7.7, 9.8) * 100}%`;
+        el("r1-seg-3").style.width = `${seg(t, 9.8, 12.0) * 100}%`;
+
+        // Scene 1: Iron Teapot (0.0 - 5.1s)
+        const s1Scale = lerp(1.10, 1.02, easeOutCubic(seg(t, 0, 4.9)));
+        el("r1-img-teapot").style.transform = `scale(${s1Scale.toFixed(4)})`;
+        el("r1-scene-teapot").style.opacity = t < 5.3 ? "1" : "0";
+
+        // Scene 2: Oak Mug wipes in smoothly from right (4.75 - 5.15s)
+        const wipe2 = easeInOutQuart(seg(t, 4.75, 5.15));
+        const s2Scale = lerp(1.08, 1.00, easeOutCubic(seg(t, 4.9, 7.7)));
+        el("r1-scene-mug").style.clipPath = `inset(0 0 0 ${((1 - wipe2) * 100).toFixed(2)}%)`;
+        el("r1-scene-mug").style.opacity = wipe2 > 0.001 ? "1" : "0";
+        el("r1-img-mug").style.transform = `scale(${s2Scale.toFixed(4)})`;
+
+        // Scene 3: Celadon Vessels whip-push from bottom (7.55 - 7.95s)
+        const push3 = easeOutExpo(seg(t, 7.55, 7.95));
+        const s3Scale = lerp(1.07, 1.01, easeOutCubic(seg(t, 7.7, 9.8)));
+        el("r1-scene-celadon").style.transform = `translateY(${((1 - push3) * 100).toFixed(2)}%)`;
+        el("r1-scene-celadon").style.opacity = push3 > 0.001 ? "1" : "0";
+        el("r1-img-celadon").style.transform = `scale(${s3Scale.toFixed(4)})`;
+
+        // Hook & Teapot Headline (visible 0.0 - 4.75s)
+        const h1In1 = easeOutCubic(seg(t, 0.08, 0.52));
+        const h1In2 = easeOutCubic(seg(t, 0.22, 0.68));
+        const h1Out = 1 - easeOutCubic(seg(t, 4.62, 4.92));
+        el("r1-head-hook").style.opacity = h1Out.toFixed(3);
+        el("r1-h1-l1").style.transform = `translateY(${((1 - h1In1) * 105).toFixed(1)}%)`;
+        el("r1-h1-l2").style.transform = `translateY(${((1 - h1In2) * 105).toFixed(1)}%)`;
+
+        // Teapot Lower Third (enters at 1.25s, exits at 4.75s)
+        const ltIn = easeOutCubic(seg(t, 1.25, 1.70));
+        const ltOut = 1 - easeOutCubic(seg(t, 4.62, 4.92));
+        const ltVis = ltIn * ltOut;
+        el("r1-lt-teapot").style.opacity = ltVis.toFixed(3);
+        el("r1-lt-teapot").style.transform = `translateY(${((1 - ltIn) * 26).toFixed(1)}px)`;
+
+        // Mug Headline & Spec Chips (4.95 - 7.6s)
+        const h2In1 = easeOutCubic(seg(t, 4.95, 5.40));
+        const h2In2 = easeOutCubic(seg(t, 5.12, 5.58));
+        const h2Out = 1 - easeOutCubic(seg(t, 7.35, 7.65));
+        el("r1-head-mug").style.opacity = (seg(t, 4.88, 5.08) * h2Out).toFixed(3);
+        el("r1-h2-l1").style.transform = `translateY(${((1 - h2In1) * 105).toFixed(1)}%)`;
+        el("r1-h2-l2").style.transform = `translateY(${((1 - h2In2) * 105).toFixed(1)}%)`;
+
+        const specsIn = easeOutCubic(seg(t, 5.30, 5.75));
+        el("r1-specs-mug").style.opacity = (specsIn * h2Out).toFixed(3);
+        el("r1-specs-mug").style.transform = `translateY(${((1 - specsIn) * 18).toFixed(1)}px)`;
+
+        // Celadon Batch Meter (7.80 - 9.75s)
+        const meterIn = easeOutCubic(seg(t, 7.80, 8.25));
+        const meterOut = 1 - easeOutCubic(seg(t, 9.55, 9.85));
+        const meterFill = lerp(18, 86, easeOutCubic(seg(t, 7.95, 9.35)));
+        el("r1-meter").style.opacity = (meterIn * meterOut).toFixed(3);
+        el("r1-meter").style.transform = `translateY(${((1 - meterIn) * 22).toFixed(1)}px)`;
+        el("r1-meter-bar").style.width = `${meterFill.toFixed(1)}%`;
+        el("r1-meter-count").textContent = `${Math.round(lerp(8, 42, easeOutCubic(seg(t, 7.95, 9.35))))} numbered`;
+
+        // Temp pill updates with scene
+        el("r1-temp-pill").textContent = t < 4.9 ? "1,260°C" : t < 7.7 ? "395 g" : "42 PCS";
+
+        // Synced captions
+        const capWrap = el("r1-caption-wrap");
+        const capBox = el("r1-caption-text");
+        const capOut = 1 - easeOutCubic(seg(t, 9.55, 9.85));
+        capWrap.style.opacity = capOut.toFixed(3);
+        if (t < 1.5) {
+          capBox.textContent = "Small-batch reduction stoneware, fired 38 hours in Nelson.";
+        } else if (t < 4.9) {
+          capBox.textContent = "Hand-thrown black iron slip, sealed inside with clear ash glaze.";
+        } else if (t < 7.7) {
+          capBox.textContent = "Dense stoneware base holds filter coffee hot 18 minutes longer.";
+        } else {
+          capBox.textContent = "Every vessel stamped and numbered before the kiln cools.";
+        }
+
+        // End card mask rise (9.75 - 12.0s)
+        const endIn = easeInOutQuart(seg(t, 9.70, 10.20));
+        el("r1-endcard").style.opacity = endIn > 0.001 ? "1" : "0";
+        el("r1-endcard").style.clipPath = `inset(${((1 - endIn) * 100).toFixed(2)}% 0 0 0)`;
+        el("r1-brand-bar").style.opacity = (1 - endIn).toFixed(3);
+      }
+
+      /* -----------------------------------------------------------
+       * REEL 2 RENDERER: Kinetic Type Tip ("3 Tests of Stoneware")
+       * ----------------------------------------------------------- */
+      function drawReelTip(rawT) {
+        const dur = REELS["reel-tip"].duration;
+        const t = ((rawT % dur) + dur) % dur;
+
+        el("r2-seg-0").style.width = `${seg(t, 0, 1.3) * 100}%`;
+        el("r2-seg-1").style.width = `${seg(t, 1.3, 3.4) * 100}%`;
+        el("r2-seg-2").style.width = `${seg(t, 3.4, 6.4) * 100}%`;
+        el("r2-seg-3").style.width = `${seg(t, 6.4, 10.0) * 100}%`;
+
+        // Subtle drift on architectural studio grid
+        const texShift = lerp(0, -18, t / dur);
+        el("r2-texture").style.transform = `translateY(${texShift.toFixed(1)}px)`;
+
+        // Beat counter pill
+        el("r2-step-counter").textContent = t < 1.3 ? "INTRO" : t < 3.4 ? "01 / 03" : t < 6.4 ? "02 / 03" : "03 / 03";
+
+        // Hook (0.0 - 1.3s)
+        const hkOut = 1 - easeOutCubic(seg(t, 1.08, 1.32));
+        el("r2-beat-hook").style.opacity = hkOut.toFixed(3);
+        el("r2-hk-1").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 0.04, 0.36))) * 105).toFixed(1)}%)`;
+        el("r2-hk-2").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 0.14, 0.48))) * 105).toFixed(1)}%)`;
+        el("r2-hk-3").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 0.24, 0.58))) * 105).toFixed(1)}%)`;
+
+        // Beat 01 (1.3 - 3.4s)
+        const b1In = easeOutCubic(seg(t, 1.28, 1.62));
+        const b1Out = 1 - easeOutCubic(seg(t, 3.15, 3.42));
+        el("r2-beat-1").style.opacity = (b1In * b1Out).toFixed(3);
+        el("r2-b1-1").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 1.32, 1.68))) * 105).toFixed(1)}%)`;
+        el("r2-b1-2").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 1.46, 1.84))) * 105).toFixed(1)}%)`;
+        const c1In = easeOutCubic(seg(t, 1.65, 2.05));
+        el("r2-card-1").style.opacity = (c1In * b1Out).toFixed(3);
+        el("r2-card-1").style.transform = `translateY(${((1 - c1In) * 24).toFixed(1)}px)`;
+
+        // Beat 02 (3.4 - 6.4s) - HERO POSTER MOMENT (t = 4.8s)
+        const b2In = easeOutCubic(seg(t, 3.38, 3.72));
+        const b2Out = 1 - easeOutCubic(seg(t, 6.18, 6.45));
+        el("r2-beat-2").style.opacity = (b2In * b2Out).toFixed(3);
+        el("r2-b2-1").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 3.42, 3.78))) * 105).toFixed(1)}%)`;
+        el("r2-b2-2").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 3.56, 3.92))) * 105).toFixed(1)}%)`;
+        const c2In = easeOutCubic(seg(t, 3.70, 4.10));
+        el("r2-card-2").style.opacity = (c2In * b2Out).toFixed(3);
+        el("r2-card-2").style.transform = `translateY(${((1 - c2In) * 24).toFixed(1)}px)`;
+
+        // Beat 03 (6.4 - 8.2s)
+        const b3In = easeOutCubic(seg(t, 6.38, 6.72));
+        const b3Out = 1 - easeOutCubic(seg(t, 7.95, 8.22));
+        el("r2-beat-3").style.opacity = (b3In * b3Out).toFixed(3);
+        el("r2-b3-1").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 6.42, 6.78))) * 105).toFixed(1)}%)`;
+        el("r2-b3-2").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 6.56, 6.92))) * 105).toFixed(1)}%)`;
+        const c3In = easeOutCubic(seg(t, 6.70, 7.10));
+        el("r2-card-3").style.opacity = (c3In * b3Out).toFixed(3);
+        el("r2-card-3").style.transform = `translateY(${((1 - c3In) * 24).toFixed(1)}px)`;
+
+        // Word-by-word active highlighted captions
+        const capWrap = el("r2-caption-wrap");
+        const capEl = el("r2-caption-text");
+        const capOut = 1 - easeOutCubic(seg(t, 8.0, 8.25));
+        capWrap.style.opacity = capOut.toFixed(3);
+        if (t < 1.3) {
+          renderActiveCaption(capEl, ["Three", "quick", "checks", "to", "spot", "real", "high-fire", "stoneware."], seg(t, 0.1, 1.2));
+        } else if (t < 3.4) {
+          renderActiveCaption(capEl, ["True", "vitrified", "stoneware", "rings", "clear,", "never", "dull."], seg(t, 1.35, 3.2));
+        } else if (t < 6.4) {
+          renderActiveCaption(capEl, ["Dense", "unglazed", "grog", "with", "zero", "chalk", "means", "1,260°C", "firing."], seg(t, 3.45, 6.2));
+        } else {
+          renderActiveCaption(capEl, ["Weight", "sits", "low", "in", "the", "base", "so", "the", "rim", "drinks", "thin."], seg(t, 6.45, 8.0));
+        }
+
+        // End card (8.2 - 10.0s)
+        const endIn = easeInOutQuart(seg(t, 8.15, 8.62));
+        el("r2-endcard").style.opacity = endIn > 0.001 ? "1" : "0";
+        el("r2-endcard").style.clipPath = `inset(${((1 - endIn) * 100).toFixed(2)}% 0 0 0)`;
+        el("r2-brand-bar").style.opacity = (1 - endIn).toFixed(3);
+      }
+
+      /* -----------------------------------------------------------
+       * REEL 3 RENDERER: Before & After / 3-Step How-To
+       * ----------------------------------------------------------- */
+      function drawReelProcess(rawT) {
+        const dur = REELS["reel-process"].duration;
+        const t = ((rawT % dur) + dur) % dur;
+
+        el("r3-seg-0").style.width = `${seg(t, 0, 1.6) * 100}%`;
+        el("r3-seg-1").style.width = `${seg(t, 1.6, 4.6) * 100}%`;
+        el("r3-seg-2").style.width = `${seg(t, 4.6, 7.5) * 100}%`;
+        el("r3-seg-3").style.width = `${seg(t, 7.5, 14.0) * 100}%`;
+
+        // Scene 0: Hook overhead wheel (0.0 - 1.8s)
+        const hookRot = lerp(0, 10, seg(t, 0, 1.8));
+        el("r3-img-hook").style.transform = `scale(1.14) rotate(${hookRot.toFixed(2)}deg)`;
+        el("r3-scene-hook").style.opacity = t < 2.0 ? "1" : "0";
+
+        // Scene 1: Step 1 Pull (1.5 - 4.8s)
+        const p1 = easeInOutQuart(seg(t, 1.45, 1.85));
+        el("r3-scene-pull").style.clipPath = `inset(0 0 0 ${((1 - p1) * 100).toFixed(2)}%)`;
+        el("r3-scene-pull").style.opacity = p1 > 0.001 ? "1" : "0";
+        el("r3-img-pull").style.transform = `scale(${lerp(1.09, 1.01, seg(t, 1.6, 4.6)).toFixed(4)})`;
+
+        // Scene 2: Step 2 Trim (4.5 - 7.7s)
+        const p2 = easeInOutQuart(seg(t, 4.45, 4.85));
+        el("r3-scene-trim").style.clipPath = `inset(0 0 0 ${((1 - p2) * 100).toFixed(2)}%)`;
+        el("r3-scene-trim").style.opacity = p2 > 0.001 ? "1" : "0";
+        el("r3-img-trim").style.transform = `scale(${lerp(1.08, 1.01, seg(t, 4.6, 7.5)).toFixed(4)})`;
+
+        // Scene 3: Before & After Split Wipe (7.4 - 11.8s) - HERO POSTER MOMENT (t = 9.4s)
+        const p3 = easeOutExpo(seg(t, 7.35, 7.78));
+        el("r3-scene-ba").style.opacity = p3.toFixed(3);
+        // Smooth deterministic wipe curve: sweeps across frame, staying balanced around 38%..62% during the hero window
+        let splitPct = 50;
+        if (t < 8.6) {
+          splitPct = lerp(74, 38, easeInOutQuart(seg(t, 7.6, 8.6)));
+        } else if (t < 10.2) {
+          splitPct = lerp(38, 56, easeInOutQuart(seg(t, 8.6, 10.2)));
+        } else {
+          splitPct = lerp(56, 36, easeInOutQuart(seg(t, 10.2, 11.5)));
+        }
+        el("r3-after-clip").style.clipPath = `inset(0 0 0 ${splitPct.toFixed(2)}%)`;
+        el("r3-divider").style.left = `${splitPct.toFixed(2)}%`;
+        el("r3-img-before").style.transform = `scale(${lerp(1.04, 1.09, seg(t, 7.5, 11.6)).toFixed(4)})`;
+        el("r3-img-after").style.transform = `scale(${lerp(1.08, 1.02, seg(t, 7.5, 11.6)).toFixed(4)})`;
+
+        // Hook Headline (0.0 - 1.5s)
+        const hkOut = 1 - easeOutCubic(seg(t, 1.32, 1.58));
+        el("r3-head-hook").style.opacity = hkOut.toFixed(3);
+        el("r3-hk-1").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 0.08, 0.46))) * 105).toFixed(1)}%)`;
+        el("r3-hk-2").style.transform = `translateY(${((1 - easeOutCubic(seg(t, 0.22, 0.60))) * 105).toFixed(1)}%)`;
+
+        // Before / After top tags (7.6 - 11.5s)
+        const baVis = easeOutCubic(seg(t, 7.55, 7.95)) * (1 - easeOutCubic(seg(t, 11.35, 11.65)));
+        el("r3-ba-tags").style.opacity = baVis.toFixed(3);
+
+        // Step tag & Lower Third
+        const lt = el("r3-lt");
+        const ltShow = seg(t, 1.65, 2.0) * (1 - easeOutCubic(seg(t, 11.35, 11.65)));
+        lt.style.opacity = ltShow.toFixed(3);
+
+        const capWrap = el("r3-caption-wrap");
+        const capBox = el("r3-caption-text");
+        capWrap.style.opacity = (1 - easeOutCubic(seg(t, 11.35, 11.65))).toFixed(3);
+
+        if (t < 1.6) {
+          el("r3-step-tag").textContent = "INTRO";
+          capBox.textContent = "Watch 1.2 kg of Nelson clay become high-fired stoneware.";
+        } else if (t < 4.6) {
+          el("r3-step-tag").textContent = "STEP 01 / 03";
+          el("r3-lt-kicker").textContent = "Step 01 · Wheel Throw";
+          el("r3-lt-title").textContent = "Center & Pull 5 mm Wall";
+          el("r3-lt-sub").textContent = "180 rpm · Double-wedged river clay";
+          capBox.textContent = "Nelson river stoneware wedged twice and pulled 5 mm thick.";
+        } else if (t < 7.5) {
+          el("r3-step-tag").textContent = "STEP 02 / 03";
+          el("r3-lt-kicker").textContent = "Step 02 · Leather-Hard Trim";
+          el("r3-lt-title").textContent = "Carve Recessed Foot Ring";
+          el("r3-lt-sub").textContent = "36 hours air dry · Raw grog base";
+          capBox.textContent = "Air-dried 36 hours, then trimmed cleanly to a recessed foot.";
+        } else {
+          el("r3-step-tag").textContent = "BEFORE / AFTER";
+          el("r3-lt-kicker").textContent = "Step 03 · Reduction Firing";
+          el("r3-lt-title").textContent = "Raw Clay vs. 1,260°C Ash Glaze";
+          el("r3-lt-sub").textContent = "12% shrinkage · Iron speckles pulled out";
+          capBox.textContent = "Reduction firing pulls iron speckles right through the ash glaze.";
+        }
+
+        // End card (11.55 - 14.0s)
+        const endIn = easeInOutQuart(seg(t, 11.55, 12.05));
+        el("r3-endcard").style.opacity = endIn > 0.001 ? "1" : "0";
+        el("r3-endcard").style.clipPath = `inset(${((1 - endIn) * 100).toFixed(2)}% 0 0 0)`;
+        el("r3-brand-bar").style.opacity = (1 - endIn).toFixed(3);
+      }
+
+      const RENDERERS = {
+        "reel-drop": drawReelDrop,
+        "reel-tip": drawReelTip,
+        "reel-process": drawReelProcess
+      };
+
+      /* -----------------------------------------------------------
+       * PLAYER STATE & DETERMINISTIC API
+       * ----------------------------------------------------------- */
+      const params = new URLSearchParams(window.location.search);
+      const exportTarget = params.get("export");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const state = {
+        view: "all",
+        activeReel: "reel-drop",
+        playing: !reducedMotion && !exportTarget,
+        loop: true,
+        safeArea: false,
+        times: {
+          "reel-drop": reducedMotion ? REELS["reel-drop"].posterTime : REELS["reel-drop"].startOffset,
+          "reel-tip": reducedMotion ? REELS["reel-tip"].posterTime : REELS["reel-tip"].startOffset,
+          "reel-process": reducedMotion ? REELS["reel-process"].posterTime : REELS["reel-process"].startOffset
+        }
+      };
+
+      function formatTimecode(seconds, totalFrames) {
+        const clamped = Math.max(0, seconds);
+        const frame = Math.min(totalFrames - 1, Math.floor(clamped * FPS + 1e-6));
+        const wholeSec = Math.floor(frame / FPS);
+        const remFrames = frame % FPS;
+        const mm = String(Math.floor(wholeSec / 60)).padStart(2, "0");
+        const ss = String(wholeSec % 60).padStart(2, "0");
+        const ff = String(remFrames).padStart(2, "0");
+        const fStr = String(frame).padStart(3, "0");
+        return { text: `${mm}:${ss}.${ff}`, frame, fStr, totalFrames };
+      }
+
+      function syncTransportUI() {
+        const meta = REELS[state.activeReel];
+        const t = state.times[state.activeReel];
+        const tc = formatTimecode(t, meta.totalFrames);
+
+        el("scrubberActiveLabel").textContent = `${meta.title} · ${meta.subtitle}`;
+        el("timecodeDisplay").innerHTML = `${tc.text} <span class="timecode-muted">· F${tc.fStr} / ${meta.totalFrames}</span>`;
+
+        const scrubber = el("scrubber");
+        scrubber.max = String(meta.totalFrames - 1);
+        scrubber.value = String(tc.frame);
+
+        el("iconPause").style.display = state.playing ? "block" : "none";
+        el("iconPlay").style.display = state.playing ? "none" : "block";
+        el("playPauseBtn").setAttribute("aria-label", state.playing ? "Pause playback" : "Play reels");
+        el("loopBtn").setAttribute("aria-pressed", String(state.loop));
+        el("safeAreaBtn").setAttribute("aria-checked", String(state.safeArea));
+        document.body.classList.toggle("show-safe-area", state.safeArea);
+
+        el("motionStatusPill").textContent = reducedMotion ? "Static · Reduced motion" : "30 fps";
+
+        // Update inspector code & active cue highlight
+        el("inspCode").textContent = `window.renderAt("${meta.id}", ${t.toFixed(2)})`;
+        const cueBtns = el("inspCueList").querySelectorAll(".cue-btn");
+        meta.cues.forEach((cue, i) => {
+          if (cueBtns[i]) {
+            const isCur = t >= cue.start && (t < cue.end || (i === meta.cues.length - 1 && t <= cue.end));
+            cueBtns[i].classList.toggle("is-current", isCur);
+          }
+        });
+      }
+
+      function renderReelFrame(reelId, seconds) {
+        const meta = REELS[reelId];
+        if (!meta) return null;
+        const clamped = Math.max(0, Math.min(meta.duration - 1 / FPS, Number(seconds) || 0));
+        state.times[reelId] = clamped;
+        RENDERERS[reelId](clamped);
+        return {
+          reelId,
+          seconds: Number(clamped.toFixed(4)),
+          frame: Math.floor(clamped * FPS + 1e-6),
+          totalFrames: meta.totalFrames
+        };
+      }
+
+      // Public Deterministic Render API for Playwright + ffmpeg export
+      window.REELS = REELS;
+      window.renderAt = function renderAt(reelId, seconds) {
+        const id = REELS[reelId] ? reelId : state.activeReel;
+        state.playing = false;
+        const res = renderReelFrame(id, seconds);
+        if (id === state.activeReel) syncTransportUI();
+        return res;
+      };
+
+      // Responsive canvas scaling (540x960 internal coords -> exact fit in .reel-viewport)
+      function rescaleCanvases() {
+        if (exportTarget) return;
+        document.querySelectorAll(".reel-viewport").forEach((vp) => {
+          const canvas = vp.querySelector(".reel-canvas");
+          if (!canvas) return;
+          const w = vp.clientWidth;
+          if (w > 0) {
+            const scale = w / 540;
+            canvas.style.transform = `scale(${scale.toFixed(5)})`;
+          }
+        });
+      }
+
+      const ro = new ResizeObserver(rescaleCanvases);
+      document.querySelectorAll(".reel-viewport").forEach((vp) => ro.observe(vp));
+
+      // Build Inspector Cue List for active reel
+      function rebuildInspector() {
+        const meta = REELS[state.activeReel];
+        el("inspTitle").textContent = `${meta.title} · ${meta.subtitle}`;
+        el("inspDesc").textContent = meta.desc;
+        const list = el("inspCueList");
+        list.innerHTML = "";
+        meta.cues.forEach((cue) => {
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cue-btn";
+          const fStart = String(Math.round(cue.start * FPS)).padStart(3, "0");
+          const fEnd = String(Math.round(cue.end * FPS)).padStart(3, "0");
+          btn.innerHTML = `<span class="cue-label">${cue.label}</span><span class="cue-time">F${fStart}–${fEnd}</span>`;
+          btn.addEventListener("click", () => {
+            state.playing = false;
+            renderReelFrame(meta.id, cue.jump);
+            syncTransportUI();
+          });
+          li.appendChild(btn);
+          list.appendChild(li);
+        });
+      }
+
+      // Build Below-the-fold Cue Sheets
+      function buildCueSheets() {
+        const grid = el("cueSheetsGrid");
+        grid.innerHTML = "";
+        REEL_ORDER.forEach((id) => {
+          const meta = REELS[id];
+          const card = document.createElement("article");
+          card.className = "sheet-card";
+          card.innerHTML = `
+            <div class="sheet-card-top">
+              <h3 class="sheet-card-title">${meta.title}</h3>
+              <span class="sheet-card-meta">${meta.duration.toFixed(1)}s · ${meta.totalFrames}f</span>
+            </div>
+            <p style="margin:0; font-size:12px; color:var(--ink-2);">${meta.desc}</p>
+          `;
+          const ul = document.createElement("ul");
+          ul.className = "sheet-beat-list";
+          meta.cues.forEach((cue) => {
+            const li = document.createElement("li");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "sheet-beat-btn";
+            btn.innerHTML = `<span class="sheet-beat-range">${cue.start.toFixed(1)}s–${cue.end.toFixed(1)}s</span><span>${cue.label}</span>`;
+            btn.addEventListener("click", () => {
+              setActiveReel(id);
+              state.playing = false;
+              renderReelFrame(id, cue.jump);
+              syncTransportUI();
+              el("stage").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+            });
+            li.appendChild(btn);
+            ul.appendChild(li);
+          });
+          card.appendChild(ul);
+          grid.appendChild(card);
+        });
+      }
+
+      function setActiveReel(reelId) {
+        if (!REELS[reelId]) return;
+        state.activeReel = reelId;
+        document.querySelectorAll(".reel-slot").forEach((slot) => {
+          slot.classList.toggle("is-active", slot.dataset.reelSlot === reelId);
+        });
+        rebuildInspector();
+        syncTransportUI();
+      }
+
+      function setView(view) {
+        state.view = view;
+        const isSingle = view !== "all";
+        el("reelsGrid").classList.toggle("is-single", isSingle);
+        el("stageInner").classList.toggle("is-single", isSingle);
+
+        document.querySelectorAll(".switcher-btn").forEach((btn) => {
+          btn.setAttribute("aria-selected", String(btn.dataset.view === view));
+        });
+
+        document.querySelectorAll(".reel-slot").forEach((slot) => {
+          slot.classList.toggle("is-focused", isSingle && slot.dataset.reelSlot === view);
+        });
+
+        if (isSingle) setActiveReel(view);
+        requestAnimationFrame(rescaleCanvases);
+      }
+
+      // Wire controls
+      document.querySelectorAll(".switcher-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setView(btn.dataset.view));
+      });
+
+      document.querySelectorAll("[data-select-reel]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.selectReel;
+          if (state.view === "all") {
+            setActiveReel(id);
+          } else {
+            setView(id);
+          }
+        });
+      });
+
+      document.querySelectorAll(".reel-viewport").forEach((vp) => {
+        vp.addEventListener("click", () => {
+          const id = vp.dataset.viewport;
+          if (state.activeReel !== id) {
+            setActiveReel(id);
+          } else {
+            state.playing = !state.playing;
+            syncTransportUI();
+          }
+        });
+        vp.addEventListener("keydown", (e) => {
+          const id = vp.dataset.viewport;
+          if (e.key === "Enter") {
+            e.preventDefault();
+            setView(state.view === id ? "all" : id);
+          } else if (e.key === " ") {
+            e.preventDefault();
+            setActiveReel(id);
+            state.playing = !state.playing;
+            syncTransportUI();
+          }
+        });
+      });
+
+      el("playPauseBtn").addEventListener("click", () => {
+        state.playing = !state.playing;
+        syncTransportUI();
+      });
+
+      el("stepBackBtn").addEventListener("click", () => {
+        state.playing = false;
+        const meta = REELS[state.activeReel];
+        const nextT = Math.max(0, state.times[state.activeReel] - 1 / FPS);
+        renderReelFrame(state.activeReel, nextT);
+        syncTransportUI();
+      });
+
+      el("stepFwdBtn").addEventListener("click", () => {
+        state.playing = false;
+        const meta = REELS[state.activeReel];
+        const nextT = Math.min(meta.duration - 1 / FPS, state.times[state.activeReel] + 1 / FPS);
+        renderReelFrame(state.activeReel, nextT);
+        syncTransportUI();
+      });
+
+      el("restartBtn").addEventListener("click", () => {
+        if (state.view === "all") {
+          REEL_ORDER.forEach((id) => renderReelFrame(id, 0));
+        } else {
+          renderReelFrame(state.activeReel, 0);
+        }
+        syncTransportUI();
+      });
+
+      el("scrubber").addEventListener("input", (e) => {
+        state.playing = false;
+        const frame = Number(e.target.value);
+        renderReelFrame(state.activeReel, frame / FPS);
+        syncTransportUI();
+      });
+
+      el("loopBtn").addEventListener("click", () => {
+        state.loop = !state.loop;
+        syncTransportUI();
+      });
+
+      el("safeAreaBtn").addEventListener("click", () => {
+        state.safeArea = !state.safeArea;
+        syncTransportUI();
+      });
+
+      // Global keyboard shortcuts (Space, Left/Right frame step, Home, S for safe area)
+      window.addEventListener("keydown", (e) => {
+        if (e.target.matches("input, textarea, select, button, a")) return;
+        if (e.key === " ") {
+          e.preventDefault();
+          state.playing = !state.playing;
+          syncTransportUI();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          el("stepBackBtn").click();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          el("stepFwdBtn").click();
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          el("restartBtn").click();
+        } else if (e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          el("safeAreaBtn").click();
+        }
+      });
+
+      // Export mode setup (?export=reel-drop)
+      if (exportTarget && REELS[exportTarget]) {
+        document.body.classList.add("is-export");
+        const slot = document.querySelector(`[data-reel-slot="${exportTarget}"]`);
+        if (slot) slot.classList.add("is-export-target");
+        renderReelFrame(exportTarget, 0);
+      } else {
+        buildCueSheets();
+        rebuildInspector();
+        REEL_ORDER.forEach((id) => renderReelFrame(id, state.times[id]));
+        rescaleCanvases();
+        syncTransportUI();
+      }
+
+      // Main 30fps-quantized playback loop (only advances when playing === true)
+      let lastTs = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.1, (now - lastTs) / 1000);
+        lastTs = now;
+        if (state.playing && !exportTarget) {
+          const targets = state.view === "all" ? REEL_ORDER : [state.activeReel];
+          let stillRunning = false;
+          targets.forEach((id) => {
+            const meta = REELS[id];
+            let next = state.times[id] + dt;
+            if (next >= meta.duration) {
+              if (state.loop) {
+                next = next % meta.duration;
+                stillRunning = true;
+              } else {
+                next = meta.duration - 1 / FPS;
+              }
+            } else {
+              stillRunning = true;
+            }
+            renderReelFrame(id, next);
+          });
+          if (!stillRunning) state.playing = false;
+          syncTransportUI();
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

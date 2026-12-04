@@ -43,6 +43,7 @@ Used in:
 - `src/content/themes/photographer-portfolio/`
 - `src/content/themes/real-estate-agency-site/`
 - `src/content/themes/restaurant-booking-site/`
+- `src/content/themes/social-reels-template/`
 - `src/content/themes/space-game-ui-kit/`
 - `src/content/themes/store-admin-dashboard/`
 - `src/content/themes/tech-conference-site/`
@@ -77,6 +78,7 @@ families are published by Google Fonts under open licences, in most cases the SI
 | `photographer-portfolio` | Archivo |
 | `real-estate-agency-site` | Schibsted Grotesk |
 | `restaurant-booking-site` | Fraunces, Albert Sans |
+| `social-reels-template` | Outfit, Spectral, Fira Code |
 | `space-game-ui-kit` | Barlow, Barlow Semi Condensed |
 | `store-admin-dashboard` | Geist, Geist Mono |
 | `tech-conference-site` | Bricolage Grotesque |
