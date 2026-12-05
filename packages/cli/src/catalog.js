@@ -40,6 +40,7 @@ export const KIND_GROUP = {
   scene: "assets/scenes",
   background: "assets/blobs-bg",
   decorative: "assets/decorative",
+  icon: "assets/icons",
   sprite: "assets/sprites",
   isometric: "assets/isometric",
   animated: "assets/animated",

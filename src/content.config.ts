@@ -114,6 +114,9 @@ const assets = defineCollection({
         "scene",
         "background",
         "decorative",
+        // An icon set: many small SVGs on one grid, recoloured by currentColor
+        // (or, for brand marks, in each brand's own colour).
+        "icon",
         // Raster kinds: a sprite sheet, an isometric 3D render, an animated GIF.
         "sprite",
         "isometric",
