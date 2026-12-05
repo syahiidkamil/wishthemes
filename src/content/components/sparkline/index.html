@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sparkline · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 880px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 220px; }
+  .spec-scroll { max-width: 640px; overflow-x: auto; }
+  .spec-scroll:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-table { width: 100%; min-width: 360px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); overflow: hidden; }
+  .spec-table caption { padding: calc(var(--wt-space) * 3); text-align: left; font-weight: 600; }
+  .spec-table th, .spec-table td { padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); border-top: 1px solid var(--wt-border); text-align: left; vertical-align: middle; }
+  .spec-table thead th { background: var(--wt-surface); font-weight: 600; }
+  .spec-table tbody th { font-weight: 500; }
+  .spec-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (hover: hover) { .spec-table tbody tr:hover > * { background: var(--wt-surface-2); } }
+  .spec-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+  .spec-list li { display: grid; grid-template-columns: minmax(0, 12rem) auto minmax(0, 1fr); align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); }
+  .spec-list li + li { border-top: 1px solid var(--wt-border); }
+  .spec-list .name { font-weight: 500; }
+  .spec-list .note { color: var(--wt-muted); }
+  .spec-panel { max-width: 360px; padding: calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+  .spec-panel h4 { margin: 0; font-size: 14px; font-weight: 600; }
+  .spec-panel .big { margin: var(--wt-space) 0 calc(var(--wt-space) * 3); font-size: 24px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  @media (max-width: 640px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+    .spec-list li { grid-template-columns: 1fr; }
+  }
+
+  /* component: start */
+  .wt-spark {
+    --wt-spark-w: 120px;
+    --wt-spark-h: 32px;
+    --wt-spark-color: var(--wt-text);
+    --wt-spark-stroke: 1.5px;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    gap: calc(var(--wt-space) * 2);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-spark *, .wt-spark *::before, .wt-spark *::after { box-sizing: border-box; }
+  .wt-spark[data-wt-tone="good"] { --wt-spark-color: var(--wt-success); }
+  .wt-spark[data-wt-tone="bad"] { --wt-spark-color: var(--wt-danger); }
+  .wt-spark [hidden] { display: none !important; }
+  .wt-spark[data-size="inline"] { --wt-spark-w: 56px; --wt-spark-h: 16px; --wt-spark-stroke: 1.25px; gap: var(--wt-space); vertical-align: text-bottom; }
+  .wt-spark[data-size="lg"] { --wt-spark-w: 240px; --wt-spark-h: 64px; --wt-spark-stroke: 2px; }
+  .wt-spark[data-size="fluid"] { --wt-spark-h: 56px; --wt-spark-stroke: 2px; display: flex; width: 100%; }
+
+  .wt-spark__chart {
+    position: relative;
+    display: block;
+    flex: 0 1 var(--wt-spark-w);
+    width: var(--wt-spark-w);
+    min-width: 24px;
+    height: var(--wt-spark-h);
+    border-radius: var(--wt-radius-sm);
+    touch-action: pan-y;
+  }
+  .wt-spark[data-size="fluid"] .wt-spark__chart { flex: 1 1 auto; width: auto; min-width: 0; }
+  .wt-spark__chart:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-spark[data-interactive] .wt-spark__chart { cursor: crosshair; }
+  /* A short chart still gets a 44px tall pointer target. */
+  .wt-spark[data-interactive] .wt-spark__chart::after { content: ""; position: absolute; inset: min(0px, calc((44px - var(--wt-spark-h)) / -2)) 0; }
+  .wt-spark__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+  .wt-spark__line { fill: none; stroke: var(--wt-spark-color); stroke-width: var(--wt-spark-stroke); stroke-linejoin: round; stroke-linecap: round; }
+  .wt-spark__fill { fill: var(--wt-border); stroke: none; }
+  .wt-spark__bar { fill: var(--wt-spark-color); }
+  .wt-spark__bar[data-sign="neg"] { fill: var(--wt-danger); }
+  .wt-spark__bar[data-sign="pos"] { fill: var(--wt-success); }
+  .wt-spark[data-good="down"] .wt-spark__bar[data-sign="neg"] { fill: var(--wt-success); }
+  .wt-spark[data-good="down"] .wt-spark__bar[data-sign="pos"] { fill: var(--wt-danger); }
+  .wt-spark__bar.is-active { fill: var(--wt-text); }
+  .wt-spark__gap { fill: var(--wt-muted); }
+  .wt-spark__base { stroke: var(--wt-border-strong); stroke-width: 1; stroke-dasharray: 3 3; fill: none; }
+  .wt-spark__zero { stroke: var(--wt-border-strong); stroke-width: 1; }
+  .wt-spark__dot--lone { fill: var(--wt-spark-color); }
+  .wt-spark__dot--end { fill: var(--wt-spark-color); stroke: var(--wt-bg); stroke-width: 1.5; }
+  .wt-spark__dot--ext { fill: var(--wt-bg); stroke: var(--wt-spark-color); stroke-width: 1.5; }
+  .wt-spark__cursor { stroke: var(--wt-text); stroke-width: 1; display: none; }
+  .wt-spark__cursor-dot { fill: var(--wt-bg); stroke: var(--wt-text); stroke-width: 1.5; display: none; }
+  .wt-spark__chart.is-inspecting .wt-spark__cursor,
+  .wt-spark__chart.is-inspecting .wt-spark__cursor-dot { display: inline; }
+  .wt-spark__chart.is-inspecting .wt-spark__cursor-dot[data-hidden] { display: none; }
+
+  .wt-spark__change { display: inline-flex; align-items: center; gap: 2px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-spark__change svg { width: 12px; height: 12px; flex: none; fill: none; stroke: var(--wt-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-spark[data-wt-tone="good"] .wt-spark__change svg { stroke: var(--wt-success); }
+  .wt-spark[data-wt-tone="bad"] .wt-spark__change svg { stroke: var(--wt-danger); }
+  .wt-spark[data-size="inline"] .wt-spark__change { font-weight: 400; }
+  .wt-spark__none { color: var(--wt-muted); font-weight: 400; }
+
+  .wt-spark__skel { position: absolute; inset: 0; display: block; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-spark-pulse 1.4s ease-in-out infinite; }
+  @keyframes wt-spark-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-spark__skel { animation: none; }
+  }
+
+  .wt-spark__tip {
+    position: fixed;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    padding: var(--wt-space) calc(var(--wt-space) * 2);
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--wt-text) 14%, transparent);
+  }
+  .wt-spark__tip[hidden] { display: none; }
+  .wt-spark__tip-label { color: var(--wt-muted); }
+  .wt-spark__tip-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .wt-spark__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (forced-colors: active) {
+    .wt-spark__line { stroke: CanvasText; }
+    .wt-spark__bar, .wt-spark__dot--end { fill: CanvasText; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Sparkline</h1>
+      <p>A small trend line for a table cell, a stat tile or a sentence. It says which way the numbers went in words, not only in colour, and it can be explored with a pointer or the arrow keys.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Icons: Tabler Icons (outline, 24px grid), https://tabler.io/icons, Copyright (c) 2020-2024 Paweł Kuna, MIT License.
+         Used: arrow-up, arrow-down and minus, for the change beside the line. -->
+
+    <!-- component: start -->
+    <script type="application/json" id="wt-spark-weeks">["Week of 7 Sep","Week of 14 Sep","Week of 21 Sep","Week of 28 Sep","Week of 5 Oct","Week of 12 Oct","Week of 19 Oct","Week of 26 Oct","Week of 2 Nov","Week of 9 Nov","Week of 16 Nov","Week of 23 Nov"]</script>
+    <div class="spec-scroll" role="region" aria-label="Orders per week, by store" tabindex="0">
+    <table class="spec-table" id="stores">
+      <caption>Orders per week, by store</caption>
+      <thead>
+        <tr><th scope="col">Store</th><th scope="col">Last 12 weeks</th><th scope="col" class="num">Last week</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Harbour Street</th>
+          <td><span class="wt-spark" data-wt-spark data-label="Harbour Street orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-unit="orders" data-markers="end" data-show-change data-interactive>118 to 164 orders over 12 weeks</span></td>
+          <td class="num">164</td>
+        </tr>
+        <tr>
+          <th scope="row">Millgate Market</th>
+          <td><span class="wt-spark" data-wt-spark data-label="Millgate Market orders per week" data-period="weeks" data-values="212,208,215,204,198,201,190,186,183,177,174,169" data-labels="#wt-spark-weeks" data-unit="orders" data-markers="end" data-show-change data-interactive>212 to 169 orders over 12 weeks</span></td>
+          <td class="num">169</td>
+        </tr>
+        <tr>
+          <th scope="row">Kestrel Quay</th>
+          <td><span class="wt-spark" data-wt-spark data-label="Kestrel Quay orders per week" data-period="weeks" data-values="87,90,84,88,91,86,89,92,85,88,90,87" data-labels="#wt-spark-weeks" data-unit="orders" data-markers="end" data-show-change data-interactive>87 to 87 orders over 12 weeks</span></td>
+          <td class="num">87</td>
+        </tr>
+        <tr>
+          <th scope="row">Ashby Road</th>
+          <td><span class="wt-spark" data-wt-spark data-label="Ashby Road orders per week" data-period="weeks" data-values="64,66,69,71,,,73,77,80,84,88,93" data-labels="#wt-spark-weeks" data-unit="orders" data-markers="end" data-show-change data-interactive>64 to 93 orders over 12 weeks</span></td>
+          <td class="num">93</td>
+        </tr>
+        <tr>
+          <th scope="row">Fenwick Hall</th>
+          <td><span class="wt-spark" data-wt-spark data-label="Fenwick Hall orders per week" data-period="weeks" data-values=",,,,,,12,31,44,52,61,68" data-labels="#wt-spark-weeks" data-unit="orders" data-markers="end" data-show-change data-interactive>12 to 68 orders since opening</span></td>
+          <td class="num">68</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Every sparkline here is the same component with different attributes. Each one fills its own height unless it says otherwise. Hover or focus one with a cursor line and use the arrow keys to read the values.</p>
+
+      <section class="spec-state" aria-labelledby="st-inspect">
+        <h3 id="st-inspect">Large, with the low and high marked</h3>
+        <p>The size is a token pair, not a fixed image. Hollow dots mark the lowest and highest values, the filled dot the latest. Move across it with a pointer, or tab to it and use Left, Right, Home and End.</p>
+        <div class="spec-panel">
+          <h4>Revenue, last 12 weeks</h4>
+          <p class="big">$255,350</p>
+          <span class="wt-spark" data-wt-spark data-size="lg" data-label="Revenue per week" data-period="weeks" data-values="18420,19110,18760,20150,17230,19980,21340,22100,23650,25410,24020,25180" data-labels="#wt-spark-weeks" data-currency="USD" data-markers="end min max" data-fill data-show-change data-interactive></span>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-tone">
+        <h3 id="st-tone">Good and bad are decided by the metric, not by up and down</h3>
+        <p>Refunds falling is good, so a downward line is green. Orders falling is bad. A change under one percent is flat and stays neutral. Colour is one of three cues: the arrow, the sign and the words in the text alternative say the same thing.</p>
+        <ul class="spec-list">
+          <li><span class="name">Orders, up is good</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,131,128,135,142,149,146,158,164" data-labels="#wt-spark-weeks" data-show-change data-markers="end"></span><span class="note">Up 39%, green</span></li>
+          <li><span class="name">Orders, down is bad</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="212,208,215,204,198,201,190,186,183,177,174,169" data-labels="#wt-spark-weeks" data-show-change data-markers="end"></span><span class="note">Down 20%, red</span></li>
+          <li><span class="name">Refund rate, down is good</span><span class="wt-spark" data-wt-spark data-good="down" data-label="Refund rate" data-period="weeks" data-values="3.8,3.9,3.6,3.7,3.4,3.3,3.1,3.2,2.9,2.8,2.7,2.5" data-labels="#wt-spark-weeks" data-decimals="1" data-unit="%" data-show-change data-markers="end"></span><span class="note">Down 34%, green because lower is better</span></li>
+          <li><span class="name">Basket size, flat</span><span class="wt-spark" data-wt-spark data-label="Basket size" data-period="weeks" data-values="31.2,30.8,31.5,31.1,30.9,31.4,31.0,31.3,30.7,31.2,31.1,31.2" data-labels="#wt-spark-weeks" data-decimals="2" data-currency="USD" data-min="0" data-max="40" data-show-change data-markers="end"></span><span class="note">Flat, scale pinned from 0 to 40</span></li>
+          <li><span class="name">No judgement</span><span class="wt-spark" data-wt-spark data-tone="neutral" data-label="Visitors per week" data-period="weeks" data-values="940,1010,980,1120,1180,1090,1210,1330,1280,1410,1390,1460" data-labels="#wt-spark-weeks" data-show-change data-markers="end"></span><span class="note">data-tone="neutral" for a metric with no good direction</span></li>
+        </ul>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-types">
+        <h3 id="st-types">Line, filled line, bars and win and loss</h3>
+        <p>Bars always start at zero. Win and loss shows only the sign of each value: above the line is positive, below is negative, and the colour repeats it.</p>
+        <ul class="spec-list">
+          <li><span class="name">Line</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="end"></span><span class="note">Straight segments, no smoothing</span></li>
+          <li><span class="name">Filled line</span><span class="wt-spark" data-wt-spark data-fill data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="end"></span><span class="note">A flat fill, no gradient</span></li>
+          <li><span class="name">Bars, orders this week</span><span class="wt-spark" data-wt-spark data-type="bars" data-label="Orders per day this week" data-period="days" data-values="42,38,51,47,66,72" data-labels="Mon 30 Nov|Tue 1 Dec|Wed 2 Dec|Thu 3 Dec|Fri 4 Dec|Sat 5 Dec" data-interactive></span><span class="note">Monday to Saturday</span></li>
+          <li><span class="name">Win and loss, margin vs plan</span><span class="wt-spark" data-wt-spark data-type="winloss" data-label="Margin against plan" data-period="weeks" data-values="1.2,-0.4,0.8,0.5,-1.1,-0.7,0.3,0.9,1.4,0.6,-0.2,1.0" data-labels="#wt-spark-weeks" data-decimals="1" data-unit="points" data-interactive></span><span class="note">8 weeks ahead of plan, 4 behind</span></li>
+        </ul>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-scale">
+        <h3 id="st-scale">One scale for a column, or one each</h3>
+        <p>By default every sparkline fills its own height, which shows the shape of a trend and exaggerates small movement. Give them the same <code>data-scale-group</code> and they share a vertical scale, so a small store looks small next to a large one.</p>
+        <ul class="spec-list">
+          <li><span class="name">Harbour Street, shared</span><span class="wt-spark" data-wt-spark data-scale-group="compare" data-label="Harbour Street orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="end"></span><span class="note">Same scale as the next two</span></li>
+          <li><span class="name">Millgate Market, shared</span><span class="wt-spark" data-wt-spark data-scale-group="compare" data-label="Millgate Market orders per week" data-period="weeks" data-values="212,208,215,204,198,201,190,186,183,177,174,169" data-labels="#wt-spark-weeks" data-markers="end"></span><span class="note">The busiest store sits highest</span></li>
+          <li><span class="name">Fenwick Hall, shared</span><span class="wt-spark" data-wt-spark data-scale-group="compare" data-label="Fenwick Hall orders per week" data-period="weeks" data-values=",,,,,,12,31,44,52,61,68" data-labels="#wt-spark-weeks" data-markers="end"></span><span class="note">The newest store sits lowest</span></li>
+        </ul>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-markers">
+        <h3 id="st-markers">Markers and a reference line</h3>
+        <p>Markers are opt in. A dashed line can mark the mean, zero or a number such as a target.</p>
+        <ul class="spec-list">
+          <li><span class="name">Latest value only</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="end"></span><span class="note">Default</span></li>
+          <li><span class="name">Low, high and latest</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="end min max"></span><span class="note">Hollow dots are the extremes</span></li>
+          <li><span class="name">Against the mean</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="end" data-baseline="mean"></span><span class="note">Dashed line at the 12 week mean</span></li>
+          <li><span class="name">Against a target of 150</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="end" data-baseline="150"></span><span class="note">data-baseline="150"</span></li>
+          <li><span class="name">Across zero</span><span class="wt-spark" data-wt-spark data-label="Net cash change per week" data-period="weeks" data-values="1200,-800,450,-1500,-200,900,2100,1800,-300,600,1100,2400" data-labels="#wt-spark-weeks" data-currency="USD" data-markers="end" data-baseline="zero"></span><span class="note">Weekly net cash, zero marked</span></li>
+          <li><span class="name">No markers</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,96,128,135,142,149,171,158,164" data-labels="#wt-spark-weeks" data-markers="none"></span><span class="note">The line alone</span></li>
+        </ul>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-gaps">
+        <h3 id="st-gaps">Missing values, and series too short to draw</h3>
+        <p>A missing value breaks the line instead of being drawn as zero. A single value is a dot, an empty series says so, and a flat or all zero series is drawn honestly rather than stretched.</p>
+        <ul class="spec-list">
+          <li><span class="name">Two weeks missing</span><span class="wt-spark" data-wt-spark data-label="Ashby Road orders per week" data-period="weeks" data-values="64,66,69,71,,,73,77,80,84,88,93" data-labels="#wt-spark-weeks" data-markers="end" data-show-change></span><span class="note">Store closed for a refit</span></li>
+          <li><span class="name">Isolated points</span><span class="wt-spark" data-wt-spark data-label="Market stall orders" data-period="weeks" data-values="22,,31,,,27,,35,,,40,38" data-labels="#wt-spark-weeks" data-markers="end"></span><span class="note">A point between gaps is a dot</span></li>
+          <li><span class="name">One value</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="164" data-labels="Week of 23 Nov" data-show-change></span><span class="note">One week of history</span></li>
+          <li><span class="name">Two values</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-period="weeks" data-values="118,164" data-labels="Week of 16 Nov|Week of 23 Nov" data-show-change></span><span class="note">The minimum for a line</span></li>
+          <li><span class="name">Flat</span><span class="wt-spark" data-wt-spark data-label="Standing orders per week" data-period="weeks" data-values="52,52,52,52,52,52" data-labels="#wt-spark-weeks" data-show-change></span><span class="note">Drawn in the middle</span></li>
+          <li><span class="name">All zero, as bars</span><span class="wt-spark" data-wt-spark data-type="bars" data-label="Returns per day" data-period="days" data-values="0,0,0,0,0,0" data-labels="Mon 30 Nov|Tue 1 Dec|Wed 2 Dec|Thu 3 Dec|Fri 4 Dec|Sat 5 Dec" data-show-change></span><span class="note">Zero is a mark, not an absence</span></li>
+          <li><span class="name">All missing</span><span class="wt-spark" data-wt-spark data-label="Pop-up stall orders" data-period="weeks" data-values=",,,,," data-labels="#wt-spark-weeks"></span><span class="note">Not yet reporting</span></li>
+          <li><span class="name">No series</span><span class="wt-spark" data-wt-spark data-label="Online orders"></span><span class="note">No attribute at all</span></li>
+          <li><span class="name">Loading</span><span class="wt-spark" data-wt-spark data-label="Orders per week" data-state="loading"></span><span class="note">A pulsing bar, <code>aria-busy</code></span></li>
+        </ul>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-inline">
+        <h3 id="st-inline">Inline in a sentence</h3>
+        <p>The inline size is the height of a line of text, so it sits in a paragraph without moving the line.</p>
+        <p style="max-width:60ch;color:var(--wt-text)">Orders <span class="wt-spark" data-wt-spark data-size="inline" data-label="Orders per week" data-period="weeks" data-values="118,121,119,126,131,128,135,142,149,146,158,164" data-labels="#wt-spark-weeks" data-show-change></span> kept climbing through November, while the refund rate <span class="wt-spark" data-wt-spark data-size="inline" data-good="down" data-label="Refund rate" data-period="weeks" data-values="3.8,3.9,3.6,3.7,3.4,3.3,3.1,3.2,2.9,2.8,2.7,2.5" data-labels="#wt-spark-weeks" data-decimals="1" data-unit="%" data-show-change></span> fell for the fourth week running.</p>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Fluid in a narrow tile, 220px</h3>
+        <p>The fluid size fills its container and redraws when the container changes.</p>
+        <div class="spec-narrow spec-panel">
+          <h4>Refund rate</h4>
+          <p class="big">2.5%</p>
+          <span class="wt-spark" data-wt-spark data-size="fluid" data-good="down" data-label="Refund rate" data-period="weeks" data-values="3.8,3.9,3.6,3.7,3.4,3.3,3.1,3.2,2.9,2.8,2.7,2.5" data-labels="#wt-spark-weeks" data-decimals="1" data-unit="%" data-markers="end" data-fill data-interactive></span>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const PAD = 5;
+    const FLAT_BELOW = 0.01;
+    const groups = new Map();
+    let instanceCount = 0;
+    let activeTip = null;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const svgEl = (name, attrs, className) => {
+      const node = document.createElementNS(SVG_NS, name);
+      if (className) node.setAttribute("class", className);
+      Object.entries(attrs || {}).forEach(([key, value]) => node.setAttribute(key, String(value)));
+      return node;
+    };
+    const num = (n) => Math.round(n * 100) / 100;
+
+    /** "118,,121" gives [118, null, 121]; blanks and non-numbers are missing values. */
+    function parseValues(text) {
+      if (!text || !text.trim()) return [];
+      return text.split(",").map((part) => {
+        const t = part.trim();
+        const n = t === "" ? NaN : Number(t);
+        return Number.isFinite(n) ? n : null;
+      });
+    }
+
+    /** Labels come from a JSON script ("#id") or a pipe separated list. */
+    function parseLabels(spec) {
+      if (!spec) return [];
+      if (spec.startsWith("#")) {
+        const node = document.querySelector(spec);
+        try { return JSON.parse(node ? node.textContent : "[]"); } catch (error) { console.error("wt-sparkline: labels are not valid JSON", error); return []; }
+      }
+      return spec.split("|").map((s) => s.trim());
+    }
+
+    const MINUS = "−";
+    const ROLE_ATTRS = ["role", "tabindex", "aria-label", "aria-describedby", "aria-readonly", "aria-orientation", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"];
+    const ARROWS = {
+      up: "M12 5v14M18 11l-6 -6M6 11l6 -6",
+      down: "M12 5v14M18 13l-6 6M6 13l6 6",
+      flat: "M5 12h14",
+    };
+
+    class Sparkline {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-spark-${++instanceCount}`;
+        const d = root.dataset;
+        this.type = ["bars", "winloss"].includes(d.type) ? d.type : "line";
+        this.markers = new Set((d.markers || "end").split(/\s+/));
+        this.forcedTone = d.tone || "";
+        this.interactive = root.hasAttribute("data-interactive");
+        this.group = d.scaleGroup || "";
+        this.label = d.label || "Trend";
+        this.period = d.period || "points";
+        const decimals = d.decimals != null ? Number(d.decimals) : null;
+        this.formatter = new Intl.NumberFormat("en-US", {
+          style: d.currency ? "currency" : "decimal",
+          currency: d.currency || undefined,
+          minimumFractionDigits: decimals != null ? decimals : 0,
+          maximumFractionDigits: decimals != null ? decimals : (d.currency ? 0 : 1),
+        });
+        this.values = parseValues(d.values);
+        this.labels = parseLabels(d.labels);
+        this.state = d.state === "loading" ? "loading" : "ready";
+        this.cursor = -1;
+
+        this.build();
+        if (this.group) {
+          if (!groups.has(this.group)) groups.set(this.group, new Set());
+          groups.get(this.group).add(this);
+        }
+        this.observer = new ResizeObserver(() => this.draw());
+        this.observer.observe(this.chart);
+        this.refresh();
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtSparkline = {
+          setValues: (values, labels) => this.setValues(values, labels),
+          setState: (state) => this.setState(state),
+          get summary() { return root.querySelector(".wt-spark__sr").textContent; },
+        };
+      }
+
+      /* ----- structure ----- */
+
+      build() {
+        this.root.replaceChildren();
+        this.chart = make("span", "wt-spark__chart");
+        this.svg = svgEl("svg", { "aria-hidden": "true", focusable: "false", preserveAspectRatio: "none" }, "wt-spark__svg");
+        this.chart.append(this.svg);
+        // The summary is the accessible name (a plain image) or the description (the slider). Left in the
+        // reading order as well, every sparkline would be read twice, so it is hidden from the tree.
+        this.sr = make("span", "wt-spark__sr");
+        this.sr.setAttribute("aria-hidden", "true");
+        this.sr.id = `${this.uid}-summary`;
+        this.change = make("span", "wt-spark__change");
+        this.change.setAttribute("aria-hidden", "true");
+        this.tip = make("div", "wt-spark__tip");
+        this.tip.hidden = true;
+        this.tip.setAttribute("aria-hidden", "true");
+        this.tipLabel = make("span", "wt-spark__tip-label");
+        this.tipValue = make("span", "wt-spark__tip-value");
+        this.tip.append(this.tipLabel, this.tipValue);
+        this.root.append(this.chart, this.change, this.sr, this.tip);
+        if (this.interactive) this.bindInspect();
+      }
+
+      /* ----- data ----- */
+
+      setValues(values, labels) {
+        this.values = (Array.isArray(values) ? values : []).map((v) => (Number.isFinite(v) ? v : null));
+        if (labels) this.labels = labels;
+        this.state = "ready";
+        this.cursor = -1;
+        this.refresh();
+        // A shared scale means every sibling must redraw too.
+        if (this.group) groups.get(this.group).forEach((other) => other !== this && other.draw());
+      }
+
+      setState(state) {
+        this.state = state === "loading" ? "loading" : "ready";
+        this.refresh();
+      }
+
+      points() { return this.values.map((value, index) => ({ value, index })).filter((p) => p.value != null); }
+
+      /** Everything the text and the colour are derived from. */
+      analyse() {
+        const pts = this.points();
+        const out = { pts, n: this.values.length, missing: this.values.length - pts.length };
+        if (!pts.length) return out;
+        out.first = pts[0];
+        out.last = pts[pts.length - 1];
+        out.min = pts.reduce((a, p) => (p.value < a.value ? p : a));
+        out.max = pts.reduce((a, p) => (p.value > a.value ? p : a));
+        out.mean = pts.reduce((sum, p) => sum + p.value, 0) / pts.length;
+        const diff = out.last.value - out.first.value;
+        out.diff = diff;
+        out.pct = out.first.value !== 0 ? diff / Math.abs(out.first.value) : null;
+        const flat = out.pct == null ? diff === 0 : Math.abs(out.pct) < FLAT_BELOW;
+        out.dir = pts.length < 2 || flat ? "flat" : diff > 0 ? "up" : "down";
+        const goodDir = this.root.dataset.good === "down" ? "down" : "up";
+        const forced = this.forcedTone;
+        out.tone = forced === "good" || forced === "bad" || forced === "neutral" ? forced : out.dir === "flat" ? "neutral" : out.dir === goodDir ? "good" : "bad";
+        return out;
+      }
+
+      fmt(value) {
+        const unit = this.root.dataset.unit;
+        const text = this.formatter.format(value);
+        if (!unit) return text;
+        return unit === "%" ? `${text}%` : `${text} ${unit}`;
+      }
+
+      labelOf(index) { return this.labels[index] || `Point ${index + 1}`; }
+
+      fmtPct(pct) {
+        const a = Math.abs(pct * 100);
+        return `${a >= 10 ? Math.round(a) : Number(a.toFixed(1))}%`;
+      }
+
+      /** The sentence a screen reader gets: where it started, where it is, which way, the extremes. */
+      summaryText(a) {
+        if (this.state === "loading") return `${this.label}: loading.`;
+        if (!a.pts.length) return `${this.label}: no data.`;
+        if (a.pts.length === 1) return `${this.label}: one value, ${this.fmt(a.last.value)} (${this.labelOf(a.last.index)}).`;
+        let move = "flat";
+        if (a.dir !== "flat") move = a.pct == null ? `${a.dir} from zero` : `${a.dir} ${this.fmtPct(a.pct)}`;
+        const gaps = a.missing ? `, ${a.missing} missing` : "";
+        return `${this.label}, ${a.n} ${this.period}${gaps}: from ${this.fmt(a.first.value)} to ${this.fmt(a.last.value)}, ${move}. Low ${this.fmt(a.min.value)} (${this.labelOf(a.min.index)}), high ${this.fmt(a.max.value)} (${this.labelOf(a.max.index)}).`;
+      }
+
+      /* ----- text, roles and colour ----- */
+
+      refresh() {
+        const a = (this.analysis = this.analyse());
+        this.root.dataset.wtTone = a.tone || "neutral";
+        if (this.state === "loading") this.root.setAttribute("aria-busy", "true");
+        else this.root.removeAttribute("aria-busy");
+        this.sr.textContent = this.summaryText(a);
+        this.renderChange(a);
+        this.applyRole(a);
+        this.draw();
+      }
+
+      applyRole(a) {
+        const live = this.interactive && this.state === "ready" && a.pts.length > 1;
+        const at = this.cursor >= 0 ? this.cursor : a.n - 1;
+        // Read only slider: the nearest ARIA pattern for exploring a series point by point.
+        const want = live
+          ? { role: "slider", tabindex: "0", "aria-label": this.label, "aria-describedby": this.sr.id, "aria-readonly": "true", "aria-orientation": "horizontal", "aria-valuemin": "1", "aria-valuemax": String(a.n), "aria-valuenow": String(at + 1), "aria-valuetext": this.valueText(at) }
+          : { role: "img", "aria-label": this.sr.textContent };
+        ROLE_ATTRS.forEach((attr) => {
+          if (attr in want) { if (this.chart.getAttribute(attr) !== want[attr]) this.chart.setAttribute(attr, want[attr]); }
+          else this.chart.removeAttribute(attr);
+        });
+      }
+
+      valueText(index) {
+        const v = this.values[index];
+        return `${this.labelOf(index)}: ${v == null ? "no data" : this.fmt(v)}`;
+      }
+
+      renderChange(a) {
+        this.change.replaceChildren();
+        this.change.hidden = true;
+        if (this.state === "loading") return;
+        if (!a.pts.length) {
+          this.change.hidden = false;
+          this.change.append(make("span", "wt-spark__none", "No data"));
+          return;
+        }
+        if (!this.root.hasAttribute("data-show-change") || a.pts.length < 2) return;
+        this.change.hidden = false;
+        const icon = svgEl("svg", { viewBox: "0 0 24 24" });
+        icon.append(svgEl("path", { d: ARROWS[a.dir] }));
+        const sign = a.dir === "up" ? "+" : a.dir === "down" ? MINUS : "";
+        const text = a.dir === "flat" ? "Flat" : a.pct == null ? `${sign}${this.formatter.format(Math.abs(a.diff))}` : `${sign}${this.fmtPct(a.pct)}`;
+        this.change.append(icon, make("span", "", text));
+      }
+
+      /* ----- drawing ----- */
+
+      domain(a) {
+        let lo = a.min.value;
+        let hi = a.max.value;
+        if (this.group) {
+          groups.get(this.group).forEach((other) => {
+            const o = other.analysis;
+            if (!o || !o.pts.length) return;
+            lo = Math.min(lo, o.min.value);
+            hi = Math.max(hi, o.max.value);
+          });
+        }
+        if (this.type !== "line") { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+        const d = this.root.dataset;
+        // Autoscaling makes a nearly flat series look like a storm, so a line never fills less than
+        // data-min-span (default 30%) of its own mid value; 0 turns this off.
+        const minSpan = d.minSpan != null && Number.isFinite(Number(d.minSpan)) ? Number(d.minSpan) : 0.3;
+        const wanted = minSpan * Math.abs((hi + lo) / 2);
+        if (this.type === "line" && wanted > hi - lo) {
+          const mid = (hi + lo) / 2;
+          lo = mid - wanted / 2;
+          hi = mid + wanted / 2;
+        }
+        if (d.min != null && Number.isFinite(Number(d.min))) lo = Number(d.min);
+        if (d.max != null && Number.isFinite(Number(d.max))) hi = Number(d.max);
+        if (hi === lo) { lo -= 1; hi += 1; }
+        return [lo, hi];
+      }
+
+      baselineValue(a) {
+        const b = this.root.dataset.baseline;
+        if (!b) return null;
+        if (b === "mean") return a.mean;
+        if (b === "zero") return 0;
+        return Number.isFinite(Number(b)) ? Number(b) : null;
+      }
+
+      draw() {
+        const W = this.svg.clientWidth;
+        const H = this.svg.clientHeight;
+        if (!W || !H) return;
+        this.svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        this.svg.replaceChildren();
+        this.cursorEls = null;
+        if (this.state === "loading") {
+          this.chart.replaceChildren(this.svg);
+          const skel = make("span", "wt-spark__skel");
+          this.chart.append(skel);
+          return;
+        }
+        this.chart.querySelectorAll(".wt-spark__skel").forEach((n) => n.remove());
+        const a = this.analysis;
+        this.geo = { W, H };
+        if (!a.pts.length) { this.drawEmpty(W, H); return; }
+        const [lo, hi] = this.domain(a);
+        const inner = H - PAD * 2;
+        this.geo.y = this.type === "winloss" ? () => H / 2 : (v) => PAD + ((hi - v) / (hi - lo)) * inner;
+        this.bars = null;
+        this.drawBaseline(a, lo, hi);
+        if (this.type === "line") this.drawLine(a);
+        else this.drawBars(a);
+        this.drawCursor();
+        if (this.cursor >= 0) this.showCursor(this.cursor, false);
+      }
+
+      drawEmpty(W, H) {
+        this.svg.append(svgEl("line", { x1: PAD, x2: W - PAD, y1: H / 2, y2: H / 2 }, "wt-spark__base"));
+      }
+
+      drawBaseline(a, lo, hi) {
+        const value = this.baselineValue(a);
+        const W = this.geo.W;
+        if (value == null || value < lo || value > hi) {
+          if (this.type !== "line") this.svg.append(svgEl("line", { x1: 0, x2: W, y1: num(this.geo.y(0)), y2: num(this.geo.y(0)) }, "wt-spark__zero"));
+          return;
+        }
+        const y = num(this.geo.y(value));
+        const isZero = this.root.dataset.baseline === "zero" || this.type !== "line";
+        this.svg.append(svgEl("line", { x1: 0, x2: W, y1: y, y2: y }, isZero ? "wt-spark__zero" : "wt-spark__base"));
+      }
+
+      xFor(i) {
+        const { W } = this.geo;
+        const n = this.analysis.n;
+        if (this.type !== "line") return PAD + ((i + 0.5) * (W - PAD * 2)) / n;
+        return n <= 1 ? W / 2 : PAD + (i * (W - PAD * 2)) / (n - 1);
+      }
+
+      drawLine(a) {
+        const { H } = this.geo;
+        const path = [];
+        const fill = [];
+        const lone = [];
+        let run = [];
+        const flush = () => {
+          if (!run.length) return;
+          if (run.length === 1) lone.push(run[0]);
+          else path.push(run.map((p, i) => `${i ? "L" : "M"}${num(p[0])} ${num(p[1])}`).join(""));
+          if (run.length > 1) fill.push(`${run.map((p, i) => `${i ? "L" : "M"}${num(p[0])} ${num(p[1])}`).join("")}L${num(run[run.length - 1][0])} ${H - PAD}L${num(run[0][0])} ${H - PAD}Z`);
+          run = [];
+        };
+        this.values.forEach((v, i) => {
+          if (v == null) flush();
+          else run.push([this.xFor(i), this.geo.y(v)]);
+        });
+        flush();
+        if (this.root.hasAttribute("data-fill") && fill.length) this.svg.append(svgEl("path", { d: fill.join("") }, "wt-spark__fill"));
+        if (path.length) this.svg.append(svgEl("path", { d: path.join("") }, "wt-spark__line"));
+        // A value with a gap on both sides has no segment to draw, so it becomes a dot.
+        lone.forEach(([cx, cy]) => this.svg.append(svgEl("circle", { cx: num(cx), cy: num(cy), r: 2 }, "wt-spark__dot--lone")));
+        // The latest value wins when it is also the low or the high.
+        const seen = new Set();
+        const mark = (p, kind) => {
+          if (seen.has(p.index)) return;
+          seen.add(p.index);
+          this.svg.append(svgEl("circle", { cx: num(this.xFor(p.index)), cy: num(this.geo.y(p.value)), r: kind === "end" ? 3 : 2.5 }, `wt-spark__dot--${kind}`));
+        };
+        if (this.markers.has("end")) mark(a.last, "end");
+        if (this.markers.has("min")) mark(a.min, "ext");
+        if (this.markers.has("max")) mark(a.max, "ext");
+      }
+
+      drawBars(a) {
+        const { W, H } = this.geo;
+        const slot = (W - PAD * 2) / a.n;
+        const gap = slot > 6 ? 2 : 1;
+        const bw = Math.max(1, slot - gap);
+        const zero = this.geo.y(0);
+        this.bars = [];
+        this.values.forEach((v, i) => {
+          const x = PAD + i * slot + (slot - bw) / 2;
+          if (v == null) {
+            this.svg.append(svgEl("rect", { x: num(x), y: num(zero - 1), width: num(bw), height: 2 }, "wt-spark__gap"));
+            this.bars[i] = null;
+            return;
+          }
+          let y;
+          let h;
+          if (this.type === "winloss") {
+            // Only the sign counts: every win is as tall as every loss.
+            const half = (H - PAD * 2) / 2 - 1;
+            h = v === 0 ? 1 : half;
+            y = v === 0 ? H / 2 - 0.5 : v > 0 ? H / 2 - 0.5 - half : H / 2 + 0.5;
+          } else {
+            h = Math.max(Math.abs(zero - this.geo.y(v)), v === 0 ? 1 : 1.5);
+            y = v >= 0 ? zero - h : zero;
+          }
+          const bar = svgEl("rect", { x: num(x), y: num(y), width: num(bw), height: num(h), rx: bw > 4 ? 1 : 0 }, "wt-spark__bar");
+          if (this.type === "winloss" && v !== 0) bar.dataset.sign = v > 0 ? "pos" : "neg";
+          this.svg.append(bar);
+          this.bars[i] = bar;
+        });
+      }
+
+      drawCursor() {
+        if (!this.interactive || this.type !== "line") return;
+        const line = svgEl("line", { y1: 0, y2: this.geo.H }, "wt-spark__cursor");
+        const dot = svgEl("circle", { r: 3.5 }, "wt-spark__cursor-dot");
+        this.svg.append(line, dot);
+        this.cursorEls = { line, dot };
+      }
+
+      /* ----- inspecting: pointer and keyboard ----- */
+
+      bindInspect() {
+        // Escape hides a tooltip that the pointer opened (WCAG 1.4.13). It stays hidden until the pointer
+        // leaves and comes back, or presses on the chart, so it does not flicker open again on the next move.
+        this.chart.addEventListener("pointerenter", () => { this.dismissed = false; });
+        this.chart.addEventListener("pointermove", (event) => { if (!this.dismissed) this.inspect(this.indexAt(event.clientX), "pointer"); });
+        this.chart.addEventListener("pointerdown", (event) => { this.dismissed = false; this.inspect(this.indexAt(event.clientX), "pointer"); });
+        this.chart.addEventListener("pointerleave", () => { this.dismissed = false; if (document.activeElement !== this.chart) this.stopInspect(); });
+        this.chart.addEventListener("focus", () => this.inspect(this.cursor >= 0 ? this.cursor : this.analysis.n - 1, "key"));
+        this.chart.addEventListener("blur", () => this.stopInspect());
+        this.chart.addEventListener("keydown", (event) => this.onKey(event));
+      }
+
+      indexAt(clientX) {
+        const rect = this.svg.getBoundingClientRect();
+        const n = this.analysis.n;
+        const frac = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        const i = this.type === "line" ? Math.round(frac * (n - 1)) : Math.floor(frac * n);
+        return Math.min(n - 1, Math.max(0, i));
+      }
+
+      onKey(event) {
+        const n = this.analysis.n;
+        const at = this.cursor >= 0 ? this.cursor : n - 1;
+        const next = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1, Home: 0, End: n - 1 }[event.key];
+        if (event.key === "Escape") { this.dismissed = true; this.stopInspect(); return; }
+        if (next == null) return;
+        event.preventDefault();
+        this.inspect(Math.min(n - 1, Math.max(0, next)), "key");
+      }
+
+      inspect(index, source) {
+        if (this.state !== "ready" || this.analysis.pts.length < 2) return;
+        this.cursor = index;
+        this.showCursor(index, true);
+        if (source === "key") this.applyRole(this.analysis);
+      }
+
+      showCursor(index, withTip) {
+        const v = this.values[index];
+        const x = num(this.xFor(index));
+        this.chart.classList.add("is-inspecting");
+        if (this.cursorEls) {
+          this.cursorEls.line.setAttribute("x1", x);
+          this.cursorEls.line.setAttribute("x2", x);
+          if (v == null) {
+            this.cursorEls.dot.dataset.hidden = "";
+          } else {
+            delete this.cursorEls.dot.dataset.hidden;
+            this.cursorEls.dot.setAttribute("cx", x);
+            this.cursorEls.dot.setAttribute("cy", num(this.geo.y(v)));
+          }
+        }
+        if (this.bars) this.bars.forEach((bar, i) => bar && bar.classList.toggle("is-active", i === index));
+        if (withTip) this.showTip(index, x);
+      }
+
+      showTip(index, x) {
+        const v = this.values[index];
+        this.tipLabel.textContent = this.labelOf(index);
+        this.tipValue.textContent = v == null ? "No data" : this.fmt(v);
+        this.tip.hidden = false;
+        this.tipX = x;
+        activeTip = this;
+        this.placeTip();
+      }
+
+      /** The tip is fixed to the viewport so no overflow box clips it; it follows the chart on scroll. */
+      placeTip() {
+        const rect = this.svg.getBoundingClientRect();
+        const tw = this.tip.offsetWidth;
+        const th = this.tip.offsetHeight;
+        const left = Math.min(window.innerWidth - tw - 4, Math.max(4, rect.left + this.tipX - tw / 2));
+        const above = rect.top - th - 8;
+        this.tip.style.left = `${Math.round(left)}px`;
+        this.tip.style.top = `${Math.round(above >= 4 ? above : rect.bottom + 8)}px`;
+      }
+
+      stopInspect() {
+        this.cursor = -1;
+        this.tip.hidden = true;
+        if (activeTip === this) activeTip = null;
+        this.chart.classList.remove("is-inspecting");
+        if (this.bars) this.bars.forEach((bar) => bar && bar.classList.remove("is-active"));
+        if (this.interactive && this.analysis.pts.length > 1 && this.state === "ready") this.applyRole(this.analysis);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-spark]").forEach((root) => new Sparkline(root));
+    // Shared scales need every member analysed before any of them draws.
+    groups.forEach((members) => members.forEach((member) => member.draw()));
+    window.addEventListener("scroll", () => { if (activeTip && !activeTip.tip.hidden) activeTip.placeTip(); }, { passive: true, capture: true });
+    // One listener for all: Escape closes whichever tooltip is open, wherever focus is.
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !activeTip || activeTip.tip.hidden) return;
+      activeTip.dismissed = true;
+      activeTip.stopInspect();
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>

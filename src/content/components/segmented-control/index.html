@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segmented control · Plain Stock component</title>
+<meta name="description" content="A compact switcher for two to five options, built on native radio buttons. Equal widths, a sliding selection, icons, counts and every state shown.">
+<style>
+/* component: start (tokens, then the segmented control) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-seg {
+  --wt-seg-h: 36px;
+  min-width: 0;
+  min-inline-size: 0; /* a fieldset would otherwise refuse to shrink below its content */
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  border: 0;
+}
+.wt-seg *,
+.wt-seg *::before,
+.wt-seg *::after { box-sizing: border-box; }
+.wt-seg--sm { --wt-seg-h: 28px; }
+
+.wt-seg__sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wt-seg__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wt-seg__legend {
+  display: block;
+  float: left; /* lets the track start on the next line without legend's special box */
+  width: 100%;
+  margin: 0 0 var(--wt-space);
+  padding: 0;
+  font-weight: 600;
+}
+.wt-seg__legend + * { clear: both; }
+.wt-seg__legend.wt-seg__sr { float: none; }
+.wt-seg__hint { margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+
+/* Equal widths: every column is as wide as the widest label. */
+.wt-seg__track {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-height: var(--wt-seg-h);
+  padding: 2px;
+  vertical-align: top;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.wt-seg--block .wt-seg__track { display: grid; width: 100%; }
+.wt-seg[data-fit="content"] .wt-seg__track { grid-auto-columns: auto; }
+.wt-seg__track:has(.wt-seg__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+
+.wt-seg__item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  border-radius: calc(var(--wt-radius) - 2px);
+  cursor: pointer;
+}
+.wt-seg__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.wt-seg__face {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--wt-space) * 1.5);
+  min-width: 0;
+  padding: 0 calc(var(--wt-space) * 2);
+  color: var(--wt-text);
+  border-radius: inherit;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-seg__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-seg__count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-muted);
+}
+.wt-seg__item:hover .wt-seg__input:not(:checked):not(:disabled) + .wt-seg__face { background: var(--wt-surface-2); }
+.wt-seg__input:focus-visible:not(:checked) + .wt-seg__face { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-seg__input:checked + .wt-seg__face { color: var(--wt-on-accent); }
+.wt-seg__input:checked + .wt-seg__face .wt-seg__count { color: inherit; }
+/* Without script the selected face paints itself; with it, one thumb slides between the faces. */
+.wt-seg:not(.is-enhanced) .wt-seg__input:checked + .wt-seg__face { background: var(--wt-accent); }
+.wt-seg__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  background: var(--wt-accent);
+  border-radius: calc(var(--wt-radius) - 2px);
+  transform: translate(var(--x, 0), var(--y, 0));
+  pointer-events: none;
+}
+.wt-seg__thumb[hidden] { display: none; }
+.wt-seg.is-ready .wt-seg__thumb {
+  transition: transform var(--wt-duration) ease, width var(--wt-duration) ease, height var(--wt-duration) ease;
+}
+
+/* One option unavailable: it keeps its place, is skipped by the arrow keys, and says so in the DOM. */
+.wt-seg__item:has(.wt-seg__input:disabled) { cursor: not-allowed; }
+.wt-seg__input:disabled + .wt-seg__face { color: var(--wt-muted); }
+.wt-seg__input:disabled:checked + .wt-seg__face { color: var(--wt-muted); }
+
+/* Whole control disabled. */
+.wt-seg:disabled .wt-seg__legend { color: var(--wt-muted); }
+.wt-seg:disabled .wt-seg__track { border-color: var(--wt-border); }
+.wt-seg:disabled .wt-seg__thumb { background: var(--wt-surface-2); box-shadow: inset 0 0 0 1px var(--wt-border-strong); }
+.wt-seg:disabled .wt-seg__input:checked + .wt-seg__face { color: var(--wt-muted); background: transparent; }
+.wt-seg:disabled:not(.is-enhanced) .wt-seg__input:checked + .wt-seg__face { background: var(--wt-surface-2); }
+
+/* Error: nothing chosen. */
+.wt-seg.is-invalid .wt-seg__track { border-color: var(--wt-danger); }
+.wt-seg__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 2) 0 0;
+  color: var(--wt-danger);
+}
+.wt-seg__error[hidden] { display: none; }
+.wt-seg__error .wt-seg__icon { width: 14px; height: 14px; margin-top: 3px; }
+
+.wt-seg__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Forced colours (Windows high contrast): backgrounds, shadows and the accent are dropped, so the selected segment
+   would look like the rest. The face opts out of the automatic recolouring and is painted with system colours only:
+   Highlight and HighlightText when selected, CanvasText otherwise, GrayText when disabled. (Left on automatic, the
+   browser draws a Canvas plate behind the label of a face whose Highlight is translucent, and the label vanishes.)
+   The sliding thumb is hidden; the face carries the selection instead. */
+@media (forced-colors: active) {
+  .wt-seg__track { border-color: CanvasText; }
+  .wt-seg__thumb { display: none; }
+  .wt-seg__face { forced-color-adjust: none; color: CanvasText; background: transparent; box-shadow: none; }
+  .wt-seg__item:hover .wt-seg__input:not(:checked):not(:disabled) + .wt-seg__face { background: transparent; outline: 1px solid Highlight; outline-offset: -2px; }
+  .wt-seg__input:focus-visible:not(:checked) + .wt-seg__face { outline: 2px solid Highlight; outline-offset: -2px; }
+  .wt-seg__input:disabled + .wt-seg__face { color: GrayText; }
+  .wt-seg__input:checked + .wt-seg__face,
+  .wt-seg__input:disabled:checked + .wt-seg__face { background: Highlight; color: HighlightText; }
+  .wt-seg:disabled .wt-seg__track { border-color: GrayText; }
+  .wt-seg:disabled .wt-seg__input + .wt-seg__face { color: GrayText; }
+  .wt-seg:disabled .wt-seg__input:checked + .wt-seg__face { background: transparent; color: GrayText; outline: 2px solid GrayText; outline-offset: -2px; }
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-seg { --wt-seg-h: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 520px; }
+.sp-form .wt-seg { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-readout { margin: 0 0 calc(var(--wt-space) * 8); color: var(--wt-muted); }
+.sp-reports { margin: calc(var(--wt-space) * 3) 0 0; padding: 0; list-style: none; }
+.sp-reports li { display: flex; justify-content: space-between; gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 2) 0; border-top: 1px solid var(--wt-border); }
+.sp-reports .sp-owner { display: none; }
+.sp-reports .sp-when { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+.sp-reports[data-layout="grid"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: calc(var(--wt-space) * 2); }
+.sp-reports[data-layout="grid"] li { flex-direction: column; justify-content: flex-start; gap: var(--wt-space); padding: calc(var(--wt-space) * 3); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-reports[data-layout="table"] li { display: grid; grid-template-columns: minmax(0, 1fr) 72px 56px; }
+.sp-reports[data-layout="table"] .sp-owner { display: block; color: var(--wt-muted); }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 10) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: 240px;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Segmented control</h1>
+      <p>A short row of mutually exclusive options, built on native radio buttons so the arrow keys, the form value and the screen reader behaviour come from the browser. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-seg__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+        <svg class="wt-seg__sprite" width="0" height="0" aria-hidden="true" focusable="false">
+          <symbol id="wt-seg-i-grid" viewBox="0 0 24 24"><path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M14 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></symbol>
+          <symbol id="wt-seg-i-list" viewBox="0 0 24 24"><path d="M9 6l11 0"/><path d="M9 12l11 0"/><path d="M9 18l11 0"/><path d="M5 6l0 .01"/><path d="M5 12l0 .01"/><path d="M5 18l0 .01"/></symbol>
+          <symbol id="wt-seg-i-table" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14z"/><path d="M3 10h18"/><path d="M10 3v18"/></symbol>
+          <symbol id="wt-seg-i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></symbol>
+        </svg>
+        <fieldset class="wt-seg" role="radiogroup" data-wt-segmented>
+          <legend class="wt-seg__legend">Chart period</legend>
+          <div class="wt-seg__track">
+            <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="period" value="7"><span class="wt-seg__face"><span class="wt-seg__text">7 days</span></span></label>
+            <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="period" value="30" checked><span class="wt-seg__face"><span class="wt-seg__text">30 days</span></span></label>
+            <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="period" value="90"><span class="wt-seg__face"><span class="wt-seg__text">90 days</span></span></label>
+          </div>
+          <p class="wt-seg__error" id="period-error" hidden></p>
+        </fieldset>
+        <!-- component: end -->
+        <p class="sp-readout" id="sp-readout" role="status"></p>
+
+        <fieldset class="wt-seg" role="radiogroup" data-wt-segmented>
+          <legend class="wt-seg__legend">Layout</legend>
+          <div class="wt-seg__track">
+            <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="layout" value="list" checked><span class="wt-seg__face"><svg class="wt-seg__icon" aria-hidden="true" focusable="false"><use href="#wt-seg-i-list"/></svg><span class="wt-seg__text">List</span></span></label>
+            <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="layout" value="grid"><span class="wt-seg__face"><svg class="wt-seg__icon" aria-hidden="true" focusable="false"><use href="#wt-seg-i-grid"/></svg><span class="wt-seg__text">Grid</span></span></label>
+            <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="layout" value="table"><span class="wt-seg__face"><svg class="wt-seg__icon" aria-hidden="true" focusable="false"><use href="#wt-seg-i-table"/></svg><span class="wt-seg__text">Table</span></span></label>
+          </div>
+          <p class="wt-seg__error" id="layout-error" hidden></p>
+        </fieldset>
+        <ul class="sp-reports" id="sp-reports" data-layout="list">
+          <li><span>Weekly revenue</span><span class="sp-owner">Finance</span><span class="sp-when">4 Dec</span></li>
+          <li><span>Refunds by reason</span><span class="sp-owner">Support</span><span class="sp-when">3 Dec</span></li>
+          <li><span>Stock on hand</span><span class="sp-owner">Operations</span><span class="sp-when">2 Dec</span></li>
+          <li><span>Open invoices</span><span class="sp-owner">Finance</span><span class="sp-when">30 Nov</span></li>
+          <li><span>Delivery times</span><span class="sp-owner">Operations</span><span class="sp-when">27 Nov</span></li>
+          <li><span>New customers</span><span class="sp-owner">Sales</span><span class="sp-when">24 Nov</span></li>
+        </ul>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Moves into the group at the selected option (or the first, if none is selected), and out of it</td></tr>
+            <tr><th scope="row"><kbd>→</kbd> <kbd>↓</kbd></th><td>Selects the next option, wrapping from last to first</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>↑</kbd></th><td>Selects the previous option, wrapping from first to last</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd></th><td>Selects the focused option if it is not already</td></tr>
+            <tr><th scope="row">Disabled option</th><td>Skipped by the arrow keys and by Tab</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Small</strong> <span>28px high, for toolbars and table headers.</span></figcaption>
+          <fieldset class="wt-seg wt-seg--sm" role="radiogroup" data-wt-segmented>
+            <legend class="wt-seg__legend wt-seg__sr">Units</legend>
+            <div class="wt-seg__track">
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="units" value="metric" checked><span class="wt-seg__face"><span class="wt-seg__text">Metric</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="units" value="imperial"><span class="wt-seg__face"><span class="wt-seg__text">Imperial</span></span></label>
+            </div>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Icon only</strong> <span>The names are in the DOM as hidden text; there is no tooltip to rely on.</span></figcaption>
+          <fieldset class="wt-seg" role="radiogroup" data-wt-segmented>
+            <legend class="wt-seg__legend">View</legend>
+            <div class="wt-seg__track">
+              <label class="wt-seg__item" title="List"><input class="wt-seg__input" type="radio" name="view" value="list"><span class="wt-seg__face"><svg class="wt-seg__icon" aria-hidden="true" focusable="false"><use href="#wt-seg-i-list"/></svg><span class="wt-seg__sr">List</span></span></label>
+              <label class="wt-seg__item" title="Grid"><input class="wt-seg__input" type="radio" name="view" value="grid" checked><span class="wt-seg__face"><svg class="wt-seg__icon" aria-hidden="true" focusable="false"><use href="#wt-seg-i-grid"/></svg><span class="wt-seg__sr">Grid</span></span></label>
+              <label class="wt-seg__item" title="Table"><input class="wt-seg__input" type="radio" name="view" value="table"><span class="wt-seg__face"><svg class="wt-seg__icon" aria-hidden="true" focusable="false"><use href="#wt-seg-i-table"/></svg><span class="wt-seg__sr">Table</span></span></label>
+            </div>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Full width, four options</strong> <span>Stretches to its container; the columns stay equal.</span></figcaption>
+          <fieldset class="wt-seg wt-seg--block" role="radiogroup" data-wt-segmented>
+            <legend class="wt-seg__legend">Billing period</legend>
+            <div class="wt-seg__track">
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="billing" value="monthly" checked><span class="wt-seg__face"><span class="wt-seg__text">Monthly</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="billing" value="quarterly"><span class="wt-seg__face"><span class="wt-seg__text">Quarterly</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="billing" value="yearly"><span class="wt-seg__face"><span class="wt-seg__text">Yearly</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="billing" value="two-year"><span class="wt-seg__face"><span class="wt-seg__text">Two years</span></span></label>
+            </div>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Content width, with counts</strong> <span>Columns fit their labels. The counts add up: 12 open and 36 closed make 48.</span></figcaption>
+          <fieldset class="wt-seg" role="radiogroup" data-wt-segmented data-fit="content">
+            <legend class="wt-seg__legend">Tickets</legend>
+            <div class="wt-seg__track">
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="tickets" value="all" checked><span class="wt-seg__face"><span class="wt-seg__text">All</span><span class="wt-seg__count">48</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="tickets" value="open"><span class="wt-seg__face"><span class="wt-seg__text">Open</span><span class="wt-seg__count">12</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="tickets" value="closed"><span class="wt-seg__face"><span class="wt-seg__text">Closed</span><span class="wt-seg__count">36</span></span></label>
+            </div>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>One option disabled</strong> <span>Arrow keys and Tab skip it. A hint says why.</span></figcaption>
+          <fieldset class="wt-seg" role="radiogroup" data-wt-segmented aria-describedby="export-hint">
+            <legend class="wt-seg__legend">Export as</legend>
+            <p class="wt-seg__hint" id="export-hint">Spreadsheet export needs the Team plan.</p>
+            <div class="wt-seg__track">
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="export" value="pdf" checked><span class="wt-seg__face"><span class="wt-seg__text">PDF</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="export" value="csv"><span class="wt-seg__face"><span class="wt-seg__text">CSV</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="export" value="xlsx" disabled><span class="wt-seg__face"><span class="wt-seg__text">XLSX</span></span></label>
+            </div>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>The whole group is locked; the chosen value stays readable.</span></figcaption>
+          <fieldset class="wt-seg" role="radiogroup" data-wt-segmented disabled>
+            <legend class="wt-seg__legend">Chart period</legend>
+            <div class="wt-seg__track">
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="period-off" value="7"><span class="wt-seg__face"><span class="wt-seg__text">7 days</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="period-off" value="30" checked><span class="wt-seg__face"><span class="wt-seg__text">30 days</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="period-off" value="90"><span class="wt-seg__face"><span class="wt-seg__text">90 days</span></span></label>
+            </div>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required, nothing chosen</strong> <span>No default, error showing. Choosing any option clears it.</span></figcaption>
+          <fieldset class="wt-seg" role="radiogroup" data-wt-segmented data-required="Choose how often to send the report." data-error>
+            <legend class="wt-seg__legend">Send the report</legend>
+            <div class="wt-seg__track">
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="freq" value="daily"><span class="wt-seg__face"><span class="wt-seg__text">Daily</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="freq" value="weekly"><span class="wt-seg__face"><span class="wt-seg__text">Weekly</span></span></label>
+              <label class="wt-seg__item"><input class="wt-seg__input" type="radio" name="freq" value="monthly"><span class="wt-seg__face"><span class="wt-seg__text">Monthly</span></span></label>
+            </div>
+            <p class="wt-seg__error" id="freq-error" hidden></p>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container, long labels</strong> <span>A 240px column. Labels are cut with an ellipsis and keep their full text in a title.</span></figcaption>
+          <div class="sp-frame">
+            <fieldset class="wt-seg wt-seg--block" role="radiogroup" data-wt-segmented>
+              <legend class="wt-seg__legend">Show documents</legend>
+              <div class="wt-seg__track">
+                <label class="wt-seg__item" title="Everything in this workspace"><input class="wt-seg__input" type="radio" name="scope" value="all" checked><span class="wt-seg__face"><span class="wt-seg__text">Everything in this workspace</span></span></label>
+                <label class="wt-seg__item" title="Shared with me"><input class="wt-seg__input" type="radio" name="scope" value="shared"><span class="wt-seg__face"><span class="wt-seg__text">Shared with me</span></span></label>
+                <label class="wt-seg__item" title="Archived"><input class="wt-seg__input" type="radio" name="scope" value="archived"><span class="wt-seg__face"><span class="wt-seg__text">Archived</span></span></label>
+              </div>
+            </fieldset>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  class SegmentedControl {
+    constructor(root) {
+      this.root = root;
+      this.track = root.querySelector(".wt-seg__track");
+      this.inputs = Array.from(root.querySelectorAll(".wt-seg__input"));
+      this.errorEl = root.querySelector(".wt-seg__error");
+      this.requiredMessage = root.dataset.required || "";
+      // Say "required" up front, not only after the error: a radio group takes it on the group itself.
+      if (this.requiredMessage) root.setAttribute("aria-required", "true");
+      this.describedBy = (root.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+
+      // The one element that slides. Radios keep all the semantics; this is paint only.
+      this.thumb = document.createElement("span");
+      this.thumb.className = "wt-seg__thumb";
+      this.thumb.setAttribute("aria-hidden", "true");
+      this.track.prepend(this.thumb);
+      root.classList.add("is-enhanced");
+
+      this.inputs.forEach((i) => i.addEventListener("change", () => this.onChange()));
+      new ResizeObserver(() => this.place()).observe(this.track);
+      const form = root.closest("form");
+      if (form) form.addEventListener("reset", () => setTimeout(() => this.place(), 0));
+
+      this.place();
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("is-ready"))); // no slide on first paint
+      if ("error" in root.dataset && this.requiredMessage) this.setError(this.requiredMessage);
+
+      root.wtSegmented = this; // a handle for the host page; not a global
+    }
+
+    get value() {
+      const checked = this.inputs.find((i) => i.checked);
+      return checked ? checked.value : null;
+    }
+
+    set value(v) {
+      const target = this.inputs.find((i) => i.value === v && !i.disabled);
+      if (!target) return;
+      target.checked = true;
+      this.onChange();
+    }
+
+    /** True when something is chosen (or nothing is required); shows the message otherwise. */
+    validate() {
+      if (this.requiredMessage && this.value === null) {
+        this.setError(this.requiredMessage);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    setError(message) {
+      if (!this.errorEl) return;
+      const icon = document.createElementNS(SVG_NS, "svg");
+      icon.setAttribute("class", "wt-seg__icon");
+      icon.setAttribute("aria-hidden", "true");
+      icon.setAttribute("focusable", "false");
+      const use = document.createElementNS(SVG_NS, "use");
+      use.setAttribute("href", "#wt-seg-i-alert");
+      icon.append(use);
+      const text = document.createElement("span");
+      text.textContent = message;
+      this.errorEl.replaceChildren(icon, text);
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.root.setAttribute("aria-invalid", "true");
+      this.root.setAttribute("aria-describedby", [this.errorEl.id, ...this.describedBy].join(" "));
+    }
+
+    clearError() {
+      if (!this.errorEl) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.root.removeAttribute("aria-invalid");
+      if (this.describedBy.length) this.root.setAttribute("aria-describedby", this.describedBy.join(" "));
+      else this.root.removeAttribute("aria-describedby");
+    }
+
+    onChange() {
+      this.place();
+      if (this.root.classList.contains("is-invalid")) this.clearError();
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: this.value } }));
+    }
+
+    /** Moves the thumb under the chosen option, in pixels, so uneven (content width) columns work too. */
+    place() {
+      const checked = this.inputs.find((i) => i.checked);
+      const item = checked && checked.closest(".wt-seg__item");
+      this.thumb.hidden = !item;
+      if (!item) return;
+      const s = this.thumb.style;
+      s.setProperty("--x", `${item.offsetLeft}px`);
+      s.setProperty("--y", `${item.offsetTop}px`);
+      s.setProperty("--w", `${item.offsetWidth}px`);
+      s.setProperty("--h", `${item.offsetHeight}px`);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-segmented]").forEach((root) => {
+      if (!root.wtSegmented && root.querySelector(".wt-seg__input")) new SegmentedControl(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and the demo readouts; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  // Today is Saturday 5 December 2026. The period ends today and runs back N days, today included.
+  const TODAY = new Date(Date.UTC(2026, 11, 5));
+  const fmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const form = document.getElementById("sp-form");
+  const readout = document.getElementById("sp-readout");
+  const reports = document.getElementById("sp-reports");
+  const showPeriod = (days) => {
+    const from = new Date(TODAY.getTime() - (days - 1) * 86400000);
+    readout.textContent = `Showing ${fmt.format(from)} to ${fmt.format(TODAY)} 2026, ${days} days.`;
+  };
+  form.addEventListener("wt-change", (e) => {
+    const group = e.target.closest("[data-wt-segmented]");
+    if (group.querySelector("[name=period]")) showPeriod(Number(e.detail.value));
+    if (group.querySelector("[name=layout]")) reports.dataset.layout = e.detail.value;
+  });
+  showPeriod(30);
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toggle-switch settings row · Plain Stock component</title>
+<meta name="description" content="A settings list row with a label, a description and a switch. Saves optimistically with a pending, saved and retry flow, locks and dependencies, and every state shown.">
+<style>
+/* component: start (tokens, then the settings row) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-sw-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--wt-border);
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-sw-list *,
+.wt-sw-list *::before,
+.wt-sw-list *::after { box-sizing: border-box; }
+
+.wt-sw__sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wt-sw__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The whole row is one click target: the label's ::after stretches over it. */
+.wt-sw {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  min-width: 0;
+  padding: calc(var(--wt-space) * 3) 0;
+  border-top: 1px solid var(--wt-border);
+}
+.wt-sw[data-requires] { padding-inline-start: calc(var(--wt-space) * 6); }
+.wt-sw__text { flex: 1 1 auto; min-width: 0; }
+.wt-sw__label {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.wt-sw__label::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  cursor: pointer;
+}
+.wt-sw__desc,
+.wt-sw__why,
+.wt-sw__note {
+  margin: 0;
+  color: var(--wt-muted);
+  overflow-wrap: anywhere;
+}
+.wt-sw__desc a,
+.wt-sw__note button { position: relative; z-index: 1; }
+.wt-sw__why,
+.wt-sw__note {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 1.5);
+  margin-top: var(--wt-space);
+}
+.wt-sw__why[hidden],
+.wt-sw__note[hidden] { display: none; }
+.wt-sw__why .wt-sw__icon,
+.wt-sw__note .wt-sw__icon { margin-top: 3px; }
+.wt-sw__note[data-kind="saved"] { color: var(--wt-success); }
+.wt-sw__note[data-kind="error"] { color: var(--wt-danger); }
+.wt-sw__retry {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.wt-sw__retry:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+  border-radius: var(--wt-radius-sm);
+}
+
+/* The switch: a 40 by 24 track, a knob that moves, a tick on the knob when on. */
+.wt-sw__control {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  margin-top: 1px;
+}
+.wt-sw__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.wt-sw__track {
+  position: absolute;
+  inset: 0;
+  background: var(--wt-surface-2);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: 12px;
+  pointer-events: none;
+  transition: background-color var(--wt-duration) ease, border-color var(--wt-duration) ease;
+}
+.wt-sw__knob {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--wt-accent);
+  background: var(--wt-muted);
+  border-radius: 50%;
+  transition: inset-inline-start var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-sw__knob .wt-sw__icon { width: 10px; height: 10px; stroke-width: 3.5; visibility: hidden; }
+.wt-sw__input:hover:not(:checked):not(:disabled) + .wt-sw__track { border-color: var(--wt-text); }
+.wt-sw__input:checked + .wt-sw__track { background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-sw__input:checked + .wt-sw__track .wt-sw__knob {
+  inset-inline-start: 19px;
+  background: var(--wt-on-accent);
+}
+.wt-sw__input:checked + .wt-sw__track .wt-sw__knob .wt-sw__icon { visibility: visible; }
+.wt-sw__input:focus-visible + .wt-sw__track {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+
+/* Saving: the knob turns into a spinner and the switch ignores further presses. */
+.wt-sw.is-pending .wt-sw__input + .wt-sw__track .wt-sw__knob { background: var(--wt-bg); }
+.wt-sw.is-pending .wt-sw__input + .wt-sw__track .wt-sw__knob .wt-sw__icon { visibility: hidden; }
+.wt-sw.is-pending .wt-sw__knob::after {
+  position: absolute;
+  inset: 2px;
+  content: "";
+  border: 2px solid var(--wt-border);
+  border-top-color: var(--wt-text);
+  border-radius: 50%;
+  animation: wt-sw-spin 800ms linear infinite;
+}
+@keyframes wt-sw-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wt-sw.is-pending .wt-sw__knob::after { animation: none; border-top-color: var(--wt-border); border-right-color: var(--wt-text); }
+}
+
+/* Disabled: locked by someone else, or waiting on another setting. */
+.wt-sw__input:disabled { cursor: not-allowed; }
+.wt-sw:has(.wt-sw__input:disabled) .wt-sw__label,
+.wt-sw:has(.wt-sw__input:disabled) .wt-sw__label::after { cursor: not-allowed; }
+.wt-sw:has(.wt-sw__input:disabled) .wt-sw__label { color: var(--wt-muted); }
+.wt-sw__input:disabled + .wt-sw__track { background: var(--wt-surface); border-color: var(--wt-border); }
+.wt-sw__input:disabled + .wt-sw__track .wt-sw__knob { background: var(--wt-border-strong); }
+.wt-sw__input:disabled:checked + .wt-sw__track { background: var(--wt-border-strong); border-color: var(--wt-border-strong); }
+.wt-sw__input:disabled:checked + .wt-sw__track .wt-sw__knob { background: var(--wt-bg); color: var(--wt-border-strong); }
+
+/* Loading: placeholders where the text and switch will be. */
+.wt-sw--loading .wt-sw__bar,
+.wt-sw--loading .wt-sw__pill {
+  background: var(--wt-surface-2);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-sw--loading .wt-sw__bar { height: 12px; margin: 4px 0 8px; }
+.wt-sw--loading .wt-sw__bar:first-child { width: 40%; }
+.wt-sw--loading .wt-sw__bar:last-child { width: 80%; margin-bottom: 4px; }
+.wt-sw--loading .wt-sw__pill { width: 40px; height: 24px; border-radius: 12px; }
+
+.wt-sw__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch: the whole row is the target already; give it a floor of 56px. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-sw { min-height: 56px; padding-top: calc(var(--wt-space) * 3.5); padding-bottom: calc(var(--wt-space) * 3.5); }
+  .wt-sw__retry { min-height: 32px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-panel { max-width: 560px; }
+.sp-panel h2 { margin: 0 0 calc(var(--wt-space) * 1); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-panel > p { margin: 0 0 calc(var(--wt-space) * 3); color: var(--wt-muted); }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 10) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 2); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: 240px;
+  max-width: 100%;
+  padding: 0 calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Toggle-switch settings row</h1>
+      <p>A label, a sentence of help and a switch, in a list of settings. A change saves at once and shows it: saving, saved, or put back with a retry. Try the rows below; the calendar row fails once on purpose.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <div class="sp-panel">
+        <h2 id="sp-live-h">Notifications</h2>
+        <p>Choose what reaches you. Changes are saved as you make them.</p>
+        <!-- component: start -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+        <svg class="wt-sw__sprite" width="0" height="0" aria-hidden="true" focusable="false">
+          <symbol id="wt-sw-i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+          <symbol id="wt-sw-i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
+          <symbol id="wt-sw-i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></symbol>
+        </svg>
+        <ul class="wt-sw-list" id="sp-live" aria-labelledby="sp-live-h">
+          <li class="wt-sw" data-wt-switch-row>
+            <div class="wt-sw__text">
+              <label class="wt-sw__label" for="sw-email">Email notifications</label>
+              <p class="wt-sw__desc" id="sw-email-desc">Send me an email when something needs my attention.</p>
+              <p class="wt-sw__why" id="sw-email-why" hidden></p>
+              <p class="wt-sw__note" id="sw-email-note" hidden></p>
+            </div>
+            <span class="wt-sw__control">
+              <input class="wt-sw__input" id="sw-email" type="checkbox" role="switch" aria-describedby="sw-email-desc" checked>
+              <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+            </span>
+            <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+          </li>
+          <li class="wt-sw" data-wt-switch-row data-requires="sw-email">
+            <div class="wt-sw__text">
+              <label class="wt-sw__label" for="sw-digest">Weekly summary</label>
+              <p class="wt-sw__desc" id="sw-digest-desc">A Monday round-up of what changed across your projects.</p>
+              <p class="wt-sw__why" id="sw-digest-why" hidden><svg class="wt-sw__icon" aria-hidden="true" focusable="false"><use href="#wt-sw-i-lock"/></svg><span>Turn on email notifications first.</span></p>
+              <p class="wt-sw__note" id="sw-digest-note" hidden></p>
+            </div>
+            <span class="wt-sw__control">
+              <input class="wt-sw__input" id="sw-digest" type="checkbox" role="switch" aria-describedby="sw-digest-desc" checked>
+              <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+            </span>
+            <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+          </li>
+          <li class="wt-sw" data-wt-switch-row data-requires="sw-email">
+            <div class="wt-sw__text">
+              <label class="wt-sw__label" for="sw-mentions">Mentions and replies</label>
+              <p class="wt-sw__desc" id="sw-mentions-desc">When someone mentions you or replies to your comment.</p>
+              <p class="wt-sw__why" id="sw-mentions-why" hidden><svg class="wt-sw__icon" aria-hidden="true" focusable="false"><use href="#wt-sw-i-lock"/></svg><span>Turn on email notifications first.</span></p>
+              <p class="wt-sw__note" id="sw-mentions-note" hidden></p>
+            </div>
+            <span class="wt-sw__control">
+              <input class="wt-sw__input" id="sw-mentions" type="checkbox" role="switch" aria-describedby="sw-mentions-desc" checked>
+              <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+            </span>
+            <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+          </li>
+          <li class="wt-sw" data-wt-switch-row>
+            <div class="wt-sw__text">
+              <label class="wt-sw__label" for="sw-desktop">Desktop alerts</label>
+              <p class="wt-sw__desc" id="sw-desktop-desc">Show a notification in this browser. You will be asked for permission.</p>
+              <p class="wt-sw__why" id="sw-desktop-why" hidden></p>
+              <p class="wt-sw__note" id="sw-desktop-note" hidden></p>
+            </div>
+            <span class="wt-sw__control">
+              <input class="wt-sw__input" id="sw-desktop" type="checkbox" role="switch" aria-describedby="sw-desktop-desc">
+              <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+            </span>
+            <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+          </li>
+          <li class="wt-sw" data-wt-switch-row data-demo-fail-once>
+            <div class="wt-sw__text">
+              <label class="wt-sw__label" for="sw-calendar">Add due dates to my calendar</label>
+              <p class="wt-sw__desc" id="sw-calendar-desc">Keeps the dates on your tasks in step with your calendar app.</p>
+              <p class="wt-sw__why" id="sw-calendar-why" hidden></p>
+              <p class="wt-sw__note" id="sw-calendar-note" hidden></p>
+            </div>
+            <span class="wt-sw__control">
+              <input class="wt-sw__input" id="sw-calendar" type="checkbox" role="switch" aria-describedby="sw-calendar-desc">
+              <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+            </span>
+            <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+          </li>
+          <li class="wt-sw" data-wt-switch-row>
+            <div class="wt-sw__text">
+              <label class="wt-sw__label" for="sw-2fa">Two-step verification</label>
+              <p class="wt-sw__desc" id="sw-2fa-desc">Ask for a code from your phone when you sign in.</p>
+              <p class="wt-sw__why" id="sw-2fa-why"><svg class="wt-sw__icon" aria-hidden="true" focusable="false"><use href="#wt-sw-i-lock"/></svg><span>Required by your workspace. Only an admin can change it.</span></p>
+              <p class="wt-sw__note" id="sw-2fa-note" hidden></p>
+            </div>
+            <span class="wt-sw__control">
+              <input class="wt-sw__input" id="sw-2fa" type="checkbox" role="switch" aria-describedby="sw-2fa-desc" checked disabled>
+              <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+            </span>
+            <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+          </li>
+        </ul>
+        <!-- component: end -->
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and behaviour</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>One stop per row, on the switch</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd> <kbd>Enter</kbd></th><td>Turn the switch on or off. Enter is added for the Switch pattern, and it never submits a form</td></tr>
+            <tr><th scope="row">Click the row</th><td>The whole row is the target, not only the switch</td></tr>
+            <tr><th scope="row">While saving</th><td>The switch ignores presses and shows a spinner; focus stays put</td></tr>
+            <tr><th scope="row">If saving fails</th><td>The switch goes back, a message says so, and Retry tries again</td></tr>
+            <tr><th scope="row">Email off</th><td>The two rows under it are locked, keep their setting and say why</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Off</strong> <span>The default look. A hairline track, a grey knob on the left.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row>
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-off">Show line numbers</label>
+                <p class="wt-sw__desc" id="st-off-desc">Number the lines in code blocks.</p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-off" type="checkbox" role="switch" aria-describedby="st-off-desc">
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>On</strong> <span>Accent track, knob on the right with a tick, so it reads without colour.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row>
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-on">Wrap long lines</label>
+                <p class="wt-sw__desc" id="st-on-desc">Break lines at the edge instead of scrolling sideways.</p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-on" type="checkbox" role="switch" aria-describedby="st-on-desc" checked>
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Saving</strong> <span>Just switched on. The knob spins and the row is marked busy.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row data-demo-state="pending">
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-pending">Auto-save drafts</label>
+                <p class="wt-sw__desc" id="st-pending-desc">Keep a copy of what you are writing every minute.</p>
+                <p class="wt-sw__note" id="st-pending-note" hidden></p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-pending" type="checkbox" role="switch" aria-describedby="st-pending-desc" checked>
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Saved</strong> <span>A short confirmation that fades from the row after two seconds.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row data-demo-state="saved">
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-saved">Auto-save drafts</label>
+                <p class="wt-sw__desc" id="st-saved-desc">Keep a copy of what you are writing every minute.</p>
+                <p class="wt-sw__note" id="st-saved-note" hidden></p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-saved" type="checkbox" role="switch" aria-describedby="st-saved-desc" checked>
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Could not save</strong> <span>The switch went back to off. The message stays until you retry or move on.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row data-demo-state="error">
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-error">Auto-save drafts</label>
+                <p class="wt-sw__desc" id="st-error-desc">Keep a copy of what you are writing every minute.</p>
+                <p class="wt-sw__note" id="st-error-note" hidden></p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-error" type="checkbox" role="switch" aria-describedby="st-error-desc">
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Locked, on</strong> <span>Set by someone else. Muted, and the reason is written out.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row>
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-locked">Audit log</label>
+                <p class="wt-sw__desc" id="st-locked-desc">Record who changed what, and when.</p>
+                <p class="wt-sw__why" id="st-locked-why"><svg class="wt-sw__icon" aria-hidden="true" focusable="false"><use href="#wt-sw-i-lock"/></svg><span>Always on for the Business plan.</span></p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-locked" type="checkbox" role="switch" aria-describedby="st-locked-desc" checked disabled>
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled, off</strong> <span>Not available yet. Says what unlocks it.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row>
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-dis">Single sign-on</label>
+                <p class="wt-sw__desc" id="st-dis-desc">Let people sign in with your company account.</p>
+                <p class="wt-sw__why" id="st-dis-why"><svg class="wt-sw__icon" aria-hidden="true" focusable="false"><use href="#wt-sw-i-lock"/></svg><span>Available on the Business plan.</span></p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-dis" type="checkbox" role="switch" aria-describedby="st-dis-desc" disabled>
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Depends on another row</strong> <span>The parent is off, so the child is off limits and says why. Turn the parent on to free it.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row>
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-parent">Comment alerts</label>
+                <p class="wt-sw__desc" id="st-parent-desc">Tell me about new comments.</p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-parent" type="checkbox" role="switch" aria-describedby="st-parent-desc">
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+            <li class="wt-sw" data-wt-switch-row data-requires="st-parent">
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-child">Only on my own threads</label>
+                <p class="wt-sw__desc" id="st-child-desc">Skip comments on threads I have not joined.</p>
+                <p class="wt-sw__why" id="st-child-why" hidden><svg class="wt-sw__icon" aria-hidden="true" focusable="false"><use href="#wt-sw-i-lock"/></svg><span>Turn on comment alerts first.</span></p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-child" type="checkbox" role="switch" aria-describedby="st-child-desc" checked>
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Loading</strong> <span>Placeholders until the setting arrives. The list is marked busy and says so in text.</span></figcaption>
+          <ul class="wt-sw-list" aria-busy="true">
+            <li class="wt-sw wt-sw--loading">
+              <div class="wt-sw__text" aria-hidden="true">
+                <div class="wt-sw__bar"></div>
+                <div class="wt-sw__bar"></div>
+              </div>
+              <span class="wt-sw__pill" aria-hidden="true"></span>
+              <span class="wt-sw__sr">Loading setting</span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Label only</strong> <span>No description. The row is still 56px of target on touch screens.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row>
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-plain">Compact view</label>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-plain" type="checkbox" role="switch">
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Long text</strong> <span>Text wraps; the switch stays at the end and never shrinks.</span></figcaption>
+          <ul class="wt-sw-list">
+            <li class="wt-sw" data-wt-switch-row>
+              <div class="wt-sw__text">
+                <label class="wt-sw__label" for="st-long">Send a copy of every invoice and receipt to accounts-payable@brindle-supplies.example</label>
+                <p class="wt-sw__desc" id="st-long-desc">Each time a payment clears or a refund is issued, a PDF is attached to a message sent from the billing address. Replies go to the same inbox, so check it is monitored before you turn this on.</p>
+              </div>
+              <span class="wt-sw__control">
+                <input class="wt-sw__input" id="st-long" type="checkbox" role="switch" aria-describedby="st-long-desc" checked>
+                <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+              </span>
+              <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+            </li>
+          </ul>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Right to left</strong> <span>The text starts on the right, the switch sits at the end, and the knob travels the other way.</span></figcaption>
+          <div dir="rtl" lang="ar">
+            <ul class="wt-sw-list">
+              <li class="wt-sw" data-wt-switch-row>
+                <div class="wt-sw__text">
+                  <label class="wt-sw__label" for="st-rtl">إشعارات البريد الإلكتروني</label>
+                  <p class="wt-sw__desc" id="st-rtl-desc">أرسل لي بريدًا عندما يحتاج شيء إلى انتباهي.</p>
+                </div>
+                <span class="wt-sw__control">
+                  <input class="wt-sw__input" id="st-rtl" type="checkbox" role="switch" aria-describedby="st-rtl-desc" checked>
+                  <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+                </span>
+                <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+              </li>
+            </ul>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. The label wraps and the switch keeps its size.</span></figcaption>
+          <div class="sp-frame">
+            <ul class="wt-sw-list">
+              <li class="wt-sw" data-wt-switch-row>
+                <div class="wt-sw__text">
+                  <label class="wt-sw__label" for="st-narrow">Weekly summary email</label>
+                  <p class="wt-sw__desc" id="st-narrow-desc">A Monday round-up of your projects.</p>
+                </div>
+                <span class="wt-sw__control">
+                  <input class="wt-sw__input" id="st-narrow" type="checkbox" role="switch" aria-describedby="st-narrow-desc" checked>
+                  <span class="wt-sw__track" aria-hidden="true"><span class="wt-sw__knob"><svg class="wt-sw__icon" focusable="false"><use href="#wt-sw-i-check"/></svg></span></span>
+                </span>
+                <span class="wt-sw__sr" role="status" aria-live="polite"></span>
+              </li>
+            </ul>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  const SAVED_VISIBLE_MS = 2000; // how long "Saved" stays under the label
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function icon(name) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "wt-sw__icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", `#wt-sw-i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+
+  class SwitchRow {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-sw__input");
+      this.labelEl = root.querySelector(".wt-sw__label");
+      this.whyEl = root.querySelector(".wt-sw__why");
+      this.noteEl = root.querySelector(".wt-sw__note");
+      this.live = root.querySelector(".wt-sw__sr[role='status']");
+      this.baseDescribedBy = (this.input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      this.locked = this.input.disabled; // locked in the markup: nothing here may enable it
+      this.pending = false;
+      this.wanted = this.input.checked;
+      this.savedTimer = 0;
+      this.liveTimer = 0;
+
+      /**
+       * Set by the host: `row.wtSwitchRow.save = async (checked, rowElement) => { ... }`.
+       * Resolve to keep the change, reject to put the switch back. Without it every change is kept.
+       */
+      this.save = null;
+
+      this.bind();
+      this.bindDependency();
+      this.syncDescribedBy(); // a reason that is visible from the start belongs in the description
+      const demo = root.dataset.demoState;
+      if (demo === "pending") this.setPending(true, "Saving…");
+      else if (demo === "saved") this.showNote("saved", "Saved", { timed: false });
+      else if (demo === "error") {
+        // The specimen shows the moment after a failed "turn on": the switch is back at off, and Retry tries the on again.
+        this.wanted = !this.input.checked;
+        this.showError();
+      }
+
+      root.wtSwitchRow = this; // a handle for the host page; not a global
+    }
+
+    get checked() { return this.input.checked; }
+
+    /** Change the state from script. Saves nothing and fires no wt-change; dependants are updated. */
+    setChecked(value) {
+      this.input.checked = value;
+      this.wanted = value;
+      this.emitState();
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      // Ignore presses while a save is out. Cancelling the click puts a checkbox back where it was.
+      this.input.addEventListener("click", (e) => { if (this.pending) e.preventDefault(); });
+      // Enter is optional in the Switch pattern; handling it here also stops it submitting a form.
+      this.input.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.metaKey) return;
+        e.preventDefault();
+        this.input.click();
+      });
+      this.input.addEventListener("change", () => this.onChange());
+      this.root.addEventListener("click", (e) => {
+        if (e.target.closest(".wt-sw__retry")) this.retry();
+      });
+    }
+
+    /** `data-requires="id"`: this row is only usable while the switch with that id is on. */
+    bindDependency() {
+      const parentInput = this.root.dataset.requires ? document.getElementById(this.root.dataset.requires) : null;
+      if (!parentInput) return;
+      const parentRow = parentInput.closest("[data-wt-switch-row]");
+      const sync = () => this.setBlocked(!parentInput.checked);
+      parentRow.addEventListener("wt-state", sync);
+      sync();
+    }
+
+    setBlocked(blocked) {
+      if (this.locked) return;
+      this.input.disabled = blocked;
+      if (this.whyEl) this.whyEl.hidden = !blocked;
+      this.syncDescribedBy();
+    }
+
+    onChange() {
+      this.wanted = this.input.checked;
+      this.emitState();
+      this.commit(this.wanted);
+    }
+
+    emitState() {
+      this.root.dispatchEvent(new CustomEvent("wt-state", { detail: { checked: this.input.checked } }));
+    }
+
+    emitChange() {
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { id: this.input.id, checked: this.input.checked } }));
+    }
+
+    /* ---------- saving ---------- */
+
+    async commit(next) {
+      clearTimeout(this.savedTimer);
+      if (!this.save) {
+        this.hideNote();
+        this.emitChange();
+        return;
+      }
+      this.setPending(true, "Saving…");
+      try {
+        await this.save(next, this.root);
+      } catch (err) {
+        this.setPending(false);
+        this.input.checked = !next; // put it back
+        this.wanted = next;
+        this.emitState();
+        this.showError();
+        this.say(`Could not save ${this.labelText()}. It is still ${this.input.checked ? "on" : "off"}.`);
+        return;
+      }
+      this.setPending(false);
+      this.showNote("saved", "Saved");
+      this.say(`Saved. ${this.labelText()}: ${this.input.checked ? "on" : "off"}.`);
+      this.emitChange();
+    }
+
+    retry() {
+      this.input.checked = this.wanted;
+      this.emitState();
+      this.commit(this.wanted);
+      this.input.focus();
+    }
+
+    setPending(on, text) {
+      this.pending = on;
+      this.root.classList.toggle("is-pending", on);
+      if (on) {
+        this.root.setAttribute("aria-busy", "true");
+        this.input.setAttribute("aria-disabled", "true");
+        this.showNote("saving", text);
+      } else {
+        this.root.removeAttribute("aria-busy");
+        this.input.removeAttribute("aria-disabled");
+        this.hideNote();
+      }
+    }
+
+    /* ---------- the note under the text ---------- */
+
+    showNote(kind, text, { timed = true } = {}) {
+      if (!this.noteEl) return;
+      this.noteEl.dataset.kind = kind;
+      this.noteEl.replaceChildren(document.createTextNode(text));
+      this.noteEl.hidden = false;
+      this.syncDescribedBy();
+      if (kind === "saved" && timed) this.savedTimer = setTimeout(() => this.hideNote(), SAVED_VISIBLE_MS);
+    }
+
+    showError() {
+      if (!this.noteEl) return;
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "wt-sw__retry";
+      retry.textContent = "Retry";
+      const text = document.createElement("span");
+      text.append("Could not save. The setting is unchanged. ", retry);
+      this.noteEl.dataset.kind = "error";
+      this.noteEl.replaceChildren(icon("alert"), text);
+      this.noteEl.hidden = false;
+      this.syncDescribedBy();
+    }
+
+    hideNote() {
+      if (!this.noteEl) return;
+      this.noteEl.hidden = true;
+      this.noteEl.replaceChildren();
+      delete this.noteEl.dataset.kind;
+      this.syncDescribedBy();
+    }
+
+    /** The description, then the reason it is locked (if shown), then the note (if shown). */
+    syncDescribedBy() {
+      const ids = [...this.baseDescribedBy];
+      if (this.whyEl && !this.whyEl.hidden && this.whyEl.id) ids.push(this.whyEl.id);
+      if (this.noteEl && !this.noteEl.hidden && this.noteEl.id) ids.push(this.noteEl.id);
+      if (ids.length) this.input.setAttribute("aria-describedby", ids.join(" "));
+      else this.input.removeAttribute("aria-describedby");
+    }
+
+    labelText() {
+      return this.labelEl ? this.labelEl.textContent.trim() : "The setting";
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // Emptying first makes screen readers repeat a message that has not changed.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-switch-row]").forEach((root) => {
+      if (!root.wtSwitchRow && root.querySelector(".wt-sw__input")) new SwitchRow(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and the pretend server; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  // A pretend server for the live list: 500ms to answer, and the calendar row refuses its first request.
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const failed = new WeakSet();
+  const start = () => {
+    document.querySelectorAll("#sp-live [data-wt-switch-row]").forEach((row) => {
+      row.wtSwitchRow.save = async () => {
+        await wait(500);
+        if ("demoFailOnce" in row.dataset && !failed.has(row)) {
+          failed.add(row);
+          throw new Error("Calendar service unavailable");
+        }
+      };
+    });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
