@@ -1,8 +1,16 @@
-# Wish Themes
+# Wish Themes: free HTML themes your AI coding agent can rebuild
 
-Free, open-source themes for real product surfaces, written so your AI coding agent can read them.
+[![Wish Themes: free interface designs for AI coding agents](public/og.png)](https://wishthemes.com)
 
-Every theme is one `index.html` with inline CSS and JS and no build step (the ground truth you can open and check by eye), its photographs alongside, paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are standalone components (one working HTML file plus a `component.md` spec each) and recolorable SVG assets: empty states, scenes, spot art, backgrounds, and decorative marks.
+[Website](https://wishthemes.com) · [Catalog](https://wishthemes.com/catalog) · [Wishlist](https://wishthemes.com/wishlist) · [llms.txt](https://wishthemes.com/llms.txt) · [Contributing](CONTRIBUTING.md) · MIT licence
+
+Free, open-source themes for real product surfaces (landing pages, admin dashboards, online stores, mobile apps, portfolios, slide decks and motion templates), written so your AI coding agent can read them.
+
+<!-- counts:start -->
+**Published so far:** 26 themes (including 1 slide deck and 1 motion template), 8 UI components and 19 asset sets.
+<!-- counts:end -->
+
+Every theme is one `index.html` with inline CSS and JS and no build step (the ground truth you can open and check by eye), its photographs alongside, paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are standalone UI components (one working HTML file plus a `component.md` spec each) and asset sets: recolorable SVG empty states, scenes, spot art, backgrounds, icons and decorative marks, plus a few raster sets (pixel sprites, isometric icons, animated GIFs).
 
 MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](https://wishthemes.com)**.
 
@@ -48,8 +56,12 @@ Every brand, person and company in a theme is invented. The photographs are real
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/mobile-app-landing"><img src="src/content/themes/mobile-app-landing/thumbnail.png" alt="Lacet: Mobile App Landing"></a><br><b>Lacet</b><br>Mobile App Landing</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/erp-saas-landing"><img src="src/content/themes/erp-saas-landing/thumbnail.png" alt="Millrace: ERP SaaS Landing Page"></a><br><b>Millrace</b><br>ERP SaaS Landing Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/inventory-warehouse-admin"><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow: Inventory Admin"></a><br><b>Morrow</b><br>Inventory Admin</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/web-analytics-dashboard"><img src="src/content/themes/web-analytics-dashboard/thumbnail.png" alt="Plover: Web Analytics Dashboard"></a><br><b>Plover</b><br>Web Analytics Dashboard</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/hr-saas-landing"><img src="src/content/themes/hr-saas-landing/thumbnail.png" alt="Tussock: HR Software Landing Page"></a><br><b>Tussock</b><br>HR Software Landing Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/real-estate-agency-site"><img src="src/content/themes/real-estate-agency-site/thumbnail.png" alt="Vang & Holm: Real Estate Agency Site"></a><br><b>Vang & Holm</b><br>Real Estate Agency Site</td>
 </tr>
 </table>
@@ -141,11 +153,7 @@ The CLI lives in [`packages/cli/`](packages/cli/). Its search reuses the site's 
 
 ## Contribute a theme
 
-1. Pick a planned item from the [catalog](https://wishthemes.com/catalog) or [`backlog.json`](https://wishthemes.com/backlog.json) and note its id (`T003`).
-2. Create `src/content/themes/<slug>/` with `index.html`, `components.html`, and `design.md`. Follow [`inventory-warehouse-admin`](src/content/themes/inventory-warehouse-admin/) for the shape of `design.md`. Realistic content, no lorem ipsum, no external scripts. Invented brands and people only, with `.example` addresses. If the page uses photographs, ship them as `photo-*.webp` you may redistribute (CC0, public domain, or CC BY) and credit each one in a `PHOTOS.md`.
-3. Take the thumbnail: `node scripts/shot.mjs file://$PWD/src/content/themes/<slug>/ src/content/themes/<slug> 'thumbnail|index.html|1440|900'`.
-4. Write `index.md` last (copy an existing one and set `backlogId`). The site only sees a theme once `index.md` exists.
-5. `npm run build && npm run check`, then open a pull request.
+Pick a planned item from the [catalog](https://wishthemes.com/catalog), build it in `src/content/themes/<slug>/`, run `npm run build && npm run check`, and open a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps and the house rules (original work only, invented brands with `.example` addresses, licensed photographs, no em dashes in copy).
 
 ## Make a wish
 
