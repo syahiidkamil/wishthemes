@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ accordion · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-main { max-width: 760px; }
+  .spec-main > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); max-width: 760px; }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-json {
+    margin: 0;
+    padding: calc(var(--wt-space) * 3);
+    overflow: auto;
+    max-height: 18rem;
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius);
+    background: var(--wt-surface);
+    font: 12px/18px var(--wt-font-mono);
+  }
+  .spec-json:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-faq {
+    container: wt-faq / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-faq *, .wt-faq *::before, .wt-faq *::after { box-sizing: border-box; }
+  .wt-faq__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Bar above the list, only present on lists where several answers can stay open. */
+  .wt-faq__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 3);
+    margin-bottom: calc(var(--wt-space) * 2);
+    color: var(--wt-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .wt-faq__all {
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-faq__all:hover { background: var(--wt-surface-2); }
+  .wt-faq:not([data-ready]) .wt-faq__all { display: none; }
+
+  .wt-faq__list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--wt-border); }
+  .wt-faq__item { border-bottom: 1px solid var(--wt-border); scroll-margin-top: calc(var(--wt-space) * 4); }
+  .wt-faq__q { margin: 0; font: inherit; }
+  .wt-faq__trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    width: 100%;
+    min-height: 52px;
+    padding: calc(var(--wt-space) * 3);
+    border: 0;
+    background: transparent;
+    color: var(--wt-text);
+    font: 600 16px/24px var(--wt-font);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  @media (hover: hover) {
+    .wt-faq__trigger:hover { background: var(--wt-surface); }
+  }
+  .wt-faq__trigger:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+  .wt-faq__label { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .wt-faq__hint { color: var(--wt-muted); font: 400 14px/20px var(--wt-font); }
+  .wt-faq__icon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: var(--wt-muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--wt-duration);
+  }
+  .wt-faq__trigger:hover .wt-faq__icon { stroke: var(--wt-text); }
+  .wt-faq__trigger[aria-expanded="true"] .wt-faq__icon { transform: rotate(180deg); }
+  .wt-faq__icon-lock { display: none; }
+  .wt-faq__trigger[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; }
+  .wt-faq__trigger[aria-disabled="true"]:hover { background: transparent; }
+  .wt-faq__trigger[aria-disabled="true"]:hover .wt-faq__icon { stroke: var(--wt-muted); }
+  .wt-faq__trigger[aria-disabled="true"] .wt-faq__icon-chevron { display: none; }
+  .wt-faq__trigger[aria-disabled="true"] .wt-faq__icon-lock { display: block; }
+  .wt-faq:not([data-ready]) .wt-faq__trigger { pointer-events: none; }
+  .wt-faq:not([data-ready]) .wt-faq__icon { display: none; }
+
+  /* Do not set display on the panel: a closed panel is hidden="until-found", which hides its content
+     but lets the browser's find-in-page open it. A global [hidden] { display: none } would break that. */
+  .wt-faq__body { padding: 0 calc(var(--wt-space) * 12) calc(var(--wt-space) * 4) calc(var(--wt-space) * 3); max-width: 68ch; }
+  .wt-faq__body > * { margin: 0; }
+  .wt-faq__body > * + * { margin-top: calc(var(--wt-space) * 3); }
+  .wt-faq__body ul, .wt-faq__body ol { padding-left: calc(var(--wt-space) * 5); }
+  .wt-faq__body li + li { margin-top: var(--wt-space); }
+  .wt-faq__body a { color: var(--wt-accent); text-decoration: underline; text-underline-offset: 2px; }
+  .wt-faq__body a:focus-visible,
+  .wt-faq__copy:focus-visible,
+  .wt-faq__all:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-faq__body strong { font-weight: 600; }
+  .wt-faq__body { overflow-wrap: anywhere; }
+  .wt-faq__tools { padding: 0 calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); }
+  .wt-faq__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 2);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--wt-duration), color var(--wt-duration);
+  }
+  .wt-faq__copy:hover { background: var(--wt-surface-2); color: var(--wt-text); }
+  .wt-faq__copy svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  @container wt-faq (max-width: 479px) {
+    .wt-faq__trigger { min-height: 56px; padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 2); font-size: 15px; line-height: 22px; }
+    .wt-faq__body { padding-right: calc(var(--wt-space) * 2); padding-left: calc(var(--wt-space) * 2); }
+    .wt-faq__tools { padding-left: 0; }
+    .wt-faq__copy, .wt-faq__all { min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .wt-faq__icon { stroke: CanvasText; }
+  }
+  @media print {
+    .wt-faq__a { content-visibility: visible !important; display: block !important; height: auto !important; }
+    .wt-faq__icon, .wt-faq__tools, .wt-faq__bar { display: none !important; }
+    .wt-faq__item { break-inside: avoid; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>FAQ accordion</h1>
+      <p>Questions as headings with a button, answers that open in place. One answer at a time or several, arrow keys between questions, a deep link to every answer and structured data built from the same markup.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="spec-main" aria-labelledby="faq-main-h">
+      <h2 id="faq-main-h">Rebinding and repairs</h2>
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <div class="wt-faq" id="faq-main" data-wt-faq data-mode="single" data-noun="question">
+        <ul class="wt-faq__list">
+          <li class="wt-faq__item" id="how-long" data-open>
+            <h3 class="wt-faq__q">
+              <button type="button" class="wt-faq__trigger" id="how-long-q" aria-controls="how-long-a">
+                <span class="wt-faq__label"><span>How long does a rebind take?</span></span>
+                <svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+                <svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+              </button>
+            </h3>
+            <div class="wt-faq__a" id="how-long-a">
+              <div class="wt-faq__body">
+                <p>Most rebinds take six to eight weeks from the day your book reaches us. Rare or very large books can take longer, and we say so in the quote rather than after.</p>
+                <p>We close on Wednesday 23 December and reopen on Monday 4 January. Books that arrive while we are shut join the queue in the order they landed.</p>
+              </div>
+              <div class="wt-faq__tools"><button type="button" class="wt-faq__copy" data-faq-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg><span data-faq-copy-label>Copy link to this answer</span></button></div>
+            </div>
+          </li>
+          <li class="wt-faq__item" id="cost">
+            <h3 class="wt-faq__q">
+              <button type="button" class="wt-faq__trigger" id="cost-q" aria-controls="cost-a">
+                <span class="wt-faq__label"><span>What does a rebind cost?</span></span>
+                <svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+                <svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+              </button>
+            </h3>
+            <div class="wt-faq__a" id="cost-a">
+              <div class="wt-faq__body">
+                <p>The price depends on the book and on how far the work goes:</p>
+                <ul>
+                  <li>Paperback to hardback: from £68</li>
+                  <li>Hardback re-case, keeping the old boards: from £95</li>
+                  <li>Leather spine and corners: from £140</li>
+                </ul>
+                <p>Prices include return postage within the UK. Send three photographs and you get a fixed quote within two working days, so there is no surprise when the book comes back.</p>
+              </div>
+              <div class="wt-faq__tools"><button type="button" class="wt-faq__copy" data-faq-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg><span data-faq-copy-label>Copy link to this answer</span></button></div>
+            </div>
+          </li>
+          <li class="wt-faq__item" id="send">
+            <h3 class="wt-faq__q">
+              <button type="button" class="wt-faq__trigger" id="send-q" aria-controls="send-a">
+                <span class="wt-faq__label"><span>How do I send my book?</span></span>
+                <svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+                <svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+              </button>
+            </h3>
+            <div class="wt-faq__a" id="send-a">
+              <div class="wt-faq__body">
+                <ol>
+                  <li>Email three photographs: the cover, the spine and one open page. Write to <a href="mailto:quotes@saltgatebindery.example">quotes@saltgatebindery.example</a>.</li>
+                  <li>Accept the quote and we email a prepaid label.</li>
+                  <li>Wrap the book in paper, not bubble wrap, and post it. Insured postage is included.</li>
+                </ol>
+              </div>
+              <div class="wt-faq__tools"><button type="button" class="wt-faq__copy" data-faq-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg><span data-faq-copy-label>Copy link to this answer</span></button></div>
+            </div>
+          </li>
+          <li class="wt-faq__item" id="repair-only">
+            <h3 class="wt-faq__q">
+              <button type="button" class="wt-faq__trigger" id="repair-only-q" aria-controls="repair-only-a">
+                <span class="wt-faq__label"><span>Can you fix one torn page or a loose cover without a full rebind?</span></span>
+                <svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+                <svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+              </button>
+            </h3>
+            <div class="wt-faq__a" id="repair-only-a">
+              <div class="wt-faq__body">
+                <p>Yes. A torn page, a loose hinge or a cover that has come away starts at £22 and is usually back with you in ten working days.</p>
+              </div>
+              <div class="wt-faq__tools"><button type="button" class="wt-faq__copy" data-faq-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg><span data-faq-copy-label>Copy link to this answer</span></button></div>
+            </div>
+          </li>
+          <li class="wt-faq__item" id="cloth">
+            <h3 class="wt-faq__q">
+              <button type="button" class="wt-faq__trigger" id="cloth-q" aria-controls="cloth-a">
+                <span class="wt-faq__label"><span>Can I choose the cloth and the lettering?</span></span>
+                <svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+                <svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+              </button>
+            </h3>
+            <div class="wt-faq__a" id="cloth-a">
+              <div class="wt-faq__body">
+                <p>You choose from 31 book cloths, and we post a swatch card if you want to see them in daylight. Foil lettering on the spine is up to three lines, at £9 a line.</p>
+              </div>
+              <div class="wt-faq__tools"><button type="button" class="wt-faq__copy" data-faq-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg><span data-faq-copy-label>Copy link to this answer</span></button></div>
+            </div>
+          </li>
+          <li class="wt-faq__item" id="abroad">
+            <h3 class="wt-faq__q">
+              <button type="button" class="wt-faq__trigger" id="abroad-q" aria-controls="abroad-a">
+                <span class="wt-faq__label"><span>Do you work with customers outside the UK?</span></span>
+                <svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+                <svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+              </button>
+            </h3>
+            <div class="wt-faq__a" id="abroad-a">
+              <div class="wt-faq__body">
+                <p>Yes, in both directions. Return postage outside the UK is £14 for one book and £6 for each extra book in the same parcel. Customs forms are filled in by us; duties, where they apply, are paid by you on delivery.</p>
+              </div>
+              <div class="wt-faq__tools"><button type="button" class="wt-faq__copy" data-faq-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg><span data-faq-copy-label>Copy link to this answer</span></button></div>
+            </div>
+          </li>
+          <li class="wt-faq__item" id="rare">
+            <h3 class="wt-faq__q">
+              <button type="button" class="wt-faq__trigger" id="rare-q" aria-controls="rare-a">
+                <span class="wt-faq__label"><span>Will you take a rare or very old book?</span></span>
+                <svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+                <svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg>
+              </button>
+            </h3>
+            <div class="wt-faq__a" id="rare-a">
+              <div class="wt-faq__body">
+                <p>We rebind books printed after 1900. Anything older, or anything you think may be valuable, is better with a conservator, because a rebind can lower what a collector would pay. Ask first and we will tell you honestly.</p>
+              </div>
+              <div class="wt-faq__tools"><button type="button" class="wt-faq__copy" data-faq-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg><span data-faq-copy-label>Copy link to this answer</span></button></div>
+            </div>
+          </li>
+        </ul>
+        <div class="wt-faq__sr" role="status" aria-live="polite" data-live></div>
+      </div>
+      <!-- component: end -->
+    </section>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example is the same component with different markup or state. Try the arrow keys, Home and End on any question, and open the page with <code>#cloth</code> on the end of the address.</p>
+
+      <section class="spec-state" aria-labelledby="st-multi">
+        <h3 id="st-multi">Several answers open at once</h3>
+        <p><code>data-mode="multiple"</code> adds the bar with a count and one button that opens or closes everything. Lists of six or fewer give each answer a region role, so the count here is under the limit.</p>
+        <div class="wt-faq" id="faq-multi" data-wt-faq data-mode="multiple" data-noun="question">
+          <div class="wt-faq__bar"><span data-faq-count>4 questions</span><button type="button" class="wt-faq__all" data-faq-toggle-all>Expand all</button></div>
+          <ul class="wt-faq__list">
+            <li class="wt-faq__item" id="m-parcel" data-open>
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="m-parcel-q" aria-controls="m-parcel-a"><span class="wt-faq__label"><span>Who pays for postage on the way in?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="m-parcel-a"><div class="wt-faq__body"><p>We do. Once you accept a quote we email a prepaid label, so nothing is paid at the post office.</p></div></div>
+            </li>
+            <li class="wt-faq__item" id="m-cover" data-open>
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="m-cover-q" aria-controls="m-cover-a"><span class="wt-faq__label"><span>Do I get the old cover back?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="m-cover-a"><div class="wt-faq__body"><p>Yes, flat and wrapped, in the same parcel. Many customers frame the original dust jacket.</p></div></div>
+            </li>
+            <li class="wt-faq__item" id="m-pay">
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="m-pay-q" aria-controls="m-pay-a"><span class="wt-faq__label"><span>When do I pay?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="m-pay-a"><div class="wt-faq__body"><p>Half when you accept the quote and the rest when the book is ready to post. We email a photograph first, so you see the finished binding before the second payment.</p></div></div>
+            </li>
+            <li class="wt-faq__item" id="m-unhappy">
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="m-unhappy-q" aria-controls="m-unhappy-a"><span class="wt-faq__label"><span>What if I am not happy with the result?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="m-unhappy-a"><div class="wt-faq__body"><p>Write within 14 days of delivery. We redo work that does not match the quote at no charge, and refund the second payment if we cannot.</p></div></div>
+            </li>
+          </ul>
+          <div class="wt-faq__sr" role="status" aria-live="polite" data-live></div>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-closed">
+        <h3 id="st-closed">All closed</h3>
+        <p>No <code>data-open</code> on any item. A closed answer is <code>hidden="until-found"</code>, so the browser's find-in-page still searches it and opens the match.</p>
+        <div data-clone data-count="4" data-open="none"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-locked">
+        <h3 id="st-locked">An answer that cannot open</h3>
+        <p>The trigger stays in the tab order with <code>aria-disabled="true"</code> and says why in its own text. It does not toggle and the lock replaces the chevron.</p>
+        <div class="wt-faq" id="faq-locked" data-wt-faq data-mode="single" data-noun="question">
+          <ul class="wt-faq__list">
+            <li class="wt-faq__item" id="l-quote" data-open>
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="l-quote-q" aria-controls="l-quote-a"><span class="wt-faq__label"><span>How do I get a quote?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="l-quote-a"><div class="wt-faq__body"><p>Email three photographs and we reply with a fixed price within two working days.</p></div></div>
+            </li>
+            <li class="wt-faq__item" id="l-trade">
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="l-trade-q" aria-controls="l-trade-a" aria-disabled="true"><span class="wt-faq__label"><span>What are the trade rates for libraries and archives?</span><span class="wt-faq__hint">Sent to registered institutions only</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="l-trade-a"><div class="wt-faq__body"><p>Rates are sent by email to registered institutions.</p></div></div>
+            </li>
+            <li class="wt-faq__item" id="l-gift">
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="l-gift-q" aria-controls="l-gift-a"><span class="wt-faq__label"><span>Can I buy a rebind as a gift?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="l-gift-a"><div class="wt-faq__body"><p>Yes. A gift voucher covers any binding and is valid for twelve months from the day it is sent.</p></div></div>
+            </li>
+          </ul>
+          <div class="wt-faq__sr" role="status" aria-live="polite" data-live></div>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long content</h3>
+        <p>A question that wraps to three lines, a string with no break points, and an answer with a list, a nested list and a link. Nothing overflows its box.</p>
+        <div class="wt-faq" id="faq-long" data-wt-faq data-mode="single" data-noun="question">
+          <ul class="wt-faq__list">
+            <li class="wt-faq__item" id="g-long" data-open>
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="g-long-q" aria-controls="g-long-a"><span class="wt-faq__label"><span>If my grandmother's cookery book has a broken spine, loose pages in three different sizes and a cover that was recovered once already, can it still be rebound, and will the handwritten notes in the margins survive?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="g-long-a">
+                <div class="wt-faq__body">
+                  <p>Almost always, and the notes stay exactly where she wrote them. We never trim pages that carry writing, so mixed sizes are handled with guards and folded-in leaves rather than a cut. What we do in order:</p>
+                  <ol>
+                    <li>Photograph every page before the book is taken apart, so the order is on record.</li>
+                    <li>Repair the loose leaves with archival tissue, where a page is torn at the edge:
+                      <ul>
+                        <li>wheat-starch paste, never tape or glue</li>
+                        <li>no trimming of any page that carries handwriting</li>
+                      </ul>
+                    </li>
+                    <li>Sew the sections on tapes and fit new boards with the original cover mounted on top.</li>
+                  </ol>
+                  <p>Reference number for the quote: <strong>SGB-2026-12-0417-cookery-notebook-grandmother-estate-sale-lot-9</strong>. See also the <a href="mailto:quotes@saltgatebindery.example?subject=Family%20book">address for family books</a>.</p>
+                </div>
+              </div>
+            </li>
+            <li class="wt-faq__item" id="g-short">
+              <h3 class="wt-faq__q"><button type="button" class="wt-faq__trigger" id="g-short-q" aria-controls="g-short-a"><span class="wt-faq__label"><span>Is there a minimum order?</span></span><svg class="wt-faq__icon wt-faq__icon-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg><svg class="wt-faq__icon wt-faq__icon-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></button></h3>
+              <div class="wt-faq__a" id="g-short-a"><div class="wt-faq__body"><p>No. One book is a perfectly good order.</p></div></div>
+            </li>
+          </ul>
+          <div class="wt-faq__sr" role="status" aria-live="polite" data-live></div>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>The layout follows the width of its container, not the window: questions at 15px, 56px rows and 44px tools.</p>
+        <div class="spec-narrow"><div data-clone data-count="4"></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-ld">
+        <h3 id="st-ld">Structured data from the same markup</h3>
+        <p>The first list above, read back as <code>FAQPage</code> JSON-LD by <code>toJSONLD()</code>. Answers are plain text, so the data always matches what people can read on the page.</p>
+        <pre class="spec-json" tabindex="0" aria-label="FAQPage structured data" data-json></pre>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Specimen only: copy the main list into the "closed" and "narrow" slots before the component starts.
+  (() => {
+    const source = document.getElementById("faq-main");
+    document.querySelectorAll("[data-clone]").forEach((slot, n) => {
+      const copy = source.cloneNode(true);
+      const suffix = "-c" + n;
+      copy.id = "faq-clone" + suffix;
+      copy.querySelectorAll("[id]").forEach((el) => { el.id += suffix; });
+      copy.querySelectorAll("[aria-controls]").forEach((el) => el.setAttribute("aria-controls", el.getAttribute("aria-controls") + suffix));
+      copy.querySelectorAll(".wt-faq__item").forEach((item, i) => {
+        if (i >= Number(slot.dataset.count)) item.remove();
+        else if (slot.dataset.open === "none") item.removeAttribute("data-open");
+      });
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    // Past this many panels, role="region" would flood the landmark list, so it is left off (APG).
+    const REGION_LIMIT = 6;
+    const COPIED_MS = 2200;
+
+    const collapse = (text) => text.replace(/\s+/g, " ").trim();
+
+    class Faq {
+      constructor(root) {
+        this.root = root;
+        this.multiple = root.dataset.mode === "multiple";
+        this.noun = root.dataset.noun || "question";
+        this.live = root.querySelector("[data-live]");
+        this.toggleAll = root.querySelector("[data-faq-toggle-all]");
+        this.count = root.querySelector("[data-faq-count]");
+        this.items = [...root.querySelectorAll(".wt-faq__item")].map((el) => ({
+          el,
+          trigger: el.querySelector(".wt-faq__trigger"),
+          panel: el.querySelector(".wt-faq__a"),
+          body: el.querySelector(".wt-faq__body"),
+        }));
+
+        const useRegions = this.items.length <= REGION_LIMIT;
+        let openedOne = false;
+        this.items.forEach((item) => {
+          if (useRegions) {
+            item.panel.setAttribute("role", "region");
+            item.panel.setAttribute("aria-labelledby", item.trigger.id);
+          }
+          // In single mode only the first item marked open counts.
+          const wantOpen = item.el.hasAttribute("data-open") && (this.multiple || !openedOne);
+          if (wantOpen) openedOne = true;
+          this.apply(item, wantOpen && !this.isLocked(item));
+          // Reveal on find-in-page: the browser fires beforematch just before it opens the panel.
+          item.panel.addEventListener("beforematch", () => this.set(item, true, { exclusive: false }));
+        });
+
+        root.addEventListener("click", (event) => this.onClick(event));
+        root.addEventListener("keydown", (event) => this.onKeydown(event));
+        addEventListener("hashchange", () => this.openFromHash(true));
+        if (this.count) this.count.textContent = this.items.length + " " + this.noun + (this.items.length === 1 ? "" : "s");
+        this.syncToggleAll();
+        root.dataset.ready = "";
+        root.wtFaq = this;
+        this.openFromHash(true);
+      }
+
+      isLocked(item) { return item.trigger.getAttribute("aria-disabled") === "true"; }
+      isOpen(item) { return item.trigger.getAttribute("aria-expanded") === "true"; }
+
+      apply(item, open) {
+        item.trigger.setAttribute("aria-expanded", String(open));
+        // A locked answer is plain hidden: until-found would let find-in-page open it while aria-expanded stays false.
+        item.panel.hidden = open ? false : this.isLocked(item) ? true : "until-found";
+      }
+
+      /** Open or close one item. In single mode, opening closes the rest unless the browser found text inside it. */
+      set(item, open, { exclusive = true, silent = false } = {}) {
+        if (this.isLocked(item) || this.isOpen(item) === open) return;
+        if (open && !this.multiple && exclusive) {
+          this.items.forEach((other) => { if (other !== item && this.isOpen(other)) this.apply(other, false); });
+        }
+        this.apply(item, open);
+        this.syncToggleAll();
+        if (!silent) {
+          this.root.dispatchEvent(new CustomEvent("wt-faq:toggle", { bubbles: true, detail: { id: item.el.id, open } }));
+        }
+      }
+
+      setAll(open) {
+        this.items.forEach((item) => { if (!this.isLocked(item)) this.apply(item, open); });
+        this.syncToggleAll();
+        this.announce(open ? "All " + this.noun + "s expanded." : "All " + this.noun + "s collapsed.");
+      }
+
+      // The button names the action it will take: Expand all until every answer is open.
+      syncToggleAll() {
+        if (!this.toggleAll) return;
+        const unlocked = this.items.filter((item) => !this.isLocked(item));
+        this.toggleAll.textContent = unlocked.every((item) => this.isOpen(item)) ? "Collapse all" : "Expand all";
+      }
+
+      onClick(event) {
+        const trigger = event.target.closest(".wt-faq__trigger");
+        if (trigger && this.root.contains(trigger)) {
+          const item = this.items.find((entry) => entry.trigger === trigger);
+          if (item) this.set(item, !this.isOpen(item));
+          return;
+        }
+        if (event.target.closest("[data-faq-toggle-all]")) {
+          this.setAll(this.toggleAll.textContent === "Expand all");
+          return;
+        }
+        const copy = event.target.closest("[data-faq-copy]");
+        if (copy) this.copyLink(copy);
+      }
+
+      // Arrow keys, Home and End move between question buttons (APG accordion, optional keys).
+      onKeydown(event) {
+        const trigger = event.target.closest(".wt-faq__trigger");
+        if (!trigger || event.altKey || event.ctrlKey || event.metaKey) return;
+        const triggers = this.items.map((item) => item.trigger);
+        const at = triggers.indexOf(trigger);
+        let next = -1;
+        if (event.key === "ArrowDown") next = (at + 1) % triggers.length;
+        else if (event.key === "ArrowUp") next = (at - 1 + triggers.length) % triggers.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = triggers.length - 1;
+        if (next < 0) return;
+        event.preventDefault();
+        triggers[next].focus();
+      }
+
+      openFromHash(scroll) {
+        // A malformed escape such as #%E0%A4%A makes decodeURIComponent throw; that must not stop the lists starting.
+        let id = "";
+        try { id = decodeURIComponent(location.hash.slice(1)); } catch (error) { return; }
+        const item = id && this.items.find((entry) => entry.el.id === id);
+        if (!item) return;
+        this.set(item, true);
+        if (scroll) item.el.scrollIntoView({ block: "start" });
+      }
+
+      async copyLink(button) {
+        const item = this.items.find((entry) => entry.el.contains(button));
+        const url = new URL(location.href);
+        url.hash = item.el.id;
+        const label = button.querySelector("[data-faq-copy-label]");
+        const original = label.dataset.original || label.textContent;
+        label.dataset.original = original;
+        let message = "Link copied";
+        try {
+          await navigator.clipboard.writeText(url.href);
+        } catch (error) {
+          // Clipboard blocked (insecure context, permissions): the address bar carries the link instead.
+          history.replaceState(null, "", url.hash);
+          message = "Link is in the address bar";
+        }
+        label.textContent = message;
+        this.announce(message + ".");
+        clearTimeout(button.copyTimer);
+        button.copyTimer = setTimeout(() => { label.textContent = original; }, COPIED_MS);
+      }
+
+      /** FAQPage JSON-LD built from the markup: question text and plain-text answers, so both always match the page. */
+      toJSONLD() {
+        return {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: this.items.map((item) => ({
+            "@type": "Question",
+            name: collapse(item.trigger.querySelector(".wt-faq__label > span:first-child").textContent),
+            acceptedAnswer: { "@type": "Answer", text: collapse(item.body.textContent) },
+          })),
+        };
+      }
+
+      announce(message) {
+        if (!this.live) return;
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-faq]").forEach((root) => new Faq(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself, and the JSON-LD readout.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    document.querySelector("[data-json]").textContent = JSON.stringify(document.getElementById("faq-main").wtFaq.toJSONLD(), null, 2);
+  })();
+</script>
+</body>
+</html>

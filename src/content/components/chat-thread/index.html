@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat thread · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-main { max-width: 640px; }
+  .spec-main > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); margin-top: calc(var(--wt-space) * 3); color: var(--wt-muted); }
+  .spec-tools button, .spec-tools label { min-height: 32px; display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); }
+  .spec-tools button { padding: 0 calc(var(--wt-space) * 3); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; cursor: pointer; }
+  .spec-tools button:focus-visible, .spec-tools input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); max-width: 640px; }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-chat {
+    --wt-chat-height: 34rem;
+    container: wt-chat / inline-size;
+    display: flex;
+    flex-direction: column;
+    height: var(--wt-chat-height);
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-chat *, .wt-chat *::before, .wt-chat *::after { box-sizing: border-box; }
+  .wt-chat :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-chat [hidden] { display: none !important; }
+  .wt-chat__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-chat button svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .wt-chat__banner { margin: 0; padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); color: var(--wt-text); text-align: center; }
+  .wt-chat__stage { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .wt-chat__log { flex: 1; min-height: 0; padding: calc(var(--wt-space) * 4); overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: calc(var(--wt-space) * 4); }
+  .wt-chat__log:focus-visible { outline-offset: -2px; }
+  .wt-chat__list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+  .wt-chat__older { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); margin: 0 auto calc(var(--wt-space) * 3); min-height: 36px; padding: 0 calc(var(--wt-space) * 3); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; cursor: pointer; }
+  .wt-chat__older:hover { background: var(--wt-surface-2); }
+  .wt-chat__older[aria-busy="true"] { color: var(--wt-muted); cursor: progress; }
+
+  /* Separators: a day, "2 new messages", or a system line such as someone joining. */
+  .wt-chat__sep { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); margin: calc(var(--wt-space) * 3) 0 calc(var(--wt-space) * 2); color: var(--wt-muted); font-size: 13px; line-height: 18px; text-align: center; }
+  .wt-chat__sep::before, .wt-chat__sep::after { content: ""; flex: 1; height: 1px; background: var(--wt-border); }
+  .wt-chat__sep--unread { color: var(--wt-text); font-weight: 600; }
+  .wt-chat__sep--unread::before, .wt-chat__sep--unread::after { background: var(--wt-accent); }
+  .wt-chat__sys { margin: calc(var(--wt-space) * 2) 0; color: var(--wt-muted); font-size: 13px; line-height: 18px; text-align: center; }
+
+  /* A message is a bubble. Mine sit on the right in the accent, theirs on the left on a grey ground. */
+  .wt-chat__msg { display: flex; flex-direction: column; max-width: min(34rem, 82%); }
+  .wt-chat__msg[data-from="me"] { align-self: flex-end; align-items: flex-end; }
+  .wt-chat__msg[data-from="them"] { align-self: flex-start; align-items: flex-start; }
+  .wt-chat__msg[data-first] { margin-top: calc(var(--wt-space) * 2.5); }
+  .wt-chat__bubble {
+    margin: 0;
+    padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+    border-radius: calc(var(--wt-radius) * 2);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .wt-chat__msg[data-from="me"] .wt-chat__bubble { background: var(--wt-accent); color: var(--wt-on-accent); border-bottom-right-radius: var(--wt-radius-sm); }
+  .wt-chat__msg[data-from="them"] .wt-chat__bubble { background: var(--wt-surface-2); color: var(--wt-text); border-bottom-left-radius: var(--wt-radius-sm); }
+  .wt-chat__msg[data-from="me"]:not([data-first]) .wt-chat__bubble { border-top-right-radius: var(--wt-radius-sm); }
+  .wt-chat__msg[data-from="them"]:not([data-first]) .wt-chat__bubble { border-top-left-radius: var(--wt-radius-sm); }
+  .wt-chat__msg:not([data-last]) .wt-chat__bubble { border-bottom-right-radius: var(--wt-radius-sm); border-bottom-left-radius: var(--wt-radius-sm); }
+  .wt-chat__msg[data-from="me"][data-last] .wt-chat__bubble { border-bottom-right-radius: var(--wt-radius-sm); }
+  .wt-chat__bubble a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .wt-chat__msg[data-from="them"] .wt-chat__bubble a { color: var(--wt-accent); }
+  .wt-chat__who { margin: 0 0 2px calc(var(--wt-space) * 3); color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+  .wt-chat__msg[data-from="me"] .wt-chat__who { display: none; }
+  .wt-chat__msg:not([data-first]) .wt-chat__who { display: none; }
+
+  /* Time and delivery state sit under the last bubble of a group, outside the colour, so they stay readable. */
+  .wt-chat__meta { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); margin: 2px calc(var(--wt-space) * 1) 0; color: var(--wt-muted); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  .wt-chat__state { display: inline-flex; align-items: center; gap: var(--wt-space); }
+  .wt-chat__state svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-chat__state--failed { color: var(--wt-danger); font-weight: 600; }
+  .wt-chat__act { min-height: 28px; padding: 0 calc(var(--wt-space) * 2); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius-sm); background: var(--wt-bg); color: var(--wt-text); font: inherit; cursor: pointer; }
+  .wt-chat__act:hover { background: var(--wt-surface-2); }
+
+  .wt-chat__jump { position: absolute; right: calc(var(--wt-space) * 4); bottom: calc(var(--wt-space) * 3); display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 36px; padding: 0 calc(var(--wt-space) * 3); border: 1px solid var(--wt-accent); border-radius: var(--wt-radius); background: var(--wt-accent); color: var(--wt-on-accent); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent); }
+  .wt-chat__jump:hover { text-decoration: underline; }
+
+  .wt-chat__typing { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 24px; margin: 0; padding: 0 calc(var(--wt-space) * 4); color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+  .wt-chat__dots { display: inline-flex; gap: 3px; }
+  .wt-chat__dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--wt-muted); animation: wt-chat-bounce 1.2s ease-in-out infinite; }
+  .wt-chat__dots i:nth-child(2) { animation-delay: 0.15s; }
+  .wt-chat__dots i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes wt-chat-bounce { 0%, 60%, 100% { opacity: 0.35; } 30% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-chat__dots i { animation: none; }
+  }
+
+  .wt-chat__composer { display: flex; align-items: flex-end; gap: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border-top: 1px solid var(--wt-border); }
+  .wt-chat__field { position: relative; flex: 1; min-width: 0; }
+  .wt-chat__input { display: block; width: 100%; min-height: 40px; max-height: 144px; padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; resize: none; overflow-y: auto; }
+  .wt-chat__input::placeholder { color: var(--wt-muted); }
+  .wt-chat__input:disabled { border-color: var(--wt-border); background: var(--wt-surface); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-chat__count { position: absolute; right: calc(var(--wt-space) * 2); bottom: calc(var(--wt-space) * 1); color: var(--wt-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .wt-chat__count[data-over] { color: var(--wt-danger); font-weight: 600; }
+  .wt-chat__send { display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--wt-space) * 2); min-width: 40px; min-height: 40px; padding: 0 calc(var(--wt-space) * 3); border: 1px solid var(--wt-accent); border-radius: var(--wt-radius); background: var(--wt-accent); color: var(--wt-on-accent); font: inherit; font-weight: 600; cursor: pointer; }
+  .wt-chat__send:hover:not(:disabled) { text-decoration: underline; }
+  .wt-chat__send:disabled { border-color: var(--wt-border); background: var(--wt-surface-2); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-chat__closed { margin: 0; padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border-top: 1px solid var(--wt-border); background: var(--wt-surface); color: var(--wt-muted); text-align: center; }
+
+  /* Whole-thread states. */
+  .wt-chat__state-box { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--wt-space) * 1); padding: calc(var(--wt-space) * 8); text-align: center; }
+  .wt-chat__state-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-chat__state-text { margin: 0 0 calc(var(--wt-space) * 3); max-width: 38ch; color: var(--wt-muted); }
+  .wt-chat__state-box--error .wt-chat__state-title { color: var(--wt-danger); }
+  .wt-chat__skel { display: block; height: 36px; border-radius: calc(var(--wt-radius) * 2); background: var(--wt-surface-2); animation: wt-chat-pulse 1.4s ease-in-out infinite; }
+  @keyframes wt-chat-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-chat__skel { animation: none; }
+  }
+
+  @container wt-chat (max-width: 479px) {
+    .wt-chat__log, .wt-chat__composer { padding-inline: calc(var(--wt-space) * 3); }
+    .wt-chat__msg { max-width: 88%; }
+    .wt-chat__input { font-size: 16px; line-height: 24px; min-height: 44px; }
+    .wt-chat__send { min-width: 44px; min-height: 44px; }
+    .wt-chat__act, .wt-chat__older, .wt-chat__jump { min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .wt-chat__msg[data-from="me"] .wt-chat__bubble { border: 1px solid Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Chat thread</h1>
+      <p>A conversation as bubbles: messages grouped by sender, a day heading, an unread divider, delivery states in words and icons, a typing line, a jump button when new messages arrive out of view, and a composer where Enter sends. The page owns the network; the component owns the screen.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="spec-main" aria-labelledby="main-h">
+      <h2 id="main-h">Conversation with Hannah Brightwell</h2>
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <div class="wt-chat" id="chat-main" data-wt-chat data-source="#chat-main-data" data-label="Conversation with Hannah Brightwell"
+           data-now="2026-12-05T10:40:00Z" data-time-zone="UTC" data-unread-from="m11" data-older></div>
+      <script type="application/json" id="chat-main-data">
+        [
+          { "id": "m1", "from": "them", "name": "Hannah Brightwell", "text": "Hi Joaquim, do you still have the plate compactor for Saturday?", "at": "2026-12-04T16:02:00Z" },
+          { "id": "m2", "from": "them", "name": "Hannah Brightwell", "text": "Only for the morning, we are laying the yard path.", "at": "2026-12-04T16:04:00Z" },
+          { "id": "m3", "from": "me", "text": "We do. The 90 cm one, or the lighter 60 cm?", "at": "2026-12-04T16:11:00Z", "status": "read" },
+          { "id": "m4", "from": "them", "name": "Hannah Brightwell", "text": "The 60 is plenty.", "at": "2026-12-04T16:12:00Z" },
+          { "id": "m5", "from": "me", "text": "Booked. Collect from 8:00, back by 13:00. It is £38 for the half day.", "at": "2026-12-04T16:15:00Z", "status": "read" },
+          { "id": "m6", "from": "them", "name": "Hannah Brightwell", "text": "Collected, thank you. Is there a spare plate for the corners?", "at": "2026-12-05T08:05:00Z" },
+          { "id": "m7", "from": "me", "text": "In the cage by the door. Take the small one.", "at": "2026-12-05T08:07:00Z", "status": "read" },
+          { "id": "m8", "from": "them", "name": "Hannah Brightwell", "text": "Perfect.", "at": "2026-12-05T08:41:00Z" },
+          { "id": "m9", "from": "them", "name": "Hannah Brightwell", "text": "Running a bit late. Can I bring it back at 13:30? The path plan is at https://pellwick.example/yard-plan if you want to see it.", "at": "2026-12-05T10:12:00Z" },
+          { "id": "m10", "from": "me", "text": "13:30 is fine, we close at 14:00. I will leave the receipt on the counter.", "at": "2026-12-05T10:20:00Z", "status": "read" },
+          { "id": "m11", "from": "them", "name": "Hannah Brightwell", "text": "Thanks!", "at": "2026-12-05T10:38:00Z" },
+          { "id": "m12", "from": "them", "name": "Hannah Brightwell", "text": "One more thing: do you sell the red marking spray?", "at": "2026-12-05T10:39:00Z" }
+        ]
+      </script>
+      <!-- component: end -->
+      <div class="spec-tools" role="group" aria-label="Pretend to be the other end">
+        <label><input type="checkbox" id="chat-fail"> Next send fails</label>
+        <button type="button" id="chat-receive">Receive a message</button>
+        <button type="button" id="chat-typing">Show typing</button>
+        <button type="button" id="chat-offline" aria-pressed="false">Go offline</button>
+      </div>
+    </section>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>These examples are fed by the specimen through the same methods a page would use.</p>
+
+      <section class="spec-state" aria-labelledby="st-status">
+        <h3 id="st-status">Every delivery state</h3>
+        <p>Sending, sent, delivered, read, and not sent with Retry and Delete. State is a word with an icon, beneath the bubble, so it never depends on colour or on the accent ground.</p>
+        <div class="wt-chat" id="chat-status" data-wt-chat data-label="Delivery states" data-now="2026-12-05T10:40:00Z" data-time-zone="UTC" style="--wt-chat-height: 30rem"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading</h3>
+        <p>Placeholder bubbles while the history arrives. The thread is busy and the composer waits.</p>
+        <div class="wt-chat" id="chat-loading" data-wt-chat data-label="Loading" data-state="loading" style="--wt-chat-height: 18rem"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Could not load</h3>
+        <p>The history failed. Try again fires <code>wt-chat:reload</code>; here it fails again after a moment so the state stays on show.</p>
+        <div class="wt-chat" id="chat-error" data-wt-chat data-label="Error" data-state="error" style="--wt-chat-height: 18rem"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty</h3>
+        <p>No messages yet. The composer is ready.</p>
+        <div class="wt-chat" id="chat-empty" data-wt-chat data-label="Empty" style="--wt-chat-height: 18rem"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-closed">
+        <h3 id="st-closed">Closed conversation</h3>
+        <p>History stays readable; the composer is replaced by the reason.</p>
+        <div class="wt-chat" id="chat-closed" data-wt-chat data-label="Closed" data-state="closed" data-closed-text="This order is complete. Open a new conversation to write again." data-now="2026-12-05T10:40:00Z" data-time-zone="UTC" style="--wt-chat-height: 22rem"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long content</h3>
+        <p>A message of several paragraphs, a string with no break points, a link, and markup typed as text. It all stays inside the bubble, and nothing typed becomes an element.</p>
+        <div class="wt-chat" id="chat-long" data-wt-chat data-label="Long content" data-now="2026-12-05T10:40:00Z" data-time-zone="UTC" style="--wt-chat-height: 30rem"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>Bubbles to 88%, a 16px composer so phones do not zoom, 44px controls.</p>
+        <div class="spec-narrow"><div class="wt-chat" id="chat-narrow" data-wt-chat data-source="#chat-main-data" data-label="Narrow" data-now="2026-12-05T10:40:00Z" data-time-zone="UTC" style="--wt-chat-height: 30rem"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const GROUP_GAP_MS = 5 * 60 * 1000;
+    const NEAR_BOTTOM_PX = 48;
+    const MAX_LENGTH = 1000;
+    const COUNT_FROM = 100;
+    const STATES = {
+      sending: { label: "Sending", icon: ["M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0", "M12 7v5l3 3"] },
+      sent: { label: "Sent", icon: ["M5 12l5 5l10 -10"] },
+      delivered: { label: "Delivered", icon: ["M7 12l5 5l10 -10", "M2 12l5 5m5 -5l5 -5"] },
+      read: { label: "Read", icon: ["M7 12l5 5l10 -10", "M2 12l5 5m5 -5l5 -5"] },
+      failed: { label: "Not sent", icon: ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 8v4", "M12 16h.01"] },
+    };
+    const URL_PATTERN = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (paths) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      paths.forEach((d) => {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      });
+      return svg;
+    };
+    const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /** Text with its links as nodes: only http and https are linked, everything else stays text. */
+    function richText(text) {
+      const nodes = [];
+      let last = 0;
+      for (const match of text.matchAll(URL_PATTERN)) {
+        if (match.index > last) nodes.push(document.createTextNode(text.slice(last, match.index)));
+        const link = make("a", "", match[0]);
+        link.href = match[0];
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        nodes.push(link);
+        last = match.index + match[0].length;
+      }
+      if (last < text.length) nodes.push(document.createTextNode(text.slice(last)));
+      return nodes;
+    }
+
+    class Chat {
+      constructor(root) {
+        this.root = root;
+        this.uid = "wt-chat-" + ++instanceCount;
+        this.label = root.dataset.label || "Conversation";
+        this.locale = root.dataset.locale || "en-GB";
+        this.zone = root.dataset.timeZone || undefined;
+        this.now = () => (root.dataset.now ? Date.parse(root.dataset.now) : Date.now());
+        this.hasOlder = "older" in root.dataset;
+        this.messages = [];
+        this.nodes = new Map();
+        this.unseen = 0;
+        this.counter = 0;
+        this.timeFormat = new Intl.DateTimeFormat(this.locale, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: this.zone });
+        this.dayKey = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: this.zone });
+        this.dayLong = new Intl.DateTimeFormat(this.locale, { weekday: "long", day: "numeric", month: "long", timeZone: this.zone });
+        this.build();
+        const source = root.dataset.source && document.querySelector(root.dataset.source);
+        if (source) {
+          try { this.setMessages(JSON.parse(source.textContent), { unreadFrom: root.dataset.unreadFrom }); } catch (error) { console.error("wt-chat: could not read the messages", error); }
+        }
+        this.setState(root.dataset.state || "ready");
+        this.toBottom(false);
+        root.wtChat = this;
+      }
+
+      build() {
+        const { root, uid } = this;
+        this.banner = make("p", "wt-chat__banner", "Offline. Messages send when you are back.");
+        this.banner.hidden = true;
+        this.banner.setAttribute("role", "status");
+        this.log = make("div", "wt-chat__log");
+        this.log.setAttribute("role", "log");
+        this.log.setAttribute("aria-label", this.label);
+        this.log.setAttribute("aria-relevant", "additions");
+        this.log.tabIndex = 0;
+        this.older = make("button", "wt-chat__older", "Load earlier messages");
+        this.older.type = "button";
+        this.older.hidden = !this.hasOlder;
+        this.list = make("ol", "wt-chat__list");
+        this.log.append(this.older, this.list);
+        this.stateBox = make("div");
+        this.stateBox.hidden = true;
+        this.jump = make("button", "wt-chat__jump");
+        this.jump.type = "button";
+        this.jump.hidden = true;
+        this.stage = make("div", "wt-chat__stage");
+        this.stage.append(this.log, this.stateBox, this.jump);
+        this.typing = make("p", "wt-chat__typing");
+        this.typing.setAttribute("role", "status");
+        this.typing.setAttribute("aria-live", "polite");
+        this.typing.hidden = true;
+
+        this.form = make("form", "wt-chat__composer");
+        const field = make("div", "wt-chat__field");
+        const label = make("label", "wt-chat__sr", "Message");
+        label.htmlFor = uid + "-input";
+        this.input = make("textarea", "wt-chat__input");
+        this.input.id = uid + "-input";
+        this.input.rows = 1;
+        this.input.placeholder = "Write a message";
+        this.input.maxLength = MAX_LENGTH;
+        this.input.enterKeyHint = "send";
+        this.count = make("span", "wt-chat__count");
+        this.count.hidden = true;
+        this.count.setAttribute("aria-hidden", "true");
+        field.append(label, this.input, this.count);
+        this.send = make("button", "wt-chat__send");
+        this.send.type = "submit";
+        this.send.disabled = true;
+        const arrow = icon(["M10 14l11 -11", "M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"]);
+        this.send.append(arrow, make("span", "", "Send"));
+        this.form.append(field, this.send);
+        this.closed = make("p", "wt-chat__closed", root.dataset.closedText || "This conversation is closed.");
+        this.closed.hidden = true;
+        this.live = make("div", "wt-chat__sr");
+        this.live.setAttribute("role", "status");
+
+        root.append(this.banner, this.stage, this.typing, this.form, this.closed, this.live);
+        this.form.addEventListener("submit", (event) => { event.preventDefault(); this.submit(); });
+        this.input.addEventListener("input", () => this.onInput());
+        this.input.addEventListener("keydown", (event) => this.onKey(event));
+        this.log.addEventListener("scroll", () => this.onScroll(), { passive: true });
+        this.log.addEventListener("click", (event) => this.onClick(event));
+        this.jump.addEventListener("click", () => { this.toBottom(); this.input.focus(); });
+        this.older.addEventListener("click", () => {
+          this.older.setAttribute("aria-busy", "true");
+          this.emit("wt-chat:older", { before: this.messages[0] && this.messages[0].id });
+        });
+      }
+
+      emit(name, detail) { this.root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail })); }
+
+      // ---- Composer ----
+      onInput() {
+        const input = this.input;
+        input.style.height = "auto";
+        input.style.height = Math.min(input.scrollHeight + 2, 144) + "px";
+        const left = MAX_LENGTH - input.value.length;
+        this.count.hidden = left > COUNT_FROM;
+        this.count.textContent = String(left) + " left";
+        this.count.toggleAttribute("data-over", left <= 0);
+        this.send.disabled = !input.value.trim();
+      }
+
+      // Enter sends, Shift+Enter makes a new line, and Enter while an input method is composing does neither.
+      onKey(event) {
+        if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        this.submit();
+      }
+
+      submit() {
+        const text = this.input.value.trim();
+        if (!text || this.input.disabled) return;
+        const message = { id: "c" + ++this.counter + "-" + this.uid, from: "me", text, at: new Date(this.now()).toISOString(), status: "sending" };
+        this.input.value = "";
+        this.onInput();
+        this.append(message);
+        this.emit("wt-chat:send", { id: message.id, text });
+      }
+
+      // ---- Messages ----
+      /** Replace the whole conversation. Nothing is announced: this is the history, not news. */
+      setMessages(list, { unreadFrom } = {}) {
+        this.silently(() => {
+          this.list.replaceChildren();
+          this.messages = [];
+          this.nodes.clear();
+          list.forEach((message) => this.add(message, "end"));
+          this.unreadFrom = unreadFrom || null;
+          this.layout();
+        });
+        this.setState(this.state === "loading" || this.state === "error" ? "ready" : this.state || "ready");
+        this.toBottom(false);
+      }
+
+      append(message) {
+        const nearBottom = this.isNearBottom();
+        this.add(message, "end");
+        this.layout();
+        this.setState("ready");
+        if (message.from === "me" || nearBottom) this.toBottom();
+        else this.bump();
+      }
+
+      /** Older messages, put above the current ones without moving what the reader is looking at. */
+      prepend(list) {
+        const before = this.log.scrollHeight - this.log.scrollTop;
+        this.silently(() => {
+          [...list].reverse().forEach((message) => this.add(message, "start"));
+          this.layout();
+        });
+        this.log.scrollTop = this.log.scrollHeight - before;
+        this.older.removeAttribute("aria-busy");
+      }
+
+      add(message, where) {
+        if (this.nodes.has(message.id)) return;
+        const li = make("li", message.from === "system" ? "wt-chat__sys" : "wt-chat__msg");
+        li.dataset.id = message.id;
+        if (message.from === "system") {
+          li.textContent = message.text;
+        } else {
+          li.dataset.from = message.from;
+          const who = make("p", "wt-chat__who", message.name || "");
+          const bubble = make("p", "wt-chat__bubble");
+          bubble.append(...richText(message.text));
+          const meta = make("div", "wt-chat__meta");
+          li.append(who, bubble, meta);
+        }
+        this.nodes.set(message.id, li);
+        if (where === "end") { this.messages.push(message); this.list.append(li); } else { this.messages.unshift(message); this.list.prepend(li); }
+      }
+
+      /** Group flags, day headings, the unread divider and the delivery lines, worked out from the data. */
+      layout() {
+        this.silently(() => this.layoutNow());
+      }
+
+      layoutNow() {
+        const day = (iso) => this.dayKey.format(new Date(iso));
+        const today = this.dayKey.format(new Date(this.now()));
+        const yesterday = this.dayKey.format(new Date(this.now() - 86400000));
+        const lastMine = [...this.messages].reverse().find((m) => m.from === "me");
+        let previous = null;
+        this.messages.forEach((message, i) => {
+          const li = this.nodes.get(message.id);
+          const next = this.messages[i + 1];
+          const newDay = !previous || day(previous.at) !== day(message.at);
+          const label = day(message.at) === today ? "Today" : day(message.at) === yesterday ? "Yesterday" : this.dayLong.format(new Date(message.at));
+          this.separator(li, "day-" + day(message.at), newDay ? label : null, "wt-chat__sep");
+          this.separator(li, "unread", this.unreadFrom === message.id ? this.unreadCount() + " new messages" : null, "wt-chat__sep wt-chat__sep--unread");
+          if (message.from !== "system") {
+            const sameAsPrev = previous && previous.from === message.from && !newDay && Date.parse(message.at) - Date.parse(previous.at) <= GROUP_GAP_MS && this.unreadFrom !== message.id;
+            const sameAsNext = next && next.from === message.from && day(next.at) === day(message.at) && Date.parse(next.at) - Date.parse(message.at) <= GROUP_GAP_MS && this.unreadFrom !== next.id;
+            li.toggleAttribute("data-first", !sameAsPrev);
+            li.toggleAttribute("data-last", !sameAsNext);
+            this.meta(li, message, !sameAsNext, message === lastMine);
+          }
+          previous = message;
+        });
+      }
+
+      unreadCount() {
+        const at = this.messages.findIndex((message) => message.id === this.unreadFrom);
+        return at < 0 ? 0 : this.messages.slice(at).filter((message) => message.from === "them").length;
+      }
+
+      // A separator is created once and reused, so the log is not told about it again on every layout.
+      separator(li, key, text, className) {
+        let existing = li.previousElementSibling;
+        while (existing && existing.dataset.sep && existing.dataset.sep !== key) existing = existing.previousElementSibling;
+        if (existing && existing.dataset.sep !== key) existing = null;
+        if (!text) { if (existing) existing.remove(); return; }
+        if (existing) { existing.textContent = text; return; }
+        const sep = make("li", className, text);
+        sep.dataset.sep = key;
+        this.list.insertBefore(sep, li);
+      }
+
+      meta(li, message, lastOfGroup, isLastMine) {
+        const meta = li.querySelector(".wt-chat__meta");
+        const who = li.querySelector(".wt-chat__who");
+        who.setAttribute("aria-hidden", "true");
+        const time = this.timeFormat.format(new Date(message.at));
+        const state = message.from === "me" && (isLastMine || message.status === "failed" || message.status === "sending") ? STATES[message.status] : null;
+        const signature = [time, lastOfGroup, state && message.status, message.text].join("|");
+        if (li.dataset.sig === signature) return;
+        li.dataset.sig = signature;
+        meta.replaceChildren();
+        meta.hidden = !lastOfGroup && !state;
+        // The time and sender are always in the text for assistive technology, shown or not.
+        let sr = li.querySelector(".wt-chat__sr");
+        if (!sr) { sr = make("span", "wt-chat__sr"); li.prepend(sr); }
+        sr.textContent = (message.from === "me" ? "You" : message.name || "") + ", " + time + ": ";
+        const stamp = make("time", "", time);
+        stamp.dateTime = message.at;
+        if (lastOfGroup) meta.append(stamp);
+        if (state) {
+          const line = make("span", "wt-chat__state wt-chat__state--" + message.status);
+          line.append(icon(state.icon), make("span", "", state.label));
+          meta.append(line);
+          if (message.status === "failed") {
+            const retry = make("button", "wt-chat__act", "Retry");
+            retry.type = "button";
+            retry.dataset.act = "retry";
+            const drop = make("button", "wt-chat__act", "Delete");
+            drop.type = "button";
+            drop.dataset.act = "delete";
+            retry.setAttribute("aria-label", "Retry sending: " + message.text.slice(0, 40));
+            drop.setAttribute("aria-label", "Delete unsent message: " + message.text.slice(0, 40));
+            meta.append(retry, drop);
+          }
+        }
+      }
+
+      onClick(event) {
+        const act = event.target.closest("[data-act]");
+        if (!act) return;
+        const id = act.closest("[data-id]").dataset.id;
+        if (act.dataset.act === "retry") { this.setStatus(id, "sending"); this.emit("wt-chat:retry", { id }); this.input.focus(); }
+        else this.remove(id);
+      }
+
+      setStatus(id, status) {
+        const message = this.messages.find((entry) => entry.id === id);
+        if (!message) return;
+        message.status = status;
+        this.layout();
+        if (status === "failed") this.announce("Message not sent.");
+      }
+
+      remove(id) {
+        const index = this.messages.findIndex((message) => message.id === id);
+        if (index < 0) return;
+        const li = this.nodes.get(id);
+        const keep = li.nextElementSibling || li.previousElementSibling;
+        li.remove();
+        this.nodes.delete(id);
+        this.messages.splice(index, 1);
+        this.layout();
+        this.emit("wt-chat:delete", { id });
+        (keep && keep.querySelector("button") || this.input).focus();
+      }
+
+      // ---- Scrolling ----
+      isNearBottom() { return this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight <= NEAR_BOTTOM_PX; }
+
+      toBottom(smooth = true) {
+        this.log.scrollTo({ top: this.log.scrollHeight, behavior: smooth && !reducedMotion() ? "smooth" : "auto" });
+        this.unseen = 0;
+        this.jump.hidden = true;
+      }
+
+      bump() {
+        this.unseen++;
+        this.jump.replaceChildren(icon(["M12 5l0 14", "M18 13l-6 6", "M6 13l6 6"]), make("span", "", this.unseen + (this.unseen === 1 ? " new message" : " new messages")));
+        this.jump.hidden = false;
+      }
+
+      onScroll() {
+        if (this.isNearBottom()) { this.unseen = 0; this.jump.hidden = true; }
+      }
+
+      /** Run a change inside the log without the screen reader reading it out. */
+      silently(change) {
+        this.log.setAttribute("aria-live", "off");
+        change();
+        requestAnimationFrame(() => this.log.removeAttribute("aria-live"));
+      }
+
+      // ---- Whole-thread state, typing, connection ----
+      setState(state) {
+        this.state = state;
+        const ready = state === "ready" || state === "closed";
+        const empty = ready && !this.messages.length && state === "ready";
+        this.stateBox.hidden = !(state === "loading" || state === "error" || empty);
+        this.log.hidden = !ready || empty;
+        this.root.toggleAttribute("aria-busy", state === "loading");
+        this.stateBox.className = "wt-chat__state-box" + (state === "error" ? " wt-chat__state-box--error" : "");
+        this.stateBox.replaceChildren();
+        if (state === "loading") {
+          this.stateBox.style.alignItems = "stretch";
+          [["70%", "flex-start"], ["55%", "flex-end"], ["62%", "flex-start"]].forEach(([width, align]) => {
+            const skel = make("span", "wt-chat__skel");
+            skel.style.width = width;
+            skel.style.alignSelf = align;
+            this.stateBox.append(skel);
+          });
+          this.stateBox.append(make("span", "wt-chat__sr", "Loading the conversation"));
+        } else if (state === "error") {
+          this.stateBox.style.alignItems = "";
+          const retry = make("button", "wt-chat__act", "Try again");
+          retry.type = "button";
+          retry.addEventListener("click", () => this.emit("wt-chat:reload", {}));
+          this.stateBox.append(make("p", "wt-chat__state-title", "The conversation could not be loaded"), make("p", "wt-chat__state-text", "The connection dropped before the messages arrived. Nothing was lost."), retry);
+        } else if (empty) {
+          this.stateBox.style.alignItems = "";
+          this.stateBox.append(make("p", "wt-chat__state-title", "No messages yet"), make("p", "wt-chat__state-text", "Say hello. Your message goes to the other person straight away."));
+        }
+        const closed = state === "closed";
+        this.form.hidden = closed;
+        this.closed.hidden = !closed;
+        const blocked = state === "loading" || state === "error";
+        this.input.disabled = blocked;
+        this.send.disabled = blocked || !this.input.value.trim();
+      }
+
+      setTyping(name) {
+        this.typing.hidden = !name;
+        this.typing.replaceChildren();
+        if (!name) return;
+        const dots = make("span", "wt-chat__dots");
+        dots.setAttribute("aria-hidden", "true");
+        dots.append(make("i"), make("i"), make("i"));
+        this.typing.append(dots, make("span", "", name + " is typing"));
+      }
+
+      setConnection(online) { this.banner.hidden = online; }
+
+      announce(message) {
+        this.live.textContent = "";
+        clearTimeout(this.liveTimer);
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-chat]").forEach((root) => new Chat(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, and a stand-in for the server. A real page replaces this
+  // with its own network code, which answers wt-chat:send by calling setStatus and append.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    const main = document.getElementById("chat-main");
+    const chat = main.wtChat;
+    let serial = 0;
+    const iso = (offsetMs = 0) => new Date(Date.parse(main.dataset.now) + offsetMs).toISOString();
+    const fails = () => document.getElementById("chat-fail").checked;
+    const deliver = (id) => {
+      setTimeout(() => chat.setStatus(id, "sent"), 500);
+      setTimeout(() => chat.setStatus(id, "delivered"), 1100);
+    };
+    main.addEventListener("wt-chat:send", (event) => {
+      if (fails()) { setTimeout(() => chat.setStatus(event.detail.id, "failed"), 500); return; }
+      deliver(event.detail.id);
+      setTimeout(() => chat.setTyping("Hannah"), 1500);
+      setTimeout(() => {
+        chat.setTyping(null);
+        chat.append({ id: "r" + ++serial, from: "them", name: "Hannah Brightwell", text: "Got it, thanks.", at: iso(60000 * (serial + 1)) });
+        chat.setStatus(event.detail.id, "read");
+      }, 3200);
+    });
+    main.addEventListener("wt-chat:retry", (event) => {
+      if (fails()) setTimeout(() => chat.setStatus(event.detail.id, "failed"), 500); else deliver(event.detail.id);
+    });
+    main.addEventListener("wt-chat:older", () => setTimeout(() => chat.prepend([
+      { id: "o1", from: "them", name: "Hannah Brightwell", text: "Morning! Is the hire shop open on Saturdays?", at: "2026-12-03T09:15:00Z" },
+      { id: "o2", from: "me", text: "Yes, from 8:00 to 14:00. Ask if you need anything held.", at: "2026-12-03T09:20:00Z", status: "read" },
+    ]), 500), { once: true });
+    document.getElementById("chat-receive").addEventListener("click", () => chat.append({ id: "r" + ++serial, from: "them", name: "Hannah Brightwell", text: "Also, is the receipt on paper or by email?", at: iso(60000 * (serial + 1)) }));
+    document.getElementById("chat-typing").addEventListener("click", () => { chat.setTyping("Hannah"); setTimeout(() => chat.setTyping(null), 3000); });
+    const offline = document.getElementById("chat-offline");
+    offline.addEventListener("click", () => {
+      const next = offline.getAttribute("aria-pressed") !== "true";
+      offline.setAttribute("aria-pressed", String(next));
+      offline.textContent = next ? "Go online" : "Go offline";
+      chat.setConnection(!next);
+    });
+
+    // State examples.
+    const at = (h, m) => "2026-12-05T" + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":00Z";
+    document.getElementById("chat-status").wtChat.setMessages([
+      { id: "s1", from: "me", text: "Sending: the request is still out.", at: at(10, 1), status: "sending" },
+      { id: "s2", from: "me", text: "Sent: the server has it.", at: at(10, 8), status: "sent" },
+      { id: "s3", from: "me", text: "Delivered: it reached the other device.", at: at(10, 15), status: "delivered" },
+      { id: "s4", from: "me", text: "Read: it was opened.", at: at(10, 22), status: "read" },
+      { id: "s5", from: "me", text: "Not sent: the connection dropped before this one left.", at: at(10, 30), status: "failed" },
+      { id: "s6", from: "me", text: "Sending again, last in the thread.", at: at(10, 37), status: "sending" },
+    ]);
+    const error = document.getElementById("chat-error");
+    error.addEventListener("wt-chat:reload", () => { error.wtChat.setState("loading"); setTimeout(() => error.wtChat.setState("error"), 1200); });
+    document.getElementById("chat-closed").wtChat.setMessages([
+      { id: "c1", from: "them", name: "Orchard Row Pharmacy", text: "Your order is ready to collect from the counter.", at: at(9, 2) },
+      { id: "c2", from: "me", text: "Collected, thank you.", at: at(9, 40), status: "read" },
+      { id: "c3", from: "system", text: "Order closed on 5 December 2026", at: at(9, 41) },
+    ]);
+    document.getElementById("chat-long").wtChat.setMessages([
+      { id: "l1", from: "them", name: "Bartholomew Ignatius Quillfeather-Oyelaran-Strathmore", text: "First, the reference: ORDER-2026-12-NORTHERN-DEPOT-RETURNS-BATCH-0417-FINAL-REVISED-AGAIN-v7 and the tracking page https://tracking.example/consignments/NORTHERN-DEPOT-0417-FINAL-REVISED.\n\nSecond, a longer paragraph that goes on for a while so that the bubble has to wrap onto several lines and prove that it stays inside its column without pushing the page sideways at any width.\n\nThird, thanks.", at: at(10, 5) },
+      { id: "l2", from: "me", text: "I typed <img src=x onerror=alert(1)> and <script>alert(2)<\/script> and javascript:alert(3) as plain text, and none of it runs.", at: at(10, 12), status: "sent" },
+    ]);
+    document.getElementById("chat-empty").wtChat.setMessages([]);
+  })();
+</script>
+</body>
+</html>
