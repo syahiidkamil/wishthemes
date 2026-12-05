@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Async search combobox · Plain Stock component</title>
+<meta name="description" content="A combobox whose options come from a slow source. Debounced search, stale answers dropped, loading, empty, error with retry and a capped result count, with full keyboard and screen reader support.">
+<style>
+/* component: start (tokens, then the async search combobox) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-asc {
+  --wt-asc-list-max: 288px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-asc *,
+.wt-asc *::before,
+.wt-asc *::after { box-sizing: border-box; }
+
+.wt-asc__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-asc__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-asc__field { position: relative; }
+
+.wt-asc__control {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 3px var(--wt-space) 3px calc(var(--wt-space) * 2);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: text;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-asc__control:hover { border-color: var(--wt-text); }
+.wt-asc__control:has(.wt-asc__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-asc__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+  text-overflow: ellipsis;
+}
+.wt-asc__input::placeholder { color: var(--wt-muted); opacity: 1; }
+
+.wt-asc__avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--wt-text);
+  background: var(--wt-surface-2);
+  border-radius: 50%;
+}
+.wt-asc__avatar[hidden] { display: none; }
+.wt-asc__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.wt-asc__clear {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-asc__clear:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-asc__clear:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-asc__clear[hidden] { display: none; }
+.wt-asc__spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--wt-space);
+  border: 2px solid var(--wt-border);
+  border-top-color: var(--wt-muted);
+  border-radius: 50%;
+  animation: wt-asc-spin 800ms linear infinite;
+}
+.wt-asc__spinner[hidden] { display: none; }
+@keyframes wt-asc-spin { to { transform: rotate(360deg); } }
+
+.wt-asc__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  right: 0;
+  padding: var(--wt-space);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-asc__popup[hidden] { display: none; }
+.wt-asc__popup.is-above {
+  top: auto;
+  bottom: calc(100% + var(--wt-space));
+}
+.wt-asc__listbox {
+  max-height: var(--wt-asc-list-max);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.wt-asc__listbox:empty { display: none; }
+
+.wt-asc__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  min-height: 48px;
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3) calc(var(--wt-space) * 2) calc(var(--wt-space) * 2);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wt-asc__option.is-active { background: var(--wt-surface-2); }
+.wt-asc--keyboard .wt-asc__option.is-active { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-asc__option .wt-asc__avatar { width: 28px; height: 28px; background: var(--wt-surface-2); }
+.wt-asc__option.is-active .wt-asc__avatar { background: var(--wt-bg); }
+.wt-asc__text { min-width: 0; flex: 1 1 auto; }
+.wt-asc__name,
+.wt-asc__desc {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-asc__desc { color: var(--wt-muted); }
+.wt-asc__match {
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.wt-asc__option--action {
+  min-height: 40px;
+  font-weight: 600;
+}
+.wt-asc__option--action svg { flex: none; color: var(--wt-muted); }
+
+.wt-asc__message,
+.wt-asc__more {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  margin: 0;
+  padding: calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-asc__message[hidden],
+.wt-asc__more[hidden],
+.wt-asc__refresh[hidden] { display: none; }
+/* Results from the previous query stay at full contrast while the next ones load; this line says so. */
+.wt-asc__refresh .wt-asc__spinner { margin: 0; }
+.wt-asc__more:not([hidden]) + .wt-asc__refresh { margin-top: 0; border-top: 0; padding-top: 0; }
+.wt-asc__more {
+  margin-top: var(--wt-space);
+  border-top: 1px solid var(--wt-border);
+  padding-top: calc(var(--wt-space) * 3);
+}
+.wt-asc__message--error { color: var(--wt-danger); align-items: flex-start; }
+.wt-asc__message svg { flex: none; margin-top: 2px; }
+.wt-asc__message .wt-asc__spinner { margin: 0; }
+
+.wt-asc__foot { margin-top: calc(var(--wt-space) * 1.5); }
+.wt-asc__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-asc__error[hidden] { display: none; }
+.wt-asc__error svg { flex: none; margin-top: 3px; }
+.wt-asc.is-invalid .wt-asc__control { border-color: var(--wt-danger); }
+
+.wt-asc.is-disabled .wt-asc__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-asc.is-disabled .wt-asc__label,
+.wt-asc.is-disabled .wt-asc__input { color: var(--wt-muted); }
+.wt-asc.is-disabled .wt-asc__input { cursor: not-allowed; }
+
+.wt-asc__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-asc__control { min-height: 44px; }
+  .wt-asc__input { height: 32px; }
+  .wt-asc__clear { width: 32px; height: 32px; }
+  .wt-asc__clear::after {
+    position: absolute;
+    inset: -6px;
+    content: "";
+  }
+  .wt-asc__option { min-height: 52px; }
+  .wt-asc__option--action { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-asc__spinner { animation: none; border-top-color: var(--wt-border); border-right-color: var(--wt-muted); }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  min-height: 560px;
+}
+.sp-form .sp-actions { margin-top: auto; padding-top: calc(var(--wt-space) * 4); }
+.sp-server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 5);
+}
+.sp-server__label { color: var(--wt-muted); }
+.sp-state--short { min-height: 260px; }
+.sp-state--tall { min-height: 560px; }
+@media (max-width: 560px) {
+  .sp-form { min-height: 640px; }
+  .sp-state--short { min-height: 290px; }
+  .sp-state--tall { min-height: 620px; }
+}
+.sp-state--narrow .wt-asc { width: 240px; }
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Async search combobox</h1>
+      <p>A combobox that asks a server while you type and lets you pick one result. Queries are debounced and late answers are dropped. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per field; the script builds the control, list, status region and error line around the input) -->
+        <div class="wt-asc" data-wt-asc data-name="reviewer" data-noun="person" data-noun-plural="people" data-min-chars="2" data-debounce="250" data-required="Choose a reviewer." data-placement="below">
+          <label class="wt-asc__label" for="reviewer">Reviewer</label>
+          <p class="wt-asc__hint" id="reviewer-hint">Search by name, role or team.</p>
+          <input class="wt-asc__input" id="reviewer" type="text" placeholder="Search people">
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Request review</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+        <div class="sp-server" role="group" aria-label="Simulated server">
+          <span class="sp-server__label">Simulated server</span>
+          <div class="sp-scheme">
+            <button type="button" data-mode="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-mode="slow" aria-pressed="false">Slow</button>
+            <button type="button" data-mode="fail" aria-pressed="false">Offline</button>
+          </div>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Type</th><td>Search after a short pause, from 2 characters</td></tr>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>Open the list, move through results</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Choose the highlighted person, or try again after an error</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the list, then put the chosen name back</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Close the list and move on; nothing is chosen</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>Nothing typed. No list, no request.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people">
+            <label class="wt-asc__label" for="s-empty">Reviewer</label>
+            <input class="wt-asc__input" id="s-empty" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>Too short</strong> <span>One character is not enough to search. The list says so and no request is made.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-demo="short" data-placement="below">
+            <label class="wt-asc__label" for="s-short">Reviewer</label>
+            <input class="wt-asc__input" id="s-short" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>Searching</strong> <span>The first request is out. The field shows a spinner and the list is marked busy.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-demo="hang" data-placement="below">
+            <label class="wt-asc__label" for="s-hang">Reviewer</label>
+            <input class="wt-asc__input" id="s-hang" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required</strong> <span>Submitted with nobody chosen. The message is tied to the field.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-required="Choose a reviewer." data-error="Choose a reviewer.">
+            <label class="wt-asc__label" for="s-req">Reviewer</label>
+            <input class="wt-asc__input" id="s-req" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Read only. The chosen person is shown and cannot be changed.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-value="u22" data-label="Noor Baptiste" data-description="Engineering manager, Platform">
+            <label class="wt-asc__label" for="s-off">Reviewer</label>
+            <p class="wt-asc__hint">Set by the team lead.</p>
+            <input class="wt-asc__input" id="s-off" type="text" placeholder="Search people" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Chosen</strong> <span>The name sits in the field with an initials badge and a clear button. Focus and type to search again.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-value="u07" data-label="Imara Okafor" data-description="Staff engineer, Payments">
+            <label class="wt-asc__label" for="s-chosen">Reviewer</label>
+            <input class="wt-asc__input" id="s-chosen" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>No matches</strong> <span>The server answered with nothing. The message repeats the query.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-demo="empty" data-placement="below">
+            <label class="wt-asc__label" for="s-none">Reviewer</label>
+            <input class="wt-asc__input" id="s-none" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>Error</strong> <span>The request failed. The list offers Try again as an option, so the keyboard can reach it.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-demo="fail" data-placement="below">
+            <label class="wt-asc__label" for="s-fail">Reviewer</label>
+            <input class="wt-asc__input" id="s-fail" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Long content</strong> <span>A long name is cut with an ellipsis in a narrow field; the input still holds all of it.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-value="u44" data-label="Wilhelmina Oyelaran-Castellanos" data-description="Staff engineer, Developer experience">
+              <label class="wt-asc__label" for="s-long">Reviewer</label>
+              <input class="wt-asc__input" id="s-long" type="text" placeholder="Search people">
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--tall">
+          <figcaption><strong>Capped results</strong> <span>Twenty-three people match “ma”. The first eight are listed, names that start with it first, and the list says how many there are.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-demo="normal:ma" data-placement="below">
+            <label class="wt-asc__label" for="s-cap">Reviewer</label>
+            <input class="wt-asc__input" id="s-cap" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--tall">
+          <figcaption><strong>Refreshing</strong> <span>A newer query is out. The earlier results stay as they were, with a line under them saying the new search is out, until the answer replaces them.</span></figcaption>
+          <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-demo="refresh" data-placement="below">
+            <label class="wt-asc__label" for="s-refresh">Reviewer</label>
+            <input class="wt-asc__input" id="s-refresh" type="text" placeholder="Search people">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--tall sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. Names and roles are cut with ellipses; the list matches the field.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-asc" data-wt-asc data-noun="person" data-noun-plural="people" data-demo="normal:ma" data-placement="below">
+              <label class="wt-asc__label" for="s-narrow">Reviewer</label>
+              <input class="wt-asc__input" id="s-narrow" type="text" placeholder="Search people">
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const LOADING_ANNOUNCE_DELAY = 600; // ms a search must take before "Searching" is read out
+  let uid = 0;
+
+  const fold = (text) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const initials = (label) =>
+    label.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => Array.from(w)[0]).join("").toUpperCase();
+
+  function h(tag, className, attrs = {}) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  }
+
+  function svgIcon(paths, size = 14) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 14 14");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "1.6");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+  /* Icons: drawn for this component (14px grid, 1.6 stroke), no third-party licence. */
+  const ICON_CROSS = ["M3.5 3.5l7 7m0-7l-7 7"];
+  const ICON_ALERT = ["M7 1.75l5.6 10H1.4z", "M7 5.6v2.6", "M7 10.1v.01"];
+  const ICON_RETRY = ["M11.4 7A4.4 4.4 0 1 1 9.9 3.7", "M11.6 1.6v2.6H9"];
+
+  /** Text with the matched span wrapped in <mark>; never touches innerHTML. */
+  function appendHighlighted(el, text, query) {
+    const at = query ? fold(text).indexOf(query) : -1;
+    if (at < 0) {
+      el.textContent = text;
+      return;
+    }
+    const mark = h("mark", "wt-asc__match");
+    mark.textContent = text.slice(at, at + query.length);
+    el.append(text.slice(0, at), mark, text.slice(at + query.length));
+  }
+
+  /**
+   * status: idle | short (too few characters) | loading (first request) | refreshing (new request,
+   * previous results still shown) | results | empty | error
+   */
+  class AsyncCombobox {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-asc__input");
+      const d = root.dataset;
+      this.noun = d.noun || "result";
+      this.nounPlural = d.nounPlural || this.noun + "s";
+      this.minChars = Number(d.minChars) >= 1 ? Number(d.minChars) : 2;
+      this.debounce = d.debounce !== undefined && Number(d.debounce) >= 0 ? Number(d.debounce) : 250;
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      this.source = null;
+      this.items = [];
+      this.total = 0;
+      this.query = ""; // the query the current items answer
+      this.status = "idle";
+      this.activeIndex = -1;
+      this.isOpen = false;
+      this.committed = null; // the picked item: { value, label, description? }
+      this.seq = 0; // bumped on every new search so late answers can be recognised and dropped
+      this.controller = null;
+      this.debounceTimer = 0;
+      this.loadingTimer = 0;
+      this.liveTimer = 0;
+
+      this.build();
+      if (d.value && d.label) this.committed = { value: d.value, label: d.label, description: d.description || "" };
+      if (this.committed) this.input.value = this.committed.label;
+      else if (d.query) this.input.value = d.query;
+
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.syncField();
+      if (d.error) this.setError(d.error);
+
+      root.wtAsc = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-asc-${++uid}`;
+      const id = input.id;
+      this.ids = { list: `${id}-list`, error: `${id}-error` };
+      const hint = root.querySelector(".wt-asc__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      this.baseDescribedBy = [hint && hint.id].filter(Boolean);
+
+      const field = h("div", "wt-asc__field");
+      this.control = h("div", "wt-asc__control");
+      this.avatar = h("span", "wt-asc__avatar", { "aria-hidden": "true" });
+      this.avatar.hidden = true;
+      this.spinner = h("span", "wt-asc__spinner", { "aria-hidden": "true" });
+      this.spinner.hidden = true;
+      // Pointer only (tabindex -1), like the toggle in the APG examples: with the keyboard, empty the
+      // field and leave it, or press Escape twice to put the choice back.
+      this.clearButton = h("button", "wt-asc__clear", { type: "button", tabindex: "-1", "aria-label": `Clear ${this.noun}` });
+      this.clearButton.hidden = true;
+      this.clearButton.append(svgIcon(ICON_CROSS, 14));
+      const actions = h("div", "wt-asc__actions");
+      actions.append(this.spinner, this.clearButton);
+      input.replaceWith(field);
+      this.control.append(this.avatar, input, actions);
+
+      this.popup = h("div", "wt-asc__popup");
+      this.popup.hidden = true;
+      this.listbox = h("ul", "wt-asc__listbox", { id: this.ids.list, role: "listbox", "aria-label": `Matching ${this.nounPlural}` });
+      this.message = h("p", "wt-asc__message");
+      this.message.hidden = true;
+      this.more = h("p", "wt-asc__more");
+      this.more.hidden = true;
+      this.refresh = h("p", "wt-asc__more wt-asc__refresh"); // the earlier results are still on screen: say so, below them so the rows never shift
+      this.refresh.hidden = true;
+      // The message comes first: after a failure it explains the "Try again" option that follows.
+      this.popup.append(this.message, this.listbox, this.more, this.refresh);
+      field.append(this.control, this.popup);
+
+      const foot = h("div", "wt-asc__foot");
+      this.errorEl = h("p", "wt-asc__error", { id: this.ids.error });
+      this.errorEl.hidden = true;
+      foot.append(this.errorEl);
+      this.valueOut = h("input", "", { type: "hidden" });
+      if (this.name) this.valueOut.name = this.name;
+      this.live = h("div", "wt-asc__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(foot, this.valueOut, this.live);
+
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-autocomplete", "list");
+      input.setAttribute("aria-expanded", "false");
+      input.setAttribute("aria-controls", this.ids.list);
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("autocapitalize", "off");
+      input.setAttribute("spellcheck", "false");
+      if (this.baseDescribedBy.length) input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /* ---------- public API ---------- */
+
+    /** source(query, { signal }) returns a promise of an array of items, or { items, total }. */
+    setSource(fn) { this.source = fn; }
+
+    get value() { return this.committed ? this.committed.value : null; }
+    get item() { return this.committed ? { ...this.committed } : null; }
+
+    setValue(item) {
+      this.committed = item ? { value: item.value, label: item.label, description: item.description || "" } : null;
+      this.cancelPending();
+      this.input.value = item ? item.label : "";
+      this.status = "idle";
+      this.close();
+      this.syncField();
+      if (item) this.clearError();
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: this.value, item: this.item } }));
+    }
+
+    clear() {
+      const had = !!this.committed;
+      this.committed = null;
+      this.cancelPending();
+      this.input.value = "";
+      this.items = [];
+      this.status = "idle";
+      this.close();
+      this.syncField();
+      if (had) this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: null, item: null } }));
+    }
+
+    /** Puts `query` in the field and searches for it; `immediate` skips the debounce. */
+    search(query = this.input.value, { immediate = false } = {}) {
+      this.input.value = query;
+      this.onQuery({ immediate });
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.ids.error, ...this.baseDescribedBy].join(" "));
+    }
+
+    clearError() {
+      if (this.errorEl.hidden) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      if (this.baseDescribedBy.length) this.input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+      else this.input.removeAttribute("aria-describedby");
+    }
+
+    validate() {
+      if (this.requiredMessage && !this.committed) {
+        this.setError(this.requiredMessage);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    open() {
+      if (this.disabled || this.isOpen) return;
+      this.isOpen = true;
+      this.input.setAttribute("aria-expanded", "true");
+      this.render();
+    }
+
+    close() {
+      if (!this.isOpen && this.popup.hidden) return;
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.setActive(-1);
+      this.input.setAttribute("aria-expanded", "false");
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input } = this;
+      input.addEventListener("input", () => this.onQuery({ immediate: false }));
+      input.addEventListener("keydown", (e) => this.onKey(e));
+      input.addEventListener("click", () => this.reopen());
+
+      // Presses on the field's padding or the avatar keep focus in the text field.
+      this.control.addEventListener("mousedown", (e) => {
+        if (this.disabled || e.target === input || e.target.closest(".wt-asc__clear")) return;
+        e.preventDefault();
+      });
+      this.control.addEventListener("click", (e) => {
+        if (this.disabled || e.target.closest("button")) return;
+        input.focus();
+      });
+      this.clearButton.addEventListener("click", () => {
+        this.clear();
+        input.focus();
+        this.say(`Cleared ${this.noun}.`);
+      });
+
+      // The popup never takes focus: keep it in the field while clicking options.
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault());
+      this.listbox.addEventListener("click", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        this.root.classList.remove("wt-asc--keyboard");
+        this.activate(Number(li.dataset.index));
+        if (document.activeElement !== input) input.focus();
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        const i = Number(li.dataset.index);
+        if (i !== this.activeIndex || this.root.classList.contains("wt-asc--keyboard")) {
+          this.root.classList.remove("wt-asc--keyboard");
+          this.setActive(i, { scroll: false });
+        }
+      });
+
+      // Leaving the widget closes the list, drops a search in flight and puts the picked label back.
+      // A field the person emptied by hand means "no one": the choice is cleared instead.
+      this.root.addEventListener("focusout", (e) => {
+        if (this.root.contains(e.relatedTarget)) return;
+        this.cancelPending();
+        if (this.committed && !this.input.value.trim()) this.clear();
+        else this.revertText();
+      });
+      window.addEventListener("resize", () => this.isOpen && this.placePopup());
+    }
+
+    /** Typing, or a programmatic search: show the right state now, ask the source after the debounce. */
+    onQuery({ immediate }) {
+      if (this.disabled) return;
+      this.clearError();
+      this.root.classList.add("wt-asc--keyboard");
+      this.cancelPending();
+      const q = this.input.value.trim();
+      this.syncField();
+      if (!q) {
+        this.items = [];
+        this.status = "idle";
+        this.close();
+        return;
+      }
+      if (q.length < this.minChars) {
+        const first = this.status !== "short";
+        this.items = [];
+        this.status = "short";
+        this.query = q;
+        this.openAndRender();
+        if (first) this.say(`Type at least ${this.minChars} characters to search.`);
+        return;
+      }
+      this.status = this.items.length ? "refreshing" : "loading";
+      this.openAndRender();
+      if (immediate || this.debounce === 0) this.run(q);
+      else this.debounceTimer = setTimeout(() => this.run(q), this.debounce);
+    }
+
+    reopen() {
+      if (this.disabled || this.isOpen) return;
+      const q = this.input.value.trim();
+      if (this.status === "idle" || !q || q === (this.committed && this.committed.label)) return;
+      this.openAndRender();
+    }
+
+    onKey(e) {
+      if (this.disabled || e.isComposing) return;
+      const k = e.key;
+      const n = this.items.length + (this.status === "error" ? 1 : 0);
+      const move = (fn) => {
+        e.preventDefault();
+        this.root.classList.add("wt-asc--keyboard");
+        if (!this.isOpen) this.reopen();
+        if (this.isOpen && this.optionCount()) this.setActive(fn(this.optionCount()));
+      };
+
+      if (k === "ArrowDown") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.reopen();
+          return;
+        }
+        move((len) => (this.activeIndex < 0 ? 0 : (this.activeIndex + 1) % len));
+      } else if (k === "ArrowUp") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.close();
+          return;
+        }
+        move((len) => (this.activeIndex <= 0 ? len - 1 : this.activeIndex - 1));
+      } else if (k === "Enter") {
+        if (this.isOpen && this.activeIndex >= 0 && n) {
+          e.preventDefault();
+          this.activate(this.activeIndex);
+        } else if (this.isOpen && this.input.value.trim().length >= this.minChars && (this.status === "loading" || this.status === "refreshing")) {
+          e.preventDefault(); // skip the rest of the debounce
+          this.cancelPending();
+          this.run(this.input.value.trim());
+        } else if (this.isOpen) {
+          e.preventDefault(); // never submit the form while the list is open with nothing chosen
+        }
+      } else if (k === "Escape") {
+        if (this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close();
+        } else if (this.input.value !== (this.committed ? this.committed.label : "")) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.cancelPending();
+          this.revertText();
+        }
+      } else if (k === "Tab") {
+        this.close();
+      }
+    }
+
+    /* ---------- searching ---------- */
+
+    cancelPending() {
+      clearTimeout(this.debounceTimer);
+      clearTimeout(this.loadingTimer);
+      if (this.controller) this.controller.abort();
+      this.controller = null;
+      this.seq++;
+    }
+
+    /** Asks the source. Only the newest request may change the screen; older answers are dropped. */
+    async run(query) {
+      const seq = ++this.seq;
+      const controller = new AbortController();
+      this.controller = controller;
+      this.status = this.items.length ? "refreshing" : "loading";
+      this.render();
+      this.loadingTimer = setTimeout(() => this.isOpen && this.say(`Searching ${this.nounPlural}.`), LOADING_ANNOUNCE_DELAY);
+      try {
+        if (!this.source) throw new Error("No search source: call setSource(fn).");
+        const answer = await this.source(query, { signal: controller.signal });
+        if (seq !== this.seq) return;
+        clearTimeout(this.loadingTimer);
+        const items = Array.isArray(answer) ? answer : answer.items;
+        this.items = items;
+        this.total = Array.isArray(answer) || answer.total == null ? items.length : answer.total;
+        this.query = query;
+        this.status = items.length ? "results" : "empty";
+        this.render();
+        this.announceResults();
+      } catch (err) {
+        if (seq !== this.seq || (err && err.name === "AbortError")) return;
+        clearTimeout(this.loadingTimer);
+        this.items = [];
+        this.query = query;
+        this.status = "error";
+        this.render();
+        if (this.isOpen) this.say(`Search failed. Press Enter to try again.`);
+      }
+    }
+
+    announceResults() {
+      if (!this.isOpen) return;
+      const n = this.items.length;
+      if (!n) this.say(`No ${this.nounPlural} match ${this.query}.`);
+      else if (this.total > n) this.say(`Showing ${n} of ${this.total} ${this.nounPlural}.`);
+      else this.say(`${n} ${n === 1 ? this.noun : this.nounPlural} found.`);
+    }
+
+    /* ---------- choosing ---------- */
+
+    optionCount() { return this.listbox.children.length; }
+
+    activate(index) {
+      if (this.status === "error") {
+        this.run(this.query);
+        return;
+      }
+      const item = this.items[index];
+      if (!item) return;
+      this.setValue(item);
+      this.say(`Selected ${item.label}.`);
+    }
+
+    /** Puts the picked label (or nothing) back in the field and closes the list. */
+    revertText() {
+      this.input.value = this.committed ? this.committed.label : "";
+      if (this.status !== "idle") this.status = "idle";
+      this.close();
+      this.syncField();
+    }
+
+    /* ---------- rendering ---------- */
+
+    openAndRender() {
+      if (!this.isOpen) {
+        this.isOpen = true;
+        this.input.setAttribute("aria-expanded", "true");
+      }
+      this.render();
+    }
+
+    render() {
+      const s = this.status;
+      const busy = s === "loading" || s === "refreshing";
+      this.spinner.hidden = !busy;
+      this.renderOptions();
+      this.listbox.setAttribute("aria-busy", String(busy));
+
+      const q = this.query;
+      let text = "";
+      let kind = "";
+      if (s === "short") text = `Type at least ${this.minChars} characters to search.`;
+      else if (s === "loading") (text = `Searching ${this.nounPlural}`), (kind = "loading");
+      else if (s === "empty") text = `No ${this.nounPlural} match “${q}”.`;
+      else if (s === "error") (text = `Could not search ${this.nounPlural}. Check your connection.`), (kind = "error");
+      this.message.hidden = !text;
+      this.message.className = "wt-asc__message" + (kind === "error" ? " wt-asc__message--error" : "");
+      if (kind === "loading") this.message.replaceChildren(h("span", "wt-asc__spinner", { "aria-hidden": "true" }), document.createTextNode(text));
+      else if (kind === "error") this.message.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(text));
+      else this.message.textContent = text;
+
+      const capped = (s === "results" || s === "refreshing") && this.total > this.items.length;
+      this.more.hidden = !capped;
+      if (capped) this.more.textContent = `Showing ${this.items.length} of ${this.total}. Keep typing to narrow the list.`;
+
+      this.refresh.hidden = s !== "refreshing";
+      if (s === "refreshing") this.refresh.replaceChildren(h("span", "wt-asc__spinner", { "aria-hidden": "true" }), document.createTextNode(`Searching \u201c${this.input.value.trim()}\u201d. Showing the earlier results until it answers.`));
+
+      this.popup.hidden = !(this.isOpen && s !== "idle");
+      if (!this.popup.hidden) this.placePopup();
+    }
+
+    renderOptions() {
+      const frag = document.createDocumentFragment();
+      const shown = this.status === "results" || this.status === "refreshing";
+      if (shown) {
+        const q = fold(this.query);
+        this.items.forEach((it, i) => {
+          const li = h("li", "wt-asc__option", { role: "option", id: `${this.ids.list}-${i}`, "aria-selected": "false" });
+          li.dataset.index = String(i);
+          const avatar = h("span", "wt-asc__avatar", { "aria-hidden": "true" });
+          avatar.textContent = it.initials || initials(it.label);
+          const text = h("span", "wt-asc__text");
+          const name = h("span", "wt-asc__name");
+          appendHighlighted(name, it.label, q);
+          text.append(name);
+          if (it.description) {
+            const desc = h("span", "wt-asc__desc");
+            desc.textContent = it.description;
+            text.append(desc);
+          }
+          li.append(avatar, text);
+          frag.append(li);
+        });
+      } else if (this.status === "error") {
+        const li = h("li", "wt-asc__option wt-asc__option--action", { role: "option", id: `${this.ids.list}-0`, "aria-selected": "false" });
+        li.dataset.index = "0";
+        const label = h("span", "wt-asc__name");
+        label.textContent = "Try again";
+        li.append(svgIcon(ICON_RETRY, 14), label);
+        frag.append(li);
+      }
+      this.listbox.replaceChildren(frag);
+      this.activeIndex = -1;
+      this.input.removeAttribute("aria-activedescendant");
+    }
+
+    syncField() {
+      const { input, committed } = this;
+      const showsPick = !!committed && input.value === committed.label;
+      this.avatar.hidden = !showsPick;
+      if (showsPick) this.avatar.textContent = initials(committed.label);
+      this.clearButton.hidden = this.disabled || !(committed || input.value);
+      this.valueOut.value = committed ? committed.value : "";
+      if (!this.name) this.valueOut.removeAttribute("name");
+    }
+
+    setActive(index, { scroll = true } = {}) {
+      const prev = this.listbox.querySelector(".is-active");
+      if (prev) {
+        prev.classList.remove("is-active");
+        prev.setAttribute("aria-selected", "false");
+      }
+      this.activeIndex = index;
+      const li = index >= 0 ? this.listbox.children[index] : null;
+      if (!li) {
+        this.input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      li.classList.add("is-active");
+      li.setAttribute("aria-selected", "true");
+      this.input.setAttribute("aria-activedescendant", li.id);
+      if (scroll) {
+        const top = li.offsetTop;
+        const bottom = top + li.offsetHeight;
+        if (top < this.listbox.scrollTop) this.listbox.scrollTop = top;
+        else if (bottom > this.listbox.scrollTop + this.listbox.clientHeight) this.listbox.scrollTop = bottom - this.listbox.clientHeight;
+      }
+    }
+
+    /** Open below the field, or above it when there is clearly more room there (data-placement="below" never flips). */
+    placePopup() {
+      this.popup.classList.remove("is-above");
+      if (this.root.dataset.placement === "below") return;
+      const field = this.control.getBoundingClientRect();
+      const height = this.popup.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.popup.classList.add("is-above");
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-asc]").forEach((root) => {
+      if (!root.wtAsc && root.querySelector(".wt-asc__input")) new AsyncCombobox(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+
+  // An invented directory and a fake server in front of it. A real page replaces fakeSearch with a fetch.
+  const PEOPLE = [
+    ["u01", "Abena Mensah-Cole", "Product designer", "Design Systems"],
+    ["u02", "Adrián Ferreyra", "Senior engineer", "Mobile"],
+    ["u03", "Amara Nwosu", "Data analyst", "Data"],
+    ["u04", "Anneliese Brandt", "Technical writer", "Support Tools"],
+    ["u05", "Bashir Qureshi", "Security engineer", "Security"],
+    ["u06", "Camille Ostrowski", "Product manager", "Growth"],
+    ["u07", "Imara Okafor", "Staff engineer", "Payments"],
+    ["u08", "Darius Valenti", "QA engineer", "Payments"],
+    ["u09", "Elif Demirtas", "Product designer", "Growth"],
+    ["u10", "Emeka Adeyemi", "Senior engineer", "Platform"],
+    ["u11", "Farah Al-Tamimi", "Engineering manager", "Mobile"],
+    ["u12", "Gustav Lindqvist", "Senior engineer", "Data"],
+    ["u13", "Hana Matsuda", "Product designer", "Growth"],
+    ["u14", "Hugo Beaumont", "Support lead", "Support Tools"],
+    ["u15", "Irma Kowalczyk", "Staff engineer", "Platform"],
+    ["u16", "Jonas Reinholt", "Security engineer", "Security"],
+    ["u17", "Kaito Nakamura", "Data analyst", "Growth"],
+    ["u18", "Leilani Kahale", "Technical writer", "Design Systems"],
+    ["u19", "Magnus Dahl", "Senior engineer", "Payments"],
+    ["u20", "Malik Osei", "Product manager", "Payments"],
+    ["u21", "Maren Vollan", "QA engineer", "Mobile"],
+    ["u22", "Noor Baptiste", "Engineering manager", "Platform"],
+    ["u23", "Mariam Haddad", "Engineering manager", "Payments"],
+    ["u24", "Marisol Quintero", "Senior engineer", "Mobile"],
+    ["u25", "Marit Solheim", "Staff engineer", "Data"],
+    ["u26", "Mateo Ibarra", "Product designer", "Mobile"],
+    ["u27", "Mahsa Rostami", "Data analyst", "Data"],
+    ["u28", "Nikolai Brandvold", "Support lead", "Support Tools"],
+    ["u29", "Omar Fakhoury", "Security engineer", "Security"],
+    ["u30", "Priya Venkataraman", "Product manager", "Platform"],
+    ["u31", "Quentin Abara", "Senior engineer", "Growth"],
+    ["u32", "Rosalind Achterberg", "Technical writer", "Platform"],
+    ["u33", "Sabine Moreau", "Product designer", "Design Systems"],
+    ["u34", "Samir Tahiri", "QA engineer", "Platform"],
+    ["u35", "Sumaya Ibrahim", "Support lead", "Support Tools"],
+    ["u36", "Tamar Eliav", "Data analyst", "Growth"],
+    ["u37", "Thandiwe Mabaso", "Senior engineer", "Payments"],
+    ["u38", "Tomasz Wierzba", "Security engineer", "Security"],
+    ["u39", "Ulrika Sandberg", "Engineering manager", "Data"],
+    ["u40", "Valentina Cruz", "Product manager", "Mobile"],
+    ["u41", "Wei Lun Tan", "Senior engineer", "Platform"],
+    ["u42", "Yusuf Karimov", "QA engineer", "Growth"],
+    ["u43", "Zainab Okonkwo-Reyes", "Staff engineer", "Data"],
+    ["u44", "Wilhelmina Oyelaran-Castellanos", "Staff engineer", "Developer experience"],
+  ].map(([value, label, role, team]) => ({ value, label, description: `${role}, ${team}` }));
+
+  const LATENCY = { normal: 350, slow: 1800, fast: 40 };
+  const PAGE_SIZE = 8;
+  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const abortError = () => new DOMException("Aborted", "AbortError");
+
+  /** Names that start with the query first, then words that start with it, then the rest. */
+  function rank(query) {
+    const q = fold(query.trim());
+    const scored = [];
+    for (const p of PEOPLE) {
+      const name = fold(p.label);
+      let r = -1;
+      if (name.startsWith(q)) r = 0;
+      else if (name.split(/[\s-]+/).some((w) => w.startsWith(q))) r = 1;
+      else if (name.includes(q)) r = 2;
+      else if (fold(p.description).includes(q)) r = 3;
+      if (r >= 0) scored.push({ p, r });
+    }
+    scored.sort((a, b) => a.r - b.r || a.p.label.localeCompare(b.p.label));
+    return { items: scored.slice(0, PAGE_SIZE).map((s) => s.p), total: scored.length };
+  }
+
+  /** Answers after a delay, fails, or never answers. Honours the AbortSignal like fetch does. */
+  function fakeSearch(query, { signal }, mode) {
+    return new Promise((resolve, reject) => {
+      const stop = () => reject(abortError());
+      if (signal.aborted) return stop();
+      if (mode === "hang") {
+        signal.addEventListener("abort", stop, { once: true });
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (mode === "fail") reject(new TypeError("Failed to fetch"));
+        else resolve(rank(query));
+      }, LATENCY[mode] ?? LATENCY.normal);
+      signal.addEventListener("abort", () => { clearTimeout(timer); stop(); }, { once: true });
+    });
+  }
+
+  let serverMode = "normal";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  ready(() => {
+    document.querySelectorAll("[data-wt-asc]").forEach((root) => {
+      const api = root.wtAsc;
+      const [demo, demoQuery] = (root.dataset.demo || "").split(":");
+      const fixed = { hang: "hang", fail: "fail", empty: "fast", normal: "fast", refresh: "fast" }[demo];
+      let calls = 0;
+      api.setSource((query, opts) => {
+        // The refreshing demo answers the first query, then never the second.
+        const mode = demo === "refresh" ? (++calls === 1 ? "fast" : "hang") : fixed || serverMode;
+        return fakeSearch(query, opts, mode);
+      });
+      if (demo === "short") api.search("m");
+      else if (demo === "hang") api.search("mar", { immediate: true });
+      else if (demo === "fail") api.search("mar", { immediate: true });
+      else if (demo === "empty") api.search("zzq", { immediate: true });
+      else if (demo === "normal") api.search(demoQuery, { immediate: true });
+      else if (demo === "refresh") {
+        api.search("ma", { immediate: true });
+        setTimeout(() => api.search("mar", { immediate: true }), 200);
+      }
+    });
+
+    // The live example starts with a search already on screen.
+    const main = document.getElementById("reviewer").closest("[data-wt-asc]").wtAsc;
+    main.search("mar", { immediate: true });
+
+    const form = document.getElementById("sp-form");
+    const saved = document.getElementById("sp-saved");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saved.textContent = "";
+      if (!main.validate()) {
+        document.getElementById("reviewer").focus();
+        return;
+      }
+      saved.textContent = `Review requested from ${main.item.label}.`;
+    });
+    form.addEventListener("wt-change", () => { saved.textContent = ""; });
+
+    const modeButtons = Array.from(document.querySelectorAll(".sp-server [data-mode]"));
+    modeButtons.forEach((b) => b.addEventListener("click", () => {
+      serverMode = b.dataset.mode;
+      modeButtons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    }));
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
