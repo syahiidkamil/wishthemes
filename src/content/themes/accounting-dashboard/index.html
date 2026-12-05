@@ -2113,7 +2113,13 @@ function viewJournal(r) {
     title: "Journal", html, mount(main) {
       const q = main.querySelector("#jr-q");
       q.addEventListener("input", () => { J.q = q.value; J.limit = 100; const { list: l } = journalList(); main.querySelector("#jr-body").innerHTML = journalRowsHtml(l); main.querySelector("#jr-list").innerHTML = journalListHtml(l); main.querySelector("#jr-foot").innerHTML = journalFoot(l); });
-      main.querySelector("#jr-status").addEventListener("change", (e) => { J.status = e.target.value; go("journal", { replace: true }); });
+      main.querySelector("#jr-status").addEventListener("change", (e) => {
+        J.status = e.target.value; J.limit = 100;
+        // A status in the URL (#journal?status=draft) would override this pick when the view renders, so drop it first.
+        // route() skips a same-path hash change, so the re-render below is explicit.
+        if (current.params.get("status")) go(withParam("status", null), { replace: true });
+        refresh();
+      });
       const f = UI.flash && main.querySelector(`tr[data-entry="${UI.flash}"] .eid button`);
       if (f) { f.focus(); f.closest("tr").scrollIntoView({ block: "center" }); }
     },
@@ -2863,7 +2869,7 @@ function onAction(b, e) {
     case "jr-source": toggleSet(UI.journal.sources, v); UI.journal.limit = 100; return refresh();
     case "jr-sort": if (UI.journal.sort === v) UI.journal.dir = UI.journal.dir === "asc" ? "desc" : "asc"; else { UI.journal.sort = v; UI.journal.dir = "desc"; } return refresh();
     case "jr-all": UI.journal.all = !UI.journal.all; UI.journal.limit = 100; return refresh();
-    case "jr-clear": Object.assign(UI.journal, { sources: new Set(), status: "all", q: "", limit: 100 }); if (current.params.get("status")) go("journal", { replace: true }); else refresh(); { const s = document.getElementById("jr-q"); if (s) s.focus(); } return;
+    case "jr-clear": Object.assign(UI.journal, { sources: new Set(), status: "all", q: "", limit: 100 }); if (current.params.get("status")) go(withParam("status", null), { replace: true }); refresh(); { const s = document.getElementById("jr-q"); if (s) s.focus(); } return;
     case "jr-more": UI.journal.limit += 100; refresh(); return;
     case "acc-tree": toggleSet(UI.accounts.collapsed, b.dataset.k); return refresh();
     case "acc-type": UI.accounts.type = v; return refresh();

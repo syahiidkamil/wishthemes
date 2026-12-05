@@ -12,7 +12,7 @@ tags:
   - dark-mode
 frameworks:
   - HTML
-description: "A back office for a tool distributor, with a charcoal module rail, a grouped page panel and an entity switcher over cash, receivables, payables, orders, stock and approvals. Every figure reconciles across views, tables stay usable at 360px, and light and dark both follow the system."
+description: "A back office for a tool distributor, with a charcoal module rail, a grouped page panel and an entity switcher for its three companies and a consolidated view. The cash, receivables, payables, orders, stock and approvals figures belong to the UK company, so switching entity changes the label and shows a notice, not the numbers. Every figure reconciles across views, tables stay usable at 360px, and light and dark both follow the system."
 thumbnail: "/theme-files/erp-admin-dashboard/thumbnail.png"
 files:
   html: "/theme-files/erp-admin-dashboard/index.html"

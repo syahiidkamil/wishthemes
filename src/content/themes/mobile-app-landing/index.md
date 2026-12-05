@@ -43,7 +43,7 @@ inside:
       what: "Free and Yearly pass plans. Switch the currency between EUR, CHF and GBP and the prices change."
     - name: "FAQ"
       what: "Six questions that open and close on click, beside a help email address."
-  notIncluded: "Sign-in, the app itself and route detail pages. Sign in, App Store, Google Play and route links are placeholders, and the footer language menu does nothing."
+  notIncluded: "Sign-in, the app itself and route detail pages. Sign in, App Store, Google Play and route links are placeholders, and the footer language menu only changes its own label and a note."
 ---
 
 For a consumer mobile app that has to show its screens, earn a download and explain one paid plan.

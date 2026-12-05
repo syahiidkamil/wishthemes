@@ -289,6 +289,15 @@ figure { margin: 0; }
   border: 1px solid var(--rule); background: var(--card); cursor: pointer;
 }
 .mini-btn.solid { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.mini-btn:hover { background: var(--hover-tint); border-color: var(--rule-hover); }
+.mini-btn.solid:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.suggest .tc-area {
+  display: block; width: 100%; margin-top: 6px; padding: 8px 10px; resize: vertical; font: inherit; font-size: 13.5px; line-height: 1.45;
+  color: var(--ink); background: var(--card); border: 1px solid var(--accent-line); border-radius: var(--radius-tile);
+}
+.suggest .tc-area:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.suggest .tc-area[hidden], .suggest .row[hidden], .suggest p[hidden] { display: none; }
+.suggest .tc-sent { align-items: center; justify-content: space-between; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
 
 @media (max-width: 1260px) {
   .booking-card { left: -40px; bottom: -28px; }
@@ -439,6 +448,13 @@ figure { margin: 0; }
 .be-line.total { color: var(--ink); font-weight: 500; font-size: 15px; padding-top: 10px; border-top: 1px solid var(--hairline); }
 .be-sum .kept { margin-top: 2px; }
 .be-sum .btn { width: 100%; height: 38px; font-size: 14px; margin-top: auto; }
+.be-sum .btn[hidden], .be-done[hidden] { display: none; }
+.be-done {
+  margin-top: auto; min-height: 38px; display: flex; align-items: center; gap: 9px; padding: 6px 12px;
+  background: var(--accent-tint); color: var(--on-accent-tint); border-radius: var(--radius-tile); font-size: 12.5px; line-height: 1.3;
+}
+.be-done svg { width: 16px; height: 16px; flex: none; }
+.be-done strong { display: block; font-size: 14px; font-weight: 600; }
 @media (max-width: 600px) {
   .be { grid-template-columns: 1fr; }
   .be-cal { border-right: 0; border-bottom: 1px solid var(--hairline); padding: 16px 12px; }
@@ -806,7 +822,7 @@ figure { margin: 0; }
         <img src="photo-hero.webp" width="960" height="641" alt="A guest room in warm evening light: a made double bed, oak floor, a dark green wall and a balcony door open to hills.">
       </div>
 
-      <div class="float thread-card" aria-label="Example guest message with a suggested reply">
+      <div class="float thread-card" role="group" aria-label="Example guest message with a suggested reply">
         <div class="tc-head">
           <span class="avatar-initials" aria-hidden="true">ME</span>
           <span class="who">Marta Eklund<small>Arrives Fri 14 May</small></span>
@@ -815,9 +831,12 @@ figure { margin: 0; }
         <p class="bubble">We land at 21:40. Is a late check-in OK, and where can we park?</p>
         <p class="bubble-time">09:12</p>
         <div class="suggest">
-          <span class="label"><svg aria-hidden="true"><use href="#i-sparkle"/></svg>Suggested reply</span>
-          <p>Of course. Your door code arrives at 15:00 on Friday, and parking is free on Quay Lane, two minutes away.</p>
-          <div class="row"><button class="mini-btn solid" type="button" tabindex="-1">Send</button><button class="mini-btn" type="button" tabindex="-1">Edit</button></div>
+          <span class="label"><svg aria-hidden="true"><use href="#i-sparkle"/></svg><span id="tc-label">Suggested reply</span></span>
+          <p id="tc-reply">Of course. Your door code arrives at 15:00 on Friday, and parking is free on Quay Lane, two minutes away.</p>
+          <textarea class="tc-area" id="tc-area" rows="4" aria-label="Edit the suggested reply" hidden></textarea>
+          <div class="row" id="tc-row"><button class="mini-btn solid" type="button" id="tc-send">Send</button><button class="mini-btn" type="button" id="tc-edit">Edit</button></div>
+          <div class="row tc-sent" id="tc-sent" hidden><span>Sent on WhatsApp at 09:13. Demo only, nothing is sent.</span><button class="mini-btn" type="button" id="tc-undo">Undo</button></div>
+          <p class="sr-only" id="tc-live" role="status"></p>
         </div>
       </div>
 
@@ -923,6 +942,7 @@ figure { margin: 0; }
               <div class="be-line total"><span>Total</span><span id="be-total">€417.00</span></div>
               <div class="kept"><span>You keep</span><strong id="be-kept">€68.34</strong></div>
               <button class="btn btn-accent" type="button" id="be-reserve">Reserve</button>
+              <div class="be-done" id="be-done" tabindex="-1" hidden><svg aria-hidden="true"><use href="#i-check"/></svg><p><strong>Reserved</strong>Demo only, nothing is saved.</p></div>
             </div>
           </div>
         </div>
@@ -1342,6 +1362,7 @@ figure { margin: 0; }
   }
   var start = 4, end = 7; // Fri 14 to Mon 17
   var blockedBy = null; // set when a chosen stay crossed a sold-out night
+  var reserved = false; // Reserve was pressed for the current dates; any date change clears it
   var dayWrap = document.getElementById("be-days");
   var eur = function (v) { return "€" + v.toLocaleString("en-IE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   days.forEach(function (d, idx) {
@@ -1370,6 +1391,8 @@ figure { margin: 0; }
         document.getElementById(id).textContent = id === "be-nights" ? "Nights" : "...";
       });
       document.getElementById("be-reserve").disabled = true;
+      document.getElementById("be-reserve").hidden = false;
+      document.getElementById("be-done").hidden = true;
       return;
     }
     var nights = end - start, room = 0;
@@ -1382,11 +1405,18 @@ figure { margin: 0; }
     document.getElementById("be-total").textContent = eur(room + tax);
     document.getElementById("be-kept").textContent = eur(Math.round(room * COMMISSION * 100) / 100);
     document.getElementById("be-reserve").disabled = false;
+    document.getElementById("be-reserve").hidden = reserved;
+    document.getElementById("be-done").hidden = !reserved;
   }
+  // Reserve only confirms on the page: nothing is booked or stored, and the card says so.
+  document.getElementById("be-reserve").addEventListener("click", function () {
+    reserved = true; renderBooking();
+    document.getElementById("be-done").focus(); // the pressed button is now hidden; keep focus on the result
+  });
   dayWrap.addEventListener("click", function (e) {
     var b = e.target.closest(".day"); if (!b || b.disabled) return;
     var i = +b.dataset.i;
-    blockedBy = null;
+    blockedBy = null; reserved = false;
     if (end !== null || i <= start) { start = i; end = null; }
     else {
       for (var k = start; k < i; k++) if (days[k].sold) blockedBy = k;
@@ -1395,6 +1425,33 @@ figure { margin: 0; }
     renderBooking();
   });
   renderBooking();
+
+  /* hero reply card: Send marks the reply as sent, Edit swaps the text for a field. Nothing leaves the page. */
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var text = $("tc-reply"), area = $("tc-area"), row = $("tc-row"), sentRow = $("tc-sent");
+    var send = $("tc-send"), edit = $("tc-edit"), undo = $("tc-undo"), label = $("tc-label"), live = $("tc-live");
+    var editing = false;
+    function setEditing(on, keep) {
+      if (on) area.value = text.textContent;
+      else if (keep && area.value.trim()) text.textContent = area.value.trim().replace(/\s+/g, " ");
+      editing = on; area.hidden = !on; text.hidden = on;
+      edit.textContent = on ? "Done" : "Edit";
+      if (on) { area.focus(); area.setSelectionRange(area.value.length, area.value.length); }
+    }
+    function setSent(on) {
+      row.hidden = on; sentRow.hidden = !on;
+      label.textContent = on ? "Reply sent" : "Suggested reply";
+      live.textContent = on ? "Reply sent to Marta on WhatsApp. Demo only, nothing is sent." : "";
+      (on ? undo : send).focus();
+    }
+    edit.addEventListener("click", function () { setEditing(!editing, true); });
+    area.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { e.preventDefault(); setEditing(false, false); edit.focus(); } // Escape drops the changes
+    });
+    send.addEventListener("click", function () { if (editing) setEditing(false, true); setSent(true); });
+    undo.addEventListener("click", function () { setSent(false); });
+  })();
 
   /* inbox tabs */
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));

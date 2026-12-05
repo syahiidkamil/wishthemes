@@ -11,7 +11,7 @@ tags:
   - photos
 frameworks:
   - HTML
-description: "The site of a small interior architecture practice: a full-width room photograph under a quiet headline, six projects in a hand-placed grid with a type filter and a project dialog, the approach in four steps, services, the studio and its people, a journal list and an enquiry form with inline validation. Cool plaster ground, one grotesque, and real interior photographs with their credits."
+description: "The site of a small interior architecture practice: a full-width room photograph under a quiet headline, six projects in a hand-placed grid with a type filter and a project dialog, the approach in four steps, services, the studio and its people, a journal list and an enquiry form with inline validation. Cool plaster ground, a light grotesque for the headlines, a Source Serif italic for the numerals, and real interior photographs with their credits."
 thumbnail: "/theme-files/interior-studio-site/thumbnail.png"
 files:
   html: "/theme-files/interior-studio-site/index.html"

@@ -698,7 +698,8 @@ html:not(.js) .mode { display: none; }
   const status = (S, se) => (S.done[se.id] ? "done" : se.day === TODAY ? "today" : "planned");
   const weekDone = (S) => SESS.filter((se) => S.done[se.id]);
   const weekVol = (S) => weekDone(S).reduce((a, se) => a + vol(S, S.done[se.id].logs), 0);
-  const weekPlan = (S) => SESS.reduce((a, se) => a + vol(S, S.done[se.id] ? S.done[se.id].logs : planned(se)), 0);
+  // The week's target is the plan itself. A session finished early lowers what was lifted (weekVol), never the target.
+  const weekPlan = (S) => SESS.reduce((a, se) => a + vol(S, planned(se)), 0);
   const liftBest = (S, lift) => { const h = S.hist[lift]; let bi = 0; h.forEach((p, i) => { if (e1(p[1], p[2]) >= e1(h[bi][1], h[bi][2])) bi = i; }); return { i: bi, p: h[bi], v: disp(S, e1(h[bi][1], h[bi][2])) }; };
 
   function prsOf(S, sid, logs, best) {
@@ -767,7 +768,7 @@ html:not(.js) .mode { display: none; }
     }).join("");
     return `<section class="screen tab" data-route="plan" aria-labelledby="${S.idp}-h">${navLarge("Plan")}<div class="scroll">
       <div class="lt-row"><div><p class="eyebrow">Strength block 2 · week 5 of 8</p><h2 class="lt" id="${S.idp}-h" tabindex="-1">Plan</h2></div></div>
-      <div class="card plan-sum"><div class="ps-top"><span>This week</span><span>30 Nov to 6 Dec</span></div><div class="ps-v"><b>${nf(done)}</b> of ${nf(plan)} ${U} lifted</div><div class="meter" role="img" aria-label="${Math.round((done / plan) * 100)} percent of planned volume"><span style="width:${((done / plan) * 100).toFixed(1)}%"></span></div><div class="ps-foot"><span>${nDone} of ${SESS.length} sessions done</span><span>${sets} sets planned</span></div></div>
+      <div class="card plan-sum"><div class="ps-top"><span>This week</span><span>30 Nov to 6 Dec</span></div><div class="ps-v"><b>${nf(done)}</b> of ${nf(plan)} ${U} lifted</div><div class="meter" role="img" aria-label="${Math.round((done / plan) * 100)} percent of planned volume"><span style="width:${Math.min(100, (done / plan) * 100).toFixed(1)}%"></span></div><div class="ps-foot"><span>${nDone} of ${SESS.length} sessions done</span><span>${sets} sets planned</span></div></div>
       <ol class="card plan-list" aria-label="Sessions this week">${rows}</ol>
       <p class="note">Tap a session to see its exercises and targets.</p>
     </div></section>`;

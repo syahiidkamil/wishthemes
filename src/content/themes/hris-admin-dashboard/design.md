@@ -232,7 +232,7 @@ A 264px sidebar and a sticky 60px top bar, then a 12 column grid with 16px gaps 
 
 ## The sidebar
 
-Brand, a company switcher (a second company opens a designed "not in this demo" page), three labelled groups with icons, a count badge on Time off that follows the approvals queue, and a Payroll group that expands and collapses. Reports, Settings and the signed in user sit at the foot, and the user opens a menu. The button in the top bar or the `[` key folds it to a 68px rail with tooltips; the badge becomes a dot and Payroll opens a flyout. Below 1024px it becomes a drawer over a scrim with focus trapped, Escape to close, and focus returned to the menu button. No state is stored: the theme follows the system and the rail resets on reload.
+Brand, a company switcher (a second company opens a designed "not in this demo" page), three labelled groups with icons, a count badge on Time off that follows the approvals queue, and a Payroll group that expands and collapses. Reports, Settings and the signed in user sit at the foot, and the user opens a menu. The button in the top bar or the `[` key folds it to a 68px rail with tooltips; the badge becomes a dot and Payroll opens a flyout. Below 1024px it becomes a drawer over a scrim with focus trapped, Escape to close, and focus returned to the menu button. No state is stored: the theme follows the system until you press the light and dark button in the top bar, and then it stays on your choice, and the rail resets on reload.
 
 ## Views
 

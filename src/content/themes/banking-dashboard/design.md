@@ -386,7 +386,7 @@ The home view follows the six questions:
 4. **Transactions**, full width: search, account, category and date filters, a Receipt missing toggle with a count, Export CSV, a paged table and a detail drawer.
 5. **Spend by category** and **Money in by client**, side by side: ranked categories and clients for the same period, top six plus Other, and the VAT set aside from client payments.
 
-Payments and Cards are second and third views with their own URL hash (`#payments`, `#cards`): scheduled payments and saved payees, and all eight cards with limits and freeze. Every link in the page goes somewhere real.
+There are four views, each with its own URL hash: Home (`#home`, the sections above), Transactions (`#transactions`, the same table on a page of its own), Payments (`#payments`, scheduled payments and saved payees) and Cards (`#cards`, all eight cards with limits and freeze). Every link in the page goes somewhere real.
 
 ## Elevation and shape
 
@@ -437,7 +437,7 @@ Every figure comes from one seeded ledger in the page, so nothing can contradict
 - **Payees card narrower than 620px** (also a container query): the IBAN moves under the name so the Pay button always shows; below 400 the monogram goes.
 - **Below 768**: 16px gutter, the greeting drops the name, the search and New transfer buttons become icons, cash flow totals shrink.
 - **Below 560**: one card face, the totals wrap two and one, the transfer dialog footer wraps.
-- Checked at 360, 768, 1024, 1280 and 1440 in both modes and on all three views, with no horizontal overflow and no console errors.
+- Checked at 360, 768, 1024, 1280 and 1440 in both modes and on all four views, with no horizontal overflow and no console errors.
 
 ## Accessibility
 

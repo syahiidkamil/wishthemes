@@ -47,7 +47,7 @@ inside:
       what: "Six questions that open and close, the first one open, and the help email address."
     - name: "The roast calendar"
       what: "Footer sign-up that checks the email address and confirms in place, beside the shop, help and roastery links."
-  notIncluded: "Checkout, account and product detail pages: the drawer and summary show their style, and checkout only shows a note. No backend; the plan resets on reload and footer links stay on the page."
+  notIncluded: "Checkout, account and product detail pages: the drawer and summary show their style, and checkout and Log in only show a note. No backend; the plan resets on reload and footer links stay on the page."
 ---
 
 For a direct-to-consumer brand that sells one thing on repeat and needs the plan, the price and the first delivery to be clear before checkout.

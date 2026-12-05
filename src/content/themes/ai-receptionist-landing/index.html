@@ -312,6 +312,7 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
 .rule-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .rule-line > span { color: var(--muted); }
 .rule-line strong { font-weight: 500; }
+.rule-hint { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .tester { display: grid; gap: 8px; padding-top: var(--s-4); border-top: 1px solid var(--hairline); }
 .tester-out { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .tester-out svg.i { width: 15px; height: 15px; margin-top: 2px; }
@@ -795,7 +796,8 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
                   <button type="button" aria-pressed="false" data-wait="45">45s</button>
                 </div>
               </div>
-              <div class="rule-line"><span id="ooh-label">Out of hours too</span><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="ooh-label" id="ooh"></button></div>
+              <div class="rule-line"><span id="ooh-label">Out of hours too</span><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="ooh-label" aria-describedby="ooh-hint" id="ooh"></button></div>
+              <p class="rule-hint" id="ooh-hint" aria-live="polite"></p>
             </div>
             <div class="tester">
               <label class="ui-label" for="test-phrase" style="margin:0">Try a phrase</label>
@@ -1175,7 +1177,7 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
 
   /* urgent words */
   let words = ["breathing", "collapsed", "chocolate", "bleeding", "seizure", "hit by a car"];
-  let wait = 30;
+  let wait = 30, oohOn = true;
   const wordsEl = $("#words"), phrase = $("#test-phrase"), tOut = $("#tester-out"), ooh = $("#ooh");
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const renderWords = () => {
@@ -1187,7 +1189,7 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
     const hit = words.filter((w) => p.includes(w.toLowerCase()));
     tOut.classList.toggle("is-urgent", hit.length > 0);
     tOut.innerHTML = hit.length
-      ? `${icon("i-alert")}<span>Urgent: heard <mark>${esc(hit.join(", "))}</mark>. Ringing the duty vet, then the emergency number after ${wait} seconds.</span>`
+      ? `${icon("i-alert")}<span>Urgent: heard <mark>${esc(hit.join(", "))}</mark>. Ringing the duty vet, then the emergency number after ${wait} seconds${oohOn ? ", at any hour." : ". When you are closed, the caller gets the emergency number straight away."}</span>`
       : `${icon("i-calendar")}<span>No urgent words. Hollin carries on and offers the next suitable slot.</span>`;
   };
   wordsEl.addEventListener("click", (e) => {
@@ -1204,8 +1206,17 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
     inp.value = "";
   });
   $$("[data-wait]").forEach((b) => b.addEventListener("click", () => { press(b.parentElement, b); wait = +b.dataset.wait; test(); }));
-  ooh.addEventListener("click", () => ooh.setAttribute("aria-checked", String(ooh.getAttribute("aria-checked") !== "true")));
+  const oohHint = $("#ooh-hint");
+  const renderOoh = () => {
+    ooh.setAttribute("aria-checked", String(oohOn));
+    oohHint.textContent = oohOn
+      ? "The rule runs at any hour, including when you are closed."
+      : "The rule runs in opening hours only. When you are closed, callers get your emergency number.";
+    test();
+  };
+  ooh.addEventListener("click", () => { oohOn = !oohOn; renderOoh(); });
   phrase.addEventListener("input", test);
+  renderOoh();
   renderWords();
 
   /* weekly summary: 312 calls; day totals and outcomes both add up to 312, after hours to 87 */

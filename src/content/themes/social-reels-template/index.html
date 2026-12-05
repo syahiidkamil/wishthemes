@@ -2681,7 +2681,8 @@ ffmpeg -framerate 30 -i frames/frame_%04d.png \
         el("motionStatusPill").textContent = reducedMotion ? "Static · Reduced motion" : "30 fps";
 
         // Update inspector code & active cue highlight
-        el("inspCode").textContent = `window.renderAt("${meta.id}", ${t.toFixed(2)})`;
+        // the playhead can sit inside the last frame's span; show the time renderAt would actually render
+        el("inspCode").textContent = `window.renderAt("${meta.id}", ${Math.min(t, meta.duration - 1 / FPS).toFixed(2)})`;
         const cueBtns = el("inspCueList").querySelectorAll(".cue-btn");
         meta.cues.forEach((cue, i) => {
           if (cueBtns[i]) {
@@ -2695,7 +2696,9 @@ ffmpeg -framerate 30 -i frames/frame_%04d.png \
         const meta = REELS[reelId];
         if (!meta) return null;
         const clamped = Math.max(0, Math.min(meta.duration - 1 / FPS, Number(seconds) || 0));
-        state.times[reelId] = clamped;
+        // The stored playhead may sit anywhere inside the last frame's span, so playback can
+        // cross the end (wrap or stop). Storing the clamped time would pin it a frame short.
+        state.times[reelId] = Math.max(0, Math.min(meta.duration - 1e-6, Number(seconds) || 0));
         RENDERERS[reelId](clamped);
         return {
           reelId,
@@ -2823,6 +2826,17 @@ ffmpeg -framerate 30 -i frames/frame_%04d.png \
         requestAnimationFrame(rescaleCanvases);
       }
 
+      // Play/Pause. Pressing Play after a non-looping run has finished starts it over.
+      function togglePlay() {
+        if (!state.playing && !state.loop) {
+          const targets = state.view === "all" ? REEL_ORDER : [state.activeReel];
+          const finished = targets.every((id) => state.times[id] >= REELS[id].duration - 1 / FPS - 1e-6);
+          if (finished) targets.forEach((id) => renderReelFrame(id, 0));
+        }
+        state.playing = !state.playing;
+        syncTransportUI();
+      }
+
       // Wire controls
       document.querySelectorAll(".switcher-btn").forEach((btn) => {
         btn.addEventListener("click", () => setView(btn.dataset.view));
@@ -2845,8 +2859,7 @@ ffmpeg -framerate 30 -i frames/frame_%04d.png \
           if (state.activeReel !== id) {
             setActiveReel(id);
           } else {
-            state.playing = !state.playing;
-            syncTransportUI();
+            togglePlay();
           }
         });
         vp.addEventListener("keydown", (e) => {
@@ -2857,16 +2870,12 @@ ffmpeg -framerate 30 -i frames/frame_%04d.png \
           } else if (e.key === " ") {
             e.preventDefault();
             setActiveReel(id);
-            state.playing = !state.playing;
-            syncTransportUI();
+            togglePlay();
           }
         });
       });
 
-      el("playPauseBtn").addEventListener("click", () => {
-        state.playing = !state.playing;
-        syncTransportUI();
-      });
+      el("playPauseBtn").addEventListener("click", togglePlay);
 
       el("stepBackBtn").addEventListener("click", () => {
         state.playing = false;
@@ -2915,8 +2924,7 @@ ffmpeg -framerate 30 -i frames/frame_%04d.png \
         if (e.target.matches("input, textarea, select, button, a")) return;
         if (e.key === " ") {
           e.preventDefault();
-          state.playing = !state.playing;
-          syncTransportUI();
+          togglePlay();
         } else if (e.key === "ArrowLeft") {
           e.preventDefault();
           el("stepBackBtn").click();
@@ -2956,14 +2964,13 @@ ffmpeg -framerate 30 -i frames/frame_%04d.png \
           let stillRunning = false;
           targets.forEach((id) => {
             const meta = REELS[id];
+            const lastFrameTime = meta.duration - 1 / FPS;
             let next = state.times[id] + dt;
-            if (next >= meta.duration) {
-              if (state.loop) {
-                next = next % meta.duration;
-                stillRunning = true;
-              } else {
-                next = meta.duration - 1 / FPS;
-              }
+            if (state.loop) {
+              next = next % meta.duration;
+              stillRunning = true;
+            } else if (next >= lastFrameTime) {
+              next = lastFrameTime; // hold the final frame; this reel has finished
             } else {
               stillRunning = true;
             }

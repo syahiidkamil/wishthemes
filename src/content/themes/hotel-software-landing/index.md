@@ -43,7 +43,7 @@ inside:
       what: "Three per-room plans. Switch Monthly or Annual and step rooms from 8 to 60; each plan's monthly bill updates."
     - name: "Help"
       what: "Seven questions that open and close on click, beside a link to the help centre."
-  notIncluded: "Sign-up, log-in and the product itself. Reserve, Send and Edit do nothing, the closing booking widget is static, and the trial, demo, story and footer links jump within the page or go nowhere."
+  notIncluded: "Sign-up, log-in and the product itself. Reserve, Send and Edit only change their card, the closing booking widget is static, and trial, demo, story and footer links stay on the page or go nowhere."
 ---
 
 For a software product sold to small, owner-run businesses, where the page has to show the product working and the people it is for.
