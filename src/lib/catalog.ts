@@ -32,6 +32,8 @@ export interface CatalogTheme {
   group: string;
   /** Bundle files beyond the core four (photographs, PHOTOS.md); see `themeMedia`. */
   media: ThemeMediaFile[];
+  /** Size in bytes of each core file, by name (`index.html`, `design.md`, ...). */
+  bytes: Record<string, number>;
 }
 
 /** A theme bundle file beyond the core four, e.g. `photo-lobby.webp` or `PHOTOS.md`. */
@@ -59,6 +61,8 @@ export interface CatalogAsset {
   group: string;
   /** Whether the set ships a usage.md (the contract says it should). */
   hasUsage: boolean;
+  /** Size in bytes of each file in the folder, by name. */
+  bytes: Record<string, number>;
 }
 
 export interface CatalogComponent {
@@ -75,6 +79,8 @@ export interface CatalogComponent {
   backlogId: string;
   /** Always the fulfilled backlog item's group (`components/inputs`). */
   group: string;
+  /** Size in bytes of each file in the folder, by name. */
+  bytes: Record<string, number>;
 }
 
 /** A catalog tab: a format with its item count. Empty tabs are not listed. */
@@ -227,6 +233,16 @@ export async function loadCatalog() {
   const mediaById = new Map(
     await Promise.all(themeEntries.map(async ({ id }) => [id, await themeMedia(id)] as const))
   );
+  const themeBytes = new Map(
+    await Promise.all(
+      themeEntries.map(async ({ id }) => [id, await folderBytes(bundleDir("themes", id))] as const)
+    )
+  );
+  const assetBytes = new Map(
+    await Promise.all(
+      assetEntries.map(async ({ id }) => [id, await folderBytes(bundleDir("assets", id))] as const)
+    )
+  );
   const themes: CatalogTheme[] = themeEntries
     .map(({ id, data }) => ({
       slug: id,
@@ -244,6 +260,7 @@ export async function loadCatalog() {
       ...(data.order !== undefined ? { order: data.order } : {}),
       group: PLANNED_BY_ID.get(data.backlogId ?? "")?.group ?? CATEGORY_GROUP[data.category],
       media: mediaById.get(id) ?? [],
+      bytes: themeBytes.get(id) ?? {},
     }))
     .sort(newestFirst);
 
@@ -262,6 +279,7 @@ export async function loadCatalog() {
       backlogId: data.backlogId,
       group: PLANNED_BY_ID.get(data.backlogId ?? "")?.group ?? KIND_GROUP[data.kind],
       hasUsage: usageIds.has(id),
+      bytes: assetBytes.get(id) ?? {},
     }))
     .sort(newestFirst);
 
@@ -330,6 +348,13 @@ export async function themeMedia(slug: string): Promise<ThemeMediaFile[]> {
   );
 }
 
+/** Size in bytes of every servable file in a bundle folder, by file name. */
+export async function folderBytes(directory: string): Promise<Record<string, number>> {
+  const files = await servableFiles(directory);
+  const sizes = await Promise.all(files.map(async (f) => (await stat(f.sourcePath)).size));
+  return Object.fromEntries(files.map((f, i) => [f.name, sizes[i]]));
+}
+
 /**
  * Human file size in decimal units ("640 KB", "2.1 MB"). Lives here, not in the
  * theme page's frontmatter: the Astro compiler's scanner read the divisions in
@@ -345,7 +370,8 @@ async function toComponent(
   id: string,
   data: { title: string; description: string; tags: string[]; backlogId: string; featured: boolean; date: Date }
 ): Promise<CatalogComponent> {
-  const files = (await servableFiles(bundleDir("components", id))).map((f) => f.name);
+  const bytes = await folderBytes(bundleDir("components", id));
+  const files = Object.keys(bytes);
   const missing = COMPONENT_FILES.filter((name) => !files.includes(name));
   if (missing.length) {
     throw new Error(`components/${id}: index.md exists but ${missing.join(" and ")} is missing`);
@@ -362,6 +388,7 @@ async function toComponent(
     date: data.date,
     backlogId: data.backlogId,
     group: PLANNED_BY_ID.get(data.backlogId)?.group ?? "",
+    bytes,
   };
 }
 

@@ -35,8 +35,8 @@ export function notFoundError(input, items) {
     .map((r) => r.item.id);
   return new CliError(`no theme, component, asset or skill called "${input}"`, {
     hint: guesses.length
-      ? `Did you mean ${guesses.join(", ")}? Or: wishthemes search "${input}"`
-      : `Try: wishthemes search "${input}"`,
+      ? `Did you mean ${guesses.join(", ")}? Or: wishthemes find "${input}"`
+      : `Try: wishthemes find "${input}"`,
     exitCode: EXIT.NOT_FOUND,
   });
 }

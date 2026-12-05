@@ -63,7 +63,12 @@ export function createHttp({ fetch, userAgent }) {
     return buf;
   }
 
-  return { getJson, getBytes };
+  /** GETs a text file (a card, a spec) as a string. */
+  async function getText(url) {
+    return (await getBytes(url)).toString("utf8");
+  }
+
+  return { getJson, getBytes, getText };
 }
 
 function tooLarge(url) {

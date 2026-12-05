@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import add from "./commands/add.js";
-import info from "./commands/info.js";
+import find from "./commands/find.js";
+import init from "./commands/init.js";
 import list from "./commands/list.js";
-import search from "./commands/search.js";
+import show from "./commands/show.js";
 import wish from "./commands/wish.js";
 import { logicalCwd, resolveCacheDir, resolveCacheTtlMs, resolveEndpoints } from "./config.js";
 import { createContext } from "./context.js";
@@ -12,7 +13,8 @@ import { createOutput } from "./output.js";
 
 export const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-const COMMANDS = [search, add, list, info, wish];
+// Help lists them in the order a session uses them.
+const COMMANDS = [init, find, show, add, list, wish];
 const BY_NAME = new Map(COMMANDS.flatMap((c) => [c.name, ...(c.aliases ?? [])].map((n) => [n, c])));
 
 const OPTIONS = {
@@ -21,6 +23,8 @@ const OPTIONS = {
   version: { type: "boolean", short: "v" },
   registry: { type: "string" },
   dir: { type: "string" },
+  agent: { type: "string" },
+  global: { type: "boolean", short: "g" },
   force: { type: "boolean", short: "f" },
   limit: { type: "string" },
   published: { type: "boolean" },
@@ -30,29 +34,35 @@ const OPTIONS = {
 };
 
 const HELP = `wishthemes ${VERSION}
-Free single-file HTML themes, UI components, SVG and raster assets and agent skills
-from wishthemes.com, each documented in markdown your AI coding agent can read.
+Free interface designs from wishthemes.com for AI coding agents to read and
+rebuild: themes (a whole page or app as one index.html with a design.md spec),
+UI components, and SVG and raster assets.
 
 Usage: wishthemes <command> [options]
 
 Commands:
-${COMMANDS.map((c) => `  ${[c.name, ...(c.aliases ?? [])].join(", ").padEnd(14)}${c.summary}`).join("\n")}
+${COMMANDS.map((c) => `  ${c.name.padEnd(7)}${c.summary}`).join("\n")}
+
+A usual session:
+  wishthemes init                            installs the skill, once per project
+  wishthemes find "crm dashboard"            ranked matches with descriptions
+  wishthemes show crm-dashboard              its files, sizes and reading order
+  wishthemes show crm-dashboard design.md    prints the spec, writes nothing
+  wishthemes add crm-dashboard               writes ./wishthemes/crm-dashboard/
 
 Options:
-  --json             machine-readable output (search, list, info, add, wish)
+  --json             machine-readable output, on every command
   --registry <url>   use another site origin, e.g. http://localhost:4321
                      (or set WISHTHEMES_REGISTRY)
   --no-cache         fetch fresh data instead of the 10 minute local cache
   -h, --help         help for a command: wishthemes add --help
   -v, --version      print the version
 
-Examples:
-  npx wishthemes search "crm dashboard"
-  npx wishthemes add inventory-warehouse-admin
-  npx wishthemes add design-skill
-
+No command asks a question, so an agent can run all of them. Results go to
+stdout, hints and warnings to stderr.
 Exit codes: 0 ok, 1 error, 2 bad usage, 3 not found, 4 planned but not published.
-Docs: https://wishthemes.com  Source: https://github.com/syahiidkamil/wishthemes`;
+Also accepted: search for find, info for show, ls for list.
+Docs: https://wishthemes.com/docs  Source: https://github.com/syahiidkamil/wishthemes`;
 
 /**
  * Runs the CLI once. Every side channel is passed in, so tests and other
@@ -95,7 +105,7 @@ export async function main(io) {
       out,
     });
     const cwd = logicalCwd(io.cwd, io.env);
-    await command.run(ctx, args, opts, { cwd, platform: io.platform, vars: io.env });
+    await command.run(ctx, args, opts, { cwd, platform: io.platform, vars: io.env, homedir: io.homedir });
     return EXIT.OK;
   } catch (err) {
     return report(out, err, io.env);

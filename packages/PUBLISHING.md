@@ -24,7 +24,8 @@ do (see "Releasing a new version later").
    then Account settings > Two-Factor Authentication > "Authorization and writes".
    npm requires 2FA (or a granular token) to publish.
 3. **The site is deployed.** The CLI reads `https://wishthemes.com/registry.json`, so what
-   it can find and add is whatever the live site publishes.
+   it can find and add is whatever the live site publishes. `show` needs registry 1.4
+   (`curl -s https://wishthemes.com/registry.json | grep -m1 '"version"'`).
 4. **Check the name is still free.** A 404 means free:
 
    ```sh
@@ -64,9 +65,11 @@ Nothing was published. Stop and decide on a name before changing anything else.
 npm view wishthemes version          # 0.1.0
 cd "$(mktemp -d)"
 npx wishthemes@latest --version      # 0.1.0
-npx wishthemes search "crm dashboard"
-npx wishthemes add inventory-warehouse-admin
-ls wishthemes/inventory-warehouse-admin   # components.html  design.md  index.html
+npx wishthemes init                  # .claude/skills/wishthemes/SKILL.md and .agents/skills/wishthemes/SKILL.md
+npx wishthemes find "crm dashboard"
+npx wishthemes show crm-dashboard    # the card: files, sizes, reading order
+npx wishthemes add crm-dashboard
+ls wishthemes/crm-dashboard          # components.html  design.md  index.html  photos
 ```
 
 The npm page is at https://www.npmjs.com/package/wishthemes (the README there is
@@ -76,8 +79,19 @@ The npm page is at https://www.npmjs.com/package/wishthemes (the README there is
 
 In `src/config/site.ts` set `CLI_PUBLISHED = true`, then run `npm run build` and
 `npm run check` at the repository root, commit and push. That removes every "soon" label
-and makes `/llms.txt` and the item pages print the commands. Until then, the files written
+and makes `/llms.txt` and every item's card print the commands. Until then, the files written
 for agents deliberately print no `npx` command, and `npm run check` fails if one appears.
+
+This step is what switches agents over. The skill people have installed does not know
+whether the package exists; it checks `/llms.txt` for the phrase `wishthemes find`, which is
+there only when the flag is true. So publish first, flip the flag second, and do not flip it
+before the package is really on npm.
+
+Check it after the deploy (the count must be 1 or more):
+
+```sh
+curl -s https://wishthemes.com/llms.txt | grep -c "wishthemes find"
+```
 
 ## Releasing a new version later
 

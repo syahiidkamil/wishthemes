@@ -2,7 +2,7 @@
 import { homedir } from "node:os";
 import { main } from "../src/main.js";
 
-// `wishthemes search x | head` closes stdout early; that is not an error.
+// `wishthemes find x | head` closes stdout early; that is not an error.
 process.stdout.on("error", (err) => {
   if (err.code === "EPIPE") process.exit(0);
   throw err;

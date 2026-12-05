@@ -7,7 +7,8 @@ import { wishUrlFor } from "./wish.js";
  *   id: string, kind: string, status: "published" | "planned", title: string,
  *   group: string, description: string, tags: string[],
  *   category?: string, assetKind?: string, assetFormat?: string, tier?: number, backlogId?: string,
- *   files: { name: string, url: string }[], page?: string, preview?: string, wishUrl?: string,
+ *   files: { name: string, url: string, bytes?: number }[], page?: string, card?: string,
+ *   preview?: string, wishUrl?: string,
  *   photos?: number, photoCredits?: string,
  *   date?: string, raw: object
  * }} Item
@@ -70,6 +71,8 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
     warn(`registry version ${registry.version} is newer than this CLI knows; run npx wishthemes@latest.`);
   }
   const abs = (u) => (typeof u === "string" && u ? new URL(u, registryUrl).href : undefined);
+  // Registry 1.4: `markdown` is the item's card, the page `show` prints.
+  const card = (entry) => (abs(entry.markdown) ? { card: abs(entry.markdown) } : {});
   const list = (v) => (Array.isArray(v) ? v : []);
   // Records without a slug cannot be named or installed; skip rather than show "undefined".
   const entries = (v) => list(v).filter((e) => e && typeof e.slug === "string" && e.slug);
@@ -91,16 +94,17 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
       backlogId: t.backlogId,
       files: [
         ...[
-          ["index.html", abs(t.files?.html)],
-          ["components.html", abs(t.files?.components)],
-          ["design.md", abs(t.files?.design)],
+          ["index.html", abs(t.files?.html), t.files?.bytes?.html],
+          ["components.html", abs(t.files?.components), t.files?.bytes?.components],
+          ["design.md", abs(t.files?.design), t.files?.bytes?.design],
         ]
           .filter(([, url]) => url)
-          .map(([name, url]) => ({ name, url })),
+          .map(([name, url, bytes]) => withBytes({ name, url }, bytes)),
         ...media,
       ],
       ...photoSummary(media),
       page: new URL(`themes/${encodeURIComponent(t.slug)}`, base).href,
+      ...card(t),
       date: t.date,
       raw: t,
     };
@@ -122,6 +126,7 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
     backlogId: a.backlogId,
     files: fileList(a.files, abs),
     page: new URL(`assets/${encodeURIComponent(a.slug)}`, base).href,
+    ...card(a),
     date: a.date,
     raw: a,
   }));
@@ -137,6 +142,8 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
     tags: list(c.tags).map(String),
     backlogId: c.backlogId,
     files: fileList(c.files, abs),
+    page: new URL(`components/${encodeURIComponent(c.slug)}`, base).href,
+    ...card(c),
     preview: abs(c.preview),
     date: c.date,
     raw: c,
@@ -176,10 +183,18 @@ function photoSummary(media) {
   return { photos, ...(credits ? { photoCredits: credits } : {}) };
 }
 
-/** Media, asset and skill files arrive as [{ name, url }]; names are validated at install time. */
+/**
+ * Media, asset and skill files arrive as [{ name, url }], with `bytes` from
+ * registry 1.4 on; names are validated at install time.
+ */
 function fileList(files, abs) {
   if (!Array.isArray(files)) return [];
-  return files.map((f) => ({ name: String(f?.name ?? ""), url: abs(f?.url) ?? "" }));
+  return files.map((f) => withBytes({ name: String(f?.name ?? ""), url: abs(f?.url) ?? "" }, f?.bytes));
+}
+
+/** Adds `bytes` only when the registry gave a real size, so older registries keep their shape. */
+function withBytes(file, bytes) {
+  return Number.isInteger(bytes) && bytes >= 0 ? { ...file, bytes } : file;
 }
 
 /**

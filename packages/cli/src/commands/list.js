@@ -55,7 +55,7 @@ Examples:
       return;
     }
     for (const line of itemRows(items, ctx.out.paint)) ctx.out.line(line);
-    ctx.out.note(`${items.length} item(s). Next: wishthemes info <id>, or wishthemes add <id>`);
+    ctx.out.note(`${items.length} item(s). Next: wishthemes show <id>, or wishthemes add <id>`);
   },
 };
 

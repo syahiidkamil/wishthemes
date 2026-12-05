@@ -3,13 +3,31 @@ import { resolveItem } from "../catalog.js";
 import { usageError } from "../errors.js";
 import { destinationFor, installItem } from "../install.js";
 import { itemJson, notFoundError, plannedError } from "../present.js";
+import { sizeLabel } from "../size.js";
 
-const NEXT_STEP = {
-  theme: "Hand design.md to your agent, or open index.html in a browser.",
-  component: "Open index.html to see it; component.md explains its anatomy and tokens.",
-  asset: "See usage.md for how to embed and recolor it.",
-  skill: "Your agent picks the skill up from this folder on its next start.",
+/** The spec to read first for each kind, and what to do with the rest. */
+const SPEC = { theme: "design.md", component: "component.md", asset: "usage.md" };
+const AFTER_SPEC = {
+  theme: "index.html is the design itself",
+  component: "index.html shows the component in every state",
+  asset: "it says how to embed the files",
 };
+
+/**
+ * What to read next, with what it costs: the reader is usually an agent, and
+ * a theme's index.html can be larger than everything else it will read.
+ */
+function nextStep(item) {
+  if (item.kind === "skill") {
+    return "Your agent picks the skill up from this folder on its next start. For other agents, run: wishthemes init";
+  }
+  const spec = item.files.find((f) => f.name === SPEC[item.kind]);
+  if (!spec) return "";
+  const size = (f) => (sizeLabel(f) ? ` (${sizeLabel(f)})` : "");
+  const html = item.files.find((f) => f.name === "index.html");
+  const large = html?.bytes > 60_000 ? `; it is ${sizeLabel(html)}, so read it in parts, the :root tokens first` : "";
+  return `Read ${spec.name} first${size(spec)}. Then ${AFTER_SPEC[item.kind]}${item.kind === "asset" ? "" : large}.`;
+}
 
 export default {
   name: "add",
@@ -24,6 +42,7 @@ A slug is looked up in themes, then components, then assets, then skills.
   component  index.html, component.md                into ./wishthemes/<slug>/
   asset      its SVG files and usage.md               into ./wishthemes/<slug>/
   skill      SKILL.md and any extra files             into ./.claude/skills/wishthemes/
+             (to set a project up for any agent, use: wishthemes init)
 
 Options:
   --dir <path>   install into exactly this folder instead
@@ -32,7 +51,6 @@ Options:
 
 Examples:
   wishthemes add inventory-warehouse-admin
-  wishthemes add design-skill
   wishthemes add empty-state-404 --dir public/illustrations`,
 
   async run(ctx, args, opts, env) {
@@ -60,7 +78,7 @@ Examples:
       return;
     }
     for (const f of written) ctx.out.line(display(env.cwd, f.path));
-    ctx.out.note(`Added ${item.kind} ${item.id}. ${NEXT_STEP[item.kind] ?? ""}`.trim());
+    ctx.out.note(`Added ${item.kind} ${item.id}. ${nextStep(item)}`.trim());
     // Photo licences (CC BY in particular) require the credit to travel with the photos.
     if (item.photoCredits) ctx.out.note(`Keep ${item.photoCredits} with the photos: it holds their credits and licences.`);
   },

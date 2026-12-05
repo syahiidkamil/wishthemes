@@ -5,7 +5,7 @@
  * Why a copy and not an import: the npm package must work without the Astro
  * site or a TypeScript toolchain, so the generated file is committed and
  * shipped. One ranking implementation, two surfaces: the site's catalog and
- * `wishthemes search` stay in step because this file is regenerated from the
+ * `wishthemes find` stay in step because this file is regenerated from the
  * site source, never edited by hand.
  *
  * How: Node's built-in type stripper (node:module stripTypeScriptTypes,

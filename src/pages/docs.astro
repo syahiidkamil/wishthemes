@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadCatalog } from "../lib/catalog";
+import { cardPath } from "../lib/itemCard";
 import {
   CLI_NAME,
   CLI_PUBLISHED,
@@ -13,7 +14,9 @@ import {
 // The format cards follow the catalog's own tabs (a tab exists only when the
 // format has published or planned items), so the docs never list a format
 // the site cannot show.
-const { tabs } = await loadCatalog();
+const { tabs, themes } = await loadCatalog();
+// A real card to link from the reference list.
+const CARD_EXAMPLE = cardPath("theme", themes[0].slug);
 const TAB_NOTES: Record<string, string> = {
   theme: "Marketing sites, shops, dashboards, and web application surfaces.",
   slides: "HTML slide decks: pitch, report, and talk decks you present from the browser.",
@@ -22,13 +25,23 @@ const TAB_NOTES: Record<string, string> = {
   asset: "Empty states, scenes, backgrounds, spot illustrations, decoration, sprite sheets, isometric renders, and animated GIFs.",
 };
 
+// The order a session uses them in.
 const CLI_EXAMPLE = [
-  cli.search("crm dashboard"),
-  cli.info("inventory-warehouse-admin"),
+  cli.init(),
+  cli.find("crm dashboard"),
+  cli.show("inventory-warehouse-admin"),
+  cli.show("inventory-warehouse-admin", "design.md"),
   cli.add("inventory-warehouse-admin"),
-  cli.list(),
-  cli.add(DESIGN_SKILL.slug),
 ].join("\n");
+
+const CLI_COMMANDS: [string, string][] = [
+  ["init", "Installs the agent skill where your agent looks for skills. Run it again to update the skill."],
+  ["find", "Ranked matches for a need, each with its description. Planned items are marked."],
+  ["show", "An item's card: every file with its size, what it is for and the order to read them in. With a file name, prints that one text file and writes nothing."],
+  ["add", "Downloads every file of an item into ./wishthemes/<slug>/."],
+  ["list", "The whole catalog, filtered by kind or status."],
+  ["wish", "Opens a request for a design the catalog does not have yet."],
+];
 ---
 
 <BaseLayout
@@ -319,11 +332,13 @@ open index.html</code></pre>
               Give the agent both files. <code>index.html</code> is the ground
               truth: the design as built, which you can check by eye.
               <code>design.md</code> documents it: the tokens, the rules, and
-              the reasoning that keep the design intact in another stack.
+              the reasoning that keep the design intact in another stack. The
+              spec is short and the page is long, so the agent reads the spec
+              whole and the page in parts.
             </p>
             <div class="code-block prompt-block">
               <div class="code-head"><span>Agent prompt</span><button type="button" data-copy-code>Copy</button></div>
-              <pre><code>Read index.html first: it is the ground truth for this design. Then read design.md for the tokens, layout rules, components, and the reasoning behind them. If the two disagree, index.html wins.
+              <pre><code>Read design.md first: it is the spec, with the tokens, layout rules, components, and the reasoning behind them. Then read index.html, the design as built, in parts: the :root tokens, then the sections you are rebuilding. If the two disagree, index.html wins.
 
 Rebuild this design in my existing stack. Preserve the information hierarchy and design intent, port the tokens into my theme system, adapt the content to my product, reuse my project conventions, and do not paste the original HTML blindly.
 
@@ -335,21 +350,40 @@ After implementation, verify desktop, mobile, keyboard navigation, focus states,
             <span class="section-label">Workflow B, automated</span>
             <h2>CLI and agent skill</h2>
             <p>
-              The <code>{CLI_NAME}</code> CLI searches the same catalog as this
-              site, with the same ranking, and downloads a bundle into your
-              project. It needs Node 18 or newer.
+              The <code>{CLI_NAME}</code> CLI is made for a coding agent to
+              run, and works the same when you run it. No command asks a
+              question. It searches the same catalog as this site with the
+              same ranking, and it says how large a file is before anyone
+              reads it, because a theme's <code>index.html</code> can be
+              larger than everything else an agent reads in a task. It needs
+              Node 18 or newer.
             </p>
             <div class="code-block">
               <div class="code-head"><span>Terminal</span><button type="button" data-copy-code>Copy</button></div>
               <pre><code>{CLI_EXAMPLE}</code></pre>
             </div>
+            <div class="reference-table-wrap">
+              <table class="reference-table">
+                <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+                <tbody>
+                  {CLI_COMMANDS.map(([name, what]) => (
+                    <tr><td><code>{name}</code></td><td>{what}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p>
               The agent skill is one file,{" "}
-              <a href={DESIGN_SKILL.path}><code>{DESIGN_SKILL.path}</code></a>,
-              that teaches Claude Code, Cursor, Copilot, or any agent that reads
-              skills to find a theme, component, or asset here and rebuild it in
-              your stack.
-              Save it into your agent's skills folder{CLI_PUBLISHED ? <>, or run <code>{cli.add(DESIGN_SKILL.slug)}</code></> : null}.
+              <a href={DESIGN_SKILL.path}><code>{DESIGN_SKILL.path}</code></a>.
+              It teaches a coding agent to find a theme, component, or asset
+              here, read it without filling its context, and rebuild it in
+              your stack. <code>init</code> puts it in
+              <code>.claude/skills/{DESIGN_SKILL.slug}/</code> for Claude Code
+              and in <code>.agents/skills/{DESIGN_SKILL.slug}/</code> for
+              Codex, Cursor, Gemini CLI, GitHub Copilot, and the other agents
+              that read that folder. It picks by what your project already
+              contains. Without the CLI, save the file into the same folder
+              yourself.
             </p>
             {
               !CLI_PUBLISHED && (
@@ -427,13 +461,16 @@ After implementation, verify desktop, mobile, keyboard navigation, focus states,
             <p>
               Wish Themes exposes static, unauthenticated files, all generated
               from the same catalog. An agent that can only fetch pages should
-              start at <code>/llms.txt</code>. A script or tool should read
-              <code>/registry.json</code>.
+              start at <code>/llms.txt</code>, follow one link to an item's
+              card, and fetch only the files the card names. A script or tool
+              should read <code>/registry.json</code>.
             </p>
             <div class="endpoint-list">
-              <a href="/llms.txt"><code>GET /llms.txt</code><span>The entry point for agents: every published item on one line with links to its files, in markdown</span><b>↗</b></a>
-              <a href="/registry.json"><code>GET /registry.json</code><span>The same catalog as JSON for programs: themes, components, assets, and the agent skill, with absolute file URLs and each asset file's format (v1.3)</span><b>↗</b></a>
-              <a href="/backlog.json"><code>GET /backlog.json</code><span>Everything still planned; published items are removed</span><b>↗</b></a>
+              <a href="/llms.txt"><code>GET /llms.txt</code><span>The entry point for agents: every published item on one line, linking to its card</span><b>↗</b></a>
+              <a href={CARD_EXAMPLE}><code>GET /themes/&lt;slug&gt;.md</code><span>An item's card: its files with their sizes, what each is for and the order to read them in. Components and assets have one too, under <code>/components/</code> and <code>/assets/</code></span><b>↗</b></a>
+              <a href="/registry.json"><code>GET /registry.json</code><span>The same catalog as JSON for programs: themes, components, assets, and the agent skill, with absolute file URLs, file sizes in bytes and each item's card (v1.4)</span><b>↗</b></a>
+              <a href="/planned.md"><code>GET /planned.md</code><span>Everything still planned, one line each</span><b>↗</b></a>
+              <a href="/backlog.json"><code>GET /backlog.json</code><span>The planned items as JSON, with tiers and tags; published items are removed</span><b>↗</b></a>
               <a href={DESIGN_SKILL.path}><code>GET {DESIGN_SKILL.path}</code><span>The agent skill, as one markdown file</span><b>↗</b></a>
             </div>
             <p>

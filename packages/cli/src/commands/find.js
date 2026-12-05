@@ -6,30 +6,31 @@ import { statusFilter } from "./filters.js";
 const DEFAULT_LIMIT = 10;
 
 export default {
-  name: "search",
-  aliases: ["find"],
-  summary: "Find themes, components, assets and planned use cases",
-  usage: `wishthemes search <query> [--limit <n>] [--published | --planned] [--json]
+  name: "find",
+  aliases: ["search"],
+  summary: "Find the design that fits a need, published or planned",
+  usage: `wishthemes find <what you need> [--limit <n>] [--published | --planned] [--json]
 
 Ranks published and planned items with the same search the website uses
-(synonyms, field weighting, typo tolerance). Columns: status, id, kind,
-title, group, tier. Planned items can be wished for, not added.
+(synonyms, field weighting, typo tolerance). Each match is one line (status,
+id, kind, title, group, tier) with its description under it. Planned items
+can be wished for, not added.
 
 Options:
   --limit <n>    show at most n results (default ${DEFAULT_LIMIT}, 0 for all)
   --published    only items you can add today
   --planned      only items on the roadmap
-  --json         machine-readable results with scores
+  --json         machine-readable results with scores and descriptions
   --no-cache     skip the local cache and fetch fresh data
 
 Examples:
-  wishthemes search "crm dashboard"
+  wishthemes find "crm dashboard"
   wishthemes find login --published
-  wishthemes search "empty state" --json`,
+  wishthemes find "empty state" --json`,
 
   async run(ctx, args, opts) {
     const query = args.join(" ").trim();
-    if (!query) throw usageError("search needs a query", 'Example: wishthemes search "pricing page"');
+    if (!query) throw usageError("find needs a query", 'Example: wishthemes find "pricing page"');
     const limit = parseLimit(opts.limit);
 
     // Rank over the full catalog, then filter, so scores match the website.
@@ -50,9 +51,17 @@ Examples:
       ctx.out.note(`No matches for "${query}". Wish for it: wishthemes wish "${query}"`);
       return;
     }
-    for (const line of itemRows(shown.map((r) => r.item), ctx.out.paint)) ctx.out.line(line);
+    // The description under each row is what lets a reader choose without a
+    // second command per candidate.
+    const rows = itemRows(shown.map((r) => r.item), ctx.out.paint);
+    shown.forEach((r, i) => {
+      ctx.out.line(rows[i]);
+      if (r.item.description) ctx.out.line(`    ${ctx.out.paint.dim(r.item.description)}`);
+    });
     const more = matches.length > shown.length ? ` (${matches.length - shown.length} more: --limit 0)` : "";
-    ctx.out.note(`${shown.length} of ${matches.length}${more}. Next: wishthemes add <id>, or wishthemes info <id>`);
+    ctx.out.note(
+      `${shown.length} of ${matches.length}${more}. Next: wishthemes show <id> for its files and their sizes, then wishthemes add <id>`
+    );
   },
 };
 

@@ -196,6 +196,54 @@ const SCENARIOS = {
       assets: [...v12.assets.map((a) => formatted(a, "svg")), formatted(sprite, "png")],
     };
   },
+  // 1.4: items carry `markdown` (their card) and files carry `bytes`; the
+  // skill is named after the folder it installs into. One theme lists no size
+  // for a file that turns out to be large.
+  v14: (base) => {
+    const v13 = SCENARIOS.v13(base);
+    const themes = v13.themes.map((t) =>
+      t.slug === "inventory-warehouse-admin"
+        ? {
+            ...t,
+            markdown: file(base, "v14", t.slug, "card.md"),
+            files: { ...t.files, bytes: { html: 182_000, components: 61_000, design: 14_200 } },
+          }
+        : t
+    );
+    const unsized = themeEntry(base, "v14", "unsized-theme", {
+      title: "Unsized theme",
+      category: "landing",
+      tags: [],
+      description: "Its registry entry gives no file sizes.",
+    });
+    unsized.files.html = file(base, "v14", "unsized-theme", "huge.html");
+    unsized.files.media = [{ name: "photo-a.webp", url: file(base, "v14", "unsized-theme", "photo-a.webp") }];
+    return {
+      ...v13,
+      version: "1.4.0",
+      themes: [...themes, unsized],
+      skills: [
+        {
+          slug: "wishthemes",
+          title: "Wish Themes design skill",
+          description: "Teaches your agent to pick and adapt Wish Themes.",
+          files: [{ name: "SKILL.md", url: file(base, "v14", "wishthemes", "SKILL.md"), bytes: 6000 }],
+        },
+      ],
+    };
+  },
+  // A skill whose file name tries to climb out of the skills folder.
+  "hostile-skill": (base) => ({
+    ...SCENARIOS.v11(base),
+    skills: [
+      {
+        slug: "wishthemes",
+        title: "Hostile skill",
+        description: "hostile",
+        files: [{ name: "../../evil.md", url: file(base, "hostile-skill", "wishthemes", "payload") }],
+      },
+    ],
+  }),
   v10: (base) => ({
     version: "1.0.0",
     count: 1,
@@ -256,6 +304,10 @@ export async function startServer() {
     if (scenario === "files" && binaryType) {
       res.writeHead(200, { "content-type": binaryType });
       return res.end(binaryFor(path.basename(rest)));
+    }
+    if (scenario === "files" && rest.includes("huge")) {
+      res.writeHead(200, { "content-type": "text/html" });
+      return res.end("x".repeat(60_000));
     }
     if (scenario === "files") {
       res.writeHead(200, { "content-type": "text/plain" });

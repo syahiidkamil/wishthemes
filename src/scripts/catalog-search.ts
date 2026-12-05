@@ -47,9 +47,13 @@ export interface RegistryTheme {
     components: string;
     design: string;
     bundle: string;
-    /** v1.2: bundle files beyond the core four (photographs, PHOTOS.md); may be empty. */
-    media: { name: string; url: string }[];
+    /** v1.2: bundle files beyond the core four (photographs, PHOTOS.md); may be empty. v1.4 adds `bytes`. */
+    media: { name: string; url: string; bytes?: number }[];
+    /** v1.4: size in bytes of the keyed files above. */
+    bytes?: { html?: number; components?: number; design?: number; thumbnail?: number };
   };
+  /** v1.4: URL of the item's card, a small markdown page with its files and their sizes. */
+  markdown?: string;
   links: Record<string, string | undefined>;
   featured: boolean;
   /** YYYY-MM-DD */
@@ -69,9 +73,11 @@ export interface RegistryAsset {
   tags: string[];
   description: string;
   preview: string;
-  /** v1.3 adds `format` per file: its extension (`svg`, `png`, `json`, `md`, ...). */
-  files: { name: string; url: string; format?: string }[];
+  /** v1.3 adds `format` per file: its extension (`svg`, `png`, `json`, `md`, ...). v1.4 adds `bytes`. */
+  files: { name: string; url: string; format?: string; bytes?: number }[];
   bundle: string;
+  /** v1.4: URL of the item's card. */
+  markdown?: string;
   backlogId?: string;
   group: string;
   /** YYYY-MM-DD */
@@ -130,8 +136,11 @@ export interface RegistryComponent {
   description: string;
   /** The live component, index.html. */
   preview: string;
-  files: { name: string; url: string }[];
+  /** v1.4 adds `bytes` per file. */
+  files: { name: string; url: string; bytes?: number }[];
   bundle: string;
+  /** v1.4: URL of the item's card. */
+  markdown?: string;
   backlogId: string;
   /** YYYY-MM-DD */
   date: string;

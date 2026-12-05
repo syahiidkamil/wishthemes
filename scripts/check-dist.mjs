@@ -46,9 +46,12 @@ const ASSET_FILE_FORMATS = ["svg", "png", "webp", "gif", "webm", "json", "html",
 const PREVIEW_FORMATS = ["svg", "png", "webp", "gif"];
 const extOf = (nameOrUrl) => nameOrUrl.slice(nameOrUrl.lastIndexOf(".") + 1).toLowerCase();
 
-test("registry.json matches the v1.3 shape", () => {
+const isBytes = (v) => Number.isInteger(v) && v > 0;
+const isCardUrl = (v, kind, slug) => v === `${SITE}/${kind}s/${slug}.md`;
+
+test("registry.json matches the v1.4 shape", () => {
   const r = readJson("registry.json");
-  assert.equal(r.version, "1.3.0");
+  assert.equal(r.version, "1.4.0");
   assert.ok(!Number.isNaN(Date.parse(r.generatedAt)), "generatedAt is a date");
   for (const key of ["themes", "assets", "components", "skills"]) {
     assert.ok(Array.isArray(r[key]), `registry.${key} is a list`);
@@ -69,6 +72,12 @@ test("registry.json matches the v1.3 shape", () => {
       Array.isArray(t.files?.media) && t.files.media.every((f) => isString(f.name) && isString(f.url)),
       `${where}: files.media is a list of { name, url }`
     );
+    // v1.4: the card, and what each file costs to read.
+    assert.ok(isCardUrl(t.markdown, "theme", t.slug), `${where}: markdown is its card`);
+    for (const key of ["html", "components", "design"]) {
+      assert.ok(isBytes(t.files.bytes?.[key]), `${where}: files.bytes.${key}`);
+    }
+    assert.ok(t.files.media.every((f) => isBytes(f.bytes)), `${where}: every media file has bytes`);
     assert.equal(typeof t.links, "object", `${where}: links`);
     assert.equal(typeof t.featured, "boolean", `${where}: featured`);
     assert.ok(isDay(t.date), `${where}: date`);
@@ -89,7 +98,9 @@ test("registry.json matches the v1.3 shape", () => {
     for (const f of a.files) {
       assert.ok(ASSET_FILE_FORMATS.includes(f.format), `${where}: ${f.name} has a known format`);
       assert.equal(f.format, extOf(f.name), `${where}: ${f.name} format matches its extension`);
+      assert.ok(isBytes(f.bytes), `${where}: ${f.name} has bytes`);
     }
+    assert.ok(isCardUrl(a.markdown, "asset", a.slug), `${where}: markdown is its card`);
     assert.ok(isDay(a.date), `${where}: date`);
     if ("backlogId" in a) assert.match(a.backlogId, /^A\d{3}$/, `${where}: backlogId`);
   }
@@ -105,6 +116,8 @@ test("registry.json matches the v1.3 shape", () => {
     assert.ok(isFileList(c.files), `${where}: files`);
     const names = c.files.map((f) => f.name);
     assert.ok(names.includes("index.html") && names.includes("component.md"), `${where}: index.html and component.md`);
+    assert.ok(c.files.every((f) => isBytes(f.bytes)), `${where}: every file has bytes`);
+    assert.ok(isCardUrl(c.markdown, "component", c.slug), `${where}: markdown is its card`);
     assert.ok(isDay(c.date), `${where}: date`);
   }
 
@@ -119,13 +132,14 @@ test("every file URL in registry.json exists in dist/", () => {
   const r = readJson("registry.json");
   const urls = [
     ...r.themes.flatMap((t) => {
-      const { media = [], ...core } = t.files;
-      return [t.thumbnail, ...Object.values(core), ...media.map((f) => f.url), t.links?.preview];
+      const { media = [], bytes: _sizes, ...core } = t.files;
+      return [t.thumbnail, t.markdown, ...Object.values(core), ...media.map((f) => f.url), t.links?.preview];
     }),
-    ...r.assets.flatMap((a) => [a.preview, a.bundle, ...a.files.map((f) => f.url)]),
+    ...r.assets.flatMap((a) => [a.preview, a.bundle, a.markdown, ...a.files.map((f) => f.url)]),
     ...r.components.flatMap((c) => [
       c.preview,
       c.bundle,
+      c.markdown,
       ...c.files.map((f) => f.url),
       `${SITE}/components/${c.slug}/`,
     ]),
@@ -136,6 +150,63 @@ test("every file URL in registry.json exists in dist/", () => {
   assert.deepEqual(missing, [], "registry URLs with no built file");
   const foreign = urls.filter((url) => !url.startsWith(SITE));
   assert.deepEqual(foreign, [], "registry file URLs must be absolute wishthemes.com URLs");
+});
+
+// An agent budgets its context from these numbers, so a wrong one is worse
+// than none.
+test("every size in registry.json is the built file's size", () => {
+  const r = readJson("registry.json");
+  const sized = [
+    ...r.themes.flatMap((t) => [
+      ...["html", "components", "design", "thumbnail"]
+        .filter((key) => t.files.bytes[key] !== undefined)
+        .map((key) => ({ url: key === "thumbnail" ? t.thumbnail : t.files[key], bytes: t.files.bytes[key] })),
+      ...t.files.media,
+    ]),
+    ...r.assets.flatMap((a) => a.files),
+    ...r.components.flatMap((c) => c.files),
+    ...r.skills.flatMap((s) => s.files),
+  ];
+  assert.ok(sized.length > 100, "sizes found");
+  const wrong = sized
+    .map((f) => ({ url: f.url, stated: f.bytes, actual: statSync(distPathFor(f.url)).size }))
+    .filter((f) => f.stated !== f.actual);
+  assert.deepEqual(wrong, [], "sizes that differ from the built file");
+});
+
+// /llms.txt is read whole by every agent that starts there, so its size is a
+// budget (LLMS_TXT_MAX_BYTES in src/pages/llms.txt.ts), and it must list each
+// published item once, by its card.
+test("llms.txt lists every published item once, by its card, within its size limit", () => {
+  const source = readFileSync("src/pages/llms.txt.ts", "utf8");
+  const limit = Number(source.match(/export const LLMS_TXT_MAX_BYTES = ([\d_]+);/)?.[1].replaceAll("_", ""));
+  assert.ok(limit > 0, "LLMS_TXT_MAX_BYTES found in src/pages/llms.txt.ts");
+  const text = readFileSync(join(DIST, "llms.txt"), "utf8");
+  assert.ok(Buffer.byteLength(text) <= limit, `llms.txt is ${Buffer.byteLength(text)} bytes, over ${limit}`);
+
+  const r = readJson("registry.json");
+  const cards = [...r.themes, ...r.components, ...r.assets].map((item) => item.markdown);
+  const linked = [...text.matchAll(/\]\((https:\/\/wishthemes\.com\/(?:themes|components|assets)\/[^)\s]+\.md)\)/g)].map((m) => m[1]);
+  assert.deepEqual([...linked].sort(), [...cards].sort(), "card links in llms.txt equal the registry's items");
+  assert.doesNotMatch(text, /(theme|component|asset)-files\//, "llms.txt links cards, never the design files");
+  assert.ok(distPathFor(`${SITE}/planned.md`), "planned.md is built");
+});
+
+// A card is the one page an agent reads before choosing what to fetch.
+test("every card names its item's spec and stays small", () => {
+  const r = readJson("registry.json");
+  const spec = { themes: "design.md", components: "component.md", assets: "usage.md" };
+  for (const kind of Object.keys(spec)) {
+    for (const item of r[kind]) {
+      const card = readFileSync(distPathFor(item.markdown), "utf8");
+      const where = `${kind}/${item.slug}.md`;
+      assert.ok(card.startsWith(`# ${item.title}\n`), `${where}: starts with the title`);
+      assert.ok(card.includes(`/${item.slug}/${spec[kind]})`), `${where}: links ${spec[kind]}`);
+      assert.ok(Buffer.byteLength(card) <= 8_000, `${where}: ${Buffer.byteLength(card)} bytes, over 8000`);
+      const page = readFileSync(distPathFor(`${SITE}/${kind}/${item.slug}/`), "utf8");
+      assert.match(page, new RegExp(`<link[^>]+rel="alternate"[^>]+href="/${kind}/${item.slug}\\.md"`), `${where}: its page links it as an alternate`);
+    }
+  }
 });
 
 test("published items are gone from backlog.json", () => {
@@ -219,18 +290,47 @@ test("built copy never shows the retired `wish-themes` name", () => {
 // wishthemes` would run whoever publishes it first, so no file written for
 // agents (.txt, .md, .json) may print a runnable command until
 // CLI_PUBLISHED is true. Pages for people show it beside a "soon" label.
-test("agent files print no npx command while the CLI is unpublished", () => {
+// The skill is the one exception, checked on its own below: it is installed
+// once and read for months, so it cannot be rewritten on publish day.
+function cliPublished() {
   const config = readFileSync("src/config/site.ts", "utf8");
   const flag = config.match(/export const CLI_PUBLISHED = (true|false);/);
   assert.ok(flag, "CLI_PUBLISHED found in src/config/site.ts");
-  if (flag[1] === "true") return;
+  return flag[1] === "true";
+}
+
+test("agent files print no npx command while the CLI is unpublished", () => {
+  if (cliPublished()) return;
   const offenders = [];
   for (const file of walk(DIST)) {
     const rel = relative(DIST, file);
-    if (/^(theme|component|asset)-files/.test(rel) || !/\.(txt|md|json)$/.test(file)) continue;
+    if (/^((theme|component|asset)-files|skills)\//.test(rel) || !/\.(txt|md|json)$/.test(file)) continue;
     if (/npx\s+(-y\s+)?wishthemes\b/.test(readFileSync(file, "utf8"))) offenders.push(rel);
   }
   assert.deepEqual(offenders, [], "agent files showing `npx wishthemes` before it is published");
+});
+
+// The skill names the command, and tells its reader to run it only after a
+// check against the live /llms.txt. That check has to be true to the site:
+// the phrase it counts is in /llms.txt exactly when the package is on npm.
+const LIVE_CHECK = 'curl -s https://wishthemes.com/llms.txt | grep -c "wishthemes find"';
+
+test("the skill gates the command line behind a check that /llms.txt answers truthfully", () => {
+  const skill = readFileSync(join(DIST, "skills", "wishthemes", "SKILL.md"), "utf8");
+  assert.match(skill, /^---\nname: wishthemes\n/, "the skill's name is its folder name");
+  const check = skill.indexOf(LIVE_CHECK);
+  const firstCommand = skill.search(/npx\s+wishthemes\b/);
+  assert.ok(check !== -1, "the skill gives the live check");
+  assert.ok(firstCommand > check, "the check comes before the first runnable command");
+
+  const llms = readFileSync(join(DIST, "llms.txt"), "utf8");
+  assert.equal(llms.includes("wishthemes find"), cliPublished(), "/llms.txt shows `wishthemes find` only once the CLI is published");
+});
+
+test("the skill's first address still serves the same file", () => {
+  const now = readFileSync(join(DIST, "skills", "wishthemes", "SKILL.md"));
+  const before = readFileSync(join(DIST, "skills", "design-skill", "SKILL.md"));
+  assert.ok(now.equals(before), "/skills/design-skill/SKILL.md equals /skills/wishthemes/SKILL.md");
 });
 
 // Themes ship photographs as photo-*.webp beside index.html, credited in
