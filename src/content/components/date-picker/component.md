@@ -59,7 +59,7 @@ Hint                                     .wt-date__hint    (optional, in aria-de
 │  7  8 [9] 10 11 12 13̶
 │ Today   Clear                      Close          .wt-date__foot
 └──────────────────────────────────────────────
-⚠ We do not deliver on Sundays.                     .wt-date__error
+We do not deliver on Sundays.                     .wt-date__error
 (visually hidden status region)                     .wt-date__sr role=status
 ```
 

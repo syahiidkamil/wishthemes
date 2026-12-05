@@ -85,7 +85,7 @@ page colours swapped), `--wt-muted` (scale), `--wt-border` (disabled track), `--
 
 Contrast was checked for every pair used, in both themes: text on bg (15.3:1 or more), muted on bg
 (6.0:1 or more), accent and focus on bg (6.1:1 or more), the track and ticks `--wt-border-strong` on
-`--wt-bg` (3.75:1 light, 4.15:1 dark), and at least 3.17:1 on `--wt-surface` and `--wt-surface-2`, so the
+`--wt-bg` (3.75:1 light, 4.15:1 dark), and at least 3.16:1 on `--wt-surface` and `--wt-surface-2`, so the
 slider can sit on a tinted panel as well.
 
 ## Keyboard

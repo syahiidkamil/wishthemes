@@ -71,7 +71,6 @@
 .wt-sig {
   /* The pad is paper: light in both themes, because the signature leaves as dark ink on a transparent image. */
   --wt-sig-paper: #FFFFFF;
-  --wt-sig-ink: #14213D;
   --wt-sig-note: #5F636B;
   --wt-sig-rule: #80848C;
   position: relative;
@@ -502,7 +501,7 @@ kbd {
   // The pad is 5 wide by 2 high. Points live in units of the pad's width (so x is 0 to 1 and y is 0 to 0.4),
   // which is what lets one drawing be painted at any size, on screen or in the exported image.
   const HEIGHT = 0.4;
-  const INK = "#14213D";
+  const INK = "#14213D"; // fixed on purpose, not a token: the exported image is always dark ink, whatever the page's theme
   const SCRIPT_FONTS = '"Segoe Script", "Snell Roundhand", "Apple Chancery", "Brush Script MT", cursive';
   const EXPORT_WIDTH = 600; // CSS px of the exported image, drawn at EXPORT_SCALE
   const EXPORT_SCALE = 2;
@@ -669,9 +668,10 @@ kbd {
       this.modes = el("fieldset", "wt-sig__modes", { role: "radiogroup" });
       this.modes.append(el("legend", "wt-sig__sr", {}, "Signature method"));
       this.radios = {};
+      this.modeName = `${id}-mode`; // groups the two radios; removed from the post below, it is not data
       for (const [value, text] of [["draw", "Draw"], ["type", "Type"]]) {
         const label = el("label", "wt-sig__mode");
-        const radio = el("input", "", { type: "radio", name: `${id}-mode`, value });
+        const radio = el("input", "", { type: "radio", name: this.modeName, value });
         radio.checked = value === this.mode;
         radio.disabled = this.disabled;
         label.append(radio, el("span", "", {}, text));
@@ -730,6 +730,7 @@ kbd {
       if (form) {
         // The image is made when the form is read, so a submit right after a stroke cannot miss it.
         form.addEventListener("formdata", (e) => {
+          e.formData.delete(this.modeName); // the Draw/Type choice is how the pad is used, not a value
           if (this.disabled) return; // like any disabled control, it posts nothing
           e.formData.set(this.name, this.toDataURL());
           e.formData.set(`${this.name}_method`, this.method || "");

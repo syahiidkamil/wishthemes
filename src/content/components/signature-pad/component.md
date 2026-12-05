@@ -97,7 +97,7 @@ must be dark on light even in dark mode.
 Contrast was checked for every pair used, light then dark. Text on bg 17.2 and 15.3; muted on bg 6.0 and
 7.5 (the hint and the unchosen method); the chosen method's text on surface-2 14.5 and 11.8; danger on bg
 6.5 and 7.2; `--wt-border-strong` on bg 3.75 and 4.15; the focus ring on bg 6.1 and 8.0. On the paper: ink
-15.97, note text 6.03, and the line 3.75 (a guide, not information). The outline is at least 3.17:1 on
+15.97, note text 6.03, and the line 3.75 (a guide, not information). The outline is at least 3.16:1 on
 `--wt-surface` and `--wt-surface-2` too, so the field can sit on a panel.
 
 ## Keyboard

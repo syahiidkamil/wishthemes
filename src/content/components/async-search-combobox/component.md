@@ -65,7 +65,7 @@ Hint                                     .wt-asc__hint    (optional, in aria-des
 │      QA engineer, Mobile
 │ Showing 8 of 23. Keep typing to narrow the list.         .wt-asc__more
 └────────────────────────────────────────────────────────
-⚠ Choose a reviewer.                                       .wt-asc__error
+Choose a reviewer.                                       .wt-asc__error
 (visually hidden status region)                            .wt-asc__sr role=status
 ```
 

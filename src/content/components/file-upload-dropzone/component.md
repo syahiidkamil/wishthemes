@@ -55,14 +55,14 @@ Hint                                    .wt-drop__hint    (optional, in aria-des
 │            [ Choose files ]                     .wt-drop__pick: the real input and its label button
 │   PDF, PNG or JPG, up to 10 MB each. Up to 5 files.     .wt-drop__rules, in aria-describedby
 └────────────────────────────────────────────────
-⚠ 3 files were not added                  [Dismiss]     .wt-drop__rejects, role=group
+3 files were not added                  [Dismiss]     .wt-drop__rejects, role=group
    invoice-template.exe  Type not allowed. Use PDF, PNG or JPG.
 ┌ List ──────────────────────────────────────────  .wt-drop__list
 │ [PDF] supplier-quote-0412.pdf             [Cancel]    .wt-drop__item[data-state]
 │       4.8 MB  Uploading 38%
 │       ▬▬▬▬▬▬░░░░░░░░                                  <progress>
 └────────────────────────────────────────────────
-⚠ Attach at least one file.                  3 of 5 files   .wt-drop__error, .wt-drop__count
+Attach at least one file.                  3 of 5 files   .wt-drop__error, .wt-drop__count
 (visually hidden status region)                         .wt-drop__sr role=status
 ```
 

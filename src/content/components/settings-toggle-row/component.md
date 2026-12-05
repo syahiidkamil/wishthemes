@@ -86,7 +86,7 @@ Contrast was checked for every pair used, in both themes: the off track border o
 dark), the off knob on its track (5.1:1 or more), the on knob on the accent track (6.1:1 or more), the
 tick on the knob (6.1:1 or more), muted text on bg (6.0:1 or more), "Saved" on bg (5.3:1 or more),
 error text and the Retry link on bg (6.1:1 or more), focus ring on bg (6.1:1 or more). The off-track border is
-at least 3.17:1 on surface and surface-2 too, so the list can sit on a panel.
+at least 3.16:1 on surface and surface-2 too, so the list can sit on a panel.
 
 ## Keyboard
 
