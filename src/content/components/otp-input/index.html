@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OTP input · Plain Stock component</title>
+<meta name="description" content="A one-time code field: one real input with a slot for every character, so paste, autofill and Backspace just work. Digits only or letters too, grouped, masked for a PIN, with error, checking and confirmed states.">
+<style>
+/* component: start (tokens, then the OTP input) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-otp {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-otp *,
+.wt-otp *::before,
+.wt-otp *::after { box-sizing: border-box; }
+
+.wt-otp__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-otp__hint {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  color: var(--wt-muted);
+}
+
+/* The real input sits over the slots, transparent, so clicks, paste, autofill and the keyboard all reach it.
+   The slots only draw what the input holds. */
+.wt-otp__field {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+.wt-otp__slots {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+}
+.wt-otp__slot {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px; /* wanted width; the slots shrink together when the column is narrower */
+  min-width: 0;
+  height: 48px;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-otp__sep {
+  flex: none;
+  width: calc(var(--wt-space) * 2);
+  height: 2px;
+  background: var(--wt-border-strong);
+  border-radius: 1px;
+}
+.wt-otp__field:hover .wt-otp__slot { border-color: var(--wt-text); }
+.wt-otp__slot.is-selected { background: var(--wt-surface-2); }
+.wt-otp__slot.is-selected,
+.wt-otp__slot.is-active {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+/* The caret of an empty slot: a still bar, no blinking. */
+.wt-otp__slot.is-active:not(.has-char)::after {
+  content: "";
+  width: 1px;
+  height: 22px;
+  background: var(--wt-text);
+}
+
+.wt-otp__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 16px; /* under 16px, iOS Safari zooms the page when the field gets focus */
+  color: transparent;
+  caret-color: transparent;
+  background: transparent;
+  border: 0;
+  outline: none;
+  cursor: text;
+}
+.wt-otp__input::selection { color: transparent; background: transparent; }
+.wt-otp__input:-webkit-autofill {
+  -webkit-text-fill-color: transparent;
+  transition: background-color 600000s 0s;
+}
+
+.wt-otp__msg {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 2) 0 0;
+}
+.wt-otp__msg[hidden] { display: none; }
+.wt-otp__msg svg { flex: none; margin-top: 3px; }
+.wt-otp__msg--error { color: var(--wt-danger); }
+.wt-otp__msg--success { color: var(--wt-success); }
+.wt-otp__msg--busy { color: var(--wt-muted); }
+
+.wt-otp.is-invalid .wt-otp__slot { border-color: var(--wt-danger); }
+.wt-otp.is-success .wt-otp__slot { border-color: var(--wt-success); }
+.wt-otp.is-busy .wt-otp__slot { color: var(--wt-muted); }
+
+.wt-otp.is-disabled .wt-otp__slot {
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+}
+.wt-otp.is-disabled .wt-otp__label { color: var(--wt-muted); }
+.wt-otp.is-disabled .wt-otp__input { cursor: not-allowed; }
+
+.wt-otp__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form { max-width: 520px; }
+.sp-form .sp-actions { margin-top: calc(var(--wt-space) * 5); }
+.sp-note { margin: calc(var(--wt-space) * 4) 0 0; color: var(--wt-muted); }
+.sp-btn[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; }
+.sp-state--narrow .sp-frame { width: 256px; }
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>OTP input</h1>
+      <p>A one-time code field built on one real input, with a slot drawn for every character. Type, paste a whole code, or let the phone fill it in; a full code is announced to the form, which checks it. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per code; the script draws the slots, the message line and the status region around the input) -->
+        <div class="wt-otp" id="otp-root" data-wt-otp data-length="6" data-group="3" data-name="code" data-required="Enter the 6-digit code.">
+          <label class="wt-otp__label" for="code">Verification code</label>
+          <p class="wt-otp__hint">We sent it to +62 812 •••• 7890. It is good for 10 minutes.</p>
+          <input class="wt-otp__input" id="code">
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Verify</button>
+          <button class="sp-btn sp-btn--quiet" type="button" id="resend" aria-disabled="true">Send a new code in 0:30</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+        <p class="sp-note">Try 482913. Any other code is refused, and three wrong ones lock the field until a new code is sent.</p>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Type</th><td>Fills the next slot; letters and symbols are ignored</td></tr>
+            <tr><th scope="row"><kbd>Backspace</kbd></th><td>Deletes the last character, or the one in the chosen slot</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Choose a slot; typing then replaces its character</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>First slot, or the end of the code</td></tr>
+            <tr><th scope="row">Paste</th><td>A whole code, with spaces or dashes, or a message that contains it</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Submits the form</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>Six slots in two groups of three. The ring and the bar show where the next character goes, once the field has focus.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="6" data-group="3">
+            <label class="wt-otp__label" for="s-empty">Verification code</label>
+            <input class="wt-otp__input" id="s-empty">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Partly typed</strong> <span>Three characters in. The next empty slot is the one that takes the next key.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="6" data-group="3" data-value="482">
+            <label class="wt-otp__label" for="s-part">Verification code</label>
+            <input class="wt-otp__input" id="s-part">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Complete</strong> <span>All six slots are full. The page hears it once, through the wt-complete event.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="6" data-group="3" data-value="482913">
+            <label class="wt-otp__label" for="s-full">Verification code</label>
+            <input class="wt-otp__input" id="s-full">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Wrong code</strong> <span>Danger border and a message. When the field has focus the whole code is selected, so the next key starts over.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="6" data-group="3" data-value="123456" data-error="That code is not right. 2 tries left.">
+            <label class="wt-otp__label" for="s-err">Verification code</label>
+            <input class="wt-otp__input" id="s-err">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Checking</strong> <span>The field is read only while the server answers, and says so.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="6" data-group="3" data-value="482913" data-busy="Checking the code">
+            <label class="wt-otp__label" for="s-busy">Verification code</label>
+            <input class="wt-otp__input" id="s-busy">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Accepted</strong> <span>Success border and a message with a check. Still read only.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="6" data-group="3" data-value="482913" data-success="Phone number confirmed.">
+            <label class="wt-otp__label" for="s-ok">Verification code</label>
+            <input class="wt-otp__input" id="s-ok">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Muted slots on the surface colour. Nothing to focus.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="6" data-group="3" data-value="482">
+            <label class="wt-otp__label" for="s-off">Verification code</label>
+            <input class="wt-otp__input" id="s-off" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>PIN, masked</strong> <span>Four slots with no grouping; the input is a password field and the slots show dots.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="4" data-masked data-value="7391">
+            <label class="wt-otp__label" for="s-pin">Card PIN</label>
+            <input class="wt-otp__input" id="s-pin">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Letters and digits</strong> <span>A backup code: eight characters in two groups of four, upper-cased as you type.</span></figcaption>
+          <div class="wt-otp" data-wt-otp data-length="8" data-group="4" data-type="alphanumeric" data-value="K7M4Q">
+            <label class="wt-otp__label" for="s-backup">Backup code</label>
+            <input class="wt-otp__input" id="s-backup">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 256px column. The slots give up width before they wrap.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-otp" data-wt-otp data-length="6" data-group="3" data-value="4829">
+              <label class="wt-otp__label" for="s-narrow">Verification code</label>
+              <input class="wt-otp__input" id="s-narrow">
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_ALERT = ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"];
+  const ICON_CHECK = ["M5 12l5 5l10 -10"];
+  const MASK_CHAR = "•";
+  const MIN_LENGTH = 3;
+  const MAX_LENGTH = 12;
+  const DEFAULT_LENGTH = 6;
+  const TYPES = {
+    numeric: { allowed: /[0-9]/, mode: "numeric", noun: "digit" },
+    alphanumeric: { allowed: /[A-Z0-9]/, mode: "text", noun: "character" },
+  };
+  let uid = 0;
+
+  /** Full-width digits become ASCII, letters are upper-cased when the code allows them, anything else is dropped. */
+  function clean(text, type) {
+    return [...String(text).normalize("NFKC").toUpperCase()].filter((c) => type.allowed.test(c)).join("");
+  }
+
+  /** What to take from pasted text: the code itself ("482 913", "482-913"), or the one run of exactly `n` characters in a longer message. */
+  function extractCode(text, type, n) {
+    const all = clean(text, type);
+    if (all.length <= n) return all;
+    const cls = type.allowed.source;
+    const hit = String(text).normalize("NFKC").toUpperCase().match(new RegExp(`(?:^|[^${cls.slice(1, -1)}])(${cls}{${n}})(?!${cls})`));
+    return hit ? hit[1] : all.slice(0, n);
+  }
+
+  function h(tag, className, attrs = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function svgIcon(paths, size = 16) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+
+  /**
+   * One real <input> holds the code. The slots are drawn from its value and its selection, so the browser keeps
+   * doing what it does well: paste, autofill, Backspace, selection, the screen reader reading one field.
+   * The selection always sits on one character (typing replaces it) or at the end (typing appends).
+   */
+  class OtpInput {
+    constructor(root) {
+      const input = root.querySelector(".wt-otp__input");
+      const d = root.dataset;
+      this.root = root;
+      this.input = input;
+      this.type = TYPES[d.type] || TYPES.numeric;
+      this.n = Math.min(MAX_LENGTH, Math.max(MIN_LENGTH, parseInt(d.length, 10) || DEFAULT_LENGTH));
+      this.group = parseInt(d.group, 10) > 0 ? parseInt(d.group, 10) : 0;
+      this.masked = "masked" in d;
+      this.requiredMessage = d.required || `Enter the ${this.n}-${this.type.noun} code.`;
+      this.disabled = input.disabled;
+      this.state = ""; // "", "error", "success" or "busy"
+      this.replaceOnType = false; // after a wrong code, the whole code is selected so the next key starts over
+      this.anchor = 0; // the slot a pointer press started on
+      this.liveTimer = 0;
+
+      this.build();
+      if (d.value) input.value = clean(d.value, this.type).slice(0, this.n);
+      this.prev = input.value;
+      this.sync();
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      if (d.error) this.setError(d.error, { announce: false });
+      else if (d.success) this.setSuccess(d.success, { announce: false });
+      else if (d.busy) this.setBusy(d.busy, { announce: false });
+
+      root.wtOtp = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input, type } = this;
+      if (!input.id) input.id = `wt-otp-${++uid}`;
+      const id = input.id;
+      this.ids = { msg: `${id}-msg` };
+      const hint = root.querySelector(".wt-otp__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      this.baseDescribedBy = hint ? [hint.id] : [];
+
+      const field = h("div", "wt-otp__field");
+      const slots = h("div", "wt-otp__slots", { "aria-hidden": "true" });
+      this.slots = [];
+      for (let i = 0; i < this.n; i++) {
+        if (this.group && i > 0 && i % this.group === 0) slots.append(h("span", "wt-otp__sep"));
+        const slot = h("span", "wt-otp__slot");
+        slot.append(h("span", "wt-otp__char"));
+        this.slots.push(slot);
+        slots.append(slot);
+      }
+      input.replaceWith(field);
+      field.append(slots, input);
+
+      this.msg = h("p", "wt-otp__msg", { id: this.ids.msg });
+      this.msg.hidden = true;
+      this.live = h("div", "wt-otp__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(this.msg, this.live);
+
+      input.type = this.masked ? "password" : "text";
+      input.setAttribute("inputmode", type.mode);
+      input.setAttribute("autocomplete", this.masked ? "off" : "one-time-code");
+      input.setAttribute("autocapitalize", type.mode === "text" ? "characters" : "off");
+      input.setAttribute("autocorrect", "off");
+      input.setAttribute("spellcheck", "false");
+      if (root.dataset.name) input.name = root.dataset.name;
+      input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /* ---------- public API ---------- */
+
+    get value() { return this.input.value; }
+    get complete() { return this.input.value.length === this.n; }
+
+    /** Replaces the code with `text` (pasted-text rules: separators dropped, a code found inside a message). */
+    setValue(text) {
+      this.clearError();
+      const next = extractCode(text, this.type, this.n);
+      this.commit(next, next.length);
+    }
+
+    focus() { this.input.focus(); }
+
+    selectAll() {
+      this.input.setSelectionRange(0, this.input.value.length);
+      this.sync();
+    }
+
+    setDisabled(flag) {
+      this.disabled = Boolean(flag);
+      this.input.disabled = this.disabled;
+      this.root.classList.toggle("is-disabled", this.disabled);
+      this.sync();
+    }
+
+    /** Shows a message under the slots. `replace` selects the whole code, so the next key starts over. */
+    setError(message, { announce = true, replace = true } = {}) {
+      this.reset();
+      this.state = "error";
+      this.replaceOnType = replace;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.showMessage("error", message, ICON_ALERT);
+      if (replace && document.activeElement === this.input) this.selectAll();
+      if (announce) this.say(message);
+    }
+
+    /** The code was accepted: read only, success colour, message. */
+    setSuccess(message, { announce = true } = {}) {
+      this.reset();
+      this.state = "success";
+      this.root.classList.add("is-success");
+      this.input.readOnly = true;
+      this.showMessage("success", message, ICON_CHECK);
+      if (announce) this.say(message);
+    }
+
+    /** The code is being checked: read only, muted, message. Ends with reset(), setError() or setSuccess(). */
+    setBusy(message, { announce = true } = {}) {
+      this.reset();
+      this.state = "busy";
+      this.root.classList.add("is-busy");
+      this.input.readOnly = true;
+      this.input.setAttribute("aria-busy", "true");
+      this.showMessage("busy", message);
+      if (announce) this.say(message);
+    }
+
+    clearError() {
+      if (this.state === "error") this.reset();
+    }
+
+    /** Back to plain editing: no message, not read only. The code stays. */
+    reset() {
+      this.state = "";
+      this.replaceOnType = false;
+      this.msg.hidden = true;
+      this.msg.replaceChildren();
+      this.root.classList.remove("is-invalid", "is-success", "is-busy");
+      this.input.removeAttribute("aria-invalid");
+      this.input.removeAttribute("aria-busy");
+      this.input.readOnly = false;
+      this.input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /** True when the code is complete; otherwise shows what is missing and returns false. */
+    validate() {
+      const len = this.input.value.length;
+      if (len === this.n) {
+        this.clearError();
+        return true;
+      }
+      const noun = this.type.noun;
+      this.setError(len === 0 ? this.requiredMessage : `The code has ${this.n} ${noun}s. You entered ${len}.`, { replace: false });
+      return false;
+    }
+
+    /* ---------- display ---------- */
+
+    showMessage(kind, text, icon) {
+      this.msg.className = `wt-otp__msg wt-otp__msg--${kind}`;
+      this.msg.replaceChildren(...(icon ? [svgIcon(icon, 14)] : []), document.createTextNode(text));
+      this.msg.hidden = false;
+      this.input.setAttribute("aria-describedby", [this.ids.msg, ...this.baseDescribedBy].join(" "));
+    }
+
+    /** Draws the slots from the input: its characters, and which slot the caret or selection is on. */
+    sync() {
+      const v = this.input.value;
+      const focused = document.activeElement === this.input;
+      const a = this.input.selectionStart ?? v.length;
+      const b = this.input.selectionEnd ?? a;
+      this.slots.forEach((slot, i) => {
+        const has = i < v.length;
+        const text = has ? (this.masked ? MASK_CHAR : v[i]) : "";
+        const ch = slot.firstChild;
+        if (ch.textContent !== text) ch.textContent = text;
+        slot.classList.toggle("has-char", has);
+        slot.classList.toggle("is-selected", focused && b > a && i >= a && i < b);
+        slot.classList.toggle("is-active", focused && b === a && i === Math.min(a, this.n - 1));
+      });
+    }
+
+    /** Puts the caret on slot `i`: on its character (typing replaces it), or at the end when the slot is empty. */
+    select(i) {
+      const len = this.input.value.length;
+      const k = Math.max(0, Math.min(len, i));
+      if (k < len) this.input.setSelectionRange(k, k + 1);
+      else this.input.setSelectionRange(len, len);
+      this.sync();
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+
+    emit(name, detail) {
+      this.root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+    }
+
+    /* ---------- editing ---------- */
+
+    /** Sets the code and the caret; tells the page when the code changed and when it just became complete. */
+    commit(next, caret) {
+      const before = this.prev;
+      if (this.input.value !== next) this.input.value = next;
+      this.prev = next;
+      this.select(caret);
+      if (next === before) return;
+      this.emit("wt-change", { value: next, complete: next.length === this.n });
+      if (next.length === this.n) this.emit("wt-complete", { value: next });
+    }
+
+    bind() {
+      const { input } = this;
+      input.addEventListener("beforeinput", (e) => this.onBeforeInput(e));
+      input.addEventListener("input", () => this.onInput());
+      input.addEventListener("keydown", (e) => this.onKey(e));
+      input.addEventListener("paste", (e) => this.onPaste(e));
+      input.addEventListener("focus", () => this.onFocus());
+      input.addEventListener("blur", () => this.sync());
+      input.addEventListener("keyup", () => this.sync());
+      // The transparent text does not line up with the slots, so the browser's own click and drag selection would
+      // pick the wrong characters. The pointer is mapped to slots here instead, and dragging text is switched off.
+      input.addEventListener("pointerdown", (e) => { this.anchor = this.slotAt(e.clientX); });
+      input.addEventListener("pointerup", (e) => this.onPointerUp(e));
+      input.addEventListener("dragstart", (e) => e.preventDefault());
+      document.addEventListener("selectionchange", () => { if (document.activeElement === input) this.sync(); });
+    }
+
+    /**
+     * A typed character is judged before the browser applies it, for two cases it would get wrong here:
+     * a key the code does not allow ("a", "-", space) must change nothing, not delete the chosen digit; and a
+     * caret that is collapsed inside the code (Cmd+Left, Option+Left and Ctrl+A leave it there) must type over
+     * the digit after it, as a slot does, not insert and push the last digit off.
+     */
+    onBeforeInput(e) {
+      if (e.inputType !== "insertText" || !e.data || this.input.readOnly) return;
+      const ch = clean(e.data, this.type);
+      if (!ch) {
+        e.preventDefault();
+        return;
+      }
+      const v = this.input.value;
+      const a = this.input.selectionStart ?? v.length;
+      const b = this.input.selectionEnd ?? a;
+      if (a === b && a < v.length && e.data.length === 1) {
+        e.preventDefault();
+        this.clearError();
+        this.commit(v.slice(0, a) + ch + v.slice(a + 1), a + 1);
+      }
+    }
+
+    /** Typed, deleted, dropped or autofilled: keep what the code allows, cut it to length, keep the caret by the same character. */
+    onInput() {
+      this.clearError();
+      const raw = this.input.value;
+      const caretRaw = this.input.selectionStart ?? raw.length;
+      let next;
+      let caret;
+      if (raw.length - this.prev.length > 1) {
+        // More than one character arrived at once (autofill, a drop): treat it like a paste.
+        next = extractCode(raw, this.type, this.n);
+        caret = next.length;
+      } else {
+        next = clean(raw, this.type).slice(0, this.n);
+        caret = Math.min(clean(raw.slice(0, caretRaw), this.type).length, next.length);
+      }
+      this.commit(next, caret);
+    }
+
+    onPaste(e) {
+      e.preventDefault();
+      const input = this.input;
+      if (input.readOnly || input.disabled) return;
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      const code = extractCode(text, this.type, this.n);
+      if (!code) return;
+      this.clearError();
+      const v = input.value;
+      const a = input.selectionStart ?? v.length;
+      const b = input.selectionEnd ?? a;
+      // A whole code replaces what is there; a piece goes in at the caret.
+      const whole = code.length >= this.n || (a === 0 && b === v.length);
+      const next = whole ? code : (v.slice(0, a) + code + v.slice(b)).slice(0, this.n);
+      this.commit(next, whole ? next.length : Math.min(a + code.length, this.n));
+    }
+
+    onKey(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const input = this.input;
+      const len = input.value.length;
+      const a = input.selectionStart ?? len;
+      const b = input.selectionEnd ?? a;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        this.select(a - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        this.select(b > a ? b : a + 1);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        this.select(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        this.select(len);
+      }
+    }
+
+    onFocus() {
+      const len = this.input.value.length;
+      if (this.state === "error" && this.replaceOnType) this.selectAll();
+      else this.select(len < this.n ? len : this.n - 1);
+    }
+
+    /** A tap chooses the slot under it; a drag from one slot to another chooses every character between them. */
+    onPointerUp(e) {
+      const to = this.slotAt(e.clientX);
+      const lo = Math.min(this.anchor, to);
+      const hi = Math.max(this.anchor, to);
+      const len = this.input.value.length;
+      if (hi > lo && lo < len) {
+        this.input.setSelectionRange(lo, Math.min(hi + 1, len));
+        this.sync();
+      } else this.select(to);
+    }
+
+    /** The slot nearest to a pointer position, so a tap in a gap still counts. */
+    slotAt(x) {
+      let best = 0;
+      let bestDistance = Infinity;
+      this.slots.forEach((slot, i) => {
+        const r = slot.getBoundingClientRect();
+        const d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+        if (d < bestDistance) {
+          best = i;
+          bestDistance = d;
+        }
+      });
+      return best;
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-otp]").forEach((root) => {
+      if (!root.wtOtp && root.querySelector(".wt-otp__input")) new OtpInput(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  const CODE = "482913"; // what the pretend server accepts
+  const TRIES = 3;
+  const COOLDOWN = 30; // seconds before a new code may be asked for
+  const SERVER_DELAY = 600; // ms the pretend server takes to answer
+
+  ready(() => {
+    const form = document.getElementById("sp-form");
+    const root = document.getElementById("otp-root");
+    const otp = root.wtOtp;
+    const saved = document.getElementById("sp-saved");
+    const resend = document.getElementById("resend");
+    let tries = TRIES;
+    let left = COOLDOWN;
+    let timer = 0;
+
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const paint = () => {
+      resend.setAttribute("aria-disabled", left > 0 ? "true" : "false");
+      resend.textContent = left > 0 ? `Send a new code in ${clock(left)}` : "Send a new code";
+    };
+    const startCooldown = () => {
+      left = COOLDOWN;
+      paint();
+      clearInterval(timer);
+      timer = setInterval(() => {
+        left -= 1;
+        paint();
+        if (left <= 0) clearInterval(timer);
+      }, 1000);
+    };
+
+    // A complete code goes to the server on its own; the button does the same for anyone who prefers it.
+    root.addEventListener("wt-complete", () => form.requestSubmit());
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      saved.textContent = "";
+      if (!otp.validate()) {
+        otp.focus();
+        return;
+      }
+      otp.setBusy("Checking the code");
+      await wait(SERVER_DELAY);
+      if (otp.value === CODE) {
+        otp.setSuccess("Phone number confirmed.");
+        return;
+      }
+      tries -= 1;
+      if (tries <= 0) {
+        otp.setError("Too many wrong codes. Send a new code to try again.");
+        otp.setDisabled(true);
+        return;
+      }
+      otp.setError(`That code is not right. ${tries} ${tries === 1 ? "try" : "tries"} left.`);
+      otp.focus();
+    });
+
+    resend.addEventListener("click", () => {
+      if (resend.getAttribute("aria-disabled") === "true") return;
+      tries = TRIES;
+      otp.setDisabled(false);
+      otp.reset();
+      otp.setValue("");
+      otp.focus();
+      saved.textContent = "A new code is on its way.";
+      startCooldown();
+    });
+    startCooldown();
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

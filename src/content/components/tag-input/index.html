@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag input · Plain Stock component</title>
+<meta name="description" content="A text field that turns typed or pasted text into removable tags. Enter or comma adds, duplicates and invalid text are explained, optional suggestions, a limit, and every state shown.">
+<style>
+/* component: start (tokens, then the tag input) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-tags {
+  --wt-tags-list-max: 240px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-tags *,
+.wt-tags *::before,
+.wt-tags *::after { box-sizing: border-box; }
+
+.wt-tags__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-tags__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-tags__field { position: relative; }
+
+.wt-tags__control {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wt-space);
+  min-height: 36px;
+  padding: 3px var(--wt-space) 3px 3px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: text;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-tags__control:hover { border-color: var(--wt-text); }
+.wt-tags__control:has(.wt-tags__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-tags__values {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space);
+  min-width: 0;
+}
+.wt-tags__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wt-space);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-tags__chips:empty { display: none; }
+
+.wt-tags__chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding-left: calc(var(--wt-space) * 2);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-tags__chip:has(.wt-tags__remove:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+/* A duplicate was typed: the chip that already holds it is marked for a moment. */
+.wt-tags__chip.is-dup { border-color: var(--wt-text); }
+.wt-tags__chip-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-tags__remove,
+.wt-tags__clear {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-tags__remove {
+  width: 26px;
+  height: 26px;
+  margin-left: 2px;
+}
+.wt-tags__remove:focus-visible { outline: none; }
+.wt-tags__remove:hover,
+.wt-tags__clear:hover {
+  color: var(--wt-text);
+  background: var(--wt-surface-2);
+}
+.wt-tags__clear { width: 28px; height: 28px; }
+.wt-tags__clear[hidden] { display: none; }
+.wt-tags__clear:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-tags__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.wt-tags__input {
+  flex: 1 1 12ch;
+  min-width: 12ch;
+  height: 28px;
+  margin: 0;
+  padding: 0 var(--wt-space);
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-tags__input::placeholder { color: var(--wt-muted); opacity: 1; }
+
+.wt-tags__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  right: 0;
+  padding: var(--wt-space);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-tags__popup[hidden] { display: none; }
+.wt-tags__popup.is-above {
+  top: auto;
+  bottom: calc(100% + var(--wt-space));
+}
+.wt-tags__listbox {
+  max-height: var(--wt-tags-list-max);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.wt-tags__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: calc(var(--wt-space) * 2);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wt-tags__option.is-active { background: var(--wt-surface-2); }
+.wt-tags--keyboard .wt-tags__option.is-active { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-tags__option-label { min-width: 0; overflow-wrap: anywhere; }
+.wt-tags__option-meta {
+  flex: none;
+  margin-left: auto;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wt-tags__match {
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wt-tags__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wt-space) calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 1.5);
+}
+.wt-tags__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-tags__error[hidden] { display: none; }
+.wt-tags__error svg { flex: none; margin-top: 3px; }
+.wt-tags__count {
+  margin: 0 0 0 auto;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wt-tags__count.is-full { color: var(--wt-warning); }
+
+.wt-tags.is-invalid .wt-tags__control { border-color: var(--wt-danger); }
+
+/* Disabled: no remove buttons, quieter surface. */
+.wt-tags.is-disabled .wt-tags__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-tags.is-disabled .wt-tags__label,
+.wt-tags.is-disabled .wt-tags__chip,
+.wt-tags.is-disabled .wt-tags__input { color: var(--wt-muted); }
+.wt-tags.is-disabled .wt-tags__input { cursor: not-allowed; }
+.wt-tags.is-disabled .wt-tags__chip { padding-right: calc(var(--wt-space) * 2); }
+
+.wt-tags__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-tags__control { min-height: 44px; padding-top: 5px; padding-bottom: 5px; }
+  .wt-tags__input { height: 32px; }
+  .wt-tags__chip { height: 32px; }
+  .wt-tags__remove { width: 30px; height: 30px; }
+  .wt-tags__clear { width: 32px; height: 32px; }
+  .wt-tags__remove::after,
+  .wt-tags__clear::after {
+    position: absolute;
+    inset: -7px;
+    content: "";
+  }
+  .wt-tags__option { min-height: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  min-height: 420px;
+}
+.sp-form .sp-actions { margin-top: auto; padding-top: calc(var(--wt-space) * 4); }
+.sp-state--open { min-height: 360px; }
+@media (max-width: 560px) {
+  .sp-form { min-height: 540px; }
+  .sp-state--open { min-height: 420px; }
+}
+.sp-state--narrow .wt-tags { width: 240px; }
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Tag input</h1>
+      <p>A text field where people create their own tags. Type and press Enter or comma, or paste a list; each tag becomes a chip you can remove. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per field; the script builds the chips, list, count and status region around the input) -->
+        <div class="wt-tags" data-wt-tags data-suggestions="#wt-topics" data-max="8" data-name="topics" data-noun="topic" data-noun-plural="topics" data-required="Add at least one topic." data-selected="accessibility,forms,design tokens" data-query="ac" data-placement="below" data-open>
+          <label class="wt-tags__label" for="topics">Topics</label>
+          <p class="wt-tags__hint">Press Enter or comma after each topic, or paste a list. Up to 8.</p>
+          <input class="wt-tags__input" id="topics" type="text" placeholder="Add a topic">
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Save topics</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>,</kbd></th><td>Add what is typed as a tag</td></tr>
+            <tr><th scope="row">Paste</th><td>A list with commas or line breaks adds each item</td></tr>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>Open suggestions, move through them</td></tr>
+            <tr><th scope="row"><kbd>Backspace</kbd></th><td>In an empty field, remove the last tag</td></tr>
+            <tr><th scope="row"><kbd>←</kbd></th><td>At the start of the field, move to the tags</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close suggestions, then clear the typed text</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Add what is typed and move on</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>Nothing added yet. The placeholder says what to do.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-max="8" data-noun="topic" data-noun-plural="topics">
+            <label class="wt-tags__label" for="s-empty">Topics</label>
+            <input class="wt-tags__input" id="s-empty" type="text" placeholder="Add a topic">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Duplicate</strong> <span>The same topic typed again, in any case. Nothing is added and the message names it.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-max="8" data-noun="topic" data-noun-plural="topics" data-selected="forms,testing" data-error="“forms” is already added.">
+            <label class="wt-tags__label" for="s-dup">Topics</label>
+            <input class="wt-tags__input" id="s-dup" type="text" placeholder="Add another topic">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Not allowed</strong> <span>The text stays in the field so it can be fixed. The message says which rule it broke.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-max="8" data-noun="topic" data-noun-plural="topics" data-selected="forms" data-query="api design!" data-error="“api design!”: Use letters, numbers, spaces and . + # _ / - only.">
+            <label class="wt-tags__label" for="s-bad">Topics</label>
+            <input class="wt-tags__input" id="s-bad" type="text" placeholder="Add another topic">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required</strong> <span>Submitted with nothing added. The message is tied to the field.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-max="8" data-noun="topic" data-noun-plural="topics" data-required="Add at least one topic." data-error="Add at least one topic.">
+            <label class="wt-tags__label" for="s-req">Topics</label>
+            <input class="wt-tags__input" id="s-req" type="text" placeholder="Add a topic">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Limit reached</strong> <span>Eight of eight. Typing still works; adding is refused until one is removed.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-max="8" data-noun="topic" data-noun-plural="topics" data-selected="accessibility,caching,forms,logging,migrations,performance,queues,testing" data-query="typography" data-error="Limit of 8 reached. Remove a topic to add another.">
+            <label class="wt-tags__label" for="s-limit">Topics</label>
+            <input class="wt-tags__input" id="s-limit" type="text" placeholder="Add a topic">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Read only. Chips show what is set but cannot be removed.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-max="8" data-noun="topic" data-noun-plural="topics" data-selected="accessibility,forms">
+            <label class="wt-tags__label" for="s-off">Topics</label>
+            <p class="wt-tags__hint">Locked while the article is in review.</p>
+            <input class="wt-tags__input" id="s-off" type="text" placeholder="Add a topic" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Long content</strong> <span>Chips wrap onto new lines; a tag longer than the field is cut with an ellipsis but read in full.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-max="12" data-max-length="64" data-noun="topic" data-noun-plural="topics" data-selected="keyboard navigation,interoperability testing across assistive technologies,color contrast,design tokens,error handling,reduced motion,web workers">
+            <label class="wt-tags__label" for="s-long">Topics</label>
+            <input class="wt-tags__input" id="s-long" type="text" placeholder="Add a topic">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column, like a filter sidebar. Chips and field wrap; the list matches the field.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-tags" data-wt-tags data-suggestions="#wt-topics" data-max="8" data-noun="topic" data-noun-plural="topics" data-selected="forms,keyboard navigation">
+              <label class="wt-tags__label" for="s-narrow">Topics</label>
+              <input class="wt-tags__input" id="s-narrow" type="text" placeholder="Add a topic">
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>Suggestions</strong> <span>Opened with the arrow keys before typing. Topics already added are left out.</span></figcaption>
+          <div class="wt-tags" data-wt-tags data-suggestions="#wt-topics" data-max="8" data-noun="topic" data-noun-plural="topics" data-selected="forms,testing" data-placement="below" data-open>
+            <label class="wt-tags__label" for="s-suggest">Topics</label>
+            <input class="wt-tags__input" id="s-suggest" type="text" placeholder="Add a topic">
+          </div>
+        </figure>
+
+      </div>
+    </section>
+
+    <!-- component: start (suggestion data; replace with your own list, or call setSuggestions) -->
+    <script type="application/json" id="wt-topics">
+    [
+      { "label": "access control", "count": 19 },
+      { "label": "accessibility", "count": 128 },
+      { "label": "accordions", "count": 14 },
+      { "label": "api design", "count": 74 },
+      { "label": "background jobs", "count": 31 },
+      { "label": "caching", "count": 52 },
+      { "label": "color contrast", "count": 66 },
+      { "label": "css layout", "count": 97 },
+      { "label": "data modelling", "count": 45 },
+      { "label": "database indexes", "count": 38 },
+      { "label": "design tokens", "count": 59 },
+      { "label": "error handling", "count": 83 },
+      { "label": "forms", "count": 112 },
+      { "label": "interaction design", "count": 47 },
+      { "label": "keyboard navigation", "count": 71 },
+      { "label": "logging", "count": 29 },
+      { "label": "migrations", "count": 41 },
+      { "label": "performance", "count": 120 },
+      { "label": "queues", "count": 26 },
+      { "label": "reduced motion", "count": 22 },
+      { "label": "testing", "count": 105 },
+      { "label": "typography", "count": 63 },
+      { "label": "web workers", "count": 18 }
+    ]
+    </script>
+    <!-- component: end -->
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ANNOUNCE_DELAY = 450; // ms after the last keystroke before the suggestion count is read out
+  const DUP_FLASH = 1400; // ms the chip that already holds a duplicate stays marked
+  // Comma, semicolon, line break, tab, and the full-width comma and semicolon and the ideographic comma.
+  const SPLIT = /[,;\n\r\t，；、]+/;
+  const HAS_DELIMITER = /[,;\n\r\t，；、]/;
+  const DEFAULT_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} .+#_/-]*$";
+  const MAX_SUGGESTIONS = 8;
+  let uid = 0;
+
+  const fold = (text) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const normalize = (text) => text.trim().replace(/\s+/g, " ");
+  const clip = (text, n = 24) => (Array.from(text).length > n ? Array.from(text).slice(0, n - 1).join("") + "…" : text);
+
+  function h(tag, className, attrs = {}) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  }
+
+  function svgIcon(paths, size = 14) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 14 14");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "1.6");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+  const ICON_CROSS = ["M4 4l6 6m0-6l-6 6"];
+  const ICON_ALERT = ["M7 1.75l5.6 10H1.4z", "M7 5.6v2.6", "M7 10.1v.01"];
+
+  /** Text with the matched span wrapped in <mark>; never touches innerHTML. */
+  function appendHighlighted(el, text, query) {
+    const at = query ? fold(text).indexOf(query) : -1;
+    if (at < 0) {
+      el.textContent = text;
+      return;
+    }
+    const mark = h("mark", "wt-tags__match");
+    mark.textContent = text.slice(at, at + query.length);
+    el.append(text.slice(0, at), mark, text.slice(at + query.length));
+  }
+
+  class TagInput {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-tags__input");
+      const d = root.dataset;
+      this.noun = d.noun || "tag";
+      this.nounPlural = d.nounPlural || this.noun + "s";
+      this.max = Number(d.max) > 0 ? Number(d.max) : Infinity;
+      this.maxLength = Number(d.maxLength) > 0 ? Number(d.maxLength) : 24;
+      this.pattern = new RegExp(d.pattern || DEFAULT_PATTERN, "u");
+      this.patternMessage = d.patternMessage || "Use letters, numbers, spaces and . + # _ / - only.";
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.addOnBlur = d.addOnBlur !== "false";
+      this.disabled = this.input.disabled;
+      this.basePlaceholder = this.input.placeholder;
+      this.tags = []; // in the order they were added
+      this.suggestions = [];
+      this.filtered = [];
+      this.activeIndex = -1;
+      this.isOpen = false;
+      this.announceTimer = 0;
+      this.liveTimer = 0;
+
+      this.build();
+
+      const source = d.suggestions ? document.querySelector(d.suggestions) : null;
+      if (source) this.setSuggestions(JSON.parse(source.textContent));
+      if (d.selected) {
+        for (const raw of d.selected.split(",")) {
+          const r = this.check(raw);
+          if (r.kind === "ok") this.tags.push(r.value);
+        }
+      }
+      if (d.query) this.input.value = d.query;
+
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.renderChips();
+      this.syncSummary();
+      this.refreshSuggestions({ forceOpen: "open" in d });
+      if (d.error) this.setError(d.error);
+
+      root.wtTags = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- structure ---------- */
+
+    /** Wraps the author's <input> in the control, popup, count, error and status region. */
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-tags-${++uid}`;
+      const id = input.id;
+      this.ids = { list: `${id}-list`, count: `${id}-count`, error: `${id}-error` };
+      const hint = root.querySelector(".wt-tags__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      this.baseDescribedBy = [hint && hint.id, this.ids.count].filter(Boolean);
+
+      const field = h("div", "wt-tags__field");
+      this.control = h("div", "wt-tags__control");
+      const values = h("div", "wt-tags__values");
+      // role=list keeps the list semantics in Safari, which drops them from list-style:none lists.
+      this.chipList = h("ul", "wt-tags__chips", { role: "list", "aria-label": `Added ${this.nounPlural}` });
+      input.replaceWith(field);
+      values.append(this.chipList, input);
+
+      this.clearButton = h("button", "wt-tags__clear", { type: "button", "aria-label": `Clear all ${this.nounPlural}` });
+      this.clearButton.hidden = true;
+      this.clearButton.append(svgIcon(ICON_CROSS, 14));
+      const actions = h("div", "wt-tags__actions");
+      actions.append(this.clearButton);
+      this.control.append(values, actions);
+
+      this.popup = h("div", "wt-tags__popup");
+      this.popup.hidden = true;
+      this.listbox = h("ul", "wt-tags__listbox", { id: this.ids.list, role: "listbox", "aria-label": `Suggested ${this.nounPlural}` });
+      this.popup.append(this.listbox);
+      field.append(this.control, this.popup);
+
+      const foot = h("div", "wt-tags__foot");
+      this.errorEl = h("p", "wt-tags__error", { id: this.ids.error });
+      this.errorEl.hidden = true;
+      this.countEl = h("p", "wt-tags__count", { id: this.ids.count });
+      foot.append(this.errorEl, this.countEl);
+
+      this.valuesOut = h("div", "wt-tags__values-out");
+      this.valuesOut.hidden = true;
+      this.live = h("div", "wt-tags__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(foot, this.valuesOut, this.live);
+
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("autocapitalize", "off");
+      input.setAttribute("spellcheck", "false");
+      input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /** The input is a combobox only while there is a list to pick from. */
+    syncComboRole() {
+      const { input } = this;
+      if (this.suggestions.length) {
+        input.setAttribute("role", "combobox");
+        input.setAttribute("aria-autocomplete", "list");
+        input.setAttribute("aria-controls", this.ids.list);
+        input.setAttribute("aria-expanded", String(this.isOpen));
+      } else {
+        for (const a of ["role", "aria-autocomplete", "aria-controls", "aria-expanded", "aria-activedescendant"]) input.removeAttribute(a);
+      }
+    }
+
+    /* ---------- public API ---------- */
+
+    get values() { return this.tags.slice(); }
+
+    setSuggestions(list) {
+      this.suggestions = list.map((s) => {
+        const item = typeof s === "string" ? { label: s } : s;
+        return { ...item, folded: fold(item.label) };
+      });
+      this.syncComboRole();
+      this.refreshSuggestions();
+    }
+
+    setValues(values) {
+      this.tags = [];
+      for (const raw of values) {
+        const r = this.check(raw);
+        if (r.kind === "ok") this.tags.push(r.value);
+      }
+      this.afterChange();
+    }
+
+    /** Tries to add one tag; returns { kind: "ok" | "duplicate" | "invalid" | "limit" | "empty", value, message }. */
+    add(raw) {
+      const result = this.addMany([raw]);
+      return result.skipped[0] || { kind: result.added.length ? "ok" : "empty", value: result.added[0] };
+    }
+
+    remove(value) {
+      const had = this.tags.includes(value);
+      if (!had) return;
+      this.tags = this.tags.filter((t) => t !== value);
+      this.clearError();
+      this.afterChange();
+      this.say(`Removed ${value}. ${this.countText()}.`);
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.ids.error, ...this.baseDescribedBy].join(" "));
+    }
+
+    clearError() {
+      if (this.errorEl.hidden) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      this.input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /** Checks the required rule (text still in the field counts as a pending tag). */
+    validate() {
+      // Text that cannot be a tag stays in the field with its message, and blocks.
+      if (this.input.value.trim() && !this.commitInput()) return false;
+      if (this.requiredMessage && this.tags.length === 0) {
+        this.setError(this.requiredMessage);
+        return false;
+      }
+      // A leftover "already added" or "limit" message says nothing about the tags that would be sent.
+      this.clearError();
+      return true;
+    }
+
+    open() {
+      if (this.disabled || !this.suggestions.length) return;
+      this.refreshSuggestions({ forceOpen: true });
+    }
+
+    close() {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.setActive(-1);
+      this.input.setAttribute("aria-expanded", "false");
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input } = this;
+      // While an input method is composing, the field holds unfinished text: wait for compositionend.
+      input.addEventListener("input", (e) => !e.isComposing && this.onInput());
+      input.addEventListener("compositionend", () => this.onInput());
+      input.addEventListener("keydown", (e) => this.onInputKey(e));
+      input.addEventListener("paste", (e) => this.onPaste(e));
+
+      // Presses on the field's padding or a chip's text keep focus in the text field.
+      this.control.addEventListener("mousedown", (e) => {
+        if (this.disabled || e.target === input || e.target.closest(".wt-tags__remove, .wt-tags__clear")) return;
+        e.preventDefault();
+      });
+      this.control.addEventListener("click", (e) => {
+        if (this.disabled || e.target.closest("button")) return;
+        input.focus();
+      });
+      this.clearButton.addEventListener("click", () => {
+        const n = this.tags.length;
+        this.tags = [];
+        this.afterChange();
+        input.focus();
+        this.say(`Removed all ${n} ${n === 1 ? this.noun : this.nounPlural}.`);
+      });
+
+      this.chipList.addEventListener("click", (e) => {
+        const button = e.target.closest(".wt-tags__remove");
+        if (button) this.removeChip(button, "next");
+      });
+      this.chipList.addEventListener("keydown", (e) => this.onChipKey(e));
+
+      // The popup never takes focus: keep it in the field while clicking options.
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault());
+      this.listbox.addEventListener("click", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        this.root.classList.remove("wt-tags--keyboard");
+        this.pick(this.filtered[Number(li.dataset.index)]);
+        if (document.activeElement !== input) input.focus();
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        const i = Number(li.dataset.index);
+        if (i !== this.activeIndex || this.root.classList.contains("wt-tags--keyboard")) {
+          this.root.classList.remove("wt-tags--keyboard");
+          this.setActive(i, { scroll: false });
+        }
+      });
+
+      // Leaving the whole widget (Tab away, click elsewhere) closes the list and keeps typed text.
+      this.root.addEventListener("focusout", (e) => {
+        if (this.root.contains(e.relatedTarget)) return;
+        this.close();
+        if (this.addOnBlur && this.input.value.trim() && !this.disabled) this.commitInput();
+      });
+      window.addEventListener("resize", () => this.isOpen && this.placePopup());
+    }
+
+    onInput() {
+      if (this.disabled) return;
+      this.clearError();
+      const value = this.input.value;
+      if (HAS_DELIMITER.test(value)) this.consume(value, { all: false });
+      this.root.classList.add("wt-tags--keyboard");
+      this.refreshSuggestions();
+      this.scheduleResultAnnouncement();
+    }
+
+    onPaste(e) {
+      if (this.disabled) return;
+      const text = (e.clipboardData || window.clipboardData).getData("text");
+      if (!HAS_DELIMITER.test(text)) return; // a single value pastes into the field as usual
+      e.preventDefault();
+      const v = this.input.value;
+      const start = this.input.selectionStart ?? v.length;
+      const end = this.input.selectionEnd ?? start;
+      this.consume(v.slice(0, start) + text + v.slice(end), { all: true });
+      this.refreshSuggestions();
+    }
+
+    onInputKey(e) {
+      if (this.disabled || e.isComposing) return;
+      const k = e.key;
+      const caretAtStart = this.input.selectionStart === 0 && this.input.selectionEnd === 0;
+      const move = (fn) => {
+        e.preventDefault();
+        if (!this.suggestions.length) return;
+        this.root.classList.add("wt-tags--keyboard");
+        if (!this.isOpen) this.refreshSuggestions({ forceOpen: true });
+        if (this.filtered.length) this.setActive(fn(this.filtered.length));
+      };
+
+      if (k === "ArrowDown") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.open();
+          return;
+        }
+        move((len) => (this.activeIndex < 0 ? 0 : (this.activeIndex + 1) % len));
+      } else if (k === "ArrowUp") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.close();
+          return;
+        }
+        move((len) => (this.activeIndex <= 0 ? len - 1 : this.activeIndex - 1));
+      } else if (k === "Enter") {
+        if (this.isOpen && this.activeIndex >= 0) {
+          e.preventDefault();
+          this.pick(this.filtered[this.activeIndex]);
+        } else if (this.input.value.trim()) {
+          e.preventDefault(); // never submit the form with a half-typed tag
+          this.commitInput();
+        }
+      } else if (k === "Escape") {
+        if (this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close();
+        } else if (this.input.value) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.input.value = "";
+          this.clearError();
+          this.refreshSuggestions();
+        }
+      } else if (k === "Backspace") {
+        if (caretAtStart && !this.input.value && this.tags.length && !e.repeat) {
+          e.preventDefault();
+          this.remove(this.tags[this.tags.length - 1]);
+        }
+      } else if (k === "ArrowLeft") {
+        const last = this.chipButtons().at(-1);
+        if (caretAtStart && last && !e.shiftKey) {
+          e.preventDefault();
+          this.close();
+          last.focus();
+        }
+      } else if (k === "Tab") {
+        this.close();
+        if (this.input.value.trim() && this.addOnBlur) this.commitInput();
+      }
+    }
+
+    onChipKey(e) {
+      const button = e.target.closest(".wt-tags__remove");
+      if (!button) return;
+      const buttons = this.chipButtons();
+      const i = buttons.indexOf(button);
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        buttons[Math.max(0, i - 1)].focus();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        (buttons[i + 1] || this.input).focus();
+        if (!buttons[i + 1]) this.input.setSelectionRange(0, 0);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        buttons[0].focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        buttons[buttons.length - 1].focus();
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        this.removeChip(button, "previous");
+      } else if (e.key === "Delete") {
+        e.preventDefault();
+        this.removeChip(button, "next");
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        this.input.focus();
+      }
+    }
+
+    /* ---------- adding and removing ---------- */
+
+    /** The rules a tag must pass, in the order a person would fix them. */
+    check(raw) {
+      const value = normalize(raw);
+      if (!value) return { kind: "empty", value };
+      const existing = this.tags.find((t) => fold(t) === fold(value));
+      if (existing) return { kind: "duplicate", value: existing, message: `“${existing}” is already added.` };
+      if (Array.from(value).length > this.maxLength) {
+        return { kind: "invalid", value, message: `“${clip(value)}” is too long (${Array.from(value).length} of ${this.maxLength} characters).` };
+      }
+      if (!this.pattern.test(value)) return { kind: "invalid", value, message: `“${clip(value)}”: ${this.patternMessage}` };
+      if (this.tags.length >= this.max) {
+        return { kind: "limit", value, message: `Limit of ${this.max} reached. Remove a ${this.noun} to add another.` };
+      }
+      return { kind: "ok", value };
+    }
+
+    /** Adds every fragment that passes; reports the rest in one message. */
+    addMany(fragments) {
+      const added = [];
+      const skipped = [];
+      for (const raw of fragments) {
+        const r = this.check(raw);
+        if (r.kind === "ok") {
+          this.tags.push(r.value);
+          added.push(r.value);
+        } else if (r.kind !== "empty") {
+          skipped.push({ ...r, raw });
+        }
+      }
+      if (added.length) this.afterChange();
+      for (const s of skipped) if (s.kind === "duplicate") this.flashChip(s.value);
+
+      const parts = [];
+      if (added.length === 1) parts.push(`Added ${added[0]}.`);
+      else if (added.length > 1) parts.push(`Added ${added.length} ${this.nounPlural}: ${added.join(", ")}.`);
+      if (added.length) parts.push(`${this.countText()}.`);
+      if (skipped.length) {
+        const message = this.skipMessage(skipped);
+        this.setError(message);
+        parts.push(message);
+      } else if (added.length) {
+        this.clearError();
+      }
+      if (parts.length) this.say(parts.join(" "));
+      return { added, skipped };
+    }
+
+    /** One message for everything that was left out, so a long paste does not repeat itself. */
+    skipMessage(skipped) {
+      const by = (kind) => skipped.filter((s) => s.kind === kind);
+      const names = (list) => {
+        const shown = list.slice(0, 3).map((s) => `“${clip(s.value)}”`).join(", ");
+        return list.length > 3 ? `${shown} and ${list.length - 3} more` : shown;
+      };
+      const out = [];
+      const dup = by("duplicate");
+      if (dup.length === 1) out.push(dup[0].message);
+      else if (dup.length) out.push(`${dup.length} were already added: ${names(dup)}.`);
+      const bad = by("invalid");
+      if (bad.length === 1) out.push(bad[0].message);
+      else if (bad.length) out.push(`${bad[0].message} Also not valid: ${names(bad.slice(1))}.`);
+      const over = by("limit");
+      if (over.length === 1) out.push(over[0].message);
+      else if (over.length) out.push(`Limit of ${this.max} reached. ${over.length} left out: ${names(over)}. Remove a ${this.noun} to add more.`);
+      return out.join(" ");
+    }
+
+    /** Splits typed or pasted text on delimiters. Without `all`, text after the last delimiter stays in the field. */
+    consume(text, { all }) {
+      const fragments = text.split(SPLIT);
+      const rest = all ? "" : fragments.pop();
+      const { skipped } = this.addMany(fragments);
+      // A rejected fragment goes back into the field so it can be fixed, unless more text follows it.
+      // Several left out by the limit are named in the message instead; one is put back.
+      const over = skipped.filter((s) => s.kind === "limit");
+      const fixable = skipped.find((s) => s.kind === "invalid") || (over.length === 1 ? over[0] : null);
+      this.input.value = rest.trim() ? rest : fixable ? fixable.raw.trim() : "";
+    }
+
+    /** Commits whatever is in the field. Duplicates clear it; invalid text stays so it can be edited. */
+    commitInput() {
+      const { added, skipped } = this.addMany([this.input.value]);
+      const kept = skipped.find((s) => s.kind === "invalid" || s.kind === "limit");
+      if (!kept) this.input.value = "";
+      this.close();
+      this.refreshSuggestions();
+      return added.length > 0 || !kept;
+    }
+
+    pick(suggestion) {
+      if (!suggestion) return;
+      const { skipped } = this.addMany([suggestion.label]);
+      if (!skipped.length) this.input.value = "";
+      this.close();
+      this.refreshSuggestions();
+    }
+
+    /** Remove the chip owning `button`, then put focus somewhere sensible, never on <body>. */
+    removeChip(button, prefer) {
+      if (this.disabled) return;
+      const buttons = this.chipButtons();
+      const i = buttons.indexOf(button);
+      this.remove(button.dataset.value);
+      const after = this.chipButtons();
+      const target = prefer === "previous" ? after[i - 1] || after[i] : after[i] || after[i - 1];
+      if (prefer === "next" && !after[i]) this.input.focus();
+      else (target || this.input).focus();
+    }
+
+    afterChange() {
+      this.renderChips();
+      this.syncSummary();
+      this.refreshSuggestions();
+      if (this.root.classList.contains("is-invalid") && this.requiredMessage && this.tags.length) this.clearError();
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { values: this.values } }));
+    }
+
+    /* ---------- rendering ---------- */
+
+    countText() {
+      const n = this.tags.length;
+      const word = n === 1 && !Number.isFinite(this.max) ? this.noun : this.nounPlural;
+      return Number.isFinite(this.max) ? `${n} of ${this.max} ${word}` : `${n} ${word}`;
+    }
+
+    chipButtons() {
+      return Array.from(this.chipList.querySelectorAll(".wt-tags__remove"));
+    }
+
+    renderChips() {
+      const frag = document.createDocumentFragment();
+      for (const tag of this.tags) {
+        const li = h("li", "wt-tags__chip");
+        li.dataset.value = tag;
+        const text = h("span", "wt-tags__chip-text");
+        text.textContent = tag;
+        text.title = tag;
+        li.append(text);
+        if (!this.disabled) {
+          const button = h("button", "wt-tags__remove", { type: "button", "aria-label": `Remove ${tag}` });
+          button.dataset.value = tag;
+          button.append(svgIcon(ICON_CROSS, 12));
+          li.append(button);
+        }
+        frag.append(li);
+      }
+      this.chipList.replaceChildren(frag);
+    }
+
+    flashChip(tag) {
+      const chip = Array.from(this.chipList.children).find((li) => li.dataset.value === tag);
+      if (!chip) return;
+      chip.classList.add("is-dup");
+      setTimeout(() => chip.classList.remove("is-dup"), DUP_FLASH);
+    }
+
+    syncSummary() {
+      const n = this.tags.length;
+      this.countEl.textContent = this.countText();
+      this.countEl.classList.toggle("is-full", n >= this.max);
+      this.clearButton.hidden = this.disabled || n === 0;
+      this.input.placeholder = n === 0 ? this.basePlaceholder : n < this.max && !this.disabled ? `Add another ${this.noun}` : "";
+      if (this.name) {
+        this.valuesOut.replaceChildren(
+          ...this.tags.map((t) => {
+            const field = h("input", "", { type: "hidden", name: this.name });
+            field.value = t;
+            return field;
+          })
+        );
+      }
+    }
+
+    /** Suggestions that match the text and are not already added. Opens while there is text, or when forced. */
+    refreshSuggestions({ forceOpen = false } = {}) {
+      if (!this.suggestions.length) return;
+      const q = fold(normalize(this.input.value));
+      const taken = new Set(this.tags.map(fold));
+      let list = this.suggestions.filter((s) => !taken.has(s.folded) && (!q || s.folded.includes(q)));
+      if (q) list = list.map((s, i) => ({ s, i, rank: s.folded.startsWith(q) ? 0 : 1 })).sort((a, b) => a.rank - b.rank || a.i - b.i).map((x) => x.s);
+      this.filtered = list.slice(0, MAX_SUGGESTIONS);
+      this.renderOptions(q);
+      const show = !this.disabled && this.filtered.length > 0 && (forceOpen || (this.isOpen && !!q) || (!!q && document.activeElement === this.input));
+      if (show) {
+        this.isOpen = true;
+        this.popup.hidden = false;
+        this.input.setAttribute("aria-expanded", "true");
+        this.placePopup();
+      } else {
+        this.isOpen = false;
+        this.popup.hidden = true;
+        this.input.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    renderOptions(query) {
+      const frag = document.createDocumentFragment();
+      this.filtered.forEach((s, i) => {
+        const li = h("li", "wt-tags__option", { role: "option", id: `${this.ids.list}-${i}`, "aria-selected": "false" });
+        li.dataset.index = String(i);
+        const label = h("span", "wt-tags__option-label");
+        appendHighlighted(label, s.label, query);
+        li.append(label);
+        if (s.count != null) {
+          const meta = h("span", "wt-tags__option-meta");
+          meta.textContent = `${s.count} ${s.count === 1 ? "article" : "articles"}`;
+          li.append(meta);
+        }
+        frag.append(li);
+      });
+      this.listbox.replaceChildren(frag);
+      this.activeIndex = -1;
+      this.input.removeAttribute("aria-activedescendant");
+    }
+
+    setActive(index, { scroll = true } = {}) {
+      const prev = this.listbox.querySelector(".is-active");
+      if (prev) {
+        prev.classList.remove("is-active");
+        prev.setAttribute("aria-selected", "false");
+      }
+      this.activeIndex = index;
+      const li = index >= 0 ? this.listbox.children[index] : null;
+      if (!li) {
+        this.input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      li.classList.add("is-active");
+      li.setAttribute("aria-selected", "true");
+      this.input.setAttribute("aria-activedescendant", li.id);
+      if (scroll) {
+        const top = li.offsetTop;
+        const bottom = top + li.offsetHeight;
+        if (top < this.listbox.scrollTop) this.listbox.scrollTop = top;
+        else if (bottom > this.listbox.scrollTop + this.listbox.clientHeight) this.listbox.scrollTop = bottom - this.listbox.clientHeight;
+      }
+    }
+
+    /** Open below the field, or above it when there is clearly more room there (data-placement="below" never flips). */
+    placePopup() {
+      this.popup.classList.remove("is-above");
+      if (this.root.dataset.placement === "below") return;
+      const field = this.control.getBoundingClientRect();
+      const height = this.popup.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.popup.classList.add("is-above");
+    }
+
+    /* ---------- announcements ---------- */
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+
+    scheduleResultAnnouncement() {
+      clearTimeout(this.announceTimer);
+      this.announceTimer = setTimeout(() => {
+        if (!this.isOpen) return;
+        const n = this.filtered.length;
+        this.say(`${n} suggested ${n === 1 ? this.noun : this.nounPlural}.`);
+      }, ANNOUNCE_DELAY);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-tags]").forEach((root) => {
+      if (!root.wtTags && root.querySelector(".wt-tags__input")) new TagInput(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const form = document.getElementById("sp-form");
+  const saved = document.getElementById("sp-saved");
+  const tags = form.querySelector("[data-wt-tags]");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const api = tags.wtTags;
+    saved.textContent = "";
+    if (!api.validate()) {
+      tags.querySelector(".wt-tags__input").focus();
+      return;
+    }
+    const n = new FormData(form).getAll("topics").length;
+    saved.textContent = `Saved ${n} ${n === 1 ? "topic" : "topics"}.`;
+  });
+  tags.addEventListener("wt-change", () => { saved.textContent = ""; });
+  // The live example starts with its suggestions open so the page shows them. The first press anywhere else shuts
+  // them, as leaving the field would (the component settles on focus leaving; this field was never focused).
+  document.addEventListener("pointerdown", (e) => {
+    const api = tags.wtTags;
+    if (api.isOpen && !tags.contains(e.target) && !tags.contains(document.activeElement)) api.close();
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

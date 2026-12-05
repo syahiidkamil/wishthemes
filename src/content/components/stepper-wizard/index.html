@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stepper / wizard · Plain Stock component</title>
+<meta name="description" content="A multi-step form with a step indicator: each step is checked before the next, an error summary links to the fields, finished steps can be revisited, a review step lists the answers, and focus moves to each step's heading.">
+<style>
+/* component: start (tokens, then the stepper) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-stepper {
+  container: wt-stepper / inline-size;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-stepper *,
+.wt-stepper *::before,
+.wt-stepper *::after { box-sizing: border-box; }
+
+/* ---- The step list ---- */
+.wt-stepper__steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-stepper__item {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
+/* The line to the step before: accent once that step is done. */
+.wt-stepper__item + .wt-stepper__item::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  right: calc(50% + 20px); /* from the edge of the marker before to the edge of this one, never across a marker */
+  left: calc(-50% + 20px);
+  height: 2px;
+  background: var(--wt-border);
+}
+.wt-stepper__item.has-done + .wt-stepper__item::before { background: var(--wt-accent); }
+.wt-stepper__step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  max-width: 100%;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 1);
+  font: inherit;
+  color: var(--wt-text);
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.wt-stepper__step[aria-disabled="true"] { color: var(--wt-muted); cursor: default; }
+.wt-stepper__step:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-stepper__marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-muted);
+  background: var(--wt-bg);
+  border: 2px solid var(--wt-border-strong);
+  border-radius: 50%;
+}
+.wt-stepper__item.is-current .wt-stepper__marker { color: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-stepper__item.is-complete .wt-stepper__marker { color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-stepper__item.is-error .wt-stepper__marker { color: var(--wt-danger); border-color: var(--wt-danger); }
+.wt-stepper__label { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.wt-stepper__item.is-current .wt-stepper__name { font-weight: 600; }
+.wt-stepper__tag { font-size: 12px; line-height: 16px; color: var(--wt-muted); }
+.wt-stepper__tag:empty { display: none; }
+
+/* ---- A step ---- */
+.wt-stepper__panel,
+.wt-stepper__done { margin-top: calc(var(--wt-space) * 8); }
+.wt-stepper__panel[hidden],
+.wt-stepper__done[hidden],
+.wt-stepper__nav[hidden],
+.wt-stepper__btn[hidden] { display: none; }
+.wt-stepper__title {
+  margin: 0 0 calc(var(--wt-space) * 4);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.wt-stepper__title:focus-visible,
+.wt-stepper__done:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 4px;
+  border-radius: var(--wt-radius-sm);
+}
+.wt-stepper__eyebrow {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--wt-muted);
+}
+
+/* ---- Fields (what a step needs, nothing more) ---- */
+.wt-stepper__field,
+.wt-stepper__group {
+  min-width: 0;
+  margin: 0 0 calc(var(--wt-space) * 5);
+  padding: 0;
+  border: 0;
+}
+.wt-stepper__field > label:not(.wt-stepper__check),
+.wt-stepper__group > legend {
+  display: block;
+  margin-bottom: var(--wt-space);
+  padding: 0;
+  font-weight: 600;
+}
+.wt-stepper__hint { margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+.wt-stepper__field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-stepper__field textarea { min-height: 96px; padding-top: calc(var(--wt-space) * 2); padding-bottom: calc(var(--wt-space) * 2); resize: vertical; }
+.wt-stepper__field :is(input, select, textarea)::placeholder { color: var(--wt-muted); opacity: 1; }
+.wt-stepper__field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):hover { border-color: var(--wt-text); }
+.wt-stepper :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-stepper__field.is-invalid :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-color: var(--wt-danger); }
+.wt-stepper__prefixed { display: flex; align-items: stretch; }
+.wt-stepper__prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 calc(var(--wt-space) * 3);
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border-strong);
+  border-right: 0;
+  border-radius: var(--wt-radius) 0 0 var(--wt-radius);
+}
+.wt-stepper__field .wt-stepper__prefixed input:not([type="checkbox"]):not([type="radio"]) {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 0 var(--wt-radius) var(--wt-radius) 0;
+}
+.wt-stepper__muted { color: var(--wt-muted); }
+.wt-stepper__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 3);
+  margin: 0 0 calc(var(--wt-space) * 2);
+  padding: calc(var(--wt-space) * 3);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.wt-stepper__choice:hover { border-color: var(--wt-text); }
+.wt-stepper__choice:has(input:checked) { background: var(--wt-surface); border-color: var(--wt-accent); box-shadow: inset 0 0 0 1px var(--wt-accent); }
+.wt-stepper__choice input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--wt-accent); }
+.wt-stepper__choice-text { display: block; min-width: 0; }
+.wt-stepper__choice-name { display: block; font-weight: 600; }
+.wt-stepper__choice-note { display: block; color: var(--wt-muted); }
+.wt-stepper__check { display: flex; align-items: flex-start; gap: calc(var(--wt-space) * 3); }
+.wt-stepper__check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--wt-accent); }
+
+.wt-stepper__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 1.5) 0 0;
+  color: var(--wt-danger);
+}
+.wt-stepper__error svg { flex: none; margin-top: 3px; }
+
+.wt-stepper__alert {
+  margin: 0 0 calc(var(--wt-space) * 5);
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-danger);
+  border-left-width: 4px;
+  border-radius: var(--wt-radius);
+}
+.wt-stepper__alert:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-stepper__alert-title { margin: 0 0 var(--wt-space); font-weight: 600; color: var(--wt-danger); }
+.wt-stepper__alert-list { margin: 0; padding-left: calc(var(--wt-space) * 5); }
+.wt-stepper__alert-list a { color: var(--wt-text); text-underline-offset: 2px; }
+.wt-stepper__alert-list a:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; border-radius: var(--wt-radius-sm); }
+
+/* ---- Review ---- */
+.wt-stepper__review { margin: 0 0 calc(var(--wt-space) * 5); padding: 0; }
+.wt-stepper__row {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto;
+  gap: calc(var(--wt-space) * 3);
+  align-items: baseline;
+  padding: calc(var(--wt-space) * 2) 0;
+  border-top: 1px solid var(--wt-border);
+}
+.wt-stepper__row[hidden] { display: none; }
+.wt-stepper__row dt { margin: 0; color: var(--wt-muted); }
+.wt-stepper__row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.wt-stepper__row dd.is-empty { color: var(--wt-muted); }
+.wt-stepper__link {
+  padding: 0;
+  font: inherit;
+  color: var(--wt-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.wt-stepper__link:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; border-radius: var(--wt-radius-sm); }
+
+/* ---- Buttons ---- */
+.wt-stepper__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 6);
+}
+.wt-stepper__btn {
+  min-height: 36px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.wt-stepper__btn--primary {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border-color: var(--wt-accent);
+}
+.wt-stepper__btn[aria-disabled="true"] { cursor: not-allowed; opacity: 0.7; }
+.wt-stepper__btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+
+.wt-stepper__done {
+  padding: calc(var(--wt-space) * 4);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.wt-stepper__done-title { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); margin: 0 0 var(--wt-space); font-size: 16px; line-height: 24px; font-weight: 600; color: var(--wt-success); }
+.wt-stepper__done p { margin: 0; }
+.wt-stepper__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Narrow: only the current step keeps its name on screen (the others are still read out) ---- */
+@container wt-stepper (max-width: 520px) {
+  .wt-stepper__item:not(.is-current) .wt-stepper__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .wt-stepper__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .wt-stepper__row dt { grid-column: 1 / -1; }
+}
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-stepper__field :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-height: 44px; }
+  .wt-stepper__btn { min-height: 44px; }
+  .wt-stepper__step { min-height: 44px; }
+  .wt-stepper__link { min-height: 44px; }
+  /* The whole label is the target; the 18px box sits in the middle of it. */
+  .wt-stepper__check { align-items: center; min-height: 44px; }
+  .wt-stepper__check input { margin: 0; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form { max-width: 560px; min-width: 0; }
+.sp-state--narrow .sp-frame { width: 288px; }
+.sp-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+@media (max-width: 560px) {
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Stepper / wizard</h1>
+      <p>A form split into steps, with a list that shows where you are. Next checks the step you are on and says what is wrong; Back never loses an answer; the last step shows everything for a final look. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <div class="sp-form">
+        <!-- component: start (a form with one section per step; the script builds the step list, the buttons and the status region) -->
+        <form class="wt-stepper" id="setup" data-wt-stepper data-submit-label="Create workspace" aria-label="Set up a workspace">
+          <section class="wt-stepper__panel" data-step="Workspace">
+            <h3 class="wt-stepper__title">Name your workspace</h3>
+            <div class="wt-stepper__field">
+              <label for="ws-name">Workspace name</label>
+              <input id="ws-name" name="name" type="text" required minlength="3" maxlength="40" autocomplete="organization" data-msg-required="Enter a workspace name." data-msg-invalid="Use at least 3 characters.">
+            </div>
+            <div class="wt-stepper__field">
+              <label for="ws-slug">Address</label>
+              <p class="wt-stepper__hint" id="ws-slug-hint">Lowercase letters, numbers and hyphens. You can change it later.</p>
+              <div class="wt-stepper__prefixed">
+                <span class="wt-stepper__prefix" aria-hidden="true">fieldnote.example/</span>
+                <input id="ws-slug" name="slug" type="text" required pattern="[a-z0-9\-]{3,30}" autocomplete="off" spellcheck="false" aria-describedby="ws-slug-hint" data-msg-required="Choose an address." data-msg-invalid="Use 3 to 30 lowercase letters, numbers or hyphens.">
+              </div>
+            </div>
+            <div class="wt-stepper__field">
+              <label for="ws-zone">Time zone</label>
+              <select id="ws-zone" name="zone" required data-msg-required="Choose a time zone.">
+                <option value="">Choose a time zone</option>
+                <option value="Asia/Jakarta">Jakarta (UTC+7)</option>
+                <option value="Europe/Berlin">Berlin (UTC+1)</option>
+                <option value="America/New_York">New York (UTC-5)</option>
+                <option value="Australia/Sydney">Sydney (UTC+11)</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="wt-stepper__panel" data-step="Plan">
+            <h3 class="wt-stepper__title">Choose a plan</h3>
+            <fieldset class="wt-stepper__group">
+              <legend>Plan</legend>
+              <label class="wt-stepper__choice"><input type="radio" name="plan" value="free" data-label="Free" required data-msg-required="Choose a plan."><span class="wt-stepper__choice-text"><span class="wt-stepper__choice-name">Free</span><span class="wt-stepper__choice-note">1 person, 3 notebooks. $0.</span></span></label>
+              <label class="wt-stepper__choice"><input type="radio" name="plan" value="team" data-label="Team"><span class="wt-stepper__choice-text"><span class="wt-stepper__choice-name">Team</span><span class="wt-stepper__choice-note">Unlimited notebooks. $8 per person per month.</span></span></label>
+              <label class="wt-stepper__choice"><input type="radio" name="plan" value="business" data-label="Business"><span class="wt-stepper__choice-text"><span class="wt-stepper__choice-name">Business</span><span class="wt-stepper__choice-note">Single sign-on and audit log. $19 per person per month.</span></span></label>
+            </fieldset>
+            <div class="wt-stepper__field" id="seats-field" hidden>
+              <label for="ws-seats">People</label>
+              <input id="ws-seats" name="seats" type="number" min="1" max="50" step="1" value="3" required data-msg-required="Enter how many people." data-msg-invalid="Enter a whole number from 1 to 50.">
+            </div>
+          </section>
+
+          <section class="wt-stepper__panel" data-step="Invite" data-optional>
+            <h3 class="wt-stepper__title">Invite your team</h3>
+            <div class="wt-stepper__field">
+              <label for="ws-invites">Email addresses</label>
+              <p class="wt-stepper__hint" id="ws-invites-hint">One per line. Optional: you can invite people later.</p>
+              <textarea id="ws-invites" name="invites" aria-describedby="ws-invites-hint" data-validate="emails" spellcheck="false" placeholder="ada@example.test"></textarea>
+            </div>
+          </section>
+
+          <section class="wt-stepper__panel" data-step="Review">
+            <h3 class="wt-stepper__title">Check and create</h3>
+            <dl class="wt-stepper__review">
+              <div class="wt-stepper__row"><dt>Name</dt><dd data-value-of="name"></dd><button type="button" class="wt-stepper__link" data-goto="0">Change<span class="wt-stepper__sr"> name</span></button></div>
+              <div class="wt-stepper__row"><dt>Address</dt><dd><span class="wt-stepper__muted">fieldnote.example/</span><span data-value-of="slug"></span></dd><button type="button" class="wt-stepper__link" data-goto="0">Change<span class="wt-stepper__sr"> address</span></button></div>
+              <div class="wt-stepper__row"><dt>Time zone</dt><dd data-value-of="zone"></dd><button type="button" class="wt-stepper__link" data-goto="0">Change<span class="wt-stepper__sr"> time zone</span></button></div>
+              <div class="wt-stepper__row"><dt>Plan</dt><dd data-value-of="plan"></dd><button type="button" class="wt-stepper__link" data-goto="1">Change<span class="wt-stepper__sr"> plan</span></button></div>
+              <div class="wt-stepper__row" id="row-people"><dt>People</dt><dd data-value-of="seats"></dd><button type="button" class="wt-stepper__link" data-goto="1">Change<span class="wt-stepper__sr"> number of people</span></button></div>
+              <div class="wt-stepper__row"><dt>Invites</dt><dd data-value-of="invites"></dd><button type="button" class="wt-stepper__link" data-goto="2">Change<span class="wt-stepper__sr"> invites</span></button></div>
+              <div class="wt-stepper__row"><dt>Total</dt><dd id="total" role="status"></dd><span></span></div>
+            </dl>
+            <div class="wt-stepper__field">
+              <label class="wt-stepper__check"><input type="checkbox" name="terms" value="yes" required data-msg-required="Accept the terms to create the workspace."><span>I accept the terms of service</span></label>
+            </div>
+          </section>
+
+          <section class="wt-stepper__done" aria-labelledby="done-title">
+            <p class="wt-stepper__done-title" id="done-title">Workspace created</p>
+            <p id="done-text"></p>
+          </section>
+        </form>
+        <!-- component: end -->
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Through the fields, then the step list is before them and the buttons after</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>In a field, same as Next (or Create on the last step)</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>On a finished step in the list, go back to it</td></tr>
+            <tr><th scope="row">Next</th><td>Checks this step. If something is wrong, the summary takes focus and each line jumps to its field</td></tr>
+            <tr><th scope="row">Back</th><td>Never checks, never loses an answer</td></tr>
+            <tr><th scope="row">Change</th><td>On the last step, goes back to the step that holds that answer</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>First step</strong> <span>Current marker ringed in the accent colour; the others wait. No Back button yet.</span></figcaption>
+          <form class="wt-stepper" data-wt-stepper aria-label="Sign-up, first step">
+            <section class="wt-stepper__panel" data-step="Account">
+              <h4 class="wt-stepper__title">Your account</h4>
+              <div class="wt-stepper__field"><label for="a-email">Email</label><input id="a-email" name="email" type="email" required data-msg-required="Enter your email." data-msg-invalid="Enter an email like name@example.com."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Profile">
+              <h4 class="wt-stepper__title">About you</h4>
+              <div class="wt-stepper__field"><label for="a-name">Your name</label><input id="a-name" name="name" type="text" required data-msg-required="Enter your name."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Confirm">
+              <h4 class="wt-stepper__title">Confirm</h4>
+              <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" required data-msg-required="Tick the box to continue."><span>Everything looks right</span></label></div>
+            </section>
+          </form>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Second step</strong> <span>The first step shows a check and is a button: it can be revisited. Back appears.</span></figcaption>
+          <form class="wt-stepper" data-wt-stepper data-start="2" aria-label="Sign-up, second step">
+            <section class="wt-stepper__panel" data-step="Account">
+              <h4 class="wt-stepper__title">Your account</h4>
+              <div class="wt-stepper__field"><label for="b-email">Email</label><input id="b-email" name="email" type="email" required value="ada@example.test" data-msg-required="Enter your email." data-msg-invalid="Enter an email like name@example.com."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Profile">
+              <h4 class="wt-stepper__title">About you</h4>
+              <div class="wt-stepper__field"><label for="b-name">Your name</label><input id="b-name" name="name" type="text" required data-msg-required="Enter your name."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Confirm">
+              <h4 class="wt-stepper__title">Confirm</h4>
+              <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" required data-msg-required="Tick the box to continue."><span>Everything looks right</span></label></div>
+            </section>
+          </form>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Next with a problem</strong> <span>A summary at the top of the step, a message at the field, and focus on the summary. Each line links to its field.</span></figcaption>
+          <form class="wt-stepper" data-wt-stepper data-start="2" data-demo="errors" aria-label="Sign-up, with errors">
+            <section class="wt-stepper__panel" data-step="Account">
+              <h4 class="wt-stepper__title">Your account</h4>
+              <div class="wt-stepper__field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required value="ada@example.test" data-msg-required="Enter your email." data-msg-invalid="Enter an email like name@example.com."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Profile">
+              <h4 class="wt-stepper__title">About you</h4>
+              <div class="wt-stepper__field"><label for="c-name">Your name</label><input id="c-name" name="name" type="text" required data-msg-required="Enter your name."></div>
+              <div class="wt-stepper__field"><label for="c-code">Invite code</label><input id="c-code" name="code" type="text" required value="12 34" pattern="[0-9]{4}" data-msg-invalid="The code is four digits, with no spaces."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Confirm">
+              <h4 class="wt-stepper__title">Confirm</h4>
+              <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" required data-msg-required="Tick the box to continue."><span>Everything looks right</span></label></div>
+            </section>
+          </form>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Problem left behind</strong> <span>After going back, the step that still has errors keeps a red "!" in the list and "has errors" for a screen reader.</span></figcaption>
+          <form class="wt-stepper" data-wt-stepper data-start="2" data-demo="left-behind" aria-label="Sign-up, error left behind">
+            <section class="wt-stepper__panel" data-step="Account">
+              <h4 class="wt-stepper__title">Your account</h4>
+              <div class="wt-stepper__field"><label for="d-email">Email</label><input id="d-email" name="email" type="email" required value="ada@example.test" data-msg-required="Enter your email." data-msg-invalid="Enter an email like name@example.com."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Profile">
+              <h4 class="wt-stepper__title">About you</h4>
+              <div class="wt-stepper__field"><label for="d-name">Your name</label><input id="d-name" name="name" type="text" required data-msg-required="Enter your name."></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Confirm">
+              <h4 class="wt-stepper__title">Confirm</h4>
+              <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" required data-msg-required="Tick the box to continue."><span>Everything looks right</span></label></div>
+            </section>
+          </form>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Last step</strong> <span>The answers, each with a Change button to the step that holds it. The main button now creates.</span></figcaption>
+          <form class="wt-stepper" data-wt-stepper data-start="3" data-submit-label="Create account" aria-label="Sign-up, last step">
+            <section class="wt-stepper__panel" data-step="Account">
+              <h4 class="wt-stepper__title">Your account</h4>
+              <div class="wt-stepper__field"><label for="e-email">Email</label><input id="e-email" name="email" type="email" required value="ada@example.test"></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Profile">
+              <h4 class="wt-stepper__title">About you</h4>
+              <div class="wt-stepper__field"><label for="e-name">Your name</label><input id="e-name" name="name" type="text" required value="Ada Okafor"></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Confirm">
+              <h4 class="wt-stepper__title">Confirm</h4>
+              <dl class="wt-stepper__review">
+                <div class="wt-stepper__row"><dt>Email</dt><dd data-value-of="email"></dd><button type="button" class="wt-stepper__link" data-goto="0">Change<span class="wt-stepper__sr"> email</span></button></div>
+                <div class="wt-stepper__row"><dt>Name</dt><dd data-value-of="name"></dd><button type="button" class="wt-stepper__link" data-goto="1">Change<span class="wt-stepper__sr"> name</span></button></div>
+              </dl>
+              <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" required data-msg-required="Tick the box to continue."><span>Everything looks right</span></label></div>
+            </section>
+          </form>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Sending</strong> <span>The buttons stop and the main one says what is happening. The form is marked busy.</span></figcaption>
+          <form class="wt-stepper" data-wt-stepper data-start="3" data-demo="busy" data-submit-label="Create account" aria-label="Sign-up, sending">
+            <section class="wt-stepper__panel" data-step="Account">
+              <h4 class="wt-stepper__title">Your account</h4>
+              <div class="wt-stepper__field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" required value="ada@example.test"></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Profile">
+              <h4 class="wt-stepper__title">About you</h4>
+              <div class="wt-stepper__field"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" required value="Ada Okafor"></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Confirm">
+              <h4 class="wt-stepper__title">Confirm</h4>
+              <dl class="wt-stepper__review">
+                <div class="wt-stepper__row"><dt>Email</dt><dd data-value-of="email"></dd><span></span></div>
+                <div class="wt-stepper__row"><dt>Name</dt><dd data-value-of="name"></dd><span></span></div>
+              </dl>
+              <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" checked required><span>Everything looks right</span></label></div>
+            </section>
+          </form>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Done</strong> <span>Every step shows a check, the steps give way to a confirmation, and focus moves to it.</span></figcaption>
+          <form class="wt-stepper" data-wt-stepper data-start="3" data-demo="done" aria-label="Sign-up, done">
+            <section class="wt-stepper__panel" data-step="Account">
+              <h4 class="wt-stepper__title">Your account</h4>
+              <div class="wt-stepper__field"><label for="g-email">Email</label><input id="g-email" name="email" type="email" required value="ada@example.test"></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Profile">
+              <h4 class="wt-stepper__title">About you</h4>
+              <div class="wt-stepper__field"><label for="g-name">Your name</label><input id="g-name" name="name" type="text" required value="Ada Okafor"></div>
+            </section>
+            <section class="wt-stepper__panel" data-step="Confirm">
+              <h4 class="wt-stepper__title">Confirm</h4>
+              <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" checked required><span>Everything looks right</span></label></div>
+            </section>
+            <section class="wt-stepper__done" aria-labelledby="g-done">
+              <p class="wt-stepper__done-title" id="g-done">Account created</p>
+              <p>Welcome, Ada. We sent a link to ada@example.test.</p>
+            </section>
+          </form>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>In a 288px column only the current step keeps its name on screen; the others are still read out.</span></figcaption>
+          <div class="sp-frame">
+            <form class="wt-stepper" data-wt-stepper data-start="2" aria-label="Sign-up, narrow">
+              <section class="wt-stepper__panel" data-step="Account">
+                <h4 class="wt-stepper__title">Your account</h4>
+                <div class="wt-stepper__field"><label for="h-email">Email</label><input id="h-email" name="email" type="email" required value="ada@example.test"></div>
+              </section>
+              <section class="wt-stepper__panel" data-step="Profile">
+                <h4 class="wt-stepper__title">About you</h4>
+                <div class="wt-stepper__field"><label for="h-name">Your name</label><input id="h-name" name="name" type="text" required></div>
+              </section>
+              <section class="wt-stepper__panel" data-step="Confirm">
+                <h4 class="wt-stepper__title">Confirm</h4>
+                <div class="wt-stepper__field"><label class="wt-stepper__check"><input type="checkbox" name="ok" required><span>Everything looks right</span></label></div>
+              </section>
+            </form>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_CHECK = ["M5 12l5 5l10 -10"];
+  const ICON_ALERT = ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"];
+  const STATUS_TEXT = { current: "current step", complete: "completed", error: "has errors", upcoming: "not started" };
+  const FIELD_SELECTOR = "input, select, textarea";
+  let uid = 0;
+
+  function h(tag, className, attrs = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function svgIcon(paths, size = 14) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+  const textOf = (node) => (node ? node.textContent.replace(/\s+/g, " ").trim() : "");
+
+  /**
+   * A <form> split into panels. Moving forward checks the panel you leave; moving back never does. The step list is
+   * an ordered list of buttons (not tabs: the steps are a sequence, not a set of views), the current one marked with
+   * aria-current="step". Focus goes to the new panel's heading, so a screen reader starts reading there.
+   */
+  class Stepper {
+    constructor(root) {
+      this.root = root;
+      this.id = root.id || `wt-stepper-${++uid}`;
+      this.panels = [...root.querySelectorAll(":scope > .wt-stepper__panel")];
+      this.done = root.querySelector(":scope > .wt-stepper__done");
+      this.n = this.panels.length;
+      this.submitLabel = root.dataset.submitLabel || "Finish";
+      this.validators = {};
+      this.errorOf = new Map(); // field -> { node, describedBy }
+      this.hasError = this.panels.map(() => false);
+      this.complete = this.panels.map(() => false);
+      this.current = 0;
+      this.reached = 0; // the furthest step shown so far
+      this.busy = false;
+      this.finished = false;
+      this.liveTimer = 0;
+
+      const start = Math.min(this.n, Math.max(1, parseInt(root.dataset.start, 10) || 1)) - 1;
+      for (let i = 0; i < start; i++) this.complete[i] = true;
+      this.current = start;
+      this.reached = start;
+
+      this.build();
+      this.bind();
+      this.render();
+      root.wtStepper = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root } = this;
+      if (!root.id) root.id = this.id;
+      // The browser would block the submit on a required field in a step that is not shown. Checking is done here, step by step.
+      root.noValidate = true;
+      this.list = h("ol", "wt-stepper__steps", { "aria-label": root.dataset.label || "Progress" });
+      this.items = this.panels.map((panel, i) => {
+        panel.id = panel.id || `${this.id}-panel-${i + 1}`;
+        const title = panel.querySelector(".wt-stepper__title");
+        title.id = title.id || `${panel.id}-title`;
+        title.setAttribute("tabindex", "-1");
+        panel.setAttribute("aria-labelledby", title.id);
+        const eyebrow = h("span", "wt-stepper__eyebrow");
+        eyebrow.textContent = `Step ${i + 1} of ${this.n}`;
+        title.prepend(eyebrow, " ");
+
+        const name = panel.dataset.step || textOf(title).replace(eyebrow.textContent, "").trim();
+        const optional = "optional" in panel.dataset;
+        const li = h("li", "wt-stepper__item");
+        const button = h("button", "wt-stepper__step", { type: "button" });
+        const marker = h("span", "wt-stepper__marker", { "aria-hidden": "true" });
+        const label = h("span", "wt-stepper__label");
+        const text = h("span", "wt-stepper__name");
+        text.textContent = name;
+        const tag = h("span", "wt-stepper__tag");
+        if (optional) tag.textContent = "Optional";
+        label.append(text, tag);
+        button.append(marker, label);
+        li.append(button);
+        this.list.append(li);
+        button.addEventListener("click", () => {
+          if (button.getAttribute("aria-disabled") !== "true") this.goTo(i);
+        });
+        return { li, button, marker, name, optional };
+      });
+
+      this.nav = h("div", "wt-stepper__nav");
+      this.backButton = h("button", "wt-stepper__btn", { type: "button" });
+      this.backButton.textContent = "Back";
+      this.nextButton = h("button", "wt-stepper__btn wt-stepper__btn--primary", { type: "submit" });
+      this.nav.append(this.backButton, this.nextButton);
+      this.live = h("div", "wt-stepper__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.prepend(this.list);
+      root.append(this.nav, this.live);
+      if (this.done) {
+        this.done.hidden = true;
+        this.done.setAttribute("tabindex", "-1");
+      }
+    }
+
+    /* ---------- public API ---------- */
+
+    /** Name -> function(value, field) returning an error message, or "" when fine. Used by data-validate="name". */
+    setValidator(name, fn) { this.validators[name] = fn; }
+
+    get step() { return this.current; }
+
+    get data() {
+      const out = {};
+      for (const [k, v] of new FormData(this.root)) out[k] = v;
+      return out;
+    }
+
+    next(opts) {
+      if (this.current === this.n - 1) return this.submit(opts);
+      return this.goTo(this.current + 1, opts);
+    }
+
+    back(opts) { return this.goTo(this.current - 1, opts); }
+
+    /** Moving back is always allowed; moving forward checks the step you leave, and may go one past the furthest step reached. */
+    goTo(i, { focus = true } = {}) {
+      if (this.busy || this.finished || i === this.current || i < 0 || i >= this.n) return false;
+      if (i > this.current) {
+        if (i > this.reached + 1) return false;
+        // Every step on the way is checked, not only the one being left: an earlier answer may have changed.
+        if (!this.checkSteps(this.current, i - 1, { focus })) return false;
+      }
+      const from = this.current;
+      this.current = i;
+      this.reached = Math.max(this.reached, i);
+      this.render();
+      if (focus) this.panels[i].querySelector(".wt-stepper__title").focus();
+      this.emit("wt-step", { from, to: i });
+      return true;
+    }
+
+    /** Checks every step; when all pass, hands the answers to the page (wt-submit). Otherwise it shows the first that fails. */
+    submit({ focus = true } = {}) {
+      if (this.busy || this.finished) return false;
+      if (!this.checkSteps(0, this.n - 1, { focus })) return false;
+      this.render();
+      this.emit("wt-submit", { data: this.data });
+      return true;
+    }
+
+    /** Checks steps first to last in order and stops at the first that fails, moving there to show why. */
+    checkSteps(first, last, { focus }) {
+      for (let s = first; s <= last; s++) {
+        if (this.validateStep(s, { focus: false })) {
+          this.complete[s] = true;
+          continue;
+        }
+        if (s !== this.current) {
+          const from = this.current;
+          this.current = s;
+          this.render();
+          this.emit("wt-step", { from, to: s });
+        }
+        if (focus) this.panels[s].querySelector(".wt-stepper__alert").focus();
+        return false;
+      }
+      return true;
+    }
+
+    /** Disables the buttons and says why, while the page sends the answers. */
+    setBusy(message) {
+      this.busy = true;
+      this.root.setAttribute("aria-busy", "true");
+      this.nextButton.textContent = message;
+      this.nextButton.setAttribute("aria-disabled", "true");
+      this.backButton.setAttribute("aria-disabled", "true");
+      this.say(message);
+    }
+
+    clearBusy() {
+      this.busy = false;
+      this.root.removeAttribute("aria-busy");
+      this.nextButton.removeAttribute("aria-disabled");
+      this.backButton.removeAttribute("aria-disabled");
+      this.render();
+    }
+
+    /** All steps done: the panels and buttons go, the done panel shows and takes focus. */
+    finish({ focus = true } = {}) {
+      this.clearBusy();
+      this.finished = true;
+      this.complete.fill(true);
+      this.root.classList.add("is-done");
+      this.panels.forEach((p) => { p.hidden = true; });
+      this.nav.hidden = true;
+      if (this.done) {
+        this.done.hidden = false;
+        if (focus) this.done.focus();
+      }
+      this.render();
+      this.emit("wt-done", { data: this.data });
+    }
+
+    /** Checks one step's fields. Returns true when all pass; otherwise shows the messages and the summary. */
+    validateStep(i, { focus = true } = {}) {
+      const panel = this.panels[i];
+      this.clearErrors(panel);
+      const errors = [];
+      const seen = new Set();
+      for (const el of this.fieldsOf(panel)) {
+        if (el.type === "radio") {
+          if (seen.has(el.name)) continue;
+          seen.add(el.name);
+        }
+        const message = this.messageFor(el);
+        if (message) errors.push({ el, message });
+      }
+      this.hasError[i] = errors.length > 0;
+      if (!errors.length) {
+        this.render();
+        return true;
+      }
+      errors.forEach((e) => this.showFieldError(e.el, e.message));
+      const summary = this.showSummary(panel, errors);
+      this.render();
+      if (focus) summary.focus();
+      this.emit("wt-invalid", { step: i, errors: errors.map((e) => ({ name: e.el.name, message: e.message })) });
+      return false;
+    }
+
+    /* ---------- checking ---------- */
+
+    fieldsOf(panel) {
+      return [...panel.querySelectorAll(FIELD_SELECTOR)].filter((el) => this.isLive(el));
+    }
+
+    /** A field counts unless it is disabled or something between it and its step is hidden. The step itself may be hidden: only one is shown at a time. */
+    isLive(el) {
+      if (el.disabled || ["hidden", "button", "submit"].includes(el.type)) return false;
+      const panel = el.closest(".wt-stepper__panel");
+      for (let n = el; n && n !== panel; n = n.parentElement) if (n.hidden) return false;
+      return true;
+    }
+
+    /** The first thing wrong with a field, as a sentence, or "". Empty optional fields pass. */
+    messageFor(el) {
+      const d = el.dataset;
+      if (el.type === "radio") {
+        const group = [...this.root.querySelectorAll(`input[type="radio"]`)].filter((r) => r.name === el.name);
+        return group.some((r) => r.required) && !group.some((r) => r.checked) ? d.msgRequired || "Choose an option." : "";
+      }
+      const empty = el.type === "checkbox" ? !el.checked : el.value.trim() === "";
+      if (el.required && empty) return d.msgRequired || el.validationMessage;
+      if (empty) return "";
+      if (!el.validity.valid) return d.msgInvalid || el.validationMessage;
+      const fn = d.validate && this.validators[d.validate];
+      return fn ? fn(el.value, el) || "" : "";
+    }
+
+    errorHost(el) {
+      return el.type === "radio" ? el.closest("fieldset") || el.parentElement : el.closest(".wt-stepper__field") || el.parentElement;
+    }
+
+    showFieldError(el, message) {
+      const host = this.errorHost(el);
+      const existing = this.errorOf.get(el);
+      if (existing) {
+        existing.node.lastChild.textContent = message;
+        const link = el.closest(".wt-stepper__panel").querySelector(`.wt-stepper__alert a[href="#${el.id}"]`);
+        if (link) link.textContent = message;
+        return;
+      }
+      el.id = el.id || `${this.id}-f${++uid}`;
+      const node = h("p", "wt-stepper__error", { id: `${el.id}-error` });
+      node.append(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      host.append(node);
+      host.classList.add("is-invalid");
+      const target = el.type === "radio" ? host : el;
+      const describedBy = target.getAttribute("aria-describedby");
+      target.setAttribute("aria-describedby", [node.id, describedBy].filter(Boolean).join(" "));
+      if (el.type !== "radio") el.setAttribute("aria-invalid", "true");
+      this.errorOf.set(el, { node, describedBy, target });
+    }
+
+    clearFieldError(el) {
+      const e = this.errorOf.get(el);
+      if (!e) return;
+      e.node.remove();
+      if (e.describedBy) e.target.setAttribute("aria-describedby", e.describedBy);
+      else e.target.removeAttribute("aria-describedby");
+      el.removeAttribute("aria-invalid");
+      this.errorHost(el).classList.remove("is-invalid");
+      this.errorOf.delete(el);
+      const panel = el.closest(".wt-stepper__panel");
+      const link = panel.querySelector(`.wt-stepper__alert a[href="#${el.id}"]`);
+      if (link) link.parentElement.remove();
+      this.refreshSummary(panel);
+    }
+
+    clearErrors(panel) {
+      for (const el of [...this.errorOf.keys()]) if (panel.contains(el)) this.clearFieldError(el);
+      const summary = panel.querySelector(".wt-stepper__alert");
+      if (summary) summary.remove();
+    }
+
+    showSummary(panel, errors) {
+      let summary = panel.querySelector(".wt-stepper__alert");
+      if (summary) summary.remove();
+      summary = h("div", "wt-stepper__alert", { role: "alert", tabindex: "-1" });
+      const title = h("p", "wt-stepper__alert-title");
+      const list = h("ul", "wt-stepper__alert-list");
+      for (const { el, message } of errors) {
+        const li = h("li");
+        const a = h("a", "", { href: `#${el.id}` });
+        a.textContent = message;
+        li.append(a);
+        list.append(li);
+      }
+      summary.append(title, list);
+      panel.prepend(summary);
+      this.refreshSummary(panel);
+      return summary;
+    }
+
+    /** Fixes the summary's count after an entry is corrected, and drops the summary when nothing is left. */
+    refreshSummary(panel) {
+      const summary = panel.querySelector(".wt-stepper__alert");
+      if (!summary) return;
+      const n = summary.querySelectorAll("li").length;
+      if (!n) {
+        summary.remove();
+        const i = this.panels.indexOf(panel);
+        this.hasError[i] = false;
+        this.render();
+        return;
+      }
+      summary.querySelector(".wt-stepper__alert-title").textContent = `${n} ${n === 1 ? "thing needs" : "things need"} fixing before you continue`;
+    }
+
+    /* ---------- display ---------- */
+
+    statusOf(i) {
+      if (i === this.current && !this.finished) return "current";
+      if (this.hasError[i]) return "error";
+      if (this.complete[i]) return "complete";
+      return "upcoming";
+    }
+
+    render() {
+      this.panels.forEach((p, i) => { p.hidden = this.finished || i !== this.current; });
+      this.items.forEach((it, i) => {
+        const status = this.statusOf(i);
+        const reachable = i <= this.reached || this.complete[i];
+        it.li.className = `wt-stepper__item is-${status}${it.optional ? " is-optional" : ""}${this.complete[i] ? " has-done" : ""}`;
+        if (status === "current") it.button.setAttribute("aria-current", "step");
+        else it.button.removeAttribute("aria-current");
+        it.button.setAttribute("aria-disabled", String(!reachable && status !== "current"));
+        it.marker.replaceChildren(status === "complete" ? svgIcon(ICON_CHECK, 16) : status === "error" ? document.createTextNode("!") : document.createTextNode(String(i + 1)));
+        // The name carries the status, so it is read as "Plan, completed" even where the visible label is hidden.
+        const words = status === "upcoming" && i <= this.reached ? "not finished" : STATUS_TEXT[status];
+        it.button.setAttribute("aria-label", `${it.name}, ${words}${it.optional ? ", optional" : ""}`);
+      });
+      const last = this.current === this.n - 1;
+      this.backButton.hidden = this.current === 0;
+      if (!this.busy) this.nextButton.textContent = last ? this.submitLabel : "Next";
+      this.fillValues();
+    }
+
+    /** Elements with data-value-of="name" show that field's answer, for a review step. */
+    fillValues() {
+      for (const el of this.root.querySelectorAll("[data-value-of]")) {
+        const shown = this.display(el.dataset.valueOf);
+        el.textContent = shown || "Not set";
+        el.classList.toggle("is-empty", !shown);
+      }
+    }
+
+    display(name) {
+      const fields = [...this.root.querySelectorAll(FIELD_SELECTOR)].filter((f) => f.name === name && this.isLive(f));
+      const first = fields[0];
+      if (!first) return "";
+      if (first.type === "radio") {
+        const on = fields.find((f) => f.checked);
+        return on ? on.dataset.label || textOf(on.closest("label")) || on.value : "";
+      }
+      if (first.type === "checkbox") return first.checked ? "Yes" : "";
+      if (first.tagName === "SELECT") return first.selectedOptions[0] ? textOf(first.selectedOptions[0]) : "";
+      if (first.tagName === "TEXTAREA") return first.value.split("\n").map((l) => l.trim()).filter(Boolean).join(", ");
+      return first.value.trim();
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+
+    emit(name, detail) {
+      this.root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { root } = this;
+      root.addEventListener("submit", (e) => {
+        e.preventDefault();
+        this.next();
+      });
+      this.backButton.addEventListener("click", () => this.back());
+      // Correcting a field clears its message as soon as it is right; a field that is still wrong keeps it.
+      const recheck = (e) => {
+        const el = e.target.closest(FIELD_SELECTOR);
+        if (!el) return;
+        const group = el.type === "radio" ? [...root.querySelectorAll(`input[type="radio"]`)].filter((r) => r.name === el.name) : [el];
+        const flagged = group.find((f) => this.errorOf.has(f));
+        if (!flagged) return;
+        const message = this.messageFor(el);
+        if (!message) this.clearFieldError(flagged);
+        else this.showFieldError(flagged, message);
+      };
+      root.addEventListener("input", recheck);
+      root.addEventListener("change", recheck);
+      root.addEventListener("click", (e) => {
+        const goto = e.target.closest("[data-goto]");
+        if (goto) {
+          e.preventDefault();
+          this.goTo(Number(goto.dataset.goto));
+          return;
+        }
+        const link = e.target.closest(".wt-stepper__alert a");
+        if (link) {
+          e.preventDefault();
+          const field = root.querySelector(`[id="${link.getAttribute("href").slice(1)}"]`);
+          if (field) field.focus();
+        }
+      });
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-stepper]").forEach((root) => {
+      if (!root.wtStepper && root.querySelector(".wt-stepper__panel")) new Stepper(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  const PRICE = { free: 0, team: 8, business: 19 }; // dollars per person per month
+  const SERVER_DELAY = 800; // ms the pretend server takes to answer
+
+  ready(() => {
+    // The frozen states: each is driven into place with the same calls a page would make.
+    document.querySelectorAll("[data-wt-stepper][data-demo]").forEach((form) => {
+      const s = form.wtStepper;
+      const demo = form.dataset.demo;
+      if (demo === "errors") s.next({ focus: false });
+      if (demo === "left-behind") {
+        s.next({ focus: false });
+        s.back({ focus: false });
+      }
+      if (demo === "busy") s.setBusy("Creating your account");
+      if (demo === "done") s.finish({ focus: false });
+    });
+
+    const form = document.getElementById("setup");
+    const s = form.wtStepper;
+    const seats = document.getElementById("seats-field");
+    const total = document.getElementById("total");
+    const people = document.getElementById("row-people");
+
+    // A page's own rules: what makes an invite list valid, and the seats field that only paid plans have.
+    s.setValidator("emails", (value) => {
+      const bad = value.split("\n").map((l) => l.trim()).filter(Boolean).find((l) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(l));
+      return bad ? `Check "${bad}": it is not an email address.` : "";
+    });
+    const plan = () => (form.querySelector('input[name="plan"]:checked') || {}).value || "";
+    form.addEventListener("change", (e) => {
+      if (e.target.name !== "plan") return;
+      seats.hidden = plan() === "free" || plan() === "";
+    });
+    const money = (n) => `$${n}`;
+    form.addEventListener("wt-step", () => {
+      const p = plan();
+      const n = Number(form.elements.seats.value) || 0;
+      people.hidden = p === "free" || p === "";
+      total.textContent = p === "free" || p === "" ? "$0 per month" : `${money(PRICE[p] * n)} per month (${n} ${n === 1 ? "person" : "people"} at ${money(PRICE[p])})`;
+    });
+
+    form.addEventListener("wt-submit", (e) => {
+      s.setBusy("Creating your workspace");
+      setTimeout(() => {
+        const d = e.detail.data;
+        document.getElementById("done-text").textContent = `${d.name} is ready at fieldnote.example/${d.slug}.`;
+        s.finish();
+      }, SERVER_DELAY);
+    });
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time picker · Plain Stock component</title>
+<meta name="description" content="A time field with a list of times. Type 9, 930 or 9:30 pm, or pick from the list. Opening hours, a closed gap, a step, a linked end time with durations, 12 or 24 hour, every state shown.">
+<style>
+/* component: start (tokens, then the time picker) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-time {
+  --wt-time-list-max: 240px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-time *,
+.wt-time *::before,
+.wt-time *::after { box-sizing: border-box; }
+
+.wt-time__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-time__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-time__field { position: relative; }
+
+.wt-time__control {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: text;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-time__control:hover { border-color: var(--wt-text); }
+.wt-time__control:has(.wt-time__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-time__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-time__input::placeholder { color: var(--wt-muted); opacity: 1; }
+.wt-time__toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 1px;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-time__toggle:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+
+.wt-time__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: var(--wt-space);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-time__popup[hidden] { display: none; }
+.wt-time__popup.is-above { top: auto; bottom: calc(100% + var(--wt-space)); }
+/* A list wider than its field grows to the left when it would run off the right edge of the screen. */
+.wt-time__popup.is-end { left: auto; right: 0; }
+.wt-time__listbox {
+  position: relative;
+  max-height: var(--wt-time-list-max);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.wt-time__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wt-time__option.is-active { background: var(--wt-surface-2); }
+.wt-time--keyboard .wt-time__option.is-active { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-time__option.is-current { font-weight: 600; }
+.wt-time__option[aria-disabled="true"] { color: var(--wt-muted); cursor: default; }
+.wt-time__option-time { flex: 1 1 auto; white-space: nowrap; }
+.wt-time__option-meta { flex: none; color: var(--wt-muted); font-weight: 400; }
+.wt-time__option svg { flex: none; }
+.wt-time__message {
+  margin: 0;
+  padding: calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-time__message[hidden] { display: none; }
+/* Notes wrap to the list's width; width 0 plus min-width 100% keeps their long text from widening the list. */
+.wt-time__message,
+.wt-time__limit {
+  width: 0;
+  min-width: 100%;
+}
+.wt-time__limit {
+  margin: 0;
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+  color: var(--wt-muted);
+  border-top: 1px solid var(--wt-border);
+}
+.wt-time__limit[hidden] { display: none; }
+
+.wt-time__foot { margin-top: calc(var(--wt-space) * 1.5); }
+.wt-time__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-time__error[hidden] { display: none; }
+.wt-time__note { margin: 0; color: var(--wt-muted); }
+.wt-time__note[hidden] { display: none; }
+.wt-time__error svg { flex: none; margin-top: 3px; }
+.wt-time.is-invalid .wt-time__control { border-color: var(--wt-danger); }
+
+.wt-time.is-disabled .wt-time__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-time.is-disabled .wt-time__label,
+.wt-time.is-disabled .wt-time__input { color: var(--wt-muted); }
+.wt-time.is-disabled .wt-time__input { cursor: not-allowed; }
+.wt-time.is-disabled .wt-time__toggle { cursor: not-allowed; opacity: 0.6; }
+
+.wt-time__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-time__control { min-height: 44px; }
+  .wt-time__input { height: 42px; }
+  .wt-time__toggle { position: relative; width: 40px; height: 40px; }
+  /* Drawn 40px, pressed anywhere in a 44px area: a press on the pseudo-element is a press on the button. */
+  .wt-time__toggle::after {
+    position: absolute;
+    inset: -2px;
+    content: "";
+  }
+  .wt-time__option { min-height: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  min-height: 420px;
+}
+.sp-form .sp-actions { margin-top: auto; padding-top: calc(var(--wt-space) * 4); }
+.sp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--wt-space) * 4);
+}
+.sp-state--open { min-height: 380px; }
+.sp-state--short { min-height: 200px; }
+.sp-state--narrow .wt-time { width: 240px; }
+@media (max-width: 560px) {
+  .sp-form { min-height: 460px; }
+  .sp-state--open { min-height: 400px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Time picker</h1>
+      <p>A field for a time of day, with a list of slots beside it. Type it in any common way or pick it. A start and an end can be linked, and the end shows how long each choice is. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per field; the script builds the control, list, error line and status region around the input) -->
+        <div class="sp-pair">
+          <div class="wt-time" id="slot-start" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-closed="12:00-13:00" data-closed-message="The studio is closed from 12:00 to 1:00 PM." data-name="start" data-required="Choose a start time." data-value="09:30" data-placement="below">
+            <label class="wt-time__label" for="start-time">Start</label>
+            <input class="wt-time__input" id="start-time" type="text" placeholder="e.g. 9:30 AM">
+          </div>
+          <div class="wt-time" id="slot-end" data-wt-time data-after="#slot-start" data-min="07:00" data-max="21:00" data-step="30" data-closed="12:00-13:00" data-closed-message="The studio is closed from 12:00 to 1:00 PM." data-name="end" data-required="Choose an end time." data-value="11:00" data-placement="below" data-open>
+            <label class="wt-time__label" for="end-time">End</label>
+            <input class="wt-time__input" id="end-time" type="text" placeholder="e.g. 11:00 AM">
+          </div>
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Book studio</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Type</th><td>9, 930, 9:30 pm, 21:15, noon</td></tr>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>Open the list, move through times</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Choose the highlighted time, or read what was typed</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the list, then put the chosen time back</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Read what was typed and move on</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>No time yet. The placeholder shows a form that works.</span></figcaption>
+          <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-closed="12:00-13:00">
+            <label class="wt-time__label" for="s-empty">Start</label>
+            <input class="wt-time__input" id="s-empty" type="text" placeholder="e.g. 9:30 AM">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Chosen, 24-hour</strong> <span>The same field in 24-hour form. Typing 2 pm or 14:00 both work in either.</span></figcaption>
+          <div class="wt-time" data-wt-time data-format="24" data-min="07:00" data-max="21:00" data-step="30" data-value="14:00">
+            <label class="wt-time__label" for="s-24">Start</label>
+            <input class="wt-time__input" id="s-24" type="text" placeholder="e.g. 09:30">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Unreadable</strong> <span>The text is not a time. The message gives a form that works.</span></figcaption>
+          <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-query="half past nine" data-demo="validate">
+            <label class="wt-time__label" for="s-bad">Start</label>
+            <input class="wt-time__input" id="s-bad" type="text" placeholder="e.g. 9:30 AM">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Outside opening hours</strong> <span>6:00 AM is before the studio opens. The message names the first and last slot.</span></figcaption>
+          <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-query="6:00 am" data-demo="validate">
+            <label class="wt-time__label" for="s-range">Start</label>
+            <input class="wt-time__input" id="s-range" type="text" placeholder="e.g. 9:30 AM">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Between slots</strong> <span>Slots start every 30 minutes. 9:07 gets the two nearest slots as examples.</span></figcaption>
+          <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-query="9:07" data-demo="validate">
+            <label class="wt-time__label" for="s-step">Start</label>
+            <input class="wt-time__input" id="s-step" type="text" placeholder="e.g. 9:30 AM">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Closed gap</strong> <span>12:30 falls in the closed hour. The list shows those slots muted and the field says why.</span></figcaption>
+          <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-closed="12:00-13:00" data-closed-message="The studio is closed from 12:00 to 1:00 PM." data-query="12:30 pm" data-demo="validate">
+            <label class="wt-time__label" for="s-closed">Start</label>
+            <input class="wt-time__input" id="s-closed" type="text" placeholder="e.g. 9:30 AM">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>End before start</strong> <span>A linked end must come after its start. Start is 2:00 PM; 1:30 PM is refused.</span></figcaption>
+          <div class="sp-pair">
+            <div class="wt-time" id="e-start" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-value="14:00">
+              <label class="wt-time__label" for="s-estart">Start</label>
+              <input class="wt-time__input" id="s-estart" type="text">
+            </div>
+            <div class="wt-time" data-wt-time data-after="#e-start" data-min="07:00" data-max="21:00" data-step="30" data-query="1:30 pm" data-demo="validate">
+              <label class="wt-time__label" for="s-eend">End</label>
+              <input class="wt-time__input" id="s-eend" type="text">
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>An end cannot span the closed hour</strong> <span>Start is 9:30 AM. An end of 1:00 PM would run through the closed hour, so it is refused and the message names the latest end.</span></figcaption>
+          <div class="sp-pair">
+            <div class="wt-time" id="x-start" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-closed="12:00-13:00" data-value="09:30">
+              <label class="wt-time__label" for="s-xstart">Start</label>
+              <input class="wt-time__input" id="s-xstart" type="text">
+            </div>
+            <div class="wt-time" data-wt-time data-after="#x-start" data-min="07:00" data-max="21:00" data-step="30" data-closed="12:00-13:00" data-query="1:00 pm" data-demo="validate">
+              <label class="wt-time__label" for="s-xend">End</label>
+              <input class="wt-time__input" id="s-xend" type="text">
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>No end time left</strong> <span>Start is 9:00 PM, the last time of the day. The list says why there is nothing to choose.</span></figcaption>
+          <div class="sp-pair">
+            <div class="wt-time" id="n-start" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-value="21:00">
+              <label class="wt-time__label" for="s-nstart">Start</label>
+              <input class="wt-time__input" id="s-nstart" type="text">
+            </div>
+            <div class="wt-time" data-wt-time data-after="#n-start" data-min="07:00" data-max="21:00" data-step="30" data-placement="below" data-open>
+              <label class="wt-time__label" for="s-nend">End</label>
+              <input class="wt-time__input" id="s-nend" type="text">
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required</strong> <span>Submitted with no time. The message is tied to the field.</span></figcaption>
+          <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-required="Choose a start time." data-error="Choose a start time.">
+            <label class="wt-time__label" for="s-req">Start</label>
+            <input class="wt-time__input" id="s-req" type="text" placeholder="e.g. 9:30 AM">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Read only. The time shows and the list cannot be opened.</span></figcaption>
+          <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-value="09:30">
+            <label class="wt-time__label" for="s-off">Start</label>
+            <p class="wt-time__hint">Fixed once the booking is paid.</p>
+            <input class="wt-time__input" id="s-off" type="text" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>List with durations</strong> <span>An end time after a 9:30 AM start: each slot shows how long it makes the booking. The list stops at 12:00, because a booking cannot run through the closed hour, and says so.</span></figcaption>
+          <div class="sp-pair">
+            <div class="wt-time" id="d-start" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-value="09:30">
+              <label class="wt-time__label" for="s-dstart">Start</label>
+              <input class="wt-time__input" id="s-dstart" type="text">
+            </div>
+            <div class="wt-time" data-wt-time data-after="#d-start" data-min="07:00" data-max="21:00" data-step="30" data-closed="12:00-13:00" data-value="11:00" data-placement="below" data-open>
+              <label class="wt-time__label" for="s-dend">End</label>
+              <input class="wt-time__input" id="s-dend" type="text">
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. The field and the list match its width.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-time" data-wt-time data-min="07:00" data-max="21:00" data-step="30" data-value="09:30">
+              <label class="wt-time__label" for="s-narrow">Start</label>
+              <input class="wt-time__input" id="s-narrow" type="text">
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_CHEVRON = ["M6 9l6 6l6 -6"];
+  const ICON_CHECK = ["M5 12l5 5l10 -10"];
+  const ICON_ALERT = ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"];
+  const DAY = 24 * 60;
+  let uid = 0;
+
+  /* ---------- time arithmetic on minutes since midnight ---------- */
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const hhmm = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
+  function fromHhmm(s) {
+    const r = /^(\d{1,2}):(\d{2})$/.exec((s || "").trim());
+    return r && +r[1] < 24 && +r[2] < 60 ? +r[1] * 60 + +r[2] : null;
+  }
+  function format(min, is24) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    if (is24) return `${pad(h)}:${pad(m)}`;
+    return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+  }
+  function duration(min) {
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m ? `${h} hr ${m} min` : `${h} hr`;
+  }
+
+  /**
+   * Reads 9, 930, 9:30, 9.30, 9:30 pm, 9:30pm, 930p, 21:15, 2115, noon, midnight.
+   * Without am or pm, hours 13 to 23 and 0 are 24-hour times; 1 to 12 could be either, so `choose`
+   * is given the morning and the afternoon reading (the noon reading first for 12) and picks one.
+   * Returns { minutes } or { error: "format" }.
+   */
+  function parseTime(raw, is24, choose) {
+    const s = raw.trim().toLowerCase().replace(/\b([ap])\.?m\.?/g, "$1m").replace(/\./g, ":");
+    if (s === "noon") return { minutes: 720 };
+    if (s === "midnight") return { minutes: 0 };
+    const r = /^(\d{1,2})(?::?(\d{2}))?\s*([ap])?m?$/.exec(s);
+    if (!r) return { error: "format" };
+    const h = +r[1];
+    const m = r[2] ? +r[2] : 0;
+    if (m > 59) return { error: "format" };
+    if (r[3]) {
+      if (h < 1 || h > 12) return { error: "format" };
+      return { minutes: (h % 12) * 60 + m + (r[3] === "p" ? 720 : 0) };
+    }
+    if (h > 23) return { error: "format" };
+    if (is24 || h === 0 || h > 12) return { minutes: h * 60 + m };
+    const am = (h % 12) * 60 + m;
+    return { minutes: choose(h === 12 ? [am + 720, am] : [am, am + 720]) };
+  }
+
+  /* ---------- small DOM helpers ---------- */
+
+  function h(tag, className, attrs = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function svgIcon(paths, size = 16) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+
+  class TimePicker {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-time__input");
+      const d = root.dataset;
+      this.is24 = d.format === "24";
+      this.step = Number(d.step) > 0 ? Number(d.step) : 30;
+      this.min = fromHhmm(d.min) ?? 0;
+      this.max = fromHhmm(d.max) ?? DAY - 1;
+      const closed = /^(\d{1,2}:\d{2})-(\d{1,2}:\d{2})$/.exec(d.closed || "");
+      this.closed = closed ? [fromHhmm(closed[1]), fromHhmm(closed[2])] : null;
+      this.closedMessage = d.closedMessage || (this.closed ? `Not available from ${this.show(this.closed[0])} to ${this.show(this.closed[1])}.` : "");
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      this.value = null; // minutes since midnight
+      this.duration = null; // distance from a linked start, kept when the start moves
+      this.isOpen = false;
+      this.options = [];
+      this.activeIndex = -1;
+      this.liveTimer = 0;
+
+      this.build();
+      const start = fromHhmm(d.value);
+      if (start != null) this.value = start;
+      if (d.query) this.input.value = d.query;
+      else if (this.value != null) this.input.value = this.show(this.value);
+
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.syncValue();
+      if (d.error) this.setError(d.error);
+      if ("open" in d && !this.disabled) this.open();
+
+      // A linked end that starts filled remembers how long it is, so it can follow a moved start.
+      const start0 = this.startMinutes();
+      if (this.value != null && start0 != null) this.duration = this.value - start0;
+
+      root.wtTime = this; // a handle for the host page; not a global
+    }
+
+    show(min) { return format(min, this.is24); }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-time-${++uid}`;
+      const id = input.id;
+      this.ids = { list: `${id}-list`, error: `${id}-error` };
+      const hint = root.querySelector(".wt-time__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      this.baseDescribedBy = [hint && hint.id].filter(Boolean);
+
+      const field = h("div", "wt-time__field");
+      this.control = h("div", "wt-time__control");
+      this.toggle = h("button", "wt-time__toggle", { type: "button", tabindex: "-1", "aria-label": "Show times", "aria-controls": this.ids.list, "aria-expanded": "false" });
+      this.toggle.append(svgIcon(ICON_CHEVRON, 16));
+      input.replaceWith(field);
+      this.control.append(input, this.toggle);
+
+      this.popup = h("div", "wt-time__popup");
+      this.popup.hidden = true;
+      const labelText = (root.querySelector(".wt-time__label") || { textContent: "time" }).textContent.trim().toLowerCase();
+      this.listbox = h("ul", "wt-time__listbox", { id: this.ids.list, role: "listbox", "aria-label": labelText });
+      this.message = h("p", "wt-time__message");
+      this.message.hidden = true;
+      this.limitEl = h("p", "wt-time__limit"); // why a linked end list stops where it does
+      this.limitEl.hidden = true;
+      this.popup.append(this.listbox, this.limitEl, this.message);
+      field.append(this.control, this.popup);
+
+      const foot = h("div", "wt-time__foot");
+      this.errorEl = h("p", "wt-time__error", { id: this.ids.error });
+      this.errorEl.hidden = true;
+      this.noteEl = h("p", "wt-time__note"); // a visible account of what the script changed on its own
+      this.noteEl.hidden = true;
+      foot.append(this.errorEl, this.noteEl);
+      this.valueOut = h("input", "", { type: "hidden" });
+      if (this.name) this.valueOut.name = this.name;
+      this.live = h("div", "wt-time__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(foot, this.valueOut, this.live);
+
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-autocomplete", "none");
+      input.setAttribute("aria-expanded", "false");
+      input.setAttribute("aria-controls", this.ids.list);
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("spellcheck", "false");
+      if (this.baseDescribedBy.length) input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /* ---------- public API ---------- */
+
+    /** "HH:MM" (24-hour), or "" when empty. */
+    get time() { return this.value == null ? "" : hhmm(this.value); }
+
+    setValue(text) {
+      const m = fromHhmm(text);
+      if (m == null) this.clear();
+      else this.commit(m, { announce: false });
+    }
+
+    clear() {
+      this.value = null;
+      this.duration = null;
+      this.input.value = "";
+      this.clearError();
+      this.syncValue();
+      this.emit();
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.ids.error, ...this.baseDescribedBy].join(" "));
+    }
+
+    setNote(text) {
+      this.noteEl.textContent = text;
+      this.noteEl.hidden = false;
+    }
+
+    clearError() {
+      this.autoMessage = false;
+      this.noteEl.hidden = true;
+      this.noteEl.textContent = "";
+      if (this.errorEl.hidden) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      if (this.baseDescribedBy.length) this.input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+      else this.input.removeAttribute("aria-describedby");
+    }
+
+    validate() {
+      if (this.input.value.trim()) return this.readTyped();
+      if (this.requiredMessage) {
+        this.setError(this.requiredMessage);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    open() {
+      if (this.disabled || this.isOpen) return;
+      this.isOpen = true;
+      this.popup.hidden = false;
+      this.input.setAttribute("aria-expanded", "true");
+      this.toggle.setAttribute("aria-expanded", "true");
+      this.renderOptions();
+      this.placePopup();
+      this.scrollToCurrent();
+    }
+
+    close() {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.setActive(-1);
+      this.input.setAttribute("aria-expanded", "false");
+      this.toggle.setAttribute("aria-expanded", "false");
+    }
+
+    /* ---------- rules ---------- */
+
+    /** The start of a linked pair, in minutes, or null. */
+    startMinutes() {
+      const sel = this.root.dataset.after;
+      const other = sel ? document.querySelector(sel) : null;
+      return other && other.wtTime ? other.wtTime.value : null;
+    }
+
+    lowest() {
+      const start = this.startMinutes();
+      return start == null ? this.min : Math.max(this.min, start + this.step);
+    }
+
+    inClosed(min) { return !!this.closed && min >= this.closed[0] && min < this.closed[1]; }
+
+    /**
+     * A linked end that starts before the closed hour has to end by its edge: a range never spans the closed
+     * hour. A start after it has the rest of the day. (A start inside it is refused as a start already.)
+     */
+    capByClosed(start) { return !!this.closed && start < this.closed[0] && this.closed[0] < this.max; }
+
+    limit(start) { return this.capByClosed(start) ? this.closed[0] : this.max; }
+
+    /** Closed slots are muted in a plain list. In a linked end the closed hour is a limit, not a row, so 12:00 can be an end. */
+    slotClosed(min) { return this.startMinutes() == null && this.inClosed(min); }
+
+    /** The times on offer: every step from the first allowed one to the last. */
+    grid() {
+      const start = this.startMinutes();
+      const top = start == null ? this.max : this.limit(start);
+      const out = [];
+      for (let m = Math.ceil(this.lowest() / this.step) * this.step; m <= top; m += this.step) out.push(m);
+      return out;
+    }
+
+    throughClosed(start) {
+      const [from, to] = this.closed;
+      return `A booking from ${this.show(start)} cannot run through the closed hour (${this.show(from)} to ${this.show(to)}). The latest end is ${this.show(from)}.`;
+    }
+
+    noEnd(start) {
+      const why = this.capByClosed(start) ? `the closed hour starts at ${this.show(this.closed[0])}.` : `the last time is ${this.show(this.max)}.`;
+      return `No end time is possible after ${this.show(start)}: ${why}`;
+    }
+
+    /** "" when `min` can be chosen, else the message that says why not. */
+    problem(min) {
+      const start = this.startMinutes();
+      if (start != null && min <= start) return `End time must be after ${this.show(start)}.`;
+      const options = this.grid();
+      if (!options.length) return start != null ? this.noEnd(start) : "No times are available.";
+      const last = options[options.length - 1];
+      if (min < options[0] || min > last) {
+        if (start != null && min > last && this.capByClosed(start)) return this.throughClosed(start);
+        return `Choose a time between ${this.show(options[0])} and ${this.show(last)}.`;
+      }
+      if (min % this.step) {
+        const floor = min - (min % this.step);
+        const near = [floor, floor + this.step].filter((m) => options.includes(m) && !this.slotClosed(m)).map((m) => this.show(m));
+        return `Times start every ${this.step} minutes${near.length ? `, for example ${near.join(" or ")}` : ""}.`;
+      }
+      if (this.slotClosed(min)) return this.closedMessage;
+      return "";
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input } = this;
+      input.addEventListener("input", () => this.onInput());
+      input.addEventListener("change", () => this.readTyped());
+      input.addEventListener("keydown", (e) => this.onKey(e));
+      input.addEventListener("click", () => this.open());
+
+      // Presses on the field's padding or the toggle keep focus in the text field.
+      this.control.addEventListener("mousedown", (e) => {
+        if (this.disabled || e.target === input) return;
+        e.preventDefault();
+      });
+      this.control.addEventListener("click", (e) => {
+        if (this.disabled || e.target === input) return;
+        input.focus();
+        if (this.isOpen && e.target.closest(".wt-time__toggle")) this.close();
+        else this.open();
+      });
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault());
+      this.listbox.addEventListener("click", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li || li.getAttribute("aria-disabled") === "true") return;
+        this.root.classList.remove("wt-time--keyboard");
+        this.commit(this.options[Number(li.dataset.index)]);
+        this.close();
+        if (document.activeElement !== input) input.focus();
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        const i = Number(li.dataset.index);
+        if (i !== this.activeIndex || this.root.classList.contains("wt-time--keyboard")) {
+          this.root.classList.remove("wt-time--keyboard");
+          this.setActive(i, { scroll: false });
+        }
+      });
+      this.root.addEventListener("focusout", (e) => {
+        if (this.root.contains(e.relatedTarget)) return;
+        this.close();
+      });
+
+      // A linked end follows its start: same length, or cleared when it no longer fits.
+      document.addEventListener("wt-change", (e) => {
+        const sel = this.root.dataset.after;
+        if (!sel || e.target !== document.querySelector(sel)) return;
+        this.onStartChange();
+      });
+      window.addEventListener("resize", () => this.isOpen && this.placePopup());
+    }
+
+    onInput() {
+      if (this.disabled) return;
+      this.clearError();
+      this.root.classList.add("wt-time--keyboard");
+      if (!this.isOpen) this.open();
+      // Show where the typed time sits in the list, without choosing it.
+      const r = parseTime(this.input.value, this.is24, (c) => this.pickReading(c));
+      const i = r.minutes == null ? -1 : this.options.indexOf(r.minutes);
+      this.setActive(i);
+    }
+
+    onKey(e) {
+      if (this.disabled || e.isComposing) return;
+      const k = e.key;
+      const step = (fn) => {
+        e.preventDefault();
+        this.root.classList.add("wt-time--keyboard");
+        if (!this.isOpen) this.open();
+        const live = this.options.map((m, i) => i).filter((i) => !this.slotClosed(this.options[i]));
+        if (live.length) this.setActive(fn(live));
+      };
+      if (k === "ArrowDown") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.open();
+          return;
+        }
+        // From nothing highlighted, the chosen time is the first stop, then the first option.
+        step((live) => {
+          if (this.activeIndex >= 0) return live.find((i) => i > this.activeIndex) ?? live[0];
+          return this.currentIndex() >= 0 ? this.currentIndex() : live[0];
+        });
+      } else if (k === "ArrowUp") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.close();
+          return;
+        }
+        step((live) => {
+          if (this.activeIndex >= 0) return [...live].reverse().find((i) => i < this.activeIndex) ?? live[live.length - 1];
+          return this.currentIndex() >= 0 ? this.currentIndex() : live[live.length - 1];
+        });
+      } else if (k === "Enter") {
+        // A closed row can be highlighted by typing its time or by hovering; it is never chosen, the text is judged instead.
+        const row = this.isOpen && this.activeIndex >= 0 ? this.listbox.children[this.activeIndex] : null;
+        if (row && row.getAttribute("aria-disabled") !== "true") {
+          e.preventDefault();
+          this.commit(this.options[this.activeIndex]);
+          this.close();
+        } else if (this.input.value.trim()) {
+          if (!this.readTyped()) e.preventDefault(); // a wrong time never submits the form
+          else this.close();
+        }
+      } else if (k === "Escape") {
+        if (this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close();
+        } else if (this.input.value !== (this.value == null ? "" : this.show(this.value))) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.input.value = this.value == null ? "" : this.show(this.value);
+          this.clearError();
+        }
+      } else if (k === "Tab") {
+        this.close();
+      }
+    }
+
+    /* ---------- choosing ---------- */
+
+    /** Of the readings of an ambiguous hour, the first one that is allowed (else the first). */
+    pickReading(candidates) {
+      return candidates.find((m) => !this.problem(m)) ?? candidates[0];
+    }
+
+    readTyped() {
+      const text = this.input.value.trim();
+      if (!text) {
+        if (this.value != null) this.clear();
+        return true;
+      }
+      const r = parseTime(text, this.is24, (c) => this.pickReading(c));
+      const message = r.error ? `Use a time like ${this.is24 ? "14:30" : "9:30 AM or 14:30"}.` : this.problem(r.minutes);
+      if (message) {
+        this.setError(message);
+        this.say(message);
+        if (this.value != null) {
+          this.value = null;
+          this.duration = null;
+          this.syncValue();
+          this.emit();
+        }
+        return false;
+      }
+      this.clearError();
+      if (r.minutes !== this.value) this.commit(r.minutes);
+      else this.input.value = this.show(r.minutes);
+      return true;
+    }
+
+    commit(min, { announce = true } = {}) {
+      this.value = min;
+      this.input.value = this.show(min);
+      const start = this.startMinutes();
+      this.duration = start == null ? null : min - start;
+      this.clearError();
+      this.syncValue();
+      this.renderOptions();
+      if (announce) this.say(`Selected ${this.show(min)}${this.duration != null ? `, ${duration(this.duration)}` : ""}.`);
+      this.emit();
+    }
+
+    /**
+     * A linked end after its start moves: it keeps its length when it can (and says so on screen), stays put
+     * when it was typed on its own and still fits, and is cleared with the reason when it no longer fits.
+     */
+    onStartChange() {
+      const start = this.startMinutes();
+      if (this.autoMessage) this.clearError(); // "End time cleared ..." was about the old start
+      if (this.value != null && start != null) {
+        const wanted = this.duration != null ? start + this.duration : this.value;
+        const reason = this.problem(wanted);
+        if (reason) {
+          this.clear();
+          const text = `End time cleared. ${this.show(wanted)} no longer fits: ${reason}`;
+          this.setError(text);
+          this.autoMessage = true;
+          this.say(text);
+        } else if (wanted !== this.value) {
+          this.commit(wanted, { announce: false });
+          const text = `Moved to ${this.show(wanted)} to keep the same length (${duration(this.duration)}).`;
+          this.setNote(text);
+          this.say(`End time moved to ${this.show(wanted)}.`);
+        }
+      }
+      this.renderOptions();
+    }
+
+    emit() {
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: this.time } }));
+    }
+
+    syncValue() {
+      this.valueOut.value = this.time;
+    }
+
+    /* ---------- the list ---------- */
+
+    currentIndex() { return this.value == null ? -1 : this.options.indexOf(this.value); }
+
+    renderOptions() {
+      this.options = this.grid();
+      const start = this.startMinutes();
+      const frag = document.createDocumentFragment();
+      this.options.forEach((m, i) => {
+        const closed = this.slotClosed(m);
+        const li = h("li", "wt-time__option" + (m === this.value ? " is-current" : ""), { role: "option", id: `${this.ids.list}-${i}`, "aria-selected": "false" });
+        li.dataset.index = String(i);
+        if (closed) li.setAttribute("aria-disabled", "true");
+        const time = h("span", "wt-time__option-time");
+        time.textContent = this.show(m);
+        li.append(time);
+        if (closed || start != null) {
+          const meta = h("span", "wt-time__option-meta");
+          meta.textContent = closed ? "closed" : `(${duration(m - start)})`;
+          li.append(meta);
+        }
+        if (m === this.value) li.append(svgIcon(ICON_CHECK, 14));
+        frag.append(li);
+      });
+      this.listbox.replaceChildren(frag);
+      this.listbox.hidden = !this.options.length;
+      this.message.hidden = this.options.length > 0;
+      if (!this.options.length) this.message.textContent = start != null ? this.noEnd(start) : "No times are available.";
+      const capped = start != null && this.options.length > 0 && this.capByClosed(start);
+      this.limitEl.hidden = !capped;
+      this.limitEl.textContent = capped ? `Later times are not offered: a booking from ${this.show(start)} cannot run through the closed hour (${this.show(this.closed[0])} to ${this.show(this.closed[1])}).` : "";
+      this.activeIndex = -1;
+      this.input.removeAttribute("aria-activedescendant");
+    }
+
+    scrollToCurrent() {
+      const li = this.listbox.children[this.currentIndex()];
+      if (li) this.listbox.scrollTop = li.offsetTop - (this.listbox.clientHeight - li.offsetHeight) / 2;
+    }
+
+    setActive(index, { scroll = true } = {}) {
+      const prev = this.listbox.querySelector(".is-active");
+      if (prev) {
+        prev.classList.remove("is-active");
+        prev.setAttribute("aria-selected", "false");
+      }
+      this.activeIndex = index;
+      const li = index >= 0 ? this.listbox.children[index] : null;
+      if (!li) {
+        this.input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      li.classList.add("is-active");
+      li.setAttribute("aria-selected", "true");
+      this.input.setAttribute("aria-activedescendant", li.id);
+      if (scroll) {
+        const top = li.offsetTop;
+        const bottom = top + li.offsetHeight;
+        if (top < this.listbox.scrollTop) this.listbox.scrollTop = top;
+        else if (bottom > this.listbox.scrollTop + this.listbox.clientHeight) this.listbox.scrollTop = bottom - this.listbox.clientHeight;
+      }
+    }
+
+    /** Open below the field, or above it when there is clearly more room there (data-placement="below" never flips). */
+    placePopup() {
+      this.popup.classList.remove("is-above", "is-end");
+      if (this.popup.getBoundingClientRect().right > document.documentElement.clientWidth - 8) this.popup.classList.add("is-end");
+      if (this.root.dataset.placement === "below") return;
+      const field = this.control.getBoundingClientRect();
+      const height = this.popup.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.popup.classList.add("is-above");
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-time]").forEach((root) => {
+      if (!root.wtTime && root.querySelector(".wt-time__input")) new TimePicker(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  ready(() => {
+    // The state figures that show a message run the same check a submit would.
+    document.querySelectorAll("[data-demo='validate']").forEach((root) => root.wtTime.validate());
+
+    const form = document.getElementById("sp-form");
+    const saved = document.getElementById("sp-saved");
+    const start = document.getElementById("slot-start").wtTime;
+    const end = document.getElementById("slot-end").wtTime;
+    const clock = (min) => start.show(min);
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saved.textContent = "";
+      const okStart = start.validate();
+      const okEnd = end.validate();
+      if (!okStart || !okEnd) {
+        (okStart ? document.getElementById("end-time") : document.getElementById("start-time")).focus();
+        return;
+      }
+      saved.textContent = `Booked ${clock(start.value)} to ${clock(end.value)}.`;
+    });
+    form.addEventListener("wt-change", () => { saved.textContent = ""; });
+    // The live end list starts open so the page shows it. The first press anywhere else shuts it, as leaving the
+    // field would (the component closes on focus leaving; this field was never focused).
+    document.addEventListener("pointerdown", (e) => {
+      if (end.isOpen && !end.root.contains(e.target) && !end.root.contains(document.activeElement)) end.close();
+    });
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone input · Plain Stock component</title>
+<meta name="description" content="A phone number field with a country picker. Digits are grouped as you type, a pasted international number picks its country, the length is checked, and the value is read back as E.164. Every state shown.">
+<style>
+/* component: start (tokens, then the phone input) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-tel {
+  --wt-tel-list-max: 264px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-tel *,
+.wt-tel *::before,
+.wt-tel *::after { box-sizing: border-box; }
+
+.wt-tel__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-tel__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-tel__field { position: relative; }
+
+.wt-tel__control {
+  display: flex;
+  align-items: stretch;
+  min-height: 36px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-tel__control:hover { border-color: var(--wt-text); }
+/* The number field's ring goes round the whole control; the country button has its own, inside it, so the two are told apart. */
+.wt-tel__control:has(.wt-tel__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-tel__country {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--wt-space);
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 2) 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius) 0 0 var(--wt-radius);
+  cursor: pointer;
+  outline: none;
+}
+.wt-tel__country:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: -3px;
+}
+.wt-tel__country:hover,
+.wt-tel__country[aria-expanded="true"] { background: var(--wt-surface); }
+.wt-tel__country abbr {
+  min-width: 24px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.wt-tel__country svg { flex: none; color: var(--wt-muted); }
+.wt-tel__dial { color: var(--wt-muted); }
+.wt-tel__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-tel__input::placeholder { color: var(--wt-muted); opacity: 1; }
+
+.wt-tel__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  right: 0;
+  padding: var(--wt-space);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-tel__popup[hidden] { display: none; }
+.wt-tel__popup.is-above { top: auto; bottom: calc(100% + var(--wt-space)); }
+.wt-tel__listbox {
+  max-height: var(--wt-tel-list-max);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.wt-tel__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wt-tel__option.is-active { background: var(--wt-surface-2); }
+.wt-tel--keyboard .wt-tel__option.is-active { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-tel__option.is-current .wt-tel__option-name { font-weight: 600; }
+.wt-tel__option abbr {
+  flex: none;
+  min-width: 24px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wt-muted);
+  text-decoration: none;
+}
+.wt-tel__option-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-tel__option-dial {
+  flex: none;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wt-tel__foot { margin-top: calc(var(--wt-space) * 1.5); }
+.wt-tel__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-tel__error[hidden] { display: none; }
+.wt-tel__error svg { flex: none; margin-top: 3px; }
+.wt-tel.is-invalid .wt-tel__control { border-color: var(--wt-danger); }
+
+.wt-tel.is-disabled .wt-tel__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-tel.is-disabled .wt-tel__label,
+.wt-tel.is-disabled .wt-tel__input,
+.wt-tel.is-disabled .wt-tel__country { color: var(--wt-muted); cursor: not-allowed; }
+.wt-tel.is-disabled .wt-tel__country:hover { background: transparent; }
+
+.wt-tel__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-tel__control { min-height: 44px; }
+  .wt-tel__input { height: 42px; }
+  .wt-tel__option { min-height: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  min-height: 460px;
+}
+.sp-form .sp-actions { margin-top: auto; padding-top: calc(var(--wt-space) * 4); }
+.sp-state--open { min-height: 380px; }
+.sp-state--narrow .wt-tel { width: 240px; }
+@media (max-width: 560px) {
+  .sp-form { min-height: 520px; }
+  .sp-state--open { min-height: 400px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Phone input</h1>
+      <p>A country picker and a number field that behave as one. Type national digits, or type or paste a full number with its +code; the value is read back in the form servers expect. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per field; the script builds the country button, list, error line and hidden value around the input) -->
+        <div class="wt-tel" data-wt-tel data-country="ID" data-number="81200000000" data-name="phone" data-required="Enter a mobile number." data-placement="below" data-open>
+          <label class="wt-tel__label" for="phone">Mobile number</label>
+          <p class="wt-tel__hint">For the courier to call on the day. Type or paste a number with its +code and the country follows.</p>
+          <input class="wt-tel__input" id="phone" type="tel">
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Save contact</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>On the country button, open the list and move through it</td></tr>
+            <tr><th scope="row">Type</th><td>On the button or open list, letters jump to a country, +44 or 44 to a code</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>Open, then choose the highlighted country</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the list</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Choose the highlighted country and move to the number</td></tr>
+            <tr><th scope="row">Type or paste</th><td>+61 491 570 156 in the number field switches the country</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>The placeholder is an example number in the shape this country uses.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="GB">
+            <label class="wt-tel__label" for="s-empty">Mobile number</label>
+            <input class="wt-tel__input" id="s-empty" type="tel">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Filled</strong> <span>The digits are grouped as the country writes them. The hidden value is +447700900123.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="GB" data-number="7700900123" data-name="filled">
+            <label class="wt-tel__label" for="s-filled">Mobile number</label>
+            <input class="wt-tel__input" id="s-filled" type="tel">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Pasted with a country code</strong> <span>"+61 491 570 156" was pasted into a United Kingdom field. The country changed to Australia.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="GB" data-demo="paste">
+            <label class="wt-tel__label" for="s-paste">Mobile number</label>
+            <input class="wt-tel__input" id="s-paste" type="tel">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Too short</strong> <span>Five digits for Indonesia. The message gives the range after the +62.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="ID" data-number="81234" data-demo="validate">
+            <label class="wt-tel__label" for="s-short">Mobile number</label>
+            <input class="wt-tel__input" id="s-short" type="tel">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Too long</strong> <span>Typing stops three digits past the longest valid number, so the message can say so.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="US" data-number="2025550143999" data-demo="validate">
+            <label class="wt-tel__label" for="s-long">Mobile number</label>
+            <input class="wt-tel__input" id="s-long" type="tel">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required</strong> <span>Submitted with no number. The message is tied to the number field.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="GB" data-required="Enter a mobile number." data-error="Enter a mobile number.">
+            <label class="wt-tel__label" for="s-req">Mobile number</label>
+            <input class="wt-tel__input" id="s-req" type="tel">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Read only. The country and number show; neither can be changed.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="AU" data-number="491570156">
+            <label class="wt-tel__label" for="s-off">Mobile number</label>
+            <p class="wt-tel__hint">Set by your employer.</p>
+            <input class="wt-tel__input" id="s-off" type="tel" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. The button keeps its code and the number takes the rest.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-tel" data-wt-tel data-country="DE" data-number="15100000000">
+              <label class="wt-tel__label" for="s-narrow">Mobile number</label>
+              <input class="wt-tel__input" id="s-narrow" type="tel">
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>Country list</strong> <span>Opened on Singapore. Each row shows the two-letter code, the country name and the dial code.</span></figcaption>
+          <div class="wt-tel" data-wt-tel data-country="SG" data-number="81234567" data-placement="below" data-open>
+            <label class="wt-tel__label" for="s-list">Mobile number</label>
+            <input class="wt-tel__input" id="s-list" type="tel">
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_CHEVRON = ["M6 9l6 6l6 -6"];
+  const ICON_ALERT = ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"];
+  const TYPEAHEAD_RESET = 700; // ms of silence before the typed letters start over
+  const EXTRA_DIGITS = 3; // digits kept beyond the longest valid number, so "too long" can be said
+  let uid = 0;
+
+  /**
+   * A short table, enough to show the behaviour. Each row: ISO code, name, dial code, national prefix people
+   * dial at home but that is dropped abroad, [fewest, most] national digits, how the digits are grouped, and an
+   * example number. Lengths and groups are the common case, not a rule book; see "Known limits".
+   */
+  const COUNTRIES = [
+    ["AU", "Australia", "61", "0", [9, 9], [3, 3, 3], "491570156"],
+    ["BR", "Brazil", "55", "0", [10, 11], [2, 5, 4], "11912345678"],
+    ["CA", "Canada", "1", "", [10, 10], [3, 3, 4], "2045550148"],
+    ["FR", "France", "33", "0", [9, 9], [1, 2, 2, 2, 2], "612345678"],
+    ["DE", "Germany", "49", "0", [10, 11], [3, 4, 4], "15100000000"],
+    ["IN", "India", "91", "", [10, 10], [5, 5], "9876543210"],
+    ["ID", "Indonesia", "62", "0", [9, 12], [3, 4, 4], "81200000000"],
+    ["IT", "Italy", "39", "", [9, 10], [3, 3, 4], "3123456789"],
+    ["JP", "Japan", "81", "0", [9, 10], [2, 4, 4], "9012345678"],
+    ["KE", "Kenya", "254", "0", [9, 9], [3, 3, 3], "712345678"],
+    ["MY", "Malaysia", "60", "0", [9, 10], [2, 4, 4], "123456789"],
+    ["MX", "Mexico", "52", "", [10, 10], [2, 4, 4], "5512345678"],
+    ["NL", "Netherlands", "31", "0", [9, 9], [1, 8], "612345678"],
+    ["NZ", "New Zealand", "64", "0", [8, 10], [2, 3, 4], "211234567"],
+    ["NG", "Nigeria", "234", "0", [10, 10], [3, 3, 4], "8031234567"],
+    ["PH", "Philippines", "63", "0", [10, 10], [3, 3, 4], "9171234567"],
+    ["PL", "Poland", "48", "", [9, 9], [3, 3, 3], "512345678"],
+    ["SG", "Singapore", "65", "", [8, 8], [4, 4], "81234567"],
+    ["ZA", "South Africa", "27", "0", [9, 9], [2, 3, 4], "821234567"],
+    ["KR", "South Korea", "82", "0", [9, 10], [2, 4, 4], "1012345678"],
+    ["ES", "Spain", "34", "", [9, 9], [3, 3, 3], "612345678"],
+    ["SE", "Sweden", "46", "0", [7, 9], [2, 3, 2, 2], "701234567"],
+    ["TH", "Thailand", "66", "0", [9, 9], [2, 3, 4], "812345678"],
+    ["TR", "Turkey", "90", "0", [10, 10], [3, 3, 2, 2], "5321234567"],
+    ["AE", "United Arab Emirates", "971", "0", [9, 9], [2, 3, 4], "501234567"],
+    ["GB", "United Kingdom", "44", "0", [9, 10], [4, 6], "7700900123"],
+    ["US", "United States", "1", "", [10, 10], [3, 3, 4], "2025550143"],
+  ].map(([iso, name, dial, trunk, len, groups, example]) => ({ iso, name, dial, trunk, len, groups, example }));
+  const BY_ISO = new Map(COUNTRIES.map((c) => [c.iso, c]));
+  const DIAL_LENGTHS = [3, 2, 1];
+
+  /** Digits in groups: "7700 900123". Digits past the last group are kept in it. */
+  function groupDigits(digits, groups) {
+    const out = [];
+    let at = 0;
+    groups.forEach((n, i) => {
+      if (at >= digits.length) return;
+      out.push(digits.slice(at, i === groups.length - 1 ? undefined : at + n));
+      at += n;
+    });
+    return out.join(" ");
+  }
+
+  /** Full-width digits and plus ("０８１２", "＋４４") as typed on Japanese and Chinese keyboards become ASCII. */
+  const ascii = (text) => String(text).normalize("NFKC");
+
+  /** "+62 812..." to { country, national }, using the longest dial code that matches; `prefer` wins a shared code. */
+  function readInternational(text, prefer) {
+    const digits = ascii(text).replace(/\D/g, "");
+    for (const n of DIAL_LENGTHS) {
+      const code = digits.slice(0, n);
+      const hits = COUNTRIES.filter((c) => c.dial === code);
+      if (hits.length) return { country: hits.find((c) => c.iso === prefer) || hits[0], national: digits.slice(n) };
+    }
+    return null;
+  }
+
+  function h(tag, className, attrs = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function svgIcon(paths, size = 16) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+  function codeBadge(country) {
+    const abbr = h("abbr", "", { title: country.name });
+    abbr.textContent = country.iso;
+    return abbr;
+  }
+
+  class PhoneInput {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-tel__input");
+      const d = root.dataset;
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      this.country = BY_ISO.get(d.country) || BY_ISO.get("US");
+      this.digits = ""; // national digits, no prefix
+      this.isOpen = false;
+      this.activeIndex = -1;
+      this.typed = "";
+      this.typedTimer = 0;
+      this.liveTimer = 0;
+
+      this.build();
+      if (d.number) this.digits = this.clean(d.number);
+      this.render();
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      if (d.error) this.setError(d.error);
+      if ("open" in d && !this.disabled) this.open({ focus: false });
+
+      root.wtTel = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-tel-${++uid}`;
+      const id = input.id;
+      this.ids = { list: `${id}-list`, error: `${id}-error`, dial: `${id}-dial` };
+      const hint = root.querySelector(".wt-tel__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      this.baseDescribedBy = [hint && hint.id, this.ids.dial].filter(Boolean);
+
+      const field = h("div", "wt-tel__field");
+      const control = h("div", "wt-tel__control");
+      this.control = control;
+      this.button = h("button", "wt-tel__country", { type: "button", role: "combobox", "aria-haspopup": "listbox", "aria-expanded": "false", "aria-controls": this.ids.list });
+      this.button.disabled = this.disabled;
+      this.badge = h("span", "wt-tel__badge");
+      this.dialEl = h("span", "wt-tel__dial");
+      this.button.append(this.badge, this.dialEl, svgIcon(ICON_CHEVRON, 14));
+      input.replaceWith(field);
+      control.append(this.button, input);
+
+      this.popup = h("div", "wt-tel__popup");
+      this.popup.hidden = true;
+      this.listbox = h("ul", "wt-tel__listbox", { id: this.ids.list, role: "listbox", "aria-label": "Country", tabindex: "-1" }); // a scrolling box is a Tab stop in Chromium unless told otherwise
+      this.options = COUNTRIES.map((c, i) => {
+        const li = h("li", "wt-tel__option", { role: "option", id: `${this.ids.list}-${c.iso}`, "aria-selected": "false" });
+        li.dataset.index = String(i);
+        const name = h("span", "wt-tel__option-name");
+        name.textContent = c.name;
+        const dial = h("span", "wt-tel__option-dial");
+        dial.textContent = `+${c.dial}`;
+        const code = codeBadge(c);
+        code.setAttribute("aria-hidden", "true"); // the name is next to it; the option reads "Australia +61"
+        li.append(code, name, dial);
+        return li;
+      });
+      this.listbox.append(...this.options);
+      this.popup.append(this.listbox);
+      field.append(control, this.popup);
+
+      const foot = h("div", "wt-tel__foot");
+      this.errorEl = h("p", "wt-tel__error", { id: this.ids.error });
+      this.errorEl.hidden = true;
+      foot.append(this.errorEl);
+      this.valueOut = h("input", "", { type: "hidden" });
+      if (this.name) this.valueOut.name = this.name;
+      this.live = h("div", "wt-tel__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      this.dialSr = h("span", "wt-tel__sr", { id: this.ids.dial });
+      root.append(foot, this.valueOut, this.live, this.dialSr);
+
+      input.type = "tel";
+      input.setAttribute("autocomplete", "tel"); // not tel-national: autofill would put profile-national digits under whatever country is picked
+      input.setAttribute("inputmode", "tel");
+      input.setAttribute("spellcheck", "false");
+      input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /* ---------- public API ---------- */
+
+    /** The number in international form ("+447700900123"), or "" when the field is empty. */
+    get e164() { return this.digits ? `+${this.country.dial}${this.digits}` : ""; }
+    get iso() { return this.country.iso; }
+
+    setCountry(iso, { announce = true } = {}) {
+      const next = BY_ISO.get(iso);
+      if (!next || next === this.country) return;
+      this.country = next;
+      this.digits = this.clean(this.digits);
+      this.render();
+      this.clearError();
+      if (announce) this.say(`Country set to ${next.name}, plus ${next.dial}.`);
+      this.emit();
+    }
+
+    /** Accepts "+447700900123", "+44 7700 900123" or national digits for the current country. */
+    setValue(text) {
+      const r = ascii(text).trim().startsWith("+") ? readInternational(text, this.country.iso) : null;
+      if (r) this.country = r.country;
+      this.digits = this.clean(r ? r.national : text);
+      this.render();
+      this.clearError();
+      this.emit();
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.ids.error, ...this.baseDescribedBy].join(" "));
+    }
+
+    clearError() {
+      if (this.errorEl.hidden) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      this.input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /** Checks the length for the country; shows the message and returns false when it is missing or wrong. */
+    validate() {
+      const c = this.country;
+      const n = this.digits.length;
+      const range = c.len[0] === c.len[1] ? `${c.len[0]}` : `${c.len[0]} to ${c.len[1]}`;
+      let message = "";
+      if (!n && ascii(this.input.value).trim().startsWith("+")) message = "No country in this list has that code. Choose the country, then type the number.";
+      else if (!n) message = this.requiredMessage;
+      else if (n < c.len[0]) message = `Too short for ${c.name}: use ${range} digits after +${c.dial}.`;
+      else if (n > c.len[1]) message = `Too long for ${c.name}: use ${range} digits after +${c.dial}.`;
+      if (message) {
+        this.setError(message);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    open({ focus = true } = {}) {
+      if (this.disabled || this.isOpen) return;
+      this.isOpen = true;
+      this.popup.hidden = false;
+      this.button.setAttribute("aria-expanded", "true");
+      this.placePopup();
+      this.setActive(COUNTRIES.indexOf(this.country));
+      if (focus) this.button.focus();
+    }
+
+    close() {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.setActive(-1, { scroll: false });
+      this.button.setAttribute("aria-expanded", "false");
+    }
+
+    /* ---------- digits and display ---------- */
+
+    /** Digits only, without the national prefix people dial at home, capped a few past the longest number. */
+    clean(text) {
+      let d = ascii(text).replace(/\D/g, "");
+      if (this.country.trunk && d.startsWith(this.country.trunk)) d = d.slice(this.country.trunk.length);
+      return d.slice(0, this.country.len[1] + EXTRA_DIGITS);
+    }
+
+    render() {
+      const c = this.country;
+      this.badge.replaceChildren(codeBadge(c));
+      this.dialEl.textContent = `+${c.dial}`;
+      this.button.setAttribute("aria-label", `Country: ${c.name} (${c.iso}) +${c.dial}`);
+      this.dialSr.textContent = `Country code plus ${c.dial}`;
+      this.input.value = groupDigits(this.digits, c.groups);
+      this.input.placeholder = groupDigits(c.example, c.groups);
+      this.valueOut.value = this.e164;
+      this.options.forEach((li, i) => {
+        const current = COUNTRIES[i] === c;
+        li.classList.toggle("is-current", current);
+      });
+    }
+
+    emit() {
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: this.e164, country: this.country.iso } }));
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input, button } = this;
+      input.addEventListener("input", (e) => this.onNumberInput(e));
+      // Checked when focus leaves the number (not on `change`, which a script that rewrites the value can swallow).
+      // Moving to the country button is not leaving: the person may be about to fix the country.
+      input.addEventListener("blur", (e) => {
+        if (e.relatedTarget === this.button) return;
+        if (this.digits || ascii(input.value).trim().startsWith("+")) this.validate();
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close();
+        }
+      });
+      button.addEventListener("keydown", (e) => this.onButtonKey(e));
+      // Space presses a button on keyup; the keydown handler already used it to open, choose or type a space.
+      button.addEventListener("keyup", (e) => { if (e.key === " ") e.preventDefault(); });
+      button.addEventListener("click", () => (this.isOpen ? this.close() : this.open({ focus: false })));
+      button.addEventListener("blur", () => this.onButtonBlur());
+
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault());
+      this.listbox.addEventListener("click", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        this.choose(Number(li.dataset.index));
+        this.input.focus();
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        const i = Number(li.dataset.index);
+        if (i !== this.activeIndex || this.root.classList.contains("wt-tel--keyboard")) {
+          this.root.classList.remove("wt-tel--keyboard");
+          this.setActive(i, { scroll: false });
+        }
+      });
+      // Any press outside the button and the list shuts it, the number field included: Safari and iOS do not focus a
+      // button on click, so no blur would follow. Reaching the number field by any means shuts it too.
+      document.addEventListener("pointerdown", (e) => {
+        if (this.isOpen && !this.button.contains(e.target) && !this.popup.contains(e.target)) this.close();
+      });
+      input.addEventListener("focus", () => { if (this.isOpen) this.close(); });
+      window.addEventListener("resize", () => this.isOpen && this.placePopup());
+    }
+
+    /** Formats as the person types and keeps the caret next to the same digit. */
+    onNumberInput(e) {
+      if (this.disabled) return;
+      if (this.isOpen) this.close(); // typing a number means the person is done with the list
+      this.clearError();
+      const el = this.input;
+      const raw = ascii(el.value);
+      const caret = el.selectionStart ?? raw.length;
+      const before = this.digits;
+      let digits;
+      let toEnd = false;
+      if (raw.trim().startsWith("+")) {
+        // A number pasted or typed with its country code: switch to that country.
+        const r = readInternational(raw, this.country.iso);
+        if (!r) {
+          // "+" or "+9" so far: leave the text as typed so the code can be finished (or reported by validate()).
+          this.digits = "";
+          this.valueOut.value = "";
+          this.emit();
+          return;
+        }
+        if (r.country !== this.country) {
+          this.country = r.country;
+          this.say(`Country set to ${r.country.name}, plus ${r.country.dial}.`);
+        }
+        digits = this.clean(r.national);
+        toEnd = true;
+      } else {
+        const beforeCaret = raw.slice(0, caret).replace(/\D/g, "").length;
+        digits = this.clean(raw);
+        // Backspace over a space removes nothing but the space, which formatting would put back: delete the digit instead.
+        let keep = beforeCaret;
+        if (e && e.inputType === "deleteContentBackward" && digits === before && keep > 0) {
+          digits = digits.slice(0, keep - 1) + digits.slice(keep);
+          keep -= 1;
+        }
+        this.caretDigits = keep;
+      }
+      this.digits = digits;
+      this.render();
+      this.valueOut.value = this.e164;
+      const text = el.value;
+      let pos = text.length;
+      if (!toEnd) {
+        let seen = 0;
+        pos = 0;
+        while (pos < text.length && seen < this.caretDigits) {
+          if (/\d/.test(text[pos])) seen++;
+          pos++;
+        }
+      }
+      el.setSelectionRange(pos, pos);
+      this.emit();
+    }
+
+    onButtonKey(e) {
+      if (this.disabled) return;
+      const k = e.key;
+      const last = COUNTRIES.length - 1;
+      const move = (to) => {
+        e.preventDefault();
+        this.root.classList.add("wt-tel--keyboard");
+        if (!this.isOpen) this.open({ focus: false });
+        this.setActive(Math.max(0, Math.min(last, to)));
+      };
+      const cur = this.activeIndex >= 0 ? this.activeIndex : COUNTRIES.indexOf(this.country);
+      if (k === "ArrowDown") {
+        if (e.altKey) { e.preventDefault(); this.open({ focus: false }); } else move(this.isOpen ? cur + 1 : cur);
+      } else if (k === "ArrowUp") {
+        if (e.altKey) { e.preventDefault(); this.close(); } else move(this.isOpen ? cur - 1 : cur);
+      } else if (k === "Home" && this.isOpen) move(0);
+      else if (k === "End" && this.isOpen) move(last);
+      else if (k === "PageDown" && this.isOpen) move(cur + 8);
+      else if (k === "PageUp" && this.isOpen) move(cur - 8);
+      else if (k === "Enter" || k === " ") {
+        if (k === " " && this.typed) {
+          // A space inside a typed name ("south k"), not a command.
+          e.preventDefault();
+          this.typeahead(" ");
+        } else {
+          e.preventDefault();
+          if (this.isOpen) {
+            if (this.activeIndex >= 0) this.choose(this.activeIndex);
+            else this.close();
+          } else this.open({ focus: false });
+        }
+      } else if (k === "Escape" && this.isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.close();
+      } else if (k === "Tab" && this.isOpen) {
+        // As in the APG select-only combobox, Tab chooses the highlighted country and moves on.
+        if (this.activeIndex >= 0) this.choose(this.activeIndex, { focus: false });
+        else this.close();
+      } else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        this.typeahead(k);
+      }
+    }
+
+    /** Focus moved off the button by pointer: close the list without choosing. (Tab chooses; see onButtonKey.) */
+    onButtonBlur() {
+      setTimeout(() => {
+        if (this.isOpen && document.activeElement !== this.button) this.close();
+      }, 0);
+    }
+
+    /** Letters jump to a country by name; "+" or digits jump by dial code. */
+    typeahead(ch) {
+      clearTimeout(this.typedTimer);
+      this.typed = (this.typed + ch).toLowerCase();
+      this.typedTimer = setTimeout(() => { this.typed = ""; }, TYPEAHEAD_RESET);
+      const byDial = /^[+\d]/.test(this.typed);
+      const q = this.typed.replace(/^\+/, "");
+      this.root.classList.add("wt-tel--keyboard");
+      if (!this.isOpen) this.open({ focus: false });
+      if (!q) return; // a lone "+" waits for its digits
+      const from = this.activeIndex >= 0 ? this.activeIndex : COUNTRIES.indexOf(this.country);
+      // The same letter again and again ("n", "nn", "nnn") steps through the countries that start with it.
+      const cycle = !byDial && [...this.typed].every((c) => c === this.typed[0]);
+      const word = cycle ? this.typed[0] : this.typed;
+      const hit = (c) => (byDial ? c.dial.startsWith(q) : c.name.toLowerCase().startsWith(word));
+      const order = [...COUNTRIES.keys()];
+      const start = cycle || this.typed.length === 1 ? from + 1 : from;
+      const rotated = [...order.slice(start % order.length), ...order.slice(0, start % order.length)];
+      const found = rotated.find((i) => hit(COUNTRIES[i]));
+      if (found !== undefined) this.setActive(found);
+    }
+
+    choose(index, { focus = true } = {}) {
+      this.setCountry(COUNTRIES[index].iso);
+      this.close();
+      if (focus && document.activeElement !== this.button && !this.input.matches(":focus")) this.button.focus();
+    }
+
+    setActive(index, { scroll = true } = {}) {
+      const prev = this.listbox.querySelector(".is-active");
+      if (prev) {
+        prev.classList.remove("is-active");
+        prev.setAttribute("aria-selected", "false");
+      }
+      this.activeIndex = index;
+      const li = index >= 0 ? this.options[index] : null;
+      if (!li) {
+        this.button.removeAttribute("aria-activedescendant");
+        return;
+      }
+      li.classList.add("is-active");
+      li.setAttribute("aria-selected", "true");
+      this.button.setAttribute("aria-activedescendant", li.id);
+      if (scroll) {
+        const top = li.offsetTop;
+        const bottom = top + li.offsetHeight;
+        if (top < this.listbox.scrollTop) this.listbox.scrollTop = top;
+        else if (bottom > this.listbox.scrollTop + this.listbox.clientHeight) this.listbox.scrollTop = bottom - this.listbox.clientHeight;
+      }
+    }
+
+    /** Open below the field, or above it when there is clearly more room there (data-placement="below" never flips). */
+    placePopup() {
+      this.popup.classList.remove("is-above");
+      if (this.root.dataset.placement === "below") return;
+      const field = this.control.getBoundingClientRect();
+      const height = this.popup.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.popup.classList.add("is-above");
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-tel]").forEach((root) => {
+      if (!root.wtTel && root.querySelector(".wt-tel__input")) new PhoneInput(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  ready(() => {
+    // The states that show a message run the same check a submit would.
+    document.querySelectorAll("[data-demo='validate']").forEach((root) => root.wtTel.validate());
+    // The paste state really pastes: the number field receives text with a country code.
+    const paste = document.querySelector("[data-demo='paste']");
+    paste.querySelector(".wt-tel__input").value = "+61 491 570 156";
+    paste.querySelector(".wt-tel__input").dispatchEvent(new Event("input", { bubbles: true }));
+
+    const form = document.getElementById("sp-form");
+    const saved = document.getElementById("sp-saved");
+    const tel = document.getElementById("phone").closest("[data-wt-tel]");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saved.textContent = "";
+      if (!tel.wtTel.validate()) {
+        document.getElementById("phone").focus();
+        return;
+      }
+      saved.textContent = `Saved ${tel.wtTel.e164}.`;
+    });
+    form.addEventListener("wt-change", () => { saved.textContent = ""; });
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Country select with flags · Plain Stock component</title>
+<meta name="description" content="A searchable country field for the whole ISO list: type a name, a code or an other name (UK, Holland), pick with the keyboard, and the two-letter code travels with the form. Suggested countries on top, every state shown.">
+<style>
+/* component: start (tokens, then the country select) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-country {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-country *,
+.wt-country *::before,
+.wt-country *::after { box-sizing: border-box; }
+
+.wt-country__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-country__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-country__field { position: relative; }
+
+.wt-country__control {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-country__control:hover { border-color: var(--wt-text); }
+.wt-country__control:has(.wt-country__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-country__badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 0 0 0 calc(var(--wt-space) * 1);
+  color: var(--wt-muted);
+}
+.wt-country__code {
+  display: inline-block;
+  min-width: 28px;
+  padding: 0 calc(var(--wt-space) * 1);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: var(--wt-text);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-country__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 2);
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-country__input::placeholder { color: var(--wt-muted); opacity: 1; }
+.wt-country__clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-country__clear[hidden] { display: none; }
+.wt-country__clear:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-country__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  color: var(--wt-muted);
+  cursor: pointer;
+}
+
+.wt-country__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  right: 0;
+  max-height: 300px;
+  padding: var(--wt-space);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-country__popup[hidden] { display: none; }
+.wt-country__popup.is-above { top: auto; bottom: calc(100% + var(--wt-space)); }
+.wt-country__message {
+  margin: 0;
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+  color: var(--wt-muted);
+}
+.wt-country__message[hidden] { display: none; }
+.wt-country__listbox { margin: 0; padding: 0; list-style: none; }
+.wt-country__group { margin: 0; padding: 0; }
+.wt-country__heading {
+  position: sticky;
+  top: calc(var(--wt-space) * -1);
+  z-index: 1;
+  padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 3) var(--wt-space);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+}
+.wt-country__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wt-country__option.is-active { background: var(--wt-surface-2); }
+.wt-country--keyboard .wt-country__option.is-active { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-country__option .wt-country__code { background: var(--wt-bg); }
+.wt-country__option-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-country__option.is-current .wt-country__option-name { font-weight: 600; }
+.wt-country__tick { display: inline-flex; flex: none; color: var(--wt-text); }
+.wt-country__match {
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+}
+
+.wt-country__foot { margin-top: calc(var(--wt-space) * 1.5); }
+.wt-country__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-country__error[hidden] { display: none; }
+.wt-country__error svg { flex: none; margin-top: 3px; }
+.wt-country.is-invalid .wt-country__control { border-color: var(--wt-danger); }
+
+.wt-country.is-disabled .wt-country__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-country.is-disabled .wt-country__label,
+.wt-country.is-disabled .wt-country__input,
+.wt-country.is-disabled .wt-country__toggle { color: var(--wt-muted); cursor: not-allowed; }
+.wt-country.is-disabled .wt-country__code { color: var(--wt-muted); }
+
+.wt-country__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets, 16px text so iOS does not zoom. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-country__control { min-height: 44px; }
+  .wt-country__input { height: 42px; font-size: 16px; }
+  .wt-country__option { min-height: 44px; }
+  .wt-country__clear { position: relative; width: 36px; height: 36px; }
+  /* Drawn 36px, pressed anywhere in a 44px area: a press on the pseudo-element is a press on the button. */
+  .wt-country__clear::after {
+    position: absolute;
+    inset: -4px;
+    content: "";
+  }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  min-height: 460px;
+}
+.sp-form .sp-actions { margin-top: auto; padding-top: calc(var(--wt-space) * 4); }
+.sp-state--open { min-height: 470px; }
+.sp-state--short { min-height: 240px; }
+.sp-state--narrow { min-height: 470px; }
+.sp-state--narrow .sp-frame { width: 256px; }
+@media (max-width: 560px) {
+  .sp-form { min-height: 520px; }
+  .sp-state--open, .sp-state--narrow { min-height: 520px; }
+  .sp-state--short { min-height: 290px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Country select with flags</h1>
+      <p>A country field that is faster to type in than to scroll: 249 countries, filtered by name, ISO code or the other name people use, the best match already highlighted. The form receives the two-letter code. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per field; the script builds the code badge, clear button, list, error line and hidden value around the input) -->
+        <div class="wt-country" id="ship-country" data-wt-country data-name="country" data-required="Choose the country to ship to." data-suggested="ID,SG,AU,GB,US" data-placement="below" data-open>
+          <label class="wt-country__label" for="country">Country or region</label>
+          <p class="wt-country__hint">Type a name or a code, or pick from the list.</p>
+          <input class="wt-country__input" id="country" placeholder="Choose a country">
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Save address</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Type</th><td>Filters by name, ISO code or another name (UK, Holland); the best match is highlighted</td></tr>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>Open the list and move through it</td></tr>
+            <tr><th scope="row"><kbd>PgDn</kbd> <kbd>PgUp</kbd></th><td>Move eight rows</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Choose the highlighted country</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the list and put the chosen country's name back</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Leave: text that names exactly one country is taken, anything else goes back</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>A globe where the code will go, and a placeholder. Nothing opens until you click or press Down.</span></figcaption>
+          <div class="wt-country" data-wt-country data-suggested="ID,SG,AU,GB,US">
+            <label class="wt-country__label" for="s-empty">Country or region</label>
+            <input class="wt-country__input" id="s-empty" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>Open, nothing chosen</strong> <span>Suggested countries first, then every country from A to Z. The headings stay in view while the list scrolls.</span></figcaption>
+          <div class="wt-country" data-wt-country data-suggested="ID,SG,AU,GB,US" data-placement="below" data-open>
+            <label class="wt-country__label" for="s-open">Country or region</label>
+            <input class="wt-country__input" id="s-open" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>Open on a chosen country</strong> <span>The list opens scrolled to it, which is marked with a check and bold text.</span></figcaption>
+          <div class="wt-country" data-wt-country data-value="ID" data-suggested="ID,SG,AU,GB,US" data-placement="below" data-open>
+            <label class="wt-country__label" for="s-chosen-open">Country or region</label>
+            <input class="wt-country__input" id="s-chosen-open" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Chosen</strong> <span>The code in its badge, the name in the field. The form receives "ID".</span></figcaption>
+          <div class="wt-country" data-wt-country data-value="ID" data-name="chosen">
+            <label class="wt-country__label" for="s-chosen">Country or region</label>
+            <input class="wt-country__input" id="s-chosen" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>Filtering</strong> <span>"ind": the code and names that start with it first, then words inside a name. The first row is highlighted so Enter takes it.</span></figcaption>
+          <div class="wt-country" data-wt-country data-query="ind" data-placement="below" data-open>
+            <label class="wt-country__label" for="s-filter">Country or region</label>
+            <input class="wt-country__input" id="s-filter" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>Another name</strong> <span>"uk" finds the United Kingdom; "holland", the Netherlands; "uae", the Emirates.</span></figcaption>
+          <div class="wt-country" data-wt-country data-query="uk" data-placement="below" data-open>
+            <label class="wt-country__label" for="s-alias">Country or region</label>
+            <input class="wt-country__input" id="s-alias" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>No match</strong> <span>Say so in the list. Leaving the field puts the old value back.</span></figcaption>
+          <div class="wt-country" data-wt-country data-query="zzq" data-placement="below" data-open>
+            <label class="wt-country__label" for="s-none">Country or region</label>
+            <input class="wt-country__input" id="s-none" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required, not chosen</strong> <span>Danger border and a message tied to the field.</span></figcaption>
+          <div class="wt-country" data-wt-country data-required="Choose the country to ship to." data-error="Choose the country to ship to.">
+            <label class="wt-country__label" for="s-err">Country or region</label>
+            <input class="wt-country__input" id="s-err" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>A shorter list</strong> <span>Only the countries a shop delivers to: the same field with data-only.</span></figcaption>
+          <div class="wt-country" data-wt-country data-only="ID,MY,PH,SG,TH,VN" data-placement="below" data-open>
+            <label class="wt-country__label" for="s-only">We deliver to</label>
+            <input class="wt-country__input" id="s-only" placeholder="Choose a country">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Surface fill and muted text. Nothing opens.</span></figcaption>
+          <div class="wt-country" data-wt-country data-value="AU">
+            <label class="wt-country__label" for="s-off">Country or region</label>
+            <p class="wt-country__hint">Set by your account.</p>
+            <input class="wt-country__input" id="s-off" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 256px column. Long names are cut with an ellipsis, not wrapped.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-country" data-wt-country data-query="sou" data-placement="below" data-open>
+              <label class="wt-country__label" for="s-narrow">Country or region</label>
+              <input class="wt-country__input" id="s-narrow" placeholder="Choose a country">
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICONS = {
+    world: ["M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0", "M3.6 9h16.8", "M3.6 15h16.8", "M11.5 3a17 17 0 0 0 0 18", "M12.5 3a17 17 0 0 1 0 18"],
+    check: ["M5 12l5 5l10 -10"],
+    cross: ["M18 6l-12 12", "M6 6l12 12"],
+    chevron: ["M6 9l6 6l6 -6"],
+    alert: ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"],
+  };
+  /** ISO 3166-1 alpha-2, 249 officially assigned codes. The names come from the browser (Intl.DisplayNames), in English. */
+  const CODES = ("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ " +
+    "CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR " +
+    "GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP " +
+    "KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ " +
+    "NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW " +
+    "SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ " +
+    "UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
+  /** Other names people type for a country. Matched as a prefix, like the name itself. */
+  const ALIASES = {
+    GB: ["uk", "britain", "great britain", "england", "scotland", "wales"],
+    US: ["usa", "america", "united states of america"],
+    AE: ["uae", "emirates"],
+    NL: ["holland"],
+    MM: ["burma"],
+    CI: ["ivory coast"],
+    CZ: ["czech republic"],
+    SZ: ["swaziland"],
+    MK: ["macedonia"],
+    TR: ["turkey"],
+    RU: ["russian federation"],
+    TL: ["east timor"],
+    CV: ["cape verde"],
+    HK: ["hong kong"],
+    MO: ["macau"],
+    PS: ["palestine"],
+    FK: ["falklands"],
+    CD: ["drc", "congo kinshasa"],
+    CG: ["congo brazzaville"],
+    VA: ["vatican"],
+    KR: ["korea"],
+    KP: ["korea"],
+  };
+  const PAGE_STEP = 8;
+  const STICKY_HEADING = 28; // px of group heading that stays over the top of the list
+  const ROW_GAP = 4; // the list's padding, so the last row is not flush with the edge
+  const ANNOUNCE_DELAY = 400; // ms of quiet before the number of matches is read out
+  let uid = 0;
+
+  const fold = (text) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const names = typeof Intl !== "undefined" && Intl.DisplayNames ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+  const nameOf = (code) => {
+    try {
+      return (names && names.of(code)) || code;
+    } catch (e) {
+      return code;
+    }
+  };
+  const ALL = CODES.map((code) => {
+    const name = nameOf(code);
+    return { code, name, key: fold(name), words: fold(name).split(" "), aliases: (ALIASES[code] || []).map(fold) };
+  }).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+
+  /** How well `q` (folded) fits a country: 0 its code or exactly another name for it, 1 the start of the name, 2 a word in it, 3 the start of another name, 4 inside it; -1 for no fit. */
+  function rank(c, q) {
+    if ((q.length === 2 && c.code.toLowerCase() === q) || c.aliases.includes(q)) return 0;
+    if (c.key.startsWith(q)) return 1;
+    if (c.words.some((w) => w.startsWith(q))) return 2;
+    if (c.aliases.some((a) => a.startsWith(q))) return 3;
+    if (c.key.includes(q)) return 4;
+    return -1;
+  }
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function h(tag, className, attrs = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function svgIcon(name, size = 16) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of ICONS[name]) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+  /** A flag stand-in: the two-letter code in a small box, with the country's name on hover. */
+  function codeBadge(c) {
+    const abbr = h("abbr", "wt-country__code", { title: c.name });
+    abbr.textContent = c.code;
+    return abbr;
+  }
+  function appendHighlighted(el, text, q) {
+    const at = q ? fold(text).indexOf(q) : -1;
+    // The folded text and the real text have the same length unless an apostrophe or a diacritic was dropped.
+    if (at < 0 || fold(text).length !== text.length) {
+      el.append(text);
+      return;
+    }
+    const mark = h("mark", "wt-country__match");
+    mark.textContent = text.slice(at, at + q.length);
+    el.append(text.slice(0, at), mark, text.slice(at + q.length));
+  }
+  const list = (text) => (text ? text.split(/[,\s]+/).map((s) => s.trim().toUpperCase()).filter(Boolean) : []);
+
+  /**
+   * An editable combobox with a listbox popup (APG "list autocomplete"): focus stays in the input, the highlighted
+   * row is exposed with aria-activedescendant. The value is the ISO code, kept in a hidden input; the field shows
+   * the country's name. Typing filters; opening without typing shows the whole list, the chosen country marked.
+   */
+  class CountrySelect {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-country__input");
+      const d = root.dataset;
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      const only = list(d.only);
+      this.countries = ALL.filter((c) => !only.length || only.includes(c.code));
+      this.byCode = new Map(this.countries.map((c) => [c.code, c]));
+      this.suggested = list(d.suggested).map((code) => this.byCode.get(code)).filter(Boolean);
+      this.selected = null;
+      this.filtering = false; // true once the person has typed: then the list is the matches for the text
+      this.isOpen = false;
+      this.options = [];
+      this.activeIndex = -1;
+      this.liveTimer = 0;
+      this.announceTimer = 0;
+      this.said = "";
+
+      this.build();
+      if (d.value && this.byCode.has(d.value.toUpperCase())) this.selected = this.byCode.get(d.value.toUpperCase());
+      this.input.value = this.selected ? this.selected.name : "";
+      if (d.query) {
+        this.input.value = d.query;
+        this.filtering = true;
+      }
+      root.classList.toggle("is-disabled", this.disabled);
+      this.syncField();
+      this.bind();
+      if (d.error) this.setError(d.error);
+      root.wtCountry = this; // a handle for the host page; not a global
+      if ("open" in d && !this.disabled) this.open();
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-country-${++uid}`;
+      const id = input.id;
+      this.ids = { list: `${id}-list`, error: `${id}-error` };
+      const hint = root.querySelector(".wt-country__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      this.baseDescribedBy = [hint && hint.id].filter(Boolean);
+
+      const field = h("div", "wt-country__field");
+      this.control = h("div", "wt-country__control");
+      this.badge = h("span", "wt-country__badge", { "aria-hidden": "true" });
+      this.clearButton = h("button", "wt-country__clear", { type: "button", tabindex: "-1", "aria-label": "Clear country" });
+      this.clearButton.append(svgIcon("cross", 14));
+      this.toggle = h("span", "wt-country__toggle", { "aria-hidden": "true" });
+      this.toggle.append(svgIcon("chevron", 16));
+      input.replaceWith(field);
+      this.control.append(this.badge, input, this.clearButton, this.toggle);
+
+      this.popup = h("div", "wt-country__popup", { tabindex: "-1" }); // a scrolling box is a Tab stop in Chromium unless told otherwise
+      this.popup.hidden = true;
+      this.message = h("p", "wt-country__message");
+      this.message.hidden = true;
+      this.listbox = h("ul", "wt-country__listbox", { id: this.ids.list, role: "listbox", "aria-label": "Countries" });
+      this.popup.append(this.message, this.listbox);
+      field.append(this.control, this.popup);
+
+      const foot = h("div", "wt-country__foot");
+      this.errorEl = h("p", "wt-country__error", { id: this.ids.error });
+      this.errorEl.hidden = true;
+      foot.append(this.errorEl);
+      this.valueOut = h("input", "", { type: "hidden" });
+      if (this.name) this.valueOut.name = this.name;
+      this.live = h("div", "wt-country__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(foot, this.valueOut, this.live);
+
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-autocomplete", "list");
+      input.setAttribute("aria-expanded", "false");
+      input.setAttribute("aria-controls", this.ids.list);
+      input.setAttribute("autocomplete", "country-name");
+      input.setAttribute("autocapitalize", "off");
+      input.setAttribute("spellcheck", "false");
+      if (this.baseDescribedBy.length) input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /* ---------- public API ---------- */
+
+    get value() { return this.selected ? this.selected.code : ""; }
+    get countryName() { return this.selected ? this.selected.name : ""; }
+
+    /** Chooses the country with this ISO code (a code that is not in the list clears the field). */
+    setValue(code) {
+      const c = this.byCode.get(String(code || "").toUpperCase());
+      if (c) this.choose(c, { announce: false });
+      else this.clear();
+    }
+
+    clear() {
+      const had = Boolean(this.selected);
+      this.selected = null;
+      this.filtering = false;
+      this.input.value = "";
+      this.close();
+      this.syncField();
+      if (had) this.emit();
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon("alert", 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.ids.error, ...this.baseDescribedBy].join(" "));
+    }
+
+    clearError() {
+      if (this.errorEl.hidden) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      if (this.baseDescribedBy.length) this.input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+      else this.input.removeAttribute("aria-describedby");
+    }
+
+    validate() {
+      if (this.filtering) this.settle(); // text still being typed counts as it would on leaving the field
+      if (this.requiredMessage && !this.selected) {
+        this.setError(this.requiredMessage);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    open() {
+      if (this.disabled) return;
+      this.isOpen = true;
+      this.render();
+      if (this.activeIndex < 0 && !this.filtering && this.selected) this.setActive(this.options.findIndex((o) => o.country === this.selected && !o.suggested));
+    }
+
+    close() {
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.input.setAttribute("aria-expanded", "false");
+      this.setActive(-1);
+      this.said = "";
+      clearTimeout(this.announceTimer);
+    }
+
+    /** Highlights option `i` as if reached with the arrow keys (used by the specimen to show the state). */
+    highlight(i) {
+      this.root.classList.add("wt-country--keyboard");
+      this.setActive(i);
+    }
+
+    /* ---------- display ---------- */
+
+    /** The groups of rows for what is in the field: the matches while filtering, else suggested countries and the whole list. */
+    sections() {
+      const typed = fold(this.input.value);
+      if (this.filtering && typed) {
+        const hits = this.countries
+          .map((country) => ({ country, r: rank(country, typed) }))
+          .filter((x) => x.r >= 0)
+          .sort((a, b) => a.r - b.r || a.country.name.localeCompare(b.country.name, "en", { sensitivity: "base" }));
+        return { query: typed, groups: hits.length ? [{ label: "Matches", rows: hits.map((x) => ({ country: x.country })) }] : [] };
+      }
+      const groups = [];
+      if (this.suggested.length) groups.push({ label: "Suggested", rows: this.suggested.map((country) => ({ country, suggested: true })) });
+      groups.push({ label: "All countries", rows: this.countries.map((country) => ({ country })) });
+      return { query: "", groups };
+    }
+
+    render() {
+      const { query, groups } = this.sections();
+      this.options = groups.flatMap((g) => g.rows);
+      const typed = this.input.value.trim();
+      const none = this.filtering && typed && !this.options.length;
+      this.message.textContent = none ? `No country matches “${typed}”.` : "";
+      this.message.hidden = !none;
+
+      let index = 0;
+      const nodes = groups.map((g, n) => {
+        const group = h("li", "wt-country__group", { role: "group", "aria-labelledby": `${this.ids.list}-h${n}` });
+        const heading = h("div", "wt-country__heading", { id: `${this.ids.list}-h${n}`, role: "presentation" });
+        heading.textContent = g.label;
+        group.append(heading);
+        for (const row of g.rows) group.append(this.makeOption(row, index++, query));
+        return group;
+      });
+      this.listbox.replaceChildren(...nodes);
+
+      const visible = this.isOpen && !this.disabled && (this.options.length > 0 || none);
+      this.popup.hidden = !visible;
+      this.input.setAttribute("aria-expanded", String(visible));
+      if (!visible) {
+        this.activeIndex = -1;
+        this.input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      this.placePopup();
+      // While filtering, the best match is highlighted so Enter takes it.
+      if (this.filtering && typed && this.options.length) this.setActive(0, { scroll: false });
+      else if (this.activeIndex >= this.options.length) this.setActive(-1);
+      else this.setActive(this.activeIndex, { scroll: false });
+      this.scheduleAnnounce(typed, none);
+    }
+
+    makeOption(row, i, query) {
+      const c = row.country;
+      const el = h("div", "wt-country__option", { role: "option", id: `${this.ids.list}-${i}`, "aria-selected": "false" });
+      el.dataset.index = String(i);
+      const name = h("span", "wt-country__option-name");
+      appendHighlighted(name, c.name, query);
+      el.append(codeBadge(c), name);
+      if (c === this.selected) {
+        el.classList.add("is-current");
+        const sr = h("span", "wt-country__sr");
+        sr.textContent = ", selected";
+        name.append(sr);
+        const tick = h("span", "wt-country__tick", { "aria-hidden": "true" });
+        tick.append(svgIcon("check", 16));
+        el.append(tick);
+      }
+      const badge = el.firstChild;
+      badge.setAttribute("aria-hidden", "true"); // the name is next to it
+      return el;
+    }
+
+    syncField() {
+      const c = this.selected;
+      this.badge.replaceChildren(c ? codeBadge(c) : svgIcon("world", 16));
+      this.badge.classList.toggle("has-code", Boolean(c));
+      this.valueOut.value = c ? c.code : "";
+      this.clearButton.hidden = !(this.input.value.length > 0) || this.disabled;
+    }
+
+    setActive(index, { scroll = true } = {}) {
+      const prev = this.listbox.querySelector(".is-active");
+      if (prev) {
+        prev.classList.remove("is-active");
+        prev.setAttribute("aria-selected", "false");
+      }
+      this.activeIndex = index;
+      const el = index >= 0 ? this.listbox.querySelector(`[data-index="${index}"]`) : null;
+      if (!el) {
+        this.input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      el.classList.add("is-active");
+      el.setAttribute("aria-selected", "true");
+      this.input.setAttribute("aria-activedescendant", el.id);
+      if (scroll) this.reveal(el);
+    }
+
+    /**
+     * Scrolls the list, and only the list, so the row is visible below the sticky heading.
+     * (scrollIntoView would also scroll the page, which jumps on a long form.)
+     */
+    reveal(el) {
+      const box = this.popup.getBoundingClientRect();
+      const row = el.getBoundingClientRect();
+      if (row.top < box.top + STICKY_HEADING) this.popup.scrollTop -= box.top + STICKY_HEADING - row.top;
+      else if (row.bottom > box.bottom - ROW_GAP) this.popup.scrollTop += row.bottom - box.bottom + ROW_GAP;
+    }
+
+    /** Open below the field, or above it when there is clearly more room there (data-placement="below" never flips). */
+    placePopup() {
+      this.popup.classList.remove("is-above");
+      if (this.root.dataset.placement === "below") return;
+      const field = this.control.getBoundingClientRect();
+      const height = this.popup.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.popup.classList.add("is-above");
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+
+    /** Says how many countries match, once typing pauses and only when the answer has changed. */
+    scheduleAnnounce(typed, none) {
+      clearTimeout(this.announceTimer);
+      if (!this.filtering || !typed) return;
+      const text = none ? "No countries match." : `${plural(this.options.length, "country", "countries")}.`;
+      if (text === this.said) return;
+      this.announceTimer = setTimeout(() => {
+        this.said = text;
+        this.say(text);
+      }, ANNOUNCE_DELAY);
+    }
+
+    emit() {
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: this.value, name: this.countryName } }));
+    }
+
+    /* ---------- acting ---------- */
+
+    choose(country, { announce = true } = {}) {
+      const changed = this.selected !== country;
+      this.selected = country;
+      this.filtering = false;
+      this.input.value = country.name;
+      this.close();
+      this.syncField();
+      this.clearError();
+      if (announce) this.say(`${country.name} selected.`);
+      if (changed) this.emit();
+    }
+
+    /** A country the text names exactly: its name, its code, or another name for it. */
+    exactMatch(text) {
+      const q = fold(text);
+      if (!q) return null;
+      return this.countries.find((c) => c.key === q || c.code.toLowerCase() === q || c.aliases.includes(q)) || null;
+    }
+
+    /** The one country the text fits when it fits exactly one, as the list shows it ("cote d'iv" is Côte d'Ivoire), else null. */
+    soleMatch(text) {
+      const q = fold(text);
+      const hits = this.countries.filter((c) => rank(c, q) >= 0);
+      return hits.length === 1 ? hits[0] : null;
+    }
+
+    /**
+     * Focus is leaving: text that names one country, or that only one country fits, is taken (what the list shows
+     * and Enter would choose); empty text clears the choice; anything else goes back.
+     */
+    settle() {
+      if (!this.filtering) {
+        this.close();
+        return;
+      }
+      const typed = this.input.value.trim();
+      if (!typed) {
+        if (this.selected) this.clear();
+        else this.close();
+        return;
+      }
+      const only = this.exactMatch(typed) || this.soleMatch(typed);
+      if (only) this.choose(only);
+      else {
+        this.filtering = false;
+        this.input.value = this.selected ? this.selected.name : "";
+        this.close();
+        this.syncField();
+      }
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input, root } = this;
+      input.addEventListener("input", () => {
+        this.filtering = true;
+        this.clearError();
+        // Autofill fills a field that never had focus, so no blur will follow: resolve the text now, without a list.
+        if (document.activeElement !== input) {
+          this.settle();
+          return;
+        }
+        this.isOpen = true;
+        this.activeIndex = -1;
+        this.syncField();
+        this.render();
+      });
+      input.addEventListener("keydown", (e) => this.onKey(e));
+      input.addEventListener("focus", () => { if (!this.filtering) input.select(); });
+      input.addEventListener("click", () => {
+        if (!this.filtering) input.select(); // a click puts the caret down; the name stays selected so typing replaces it
+        if (!this.isOpen) this.open();
+      });
+      this.clearButton.addEventListener("click", () => {
+        this.clear();
+        input.focus();
+        this.isOpen = true;
+        this.render();
+        this.say("Country cleared.");
+      });
+      this.control.addEventListener("mousedown", (e) => {
+        if (this.disabled || e.target === input) return;
+        e.preventDefault(); // a press on the badge, the chevron or the padding keeps focus in the field
+      });
+      this.control.addEventListener("click", (e) => {
+        if (this.disabled || e.target.closest("button")) return;
+        input.focus();
+        if (this.isOpen && e.target.closest(".wt-country__toggle")) this.close();
+        else if (!this.isOpen) this.open();
+      });
+
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault());
+      this.listbox.addEventListener("click", (e) => {
+        const el = e.target.closest("[role='option']");
+        if (!el) return;
+        this.choose(this.options[Number(el.dataset.index)].country);
+        if (document.activeElement !== input) input.focus();
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const el = e.target.closest("[role='option']");
+        if (!el) return;
+        const i = Number(el.dataset.index);
+        if (i !== this.activeIndex || root.classList.contains("wt-country--keyboard")) {
+          root.classList.remove("wt-country--keyboard");
+          this.setActive(i, { scroll: false });
+        }
+      });
+      root.addEventListener("focusout", (e) => {
+        if (!root.contains(e.relatedTarget)) this.settle();
+      });
+      window.addEventListener("resize", () => this.isOpen && this.placePopup());
+    }
+
+    onKey(e) {
+      if (this.disabled || e.isComposing) return;
+      const k = e.key;
+      const n = this.options.length;
+      // Opening with an arrow key lands on the chosen country, else on the first (Down) or last (Up) row.
+      const move = (to, step) => {
+        e.preventDefault();
+        this.root.classList.add("wt-country--keyboard");
+        if (!this.isOpen) {
+          this.open();
+          if (this.activeIndex < 0 && this.options.length) this.setActive(step > 0 ? 0 : this.options.length - 1);
+          return;
+        }
+        if (this.options.length) this.setActive(Math.max(0, Math.min(this.options.length - 1, to)));
+      };
+      if (k === "ArrowDown") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.open();
+        } else move(this.activeIndex + 1, 1);
+      } else if (k === "ArrowUp") {
+        if (e.altKey) {
+          e.preventDefault();
+          this.close();
+        } else move(this.activeIndex < 0 ? n - 1 : this.activeIndex - 1, -1);
+      } else if (k === "PageDown" && this.isOpen) move(this.activeIndex + PAGE_STEP, 1);
+      else if (k === "PageUp" && this.isOpen) move(this.activeIndex - PAGE_STEP, -1);
+      else if (k === "Enter") {
+        if (this.isOpen && this.activeIndex >= 0) {
+          e.preventDefault();
+          this.choose(this.options[this.activeIndex].country);
+        } else if (this.isOpen && !this.message.hidden) e.preventDefault(); // "No country matches": the text is not one, do not send it
+      } else if (k === "Escape" && this.isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.filtering = false;
+        this.input.value = this.selected ? this.selected.name : "";
+        this.close();
+        this.syncField();
+      }
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-country]").forEach((root) => {
+      if (!root.wtCountry && root.querySelector(".wt-country__input")) new CountrySelect(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  ready(() => {
+    const form = document.getElementById("sp-form");
+    const saved = document.getElementById("sp-saved");
+    const field = document.getElementById("ship-country").wtCountry;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saved.textContent = "";
+      if (!field.validate()) {
+        document.getElementById("country").focus();
+        return;
+      }
+      saved.textContent = `Saved. The form sends country=${field.value}.`;
+    });
+    form.addEventListener("wt-change", () => { saved.textContent = ""; });
+    // The live example starts open so the page shows the list. The first press anywhere else shuts it, as leaving
+    // the field would (the component itself settles on focus leaving; this field was never focused).
+    document.addEventListener("pointerdown", (e) => {
+      if (field.isOpen && !field.root.contains(e.target) && !field.root.contains(document.activeElement)) field.close();
+    });
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

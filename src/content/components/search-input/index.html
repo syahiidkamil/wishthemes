@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search input with suggestions · Plain Stock component</title>
+<meta name="description" content="A search box that suggests as you type: recent searches when it is empty, query completions and top matches while you type, and a Search for row that always works. Keyboard, clear, a / shortcut and every state shown.">
+<style>
+/* component: start (tokens, then the search input) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-search {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-search *,
+.wt-search *::before,
+.wt-search *::after { box-sizing: border-box; }
+
+.wt-search__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-search__label--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.wt-search__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-search__field { position: relative; }
+
+.wt-search__control {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-search__control:hover { border-color: var(--wt-text); }
+.wt-search__control:has(.wt-search__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-search__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  color: var(--wt-muted);
+}
+.wt-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 2) 0 0;
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.wt-search__input::placeholder { color: var(--wt-muted); opacity: 1; }
+.wt-search__input::-webkit-search-cancel-button,
+.wt-search__input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+
+.wt-search__clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 calc(var(--wt-space) * 1) 0 0;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-search__clear:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-search__clear[hidden] { display: none; }
+.wt-search__kbd {
+  flex: none;
+  min-width: 20px;
+  margin: 0 calc(var(--wt-space) * 2) 0 0;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-search__kbd[hidden],
+.wt-search.has-text .wt-search__kbd,
+.wt-search:focus-within .wt-search__kbd { display: none; }
+
+.wt-search__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  right: 0;
+  max-height: 380px;
+  padding: var(--wt-space);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-search__popup[hidden] { display: none; }
+.wt-search__popup.is-above { top: auto; bottom: calc(100% + var(--wt-space)); }
+.wt-search__message {
+  margin: 0;
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+  color: var(--wt-muted);
+}
+.wt-search__message[hidden] { display: none; }
+.wt-search__listbox { margin: 0; padding: 0; list-style: none; }
+.wt-search__group { margin: 0; padding: 0; }
+.wt-search__group + .wt-search__group { margin-top: var(--wt-space); }
+.wt-search__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 3) var(--wt-space);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--wt-muted);
+}
+.wt-search__clear-all {
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.wt-search__clear-all:hover { color: var(--wt-text); }
+
+.wt-search__option {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.wt-search__option.is-active { background: var(--wt-surface-2); }
+.wt-search--keyboard .wt-search__option.is-active { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-search__option-icon { display: inline-flex; flex: none; color: var(--wt-muted); }
+.wt-search__option-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-search__option-meta {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--wt-muted);
+}
+.wt-search__match {
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+}
+.wt-search__remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: calc(var(--wt-space) * -1.5);
+  color: var(--wt-muted);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-search__remove:hover { color: var(--wt-text); background: var(--wt-bg); }
+
+.wt-search.is-disabled .wt-search__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-search.is-disabled .wt-search__label,
+.wt-search.is-disabled .wt-search__input,
+.wt-search.is-disabled .wt-search__icon { color: var(--wt-muted); cursor: not-allowed; }
+
+.wt-search__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-search__control { min-height: 44px; }
+  .wt-search__input { height: 42px; font-size: 16px; }
+  .wt-search__option { min-height: 44px; }
+  .wt-search__clear { width: 36px; height: 36px; }
+  .wt-search__remove { width: 36px; height: 36px; }
+  /* The small buttons are drawn 36px with a 44px hit area: a press on the pseudo-element is a press on the button. */
+  .wt-search__clear,
+  .wt-search__remove { position: relative; }
+  .wt-search__clear::after,
+  .wt-search__remove::after {
+    position: absolute;
+    inset: -4px;
+    content: "";
+  }
+  /* "Clear all" is text in a short heading: the heading grows instead, so no hit area runs into the first row. */
+  .wt-search__heading { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .wt-search__clear-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 calc(var(--wt-space) * 2);
+    margin-right: calc(var(--wt-space) * -2);
+  }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form { max-width: 560px; min-width: 0; }
+.sp-results { margin-top: calc(var(--wt-space) * 6); }
+.sp-line { margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+.sp-list { margin: 0; padding: 0; list-style: none; }
+.sp-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding: calc(var(--wt-space) * 2) 0;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-list li span { color: var(--wt-muted); white-space: nowrap; }
+.sp-state--short { min-height: 260px; }
+.sp-state--tall { min-height: 480px; }
+.sp-state--narrow { min-height: 440px; }
+.sp-state--narrow .sp-frame { width: 256px; }
+@media (max-width: 860px) {
+  .sp-form { min-height: 300px; }
+}
+@media (max-width: 560px) {
+  .sp-state--short { min-height: 340px; }
+  .sp-state--tall { min-height: 590px; }
+  .sp-state--narrow { min-height: 520px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Search input with suggestions</h1>
+      <p>A search box with a list under it. Empty, it offers the last searches; while you type, it offers ways to finish the query and the best matching pages; Enter always searches for what you typed. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <div class="sp-form" id="sp-form">
+        <!-- component: start (one block per search box; the script builds the icon, clear button, list and status region around the input) -->
+        <div class="wt-search" id="help-search" data-wt-search data-shortcut="/" data-recent="refund policy|export to csv|webhook retries" data-popular="reset password|change plan|download an invoice" data-placement="below" data-open>
+          <label class="wt-search__label" for="help-q">Search the help centre</label>
+          <input class="wt-search__input" id="help-q" placeholder="Search articles">
+        </div>
+        <!-- component: end -->
+        <section class="sp-results" aria-labelledby="sp-line">
+          <p class="sp-line" id="sp-line" role="status">Type a question, or press / to search.</p>
+          <ul class="sp-list" id="sp-list"></ul>
+        </section>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>Open the list and move through it; past either end you are back on what you typed</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Use the highlighted row, or search for what you typed</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the list; again, clear the text</td></tr>
+            <tr><th scope="row"><kbd>Delete</kbd></th><td>On a recent search, remove it (Shift+Delete removes them all)</td></tr>
+            <tr><th scope="row"><kbd>Alt</kbd> <kbd>↓</kbd></th><td>Open the list without moving</td></tr>
+            <tr><th scope="row"><kbd>/</kbd></th><td>From anywhere on the page, jump to the search box</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>Placeholder and the shortcut key. Nothing opens until you click, press Down, or press the key.</span></figcaption>
+          <div class="wt-search" data-wt-search data-shortcut="/">
+            <label class="wt-search__label" for="s-empty">Search the help centre</label>
+            <input class="wt-search__input" id="s-empty" placeholder="Search articles">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>Recent searches</strong> <span>Focused and empty. Each row can be removed; "Clear all" removes them all.</span></figcaption>
+          <div class="wt-search" data-wt-search data-recent="refund policy|export to csv|webhook retries" data-placement="below" data-open>
+            <label class="wt-search__label" for="s-recent">Search the help centre</label>
+            <input class="wt-search__input" id="s-recent" placeholder="Search articles">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>Popular searches</strong> <span>With no history to show, a short list of what other people look for.</span></figcaption>
+          <div class="wt-search" data-wt-search data-popular="reset password|change plan|download an invoice" data-placement="below" data-open>
+            <label class="wt-search__label" for="s-popular">Search the help centre</label>
+            <input class="wt-search__input" id="s-popular" placeholder="Search articles">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--tall">
+          <figcaption><strong>Typing</strong> <span>Ways to finish the query, the best pages, and a last row that always searches. The third row is highlighted with the arrow keys.</span></figcaption>
+          <div class="wt-search" data-wt-search data-query="inv" data-placement="below" data-open data-highlight="3">
+            <label class="wt-search__label" for="s-typed">Search the help centre</label>
+            <input class="wt-search__input" id="s-typed" placeholder="Search articles">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>No suggestions</strong> <span>Say so, and keep the Search row: the person can still look.</span></figcaption>
+          <div class="wt-search" data-wt-search data-query="zzq" data-placement="below" data-open>
+            <label class="wt-search__label" for="s-none">Search the help centre</label>
+            <input class="wt-search__input" id="s-none" placeholder="Search articles">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--short">
+          <figcaption><strong>Suggestions unavailable</strong> <span>The source failed. A message, and the Search row still works.</span></figcaption>
+          <div class="wt-search" data-wt-search data-query="refund" data-placement="below" data-open data-demo="offline">
+            <label class="wt-search__label" for="s-err">Search the help centre</label>
+            <input class="wt-search__input" id="s-err" placeholder="Search articles">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Text typed, list closed</strong> <span>The clear button appears. After a search the list closes and the text stays.</span></figcaption>
+          <div class="wt-search" data-wt-search data-query="refund policy">
+            <label class="wt-search__label" for="s-text">Search the help centre</label>
+            <input class="wt-search__input" id="s-text" placeholder="Search articles">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Label hidden</strong> <span>For a header: the label is read by screen readers, the icon and placeholder show what it is.</span></figcaption>
+          <div class="wt-search" data-wt-search>
+            <label class="wt-search__label wt-search__label--hidden" for="s-hidden">Search the help centre</label>
+            <input class="wt-search__input" id="s-hidden" placeholder="Search">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Surface fill and muted text. Nothing opens.</span></figcaption>
+          <div class="wt-search" data-wt-search data-query="refund policy">
+            <label class="wt-search__label" for="s-off">Search the help centre</label>
+            <input class="wt-search__input" id="s-off" placeholder="Search articles" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 256px column. Long rows are cut with an ellipsis, not wrapped.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-search" data-wt-search data-query="exp" data-placement="below" data-open>
+              <label class="wt-search__label" for="s-narrow">Search the help centre</label>
+              <input class="wt-search__input" id="s-narrow" placeholder="Search articles">
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICONS = {
+    search: ["M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0", "M21 21l-6 -6"],
+    clock: ["M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0", "M12 7v5l3 3"],
+    trend: ["M3 17l6 -6l4 4l8 -8", "M14 7l7 0l0 7"],
+    file: ["M14 3v4a1 1 0 0 0 1 1h4", "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z", "M9 9l1 0", "M9 13l6 0", "M9 17l6 0"],
+    cross: ["M18 6l-12 12", "M6 6l12 12"],
+  };
+  const KIND_ICON = { recent: "clock", popular: "trend", suggestion: "search", result: "file", all: "search" };
+  const KIND_SR = { recent: "Recent search: ", popular: "Popular search: " };
+  const MAX_RECENTS = 5;
+  const MAX_PER_GROUP = 5;
+  const ANNOUNCE_DELAY = 400; // ms of quiet before the number of suggestions is read out
+  const EMPTY = { suggestions: [], results: [], total: null };
+  let uid = 0;
+
+  const fold = (text) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const split = (text) => (text ? text.split("|").map((s) => s.trim()).filter(Boolean) : []);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function h(tag, className, attrs = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function svgIcon(name, size = 16) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of ICONS[name]) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+
+  /** Text with the first match of `query` in <mark>; never touches innerHTML. */
+  function appendHighlighted(el, text, query) {
+    const at = query ? fold(text).indexOf(fold(query)) : -1;
+    if (at < 0) {
+      el.append(text);
+      return;
+    }
+    const mark = h("mark", "wt-search__match");
+    mark.textContent = text.slice(at, at + query.length);
+    el.append(text.slice(0, at), mark, text.slice(at + query.length));
+  }
+
+  /** What a source may return, cut to a safe shape: { suggestions: string[], results: [{ id, title, meta }], total }. */
+  function normalise(res) {
+    const r = res || {};
+    return {
+      suggestions: (r.suggestions || []).map(String).slice(0, MAX_PER_GROUP),
+      results: (r.results || []).slice(0, MAX_PER_GROUP).map((x) => ({ ...x, title: String(x.title), meta: x.meta ? String(x.meta) : "" })),
+      total: Number.isFinite(r.total) ? r.total : null,
+    };
+  }
+
+  /**
+   * An editable combobox with a list popup (APG "list autocomplete"): focus stays in the input, the highlighted row is
+   * exposed with aria-activedescendant. The popup holds, in order: recent or popular searches while the field is empty;
+   * query completions and top matches while it is not; and a "Search for" row that is always last and always works.
+   */
+  class SearchInput {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-search__input");
+      const d = root.dataset;
+      this.debounce = Math.max(0, Number(d.debounce) || 0);
+      this.recents = split(d.recent).slice(0, MAX_RECENTS);
+      this.popular = split(d.popular);
+      this.resultsLabel = d.resultsLabel || "Top matches";
+      this.shortcut = d.shortcut || "";
+      this.disabled = this.input.disabled;
+      this.source = null;
+      this.data = EMPTY;
+      this.status = "idle"; // idle, ok or error
+      this.options = [];
+      this.activeIndex = -1;
+      this.isOpen = false;
+      this.seq = 0; // bumped on every request so a late answer can be recognised and dropped
+      this.controller = null;
+      this.timer = 0;
+      this.liveTimer = 0;
+      this.announceTimer = 0;
+      this.said = "";
+
+      this.build();
+      if (d.query) this.input.value = d.query;
+      root.classList.toggle("is-disabled", this.disabled);
+      this.syncField();
+      this.bind();
+      root.wtSearch = this; // a handle for the host page; not a global
+      if ("open" in d && !this.disabled) this.open();
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-search-${++uid}`;
+      const id = input.id;
+      this.ids = { list: `${id}-list`, message: `${id}-message` };
+      if (!root.getAttribute("role")) root.setAttribute("role", "search");
+      const hint = root.querySelector(".wt-search__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      if (hint) input.setAttribute("aria-describedby", hint.id);
+
+      const field = h("div", "wt-search__field");
+      this.control = h("div", "wt-search__control");
+      const icon = h("span", "wt-search__icon", { "aria-hidden": "true" });
+      icon.append(svgIcon("search", 16));
+      this.clearButton = h("button", "wt-search__clear", { type: "button", tabindex: "-1", "aria-label": "Clear search" });
+      this.clearButton.hidden = true;
+      this.clearButton.append(svgIcon("cross", 16));
+      this.kbd = h("kbd", "wt-search__kbd", { "aria-hidden": "true" });
+      this.kbd.textContent = this.shortcut;
+      this.kbd.hidden = !this.shortcut;
+      input.replaceWith(field);
+      this.control.append(icon, input, this.clearButton, this.kbd);
+
+      this.popup = h("div", "wt-search__popup");
+      this.popup.hidden = true;
+      this.message = h("p", "wt-search__message", { id: this.ids.message });
+      this.message.hidden = true;
+      this.listbox = h("ul", "wt-search__listbox", { id: this.ids.list, role: "listbox", "aria-label": "Suggestions" });
+      this.popup.append(this.message, this.listbox);
+      field.append(this.control, this.popup);
+
+      this.live = h("div", "wt-search__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(this.live);
+
+      input.type = "search";
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-autocomplete", "list");
+      input.setAttribute("aria-expanded", "false");
+      input.setAttribute("aria-controls", this.ids.list);
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("autocapitalize", "off");
+      input.setAttribute("spellcheck", "false");
+      input.setAttribute("enterkeyhint", "search");
+      if (this.shortcut) input.setAttribute("aria-keyshortcuts", this.shortcut);
+    }
+
+    /* ---------- public API ---------- */
+
+    /** source(query, { signal }) returns { suggestions, results, total } or a promise of it. */
+    setSource(fn) {
+      this.source = fn;
+      if (this.isOpen || this.input.value.trim()) this.refresh();
+    }
+
+    get value() { return this.input.value; }
+
+    setValue(text) {
+      this.input.value = text;
+      this.syncField();
+      this.close();
+    }
+
+    clear() {
+      this.input.value = "";
+      this.syncField();
+      this.setActive(-1);
+      this.refresh();
+    }
+
+    setRecents(list) {
+      this.recents = list.map(String).slice(0, MAX_RECENTS);
+      this.emitRecents();
+      this.render();
+    }
+
+    addRecent(text) {
+      const q = text.trim();
+      if (!q) return;
+      this.recents = [q, ...this.recents.filter((r) => fold(r) !== fold(q))].slice(0, MAX_RECENTS);
+      this.emitRecents();
+    }
+
+    removeRecent(text) {
+      this.recents = this.recents.filter((r) => r !== text);
+      this.emitRecents();
+      this.say(`Removed ${text} from recent searches.`);
+      this.render();
+    }
+
+    clearRecents() {
+      this.recents = [];
+      this.emitRecents();
+      this.say("Recent searches cleared.");
+      this.render();
+    }
+
+    /** Highlights option `i` as if reached with the arrow keys (used by the specimen to show the state). */
+    highlight(i) {
+      this.root.classList.add("wt-search--keyboard");
+      this.setActive(i);
+    }
+
+    open() {
+      if (this.disabled) return;
+      this.isOpen = true;
+      this.refresh();
+    }
+
+    close() {
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.input.setAttribute("aria-expanded", "false");
+      this.setActive(-1);
+      this.said = "";
+      clearTimeout(this.announceTimer);
+    }
+
+    /* ---------- data ---------- */
+
+    /** Asks the source about the current text. The popup is redrawn at once and again when the answer arrives. */
+    refresh() {
+      clearTimeout(this.timer);
+      const q = this.input.value.trim();
+      this.cancel();
+      if (!q || !this.source) {
+        this.data = EMPTY;
+        this.status = "idle";
+        this.listbox.removeAttribute("aria-busy");
+        this.render();
+        return;
+      }
+      this.listbox.setAttribute("aria-busy", "true");
+      this.render();
+      const run = () => {
+        const seq = ++this.seq;
+        this.controller = new AbortController();
+        const { signal } = this.controller;
+        Promise.resolve()
+          .then(() => this.source(q, { signal }))
+          .then(
+            (res) => {
+              if (seq !== this.seq) return;
+              this.data = normalise(res);
+              this.status = "ok";
+              this.listbox.removeAttribute("aria-busy");
+              this.render();
+            },
+            (err) => {
+              if (seq !== this.seq || (err && err.name === "AbortError")) return;
+              this.data = EMPTY;
+              this.status = "error";
+              this.listbox.removeAttribute("aria-busy");
+              this.render();
+            },
+          );
+      };
+      if (this.debounce) this.timer = setTimeout(run, this.debounce);
+      else run();
+    }
+
+    cancel() {
+      this.seq += 1;
+      if (this.controller) this.controller.abort();
+      this.controller = null;
+    }
+
+    /** The groups of options for what is in the field now. */
+    sections() {
+      const q = this.input.value.trim();
+      if (!q) {
+        const mk = (kind) => (text) => ({ kind, text });
+        if (this.recents.length) return [{ label: "Recent searches", kind: "recent", options: this.recents.map(mk("recent")) }];
+        if (this.popular.length) return [{ label: "Popular searches", kind: "popular", options: this.popular.map(mk("popular")) }];
+        return [];
+      }
+      const out = [];
+      const { suggestions, results, total } = this.data;
+      if (suggestions.length) out.push({ label: "Suggestions", options: suggestions.map((text) => ({ kind: "suggestion", text })) });
+      if (results.length) out.push({ label: this.resultsLabel, options: results.map((item) => ({ kind: "result", item })) });
+      out.push({ label: "", aria: "Search", options: [{ kind: "all", text: q, total }] });
+      return out;
+    }
+
+    /* ---------- display ---------- */
+
+    render() {
+      const q = this.input.value.trim();
+      const sections = this.sections();
+      this.options = sections.flatMap((s) => s.options);
+      let note = "";
+      if (q && this.status === "error") note = "Suggestions are not available right now. You can still search.";
+      else if (q && this.source && this.status === "ok" && !this.data.suggestions.length && !this.data.results.length) note = `No suggestions for “${q}”.`;
+      this.message.textContent = note;
+      this.message.hidden = !note;
+
+      let index = 0;
+      const groups = sections.map((s, n) => {
+        const group = h("li", "wt-search__group", { role: "group" });
+        if (s.label) {
+          const headingId = `${this.ids.list}-h${n}`;
+          const heading = h("div", "wt-search__heading", { id: headingId, role: "presentation" });
+          heading.append(s.label);
+          if (s.kind === "recent") {
+            const all = h("span", "wt-search__clear-all", { "aria-hidden": "true", "data-clear-all": "" });
+            all.textContent = "Clear all";
+            heading.append(all);
+          }
+          group.setAttribute("aria-labelledby", headingId);
+          group.append(heading);
+        } else group.setAttribute("aria-label", s.aria);
+        for (const opt of s.options) group.append(this.makeOption(opt, index++, q));
+        return group;
+      });
+      this.listbox.replaceChildren(...groups);
+
+      const visible = this.isOpen && !this.disabled && (this.options.length > 0 || Boolean(note));
+      this.popup.hidden = !visible;
+      this.input.setAttribute("aria-expanded", String(visible));
+      if (visible) {
+        this.placePopup();
+        if (this.activeIndex >= this.options.length) this.activeIndex = -1;
+        this.setActive(this.activeIndex, { scroll: false });
+        this.scheduleAnnounce(q, note);
+      } else {
+        this.activeIndex = -1;
+        this.input.removeAttribute("aria-activedescendant");
+      }
+    }
+
+    makeOption(opt, i, q) {
+      const el = h("div", `wt-search__option wt-search__option--${opt.kind}`, { role: "option", id: `${this.ids.list}-${i}`, "aria-selected": "false" });
+      el.dataset.index = String(i);
+      const icon = h("span", "wt-search__option-icon", { "aria-hidden": "true" });
+      icon.append(svgIcon(KIND_ICON[opt.kind], 16));
+      const text = h("span", "wt-search__option-text");
+      if (KIND_SR[opt.kind]) {
+        const sr = h("span", "wt-search__sr");
+        sr.textContent = KIND_SR[opt.kind];
+        text.append(sr);
+      }
+      el.append(icon, text);
+      if (opt.kind === "result") {
+        appendHighlighted(text, opt.item.title, q);
+        if (opt.item.meta) {
+          const meta = h("span", "wt-search__option-meta");
+          meta.textContent = opt.item.meta;
+          el.append(meta);
+        }
+      } else if (opt.kind === "suggestion") {
+        appendHighlighted(text, opt.text, q);
+      } else if (opt.kind === "all") {
+        text.append("Search for “");
+        const strong = h("strong", "wt-search__match");
+        strong.textContent = opt.text;
+        text.append(strong, "”");
+        if (opt.total !== null && opt.total !== undefined) {
+          const meta = h("span", "wt-search__option-meta");
+          meta.textContent = plural(opt.total, "result", "results");
+          el.append(meta);
+        }
+      } else {
+        text.append(opt.text);
+        if (opt.kind === "recent") {
+          const remove = h("span", "wt-search__remove", { "aria-hidden": "true", "data-remove": "" });
+          remove.append(svgIcon("cross", 14));
+          el.append(remove);
+        }
+      }
+      return el;
+    }
+
+    syncField() {
+      const has = this.input.value.length > 0;
+      this.clearButton.hidden = !has || this.disabled;
+      this.root.classList.toggle("has-text", has);
+    }
+
+    setActive(index, { scroll = true } = {}) {
+      const prev = this.listbox.querySelector(".is-active");
+      if (prev) {
+        prev.classList.remove("is-active");
+        prev.setAttribute("aria-selected", "false");
+      }
+      this.activeIndex = index;
+      const el = index >= 0 ? this.listbox.querySelector(`[data-index="${index}"]`) : null;
+      if (!el) {
+        this.input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      el.classList.add("is-active");
+      el.setAttribute("aria-selected", "true");
+      this.input.setAttribute("aria-activedescendant", el.id);
+      if (scroll) el.scrollIntoView({ block: "nearest" });
+    }
+
+    /** Open below the field, or above it when there is clearly more room there (data-placement="below" never flips). */
+    placePopup() {
+      this.popup.classList.remove("is-above");
+      if (this.root.dataset.placement === "below") return;
+      const field = this.control.getBoundingClientRect();
+      const height = this.popup.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.popup.classList.add("is-above");
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+
+    /** Says how many suggestions there are, once typing pauses, and only when the answer has changed. */
+    scheduleAnnounce(q, note) {
+      clearTimeout(this.announceTimer);
+      if (this.listbox.hasAttribute("aria-busy")) return;
+      const n = this.options.filter((o) => o.kind !== "all").length;
+      let text;
+      if (!q) text = plural(n, this.recents.length ? "recent search" : "popular search", this.recents.length ? "recent searches" : "popular searches") + ".";
+      else if (this.status === "error") text = "Suggestions are not available.";
+      else text = note ? "No suggestions." : `${plural(n, "suggestion", "suggestions")}.`;
+      if (text === this.said) return;
+      this.announceTimer = setTimeout(() => {
+        this.said = text;
+        this.say(text);
+      }, ANNOUNCE_DELAY);
+    }
+
+    emit(name, detail) {
+      this.root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+    }
+
+    emitRecents() {
+      this.emit("wt-recents", { items: [...this.recents] });
+    }
+
+    /* ---------- acting ---------- */
+
+    /** Searches for `query`: remembers it, closes the list and tells the page. */
+    submit(query, via) {
+      const q = query.trim();
+      if (!q) return;
+      this.input.value = q;
+      this.syncField();
+      this.addRecent(q);
+      this.close();
+      this.emit("wt-search", { query: q, via });
+    }
+
+    choose(opt) {
+      if (opt.kind === "result") {
+        this.close();
+        this.emit("wt-select", { item: opt.item });
+        return;
+      }
+      this.submit(opt.text, opt.kind);
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input, root } = this;
+      input.addEventListener("input", () => {
+        this.syncField();
+        this.isOpen = true;
+        this.activeIndex = -1;
+        this.refresh();
+      });
+      input.addEventListener("keydown", (e) => this.onKey(e));
+      input.addEventListener("click", () => { if (!this.isOpen) this.open(); });
+      this.clearButton.addEventListener("click", () => {
+        this.clear();
+        input.focus();
+        this.isOpen = true;
+        this.refresh();
+        this.say("Search cleared.");
+      });
+      this.control.addEventListener("mousedown", (e) => {
+        if (this.disabled || e.target === input) return;
+        e.preventDefault(); // a press on the icon or the padding keeps focus in the field
+      });
+      this.control.addEventListener("click", (e) => {
+        if (!this.disabled && !e.target.closest("button")) input.focus();
+      });
+
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault());
+      this.listbox.addEventListener("click", (e) => {
+        if (e.target.closest("[data-clear-all]")) {
+          this.clearRecents();
+          return;
+        }
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        const opt = this.options[Number(li.dataset.index)];
+        if (e.target.closest("[data-remove]")) this.removeRecent(opt.text);
+        else this.choose(opt);
+        if (document.activeElement !== input) input.focus();
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (!li) return;
+        const i = Number(li.dataset.index);
+        if (i !== this.activeIndex || root.classList.contains("wt-search--keyboard")) {
+          root.classList.remove("wt-search--keyboard");
+          this.setActive(i, { scroll: false });
+        }
+      });
+      root.addEventListener("focusout", (e) => {
+        if (!root.contains(e.relatedTarget)) this.close();
+      });
+      document.addEventListener("pointerdown", (e) => { if (this.isOpen && !root.contains(e.target)) this.close(); });
+      window.addEventListener("resize", () => this.isOpen && this.placePopup());
+      if (this.shortcut) document.addEventListener("keydown", (e) => this.onShortcut(e));
+    }
+
+    /** The shortcut key focuses the field from anywhere that is not a text field. Remove data-shortcut to turn it off. */
+    onShortcut(e) {
+      if (e.key !== this.shortcut || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target;
+      if (t instanceof Element && (t.closest("input, textarea, select, [contenteditable], [role='combobox'], [role='textbox']") || t.isContentEditable)) return;
+      if (this.disabled) return;
+      e.preventDefault();
+      this.input.focus();
+      this.input.select();
+      this.open();
+    }
+
+    onKey(e) {
+      if (this.disabled || e.isComposing) return;
+      const k = e.key;
+      if (k === "ArrowDown" || k === "ArrowUp") {
+        e.preventDefault();
+        this.root.classList.add("wt-search--keyboard");
+        if (e.altKey) {
+          if (k === "ArrowDown") this.open();
+          else this.close();
+        } else this.move(k === "ArrowDown" ? 1 : -1);
+      } else if (k === "Enter") {
+        e.preventDefault();
+        const opt = this.isOpen && this.activeIndex >= 0 ? this.options[this.activeIndex] : null;
+        if (opt) this.choose(opt);
+        else this.submit(this.input.value, "typed");
+      } else if (k === "Escape") {
+        if (this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close();
+        } else if (this.input.value) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.clear();
+          this.say("Search cleared.");
+        }
+      } else if (k === "Delete" && this.isOpen && this.activeIndex >= 0 && this.options[this.activeIndex].kind === "recent") {
+        e.preventDefault();
+        if (e.shiftKey) this.clearRecents();
+        else this.removeRecent(this.options[this.activeIndex].text);
+      }
+    }
+
+    /** Down and Up walk the options; past either end they land back on the typed text (no option highlighted). */
+    move(step) {
+      if (!this.isOpen) {
+        this.open();
+        if (this.options.length) this.setActive(step > 0 ? 0 : this.options.length - 1);
+        return;
+      }
+      const n = this.options.length;
+      if (!n) return;
+      let i = this.activeIndex + step;
+      if (i >= n) i = -1;
+      else if (i < -1) i = n - 1;
+      this.setActive(i);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-search]").forEach((root) => {
+      if (!root.wtSearch && root.querySelector(".wt-search__input")) new SearchInput(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  // An invented help centre: what the pretend server knows about.
+  const ARTICLES = [
+    ["Create your first workspace", "Getting started"],
+    ["Invite people to a workspace", "Getting started"],
+    ["Import notes from a spreadsheet", "Getting started"],
+    ["Keyboard shortcuts", "Getting started"],
+    ["Share a note with a link", "Getting started"],
+    ["Offline mode and sync", "Getting started"],
+    ["Change your plan", "Billing"],
+    ["Download an invoice", "Billing"],
+    ["Update the card on file", "Billing"],
+    ["Refund policy", "Billing"],
+    ["Invoice template and numbering", "Billing"],
+    ["Set up purchase orders", "Billing"],
+    ["Tax IDs on invoices", "Billing"],
+    ["Change your email address", "Account"],
+    ["Reset your password", "Account"],
+    ["Delete your account", "Account"],
+    ["Switch the display language", "Account"],
+    ["Recover a deleted note", "Account"],
+    ["Connect a calendar", "Integrations"],
+    ["Connect a chat app", "Integrations"],
+    ["Webhooks and delivery retries", "Integrations"],
+    ["Export notes to CSV", "Reports"],
+    ["Schedule a weekly summary", "Reports"],
+    ["Build a report from tags", "Reports"],
+    ["Set up two-step sign-in", "Security"],
+    ["Review active sessions", "Security"],
+    ["Single sign-on for teams", "Security"],
+    ["Data retention and deletion", "Security"],
+  ].map(([title, meta], i) => ({ id: `a${i + 1}`, title, meta }));
+  const TERMS = [
+    "invoice template", "invoice number format", "invoice reminders", "invoices by email", "refund policy", "refund a payment",
+    "reset password", "export to csv", "export notes", "two-step sign-in", "single sign-on", "share a note", "shared workspace",
+    "webhook retries", "weekly summary", "delete account", "deleted notes", "offline sync", "tax id", "update card", "change plan",
+    "change email", "calendar sync", "keyboard shortcuts", "import spreadsheet",
+  ];
+
+  const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const findArticles = (q) => {
+    const f = fold(q.trim());
+    const words = f.split(/\s+/).filter(Boolean);
+    const hay = (a) => fold(`${a.title} ${a.meta}`);
+    return ARTICLES.filter((a) => words.every((w) => hay(a).includes(w)))
+      .sort((a, b) => Math.max(0, fold(a.title).indexOf(f)) - Math.max(0, fold(b.title).indexOf(f)));
+  };
+  const source = (q) => {
+    const f = fold(q.trim());
+    const suggestions = TERMS.filter((t) => fold(t).split(" ").some((w) => w.startsWith(f)) || fold(t).startsWith(f))
+      .sort((a, b) => (fold(a).startsWith(f) ? 0 : 1) - (fold(b).startsWith(f) ? 0 : 1) || a.localeCompare(b))
+      .slice(0, 3);
+    const matches = findArticles(q);
+    return { suggestions, results: matches.slice(0, 3), total: matches.length };
+  };
+  const offline = () => Promise.reject(new Error("offline"));
+
+  ready(() => {
+    document.querySelectorAll("[data-wt-search]").forEach((root) => {
+      const search = root.wtSearch;
+      search.setSource(root.dataset.demo === "offline" ? offline : source);
+      if (root.dataset.highlight) search.highlight(Number(root.dataset.highlight));
+    });
+
+    // What a page does with the two events: show results, or open the page.
+    const line = document.getElementById("sp-line");
+    const list = document.getElementById("sp-list");
+    const live = document.getElementById("help-search");
+    live.addEventListener("wt-search", (e) => {
+      const { query } = e.detail;
+      const hits = findArticles(query);
+      list.replaceChildren();
+      line.textContent = hits.length
+        ? `${hits.length} ${hits.length === 1 ? "result" : "results"} for “${query}”.`
+        : `No results for “${query}”. Try fewer words.`;
+      for (const a of hits) {
+        const li = document.createElement("li");
+        li.append(a.title);
+        const meta = document.createElement("span");
+        meta.textContent = a.meta;
+        li.append(meta);
+        list.append(li);
+      }
+    });
+    live.addEventListener("wt-select", (e) => {
+      list.replaceChildren();
+      line.textContent = `Opened “${e.detail.item.title}”.`;
+    });
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
