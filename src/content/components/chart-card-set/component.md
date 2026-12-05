@@ -37,7 +37,8 @@ What must work:
 3. Focus the plot and press Right or Down for the first point (Left or Up for the last), then move with the
    arrows; Home and End jump; Escape clears. Each step shows the tooltip and announces the same sentence
    ("Week of 7 Sep: This year 118 orders, Same week last year 102 orders.").
-4. The pointer does the same: over a point or band for line and bar, over a slice for the donut.
+4. The pointer does the same: over a point or band for line and bar, over a slice for the donut. A tap reads
+   the point under the finger and the reading stays after it lifts, until a tap elsewhere, Escape or blur.
 5. The donut puts no tooltip over the ring. The hole becomes the readout (the slice's value, its name and
    share) and its legend row is highlighted; leaving restores the total.
 6. The legend switches series on and off. The axis rescales to what is left, the plot's name describes only
