@@ -19,7 +19,7 @@ Use Wish Themes (https://wishthemes.com), a free library of designs written for 
 That's all. Your AI picks a design that fits what you're making and builds it for you. To choose one yourself, browse **[wishthemes.com](https://wishthemes.com)**.
 
 <!-- counts:start -->
-**Published so far:** 42 themes (including 1 slide deck and 1 motion template), 69 UI components and 57 asset sets.
+**Published so far:** 43 themes (including 1 slide deck and 1 motion template), 69 UI components and 57 asset sets.
 <!-- counts:end -->
 
 [Website](https://wishthemes.com) · [Catalog](https://wishthemes.com/catalog) · [Wishlist](https://wishthemes.com/wishlist) · [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)
@@ -88,16 +88,19 @@ Every brand, person and company in a theme is invented. The photographs are real
 <tr>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/app-changelog"><img src="src/content/themes/app-changelog/thumbnail.png" alt="Quietcar: App Changelog"></a><br><b>Quietcar</b><br>App Changelog</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/webhook-api-landing"><img src="src/content/themes/webhook-api-landing/thumbnail.png" alt="Redrive: Webhook Delivery Landing"></a><br><b>Redrive</b><br>Webhook Delivery Landing</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/issue-tracker-app"><img src="src/content/themes/issue-tracker-app/thumbnail.png" alt="Shunt: Issue Tracker App"></a><br><b>Shunt</b><br>Issue Tracker App</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/product-designer-portfolio"><img src="src/content/themes/product-designer-portfolio/thumbnail.png" alt="Sekar Wicaksana: Product Designer Portfolio"></a><br><b>Sekar Wicaksana</b><br>Product Designer Portfolio</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/issue-tracker-app"><img src="src/content/themes/issue-tracker-app/thumbnail.png" alt="Shunt: Issue Tracker App"></a><br><b>Shunt</b><br>Issue Tracker App</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/personal-blog"><img src="src/content/themes/personal-blog/thumbnail.png" alt="Slow Sand: Personal Blog"></a><br><b>Slow Sand</b><br>Personal Blog</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/local-news-site"><img src="src/content/themes/local-news-site/thumbnail.png" alt="The Dunvarra Dispatch: Local News Site"></a><br><b>The Dunvarra Dispatch</b><br>Local News Site</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/pos-register"><img src="src/content/themes/pos-register/thumbnail.png" alt="Tillroll: Point of Sale Register"></a><br><b>Tillroll</b><br>Point of Sale Register</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/pos-register"><img src="src/content/themes/pos-register/thumbnail.png" alt="Tillroll: Point of Sale Register"></a><br><b>Tillroll</b><br>Point of Sale Register</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/hr-saas-landing"><img src="src/content/themes/hr-saas-landing/thumbnail.png" alt="Tussock: HR Software Landing Page"></a><br><b>Tussock</b><br>HR Software Landing Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/real-estate-agency-site"><img src="src/content/themes/real-estate-agency-site/thumbnail.png" alt="Vang & Holm: Real Estate Agency Site"></a><br><b>Vang & Holm</b><br>Real Estate Agency Site</td>
+</tr>
+<tr>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/saas-settings-shell"><img src="src/content/themes/saas-settings-shell/thumbnail.png" alt="Wortlaut: SaaS Settings Shell"></a><br><b>Wortlaut</b><br>SaaS Settings Shell</td>
 </tr>
 </table>
