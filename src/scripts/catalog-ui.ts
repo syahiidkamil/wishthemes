@@ -2,6 +2,9 @@
 // The search engine (synonyms + BM25 + typo tolerance) lives in a separate
 // chunk that loads on first interaction with the search box.
 const LIMIT = 9; // 3×3 before "Show all"
+// /catalog shows this many cards, then a "Show more" button adds the next
+// page. All 244 planned cards at once made a 92,000px page on a phone.
+const PAGE = 24;
 const grid = document.getElementById("cat-grid");
 const emptyEl = document.getElementById("cat-empty");
 const countEl = document.getElementById("cat-count");
@@ -9,6 +12,7 @@ const altEl = document.getElementById("cat-alt");
 const altText = altEl?.querySelector<HTMLElement>(".cat-alt-text") ?? null;
 const altBtn = altEl?.querySelector<HTMLButtonElement>(".cat-alt-btn") ?? null;
 const moreLink = document.getElementById("cat-more") as HTMLAnchorElement | null;
+const nextBtn = document.getElementById("cat-next") as HTMLButtonElement | null;
 const searchInput = document.getElementById(
   "cat-search"
 ) as HTMLInputElement | null;
@@ -44,6 +48,8 @@ if (grid) {
   const showAll = grid.dataset.showAll === "true";
   /** id -> rank when a query is active, else null */
   let ranks: Map<string, number> | null = null;
+  /** How many cards /catalog shows; grows by PAGE, resets when the filter changes. */
+  let pageSize = PAGE;
 
   type SearchFn = (q: string) => { id: string; score: number }[];
   let searchFn: SearchFn | null = null;
@@ -82,7 +88,15 @@ if (grid) {
 
     // A live query shows every match ranked by relevance; landing browse
     // mode collapses to LIMIT and defers the rest to /catalog.
-    const shown = ranks || showAll ? visible : landingSlice(visible);
+    let shown = ranks || showAll ? visible : landingSlice(visible);
+    if (showAll && shown.length > pageSize) {
+      // Best matches first, so the first page of a search holds them.
+      const r = ranks;
+      const ordered = r
+        ? [...shown].sort((a, b) => (r.get(a.dataset.id!) ?? 0) - (r.get(b.dataset.id!) ?? 0))
+        : shown;
+      shown = ordered.slice(0, pageSize);
+    }
     const shownSet = new Set(shown);
     items.forEach((el) => {
       const isShown = shownSet.has(el);
@@ -115,8 +129,18 @@ if (grid) {
       if (view === "planned") q.set("view", "planned");
       moreLink.href = `/catalog${q.toString() ? `?${q}` : ""}`;
     }
+    if (nextBtn) {
+      const left = visible.length - shown.length;
+      nextBtn.hidden = left <= 0;
+      nextBtn.textContent = `Show ${Math.min(PAGE, left)} more`;
+    }
     updateCounts();
   }
+
+  nextBtn?.addEventListener("click", () => {
+    pageSize += PAGE;
+    apply();
+  });
 
   /**
    * When the other shelf has matches, say so and offer it: as the empty state
@@ -201,6 +225,7 @@ if (grid) {
 
   function setView(v: View) {
     view = v;
+    pageSize = PAGE;
     apply();
     syncUrl();
   }
@@ -221,6 +246,7 @@ if (grid) {
       t.classList.add("active");
       tab = t.dataset.tab || "all";
       bucket = "all";
+      pageSize = PAGE;
       setGroupRow();
       apply();
       syncUrl();
@@ -236,6 +262,7 @@ if (grid) {
       row.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
       bucket = chip.dataset.bucket || "all";
+      pageSize = PAGE;
       apply();
       syncUrl();
     })
@@ -278,6 +305,7 @@ if (grid) {
   searchInput?.addEventListener("input", async () => {
     const q = searchInput.value.trim();
     const ticket = ++pending;
+    pageSize = PAGE;
     if (!q) {
       ranks = null;
       apply();

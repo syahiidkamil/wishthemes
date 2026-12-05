@@ -80,9 +80,31 @@
     const mobileMenuBtn = document.querySelector(".mobile-menu-btn");
     const navMenu = document.querySelector(".nav-menu");
     if (mobileMenuBtn && navMenu) {
-      mobileMenuBtn.addEventListener("click", () => {
-        navMenu.classList.toggle("active");
-        mobileMenuBtn.classList.toggle("active");
+      // One place sets the state, so the class and aria-expanded cannot drift.
+      const setMenu = (open) => {
+        navMenu.classList.toggle("active", open);
+        mobileMenuBtn.classList.toggle("active", open);
+        mobileMenuBtn.setAttribute("aria-expanded", String(open));
+      };
+      const isOpen = () => navMenu.classList.contains("active");
+
+      mobileMenuBtn.addEventListener("click", () => setMenu(!isOpen()));
+
+      // Escape closes it and puts focus back on the button that opened it.
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape" || !isOpen()) return;
+        setMenu(false);
+        mobileMenuBtn.focus();
+      });
+
+      // A tap outside the panel closes it, and so does following a link:
+      // an in-page link ("#support" on the home page) does not reload.
+      document.addEventListener("click", (e) => {
+        if (!isOpen()) return;
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        if (mobileMenuBtn.contains(t)) return;
+        if (!navMenu.contains(t) || t.closest("a")) setMenu(false);
       });
     }
 
