@@ -2,17 +2,27 @@
 
 [![Wish Themes: free interface designs for AI coding agents](public/og.png)](https://wishthemes.com)
 
-[Website](https://wishthemes.com) · [Catalog](https://wishthemes.com/catalog) · [Wishlist](https://wishthemes.com/wishlist) · [llms.txt](https://wishthemes.com/llms.txt) · [Contributing](CONTRIBUTING.md) · MIT licence
+Free, well-designed pages your AI can rebuild in your stack: landing pages, dashboards, stores, apps and slide decks. MIT licensed, no sign-up.
 
-Free, open-source themes for real product surfaces (landing pages, admin dashboards, online stores, mobile apps, portfolios, slide decks and motion templates), written so your AI coding agent can read them.
+## Start in one step
+
+Copy this and paste it into any AI that can open a web link: Claude Code, Cursor, Copilot, Codex, Claude, ChatGPT or Gemini.
+
+```text
+Use Wish Themes (https://wishthemes.com), a free library of designs written for AI agents.
+1. If I have not said what I am building, ask me first.
+2. Fetch https://wishthemes.com/llms.txt and pick the theme, component or asset that fits.
+3. Fetch its card and read the files it names, in the order it gives.
+4. Rebuild the design in my project's stack, keeping its colours, type, spacing and components.
+```
+
+That's all. The agent finds a design that fits and rebuilds it for you. To choose one yourself, browse **[wishthemes.com](https://wishthemes.com)**.
 
 <!-- counts:start -->
 **Published so far:** 26 themes (including 1 slide deck and 1 motion template), 8 UI components and 19 asset sets.
 <!-- counts:end -->
 
-Every theme is one `index.html` with inline CSS and JS and no build step (the ground truth you can open and check by eye), its photographs alongside, paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good. Alongside the themes there are standalone UI components (one working HTML file plus a `component.md` spec each) and asset sets: recolorable SVG empty states, scenes, spot art, backgrounds, icons and decorative marks, plus a few raster sets (pixel sprites, isometric icons, animated GIFs).
-
-MIT licensed, donation-supported, never gated. Browse at **[wishthemes.com](https://wishthemes.com)**.
+[Website](https://wishthemes.com) · [Catalog](https://wishthemes.com/catalog) · [Wishlist](https://wishthemes.com/wishlist) · [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)
 
 ## Themes
 
@@ -69,6 +79,12 @@ Every brand, person and company in a theme is invented. The photographs are real
 
 The gallery is generated: `node scripts/readme-gallery.mjs` rewrites it from the published themes.
 
+## What you get
+
+Every theme is one `index.html` with inline CSS and JS and no build step (the ground truth you can open and check by eye), its photographs alongside, paired with a `design.md` that documents its tokens, layout, components, and the reasoning behind them. Hand both to Claude Code, Cursor, Copilot, or any agent and it can rebuild the design in React, Vue, Svelte, Laravel, or anything else without losing what made it good.
+
+Alongside the themes there are standalone UI components (one working HTML file plus a `component.md` spec each) and asset sets: recolorable SVG empty states, scenes, spot art, backgrounds, icons and decorative marks, plus a few raster sets (pixel sprites, isometric icons, animated GIFs). MIT licensed, donation-supported, never gated.
+
 ## Why
 
 Language models hold a lot of design knowledge and very little design experience. They can build anything, but left alone they build the generic version. A theme here is a set of deliberate design decisions written down in files a model can read: the colours and why, the density and why, the components and their states. The design intent survives the translation into your stack.
@@ -89,8 +105,7 @@ Pick one on [wishthemes.com](https://wishthemes.com) or in the [catalog](https:/
    npx wishthemes show inventory-warehouse-admin        # its files, sizes and reading order
    npx wishthemes add inventory-warehouse-admin         # files into ./wishthemes/<slug>/
    ```
-4. **Agent prompt.** Paste this into your agent:
-   > Use Wish Themes (https://wishthemes.com). Fetch https://wishthemes.com/llms.txt: it lists every published theme, component and asset with a link to its card. Pick the one that matches what I'm building, fetch its card, and read the files it names in the order it gives (the .md is the spec, the HTML or the asset file is the ground truth). Then rebuild it in my stack.
+4. **Agent prompt.** The prompt under [Start in one step](#start-in-one-step). To name a theme directly, add a line such as `Use the theme inventory-warehouse-admin.`
 5. **Agent skill.** Save [`skills/wishthemes/SKILL.md`](skills/wishthemes/SKILL.md) (also served at `https://wishthemes.com/skills/wishthemes/SKILL.md`) as `.claude/skills/wishthemes/SKILL.md` for Claude Code, or `.agents/skills/wishthemes/SKILL.md` for Codex, Cursor, Gemini CLI, GitHub Copilot and other agents that read that folder. Once the CLI is on npm, `init` does this for you. The skill teaches the agent to find a theme, component or asset here, read it without filling its context, and use it well.
 
 ## The bundle
