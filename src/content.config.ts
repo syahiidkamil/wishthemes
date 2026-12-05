@@ -88,7 +88,7 @@ const themes = defineCollection({
     /** Shelf position on the catalog and home: lower first; themes without it follow in date order. */
     order: z.number().optional(),
     /** What the theme contains (src/lib/themeInside.ts). Optional until every published theme has it. */
-    inside: themeInside.optional(),
+    inside: themeInside,
   }),
 });
 

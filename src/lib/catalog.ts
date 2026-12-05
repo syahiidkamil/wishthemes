@@ -38,7 +38,7 @@ export interface CatalogTheme {
   /** Size in bytes of each core file, by name (`index.html`, `design.md`, ...). */
   bytes: Record<string, number>;
   /** What the theme contains, from index.md (optional while backfilling). */
-  inside?: ThemeInside;
+  inside: ThemeInside;
   /** Who it suits: the first paragraph of the index.md body. */
   suits?: string;
   /** Typefaces from design.md, heading first (`themeFonts`). */
@@ -274,7 +274,7 @@ export async function loadCatalog() {
       group: PLANNED_BY_ID.get(data.backlogId ?? "")?.group ?? CATEGORY_GROUP[data.category],
       media: mediaById.get(id) ?? [],
       bytes: themeBytes.get(id) ?? {},
-      ...(data.inside ? { inside: data.inside } : {}),
+      inside: data.inside,
       suits: whoItSuits(body),
       fonts: themeFonts(designById.get(id)?.data),
       designRules: designRuleHeadings(designById.get(id)?.body),
