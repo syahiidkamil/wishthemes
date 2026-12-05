@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 760px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-title { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 320px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-tl {
+    container: wt-tl / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-tl *, .wt-tl *::before, .wt-tl *::after { box-sizing: border-box; }
+  .wt-tl :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-tl [hidden] { display: none !important; }
+  .wt-tl__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-tl svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Toolbar: a filter on the left, how much is loaded on the right. */
+  .wt-tl__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); margin-bottom: calc(var(--wt-space) * 4); }
+  .wt-tl__filter { display: inline-flex; margin: 0; padding: 2px; gap: 2px; min-width: 0; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); }
+  .wt-tl__filter label { position: relative; display: inline-flex; }
+  .wt-tl__filter input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .wt-tl__filter span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border-radius: var(--wt-radius-sm);
+    color: var(--wt-muted);
+    font-weight: 500;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-tl__filter input:disabled { cursor: not-allowed; }
+  .wt-tl__filter input:disabled + span { color: var(--wt-muted); }
+  .wt-tl__filter input:checked + span { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .wt-tl__filter input:focus-visible + span { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  @media (hover: hover) { .wt-tl__filter input:not(:checked):hover + span { background: var(--wt-surface); color: var(--wt-text); } }
+  .wt-tl__count { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+
+  /* The rail: a 2px line behind the icons. Every item draws the stretch below its own icon, every day
+     heading draws a full height stretch, so the line is continuous without measuring anything. */
+  .wt-tl__group { margin: 0; padding: 0; }
+  .wt-tl__heading { position: relative; margin: 0; padding: calc(var(--wt-space) * 3) 0 calc(var(--wt-space) * 3) 48px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .wt-tl__group:not(:first-child) > .wt-tl__heading::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: var(--wt-border); }
+  .wt-tl__group:first-child > .wt-tl__heading { padding-top: 0; }
+  .wt-tl__date { margin-left: var(--wt-space); color: var(--wt-muted); font-weight: 400; }
+  .wt-tl__list { margin: 0; padding: 0; list-style: none; }
+  .wt-tl__item { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: calc(var(--wt-space) * 4); padding-bottom: calc(var(--wt-space) * 5); }
+  .wt-tl__item::before { content: ""; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--wt-border); }
+  .wt-tl.is-done .wt-tl__group:last-child .wt-tl__item:last-child { padding-bottom: 0; }
+  .wt-tl.is-done .wt-tl__group:last-child .wt-tl__item:last-child::before { display: none; }
+  .wt-tl__item:focus-visible { outline-offset: 0; }
+
+  .wt-tl__icon {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--wt-border-strong);
+    border-radius: 50%;
+    background: var(--wt-bg);
+    color: var(--wt-muted);
+  }
+  .wt-tl__icon svg { width: 16px; height: 16px; }
+  .wt-tl__item[data-type="comment"] .wt-tl__icon { color: var(--wt-text); }
+  .wt-tl__item[data-type="status"] .wt-tl__icon { color: var(--wt-text); }
+  .wt-tl__item[data-type="payment"] .wt-tl__icon { border-color: var(--wt-success); color: var(--wt-success); }
+  .wt-tl__item[data-type="alert"] .wt-tl__icon { border-color: var(--wt-warning); color: var(--wt-warning); }
+  .wt-tl__item[data-type="system"] .wt-tl__icon { border-color: var(--wt-border); }
+
+  .wt-tl__body { min-width: 0; padding-top: calc(var(--wt-space) * 1.5); }
+  .wt-tl__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--wt-space) * 3); margin: 0; }
+  .wt-tl__what { min-width: 0; overflow-wrap: anywhere; }
+  .wt-tl__actor { font-weight: 600; }
+  .wt-tl__role { color: var(--wt-muted); }
+  .wt-tl__time { margin-left: auto; color: var(--wt-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-tl__item[data-type="system"] .wt-tl__what { color: var(--wt-muted); }
+  .wt-tl__detail { margin-top: calc(var(--wt-space) * 1.5); min-width: 0; }
+  .wt-tl__detail p { margin: 0; }
+
+  .wt-tl__quote { margin: 0; padding-left: calc(var(--wt-space) * 3); border-left: 2px solid var(--wt-border-strong); overflow-wrap: anywhere; }
+  .wt-tl__quote[data-internal] { border-left-style: dashed; }
+  .wt-tl__quote-label { display: block; margin-bottom: 2px; color: var(--wt-muted); font-size: 12px; line-height: 16px; font-weight: 600; }
+  .wt-tl__text { margin: 0; }
+  .wt-tl__text.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .wt-tl[data-density="compact"] .wt-tl__text.is-clamped { -webkit-line-clamp: 1; line-clamp: 1; }
+  .wt-tl__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wt-space);
+    min-height: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .wt-tl__link svg { width: 14px; height: 14px; transition: transform var(--wt-duration); }
+  .wt-tl__link[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .wt-tl__change { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wt-space) calc(var(--wt-space) * 2); }
+  .wt-tl__chip { display: inline-block; max-width: 100%; padding: 0 calc(var(--wt-space) * 2); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius-sm); overflow-wrap: anywhere; }
+  .wt-tl__chip--from { color: var(--wt-muted); text-decoration: line-through; border-color: var(--wt-border); }
+  .wt-tl__change svg { width: 14px; height: 14px; color: var(--wt-muted); }
+  .wt-tl__file { display: flex; flex-wrap: wrap; gap: 0 calc(var(--wt-space) * 2); }
+  .wt-tl__file-name { font-family: var(--wt-font-mono); font-size: 13px; overflow-wrap: anywhere; }
+  .wt-tl__file-size { color: var(--wt-muted); }
+
+  /* A run of automated updates folds into one line. */
+  .wt-tl__run > .wt-tl__body { padding-top: 0; }
+  .wt-tl__run > .wt-tl__body > .wt-tl__link { min-height: 32px; color: var(--wt-muted); }
+  .wt-tl__run .wt-tl__list { margin-top: var(--wt-space); }
+  .wt-tl__run .wt-tl__list .wt-tl__item { grid-template-columns: 0 minmax(0, 1fr); padding-bottom: calc(var(--wt-space) * 2); }
+  .wt-tl__run .wt-tl__list .wt-tl__item::before, .wt-tl__run .wt-tl__list .wt-tl__icon { display: none; }
+  .wt-tl__run .wt-tl__list .wt-tl__body { padding-top: 0; }
+
+  /* Below the list: more, loading, error, end, empty. */
+  .wt-tl__more { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: calc(var(--wt-space) * 4); align-items: start; min-height: 40px; }
+  .wt-tl__more:not([data-end])::before { content: ""; position: absolute; left: 15px; top: 0; height: 20px; border-left: 2px dashed var(--wt-border-strong); }
+  .wt-tl__more > * { grid-column: 2; margin: 0; }
+  .wt-tl__more > .wt-tl__skel { grid-column: 1 / -1; }
+  .wt-tl[aria-busy="true"] .wt-tl__more::before { display: none; }
+  .wt-tl__more[data-end] { display: block; padding-left: 48px; }
+  .wt-tl__more-msg { color: var(--wt-muted); }
+  .wt-tl__more-msg[data-error] { color: var(--wt-text); }
+  .wt-tl__more-msg[data-error]::before { content: "Error: "; font-weight: 600; color: var(--wt-danger); }
+  .wt-tl__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    margin-top: var(--wt-space);
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-tl__btn svg { width: 16px; height: 16px; }
+  .wt-tl__btn:hover:not([aria-disabled="true"]) { background: var(--wt-surface-2); }
+  .wt-tl__btn[aria-disabled="true"] { border-color: var(--wt-border); color: var(--wt-muted); cursor: progress; }
+  .wt-tl__skel { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: calc(var(--wt-space) * 4); padding: 0 0 calc(var(--wt-space) * 5); }
+  .wt-tl__skel::before { content: ""; width: 32px; height: 32px; border-radius: 50%; background: var(--wt-surface-2); animation: wt-tl-pulse 1.4s ease-in-out infinite; }
+  .wt-tl__skel i { display: block; height: 12px; margin-top: 10px; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-tl-pulse 1.4s ease-in-out infinite; }
+  .wt-tl__skel i:nth-child(1) { width: 60%; }
+  .wt-tl__skel i:nth-child(2) { width: 85%; margin-top: 8px; }
+  @keyframes wt-tl-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-tl__skel::before, .wt-tl__skel i { animation: none; }
+  }
+  .wt-tl__skel div { grid-column: 2; }
+  .wt-tl__empty { padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); text-align: center; }
+  .wt-tl__empty-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-tl__empty-text { max-width: 46ch; margin: var(--wt-space) auto calc(var(--wt-space) * 4); color: var(--wt-muted); }
+  .wt-tl__empty-text:last-child { margin-bottom: 0; }
+
+  /* Compact: smaller icons, tighter rows, one line of comment. */
+  .wt-tl[data-density="compact"] .wt-tl__item { grid-template-columns: 20px minmax(0, 1fr); column-gap: calc(var(--wt-space) * 3); padding-bottom: calc(var(--wt-space) * 3); }
+  .wt-tl[data-density="compact"] .wt-tl__item::before { left: 9px; top: 20px; }
+  .wt-tl[data-density="compact"] .wt-tl__icon { width: 20px; height: 20px; }
+  .wt-tl[data-density="compact"] .wt-tl__icon svg { width: 12px; height: 12px; }
+  .wt-tl[data-density="compact"] .wt-tl__body { padding-top: 0; }
+  .wt-tl[data-density="compact"] .wt-tl__heading { padding-left: 32px; }
+  .wt-tl[data-density="compact"] .wt-tl__group:not(:first-child) > .wt-tl__heading::before { left: 9px; }
+
+  /* Under 480px: the time drops under the sentence and targets reach 44px. */
+  @container wt-tl (max-width: 479px) {
+    .wt-tl__toolbar { align-items: stretch; }
+    .wt-tl__filter { width: 100%; }
+    .wt-tl__filter label { flex: 1 1 0; }
+    .wt-tl__filter span { flex: 1; justify-content: center; min-height: 44px; padding: 0 calc(var(--wt-space) * 2); }
+    .wt-tl__time { margin-left: 0; flex: 1 1 100%; }
+    /* The run toggle has a more specific 32px rule above, so it is named here too or it would stay 32px. */
+    .wt-tl__link, .wt-tl__run > .wt-tl__body > .wt-tl__link { min-height: 44px; }
+    .wt-tl__btn { min-height: 44px; }
+    .wt-tl__date { display: block; margin-left: 0; }
+  }
+  @media (forced-colors: active) {
+    .wt-tl__item::before, .wt-tl__heading::before { background: CanvasText; }
+    .wt-tl__filter input:checked + span { outline: 2px solid Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Timeline</h1>
+      <p>A vertical history of events, newest first, grouped by day, with an icon and a time on each. Long comments fold, runs of automated updates collapse, and earlier history loads on request.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <h2 class="spec-title" id="tl-h">Activity on Halden Lift Services</h2>
+    <!-- Icons: Tabler Icons (outline, 24px grid, 2px round strokes), https://tabler.io/icons, Copyright (c) 2020-2024 Paweł Kuna, MIT License.
+         Used: message, arrows-exchange, pencil, currency-dollar, file, file-invoice, alert-triangle, bolt, plus, arrow-right, chevron-down.
+         The "Show earlier activity" button icon is a hand-drawn variation on Tabler's history icon. -->
+
+    <!-- component: start -->
+    <section class="wt-tl" id="activity" data-wt-timeline data-events="#wt-tl-events" data-today="2026-12-05" data-first="9" data-noun="event" aria-labelledby="tl-h">
+      <div class="wt-tl__toolbar">
+        <fieldset class="wt-tl__filter">
+          <legend class="wt-tl__sr">Show</legend>
+          <label><input type="radio" name="activity-filter" value="all" checked><span>All activity</span></label>
+          <label><input type="radio" name="activity-filter" value="comments"><span>Comments</span></label>
+          <label><input type="radio" name="activity-filter" value="changes"><span>Changes</span></label>
+        </fieldset>
+        <span class="wt-tl__count" data-count></span>
+      </div>
+      <div data-feed></div>
+      <div class="wt-tl__more" data-more>
+        <div class="wt-tl__skel" data-skeleton hidden aria-hidden="true"><div><i></i><i></i></div></div>
+        <p class="wt-tl__more-msg" data-more-msg hidden></p>
+        <button type="button" class="wt-tl__btn" data-more-btn><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 3"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg><span data-more-label>Show earlier activity</span></button>
+      </div>
+      <div class="wt-tl__sr" role="status" aria-live="polite" data-live></div>
+    </section>
+
+    <script type="application/json" id="wt-tl-events">
+      [
+        { "id": "e01", "at": "2026-12-05T16:12:00Z", "type": "comment", "actor": "Priya Raman", "role": "Account manager", "title": "commented", "text": "Spoke to Dimitri on site. They will sign the renewal on Monday once the lift inspection certificate is attached to the quote. I have asked accounts to hold the reminder until then, so there is nothing more to chase before the weekend is over. I will go through the quote again on Monday morning, before it goes back out." },
+        { "id": "e02", "at": "2026-12-05T14:41:00Z", "type": "status", "actor": "Priya Raman", "title": "changed the account status", "from": "Renewal pending", "to": "Renewal in review" },
+        { "id": "e03", "at": "2026-12-05T09:03:00Z", "type": "payment", "title": "Payment received", "text": "$7,045.00 against INV-0434, by bank transfer" },
+        { "id": "e04", "at": "2026-12-04T18:30:00Z", "type": "comment", "actor": "Mateus Oyelaran", "role": "Finance", "title": "added an internal note", "internal": true, "text": "Do not offer a discount before the inspection result is in. Last year's renewal went out 6% lower and the margin has not recovered." },
+        { "id": "e05", "at": "2026-12-04T11:22:00Z", "type": "system", "title": "Reminder email sent for INV-0434" },
+        { "id": "e06", "at": "2026-12-04T11:20:00Z", "type": "system", "title": "Statement for November generated" },
+        { "id": "e07", "at": "2026-12-04T11:19:00Z", "type": "system", "title": "Reminder scheduled for INV-0434" },
+        { "id": "e08", "at": "2026-12-03T15:55:00Z", "type": "comment", "actor": "Dimitri Halvorsen", "role": "Customer", "title": "commented", "text": "Can we move the next service visit to the week of 14 December? The lift will be out of use for the inspection on the 10th." },
+        { "id": "e09", "at": "2026-12-03T10:02:00Z", "type": "change", "actor": "Priya Raman", "title": "edited the service address", "from": "Unit 4, Dockside Park", "to": "Unit 6, Dockside Park" },
+        { "id": "e10", "at": "2026-12-02T16:40:00Z", "type": "file", "actor": "Priya Raman", "title": "uploaded a file", "file": { "name": "halden-lift-inspection-2026.pdf", "size": "1.2 MB" } },
+        { "id": "e11", "at": "2026-12-02T08:47:00Z", "type": "alert", "title": "Card payment failed", "text": "The card ending 4417 was declined. The bank gave no reason." },
+        { "id": "e12", "at": "2026-12-01T13:05:00Z", "type": "invoice", "actor": "Priya Raman", "title": "resent INV-0434", "text": "Sent to accounts@halden-lift.example" },
+        { "id": "e13", "at": "2026-12-01T09:15:00Z", "type": "status", "actor": "Priya Raman", "title": "changed the account status", "from": "Active", "to": "Renewal pending" },
+        { "id": "e14", "at": "2026-11-30T17:20:00Z", "type": "comment", "actor": "Priya Raman", "role": "Account manager", "title": "commented", "text": "Renewal quote sent, valid for 30 days. Annual maintenance, four visits, call-outs at the standard rate." },
+        { "id": "e15", "at": "2026-11-30T12:00:00Z", "type": "invoice", "actor": "Priya Raman", "title": "created quote Q-2291", "text": "$84,600.00 for the 12 months from 1 January 2027" },
+        { "id": "e16", "at": "2026-11-27T10:10:00Z", "type": "payment", "title": "Payment received", "text": "$1,920.00 against INV-0446, by card" },
+        { "id": "e17", "at": "2026-11-27T09:30:00Z", "type": "comment", "actor": "Mateus Oyelaran", "role": "Finance", "title": "added an internal note", "internal": true, "text": "Two late payments this year, both under a week. Not a risk." },
+        { "id": "e18", "at": "2026-11-26T15:00:00Z", "type": "change", "actor": "Priya Raman", "title": "edited the billing contact", "from": "Dimitri Halvorsen", "to": "Accounts team (accounts@halden-lift.example)" },
+        { "id": "e19", "at": "2026-11-25T11:45:00Z", "type": "comment", "actor": "Dimitri Halvorsen", "role": "Customer", "title": "commented", "text": "Thanks for the call. Please send the renewal quote when it is ready." },
+        { "id": "e20", "at": "2026-11-25T09:00:00Z", "type": "system", "title": "Renewal window opened, 37 days before expiry" },
+        { "id": "e21", "at": "2026-11-23T14:20:00Z", "type": "file", "actor": "Priya Raman", "title": "uploaded a file", "file": { "name": "halden-lift-service-report-q3.pdf", "size": "640 KB" } },
+        { "id": "e22", "at": "2026-11-23T10:05:00Z", "type": "change", "actor": "Mateus Oyelaran", "title": "changed the credit limit", "from": "$8,400.00", "to": "$12,750.00" },
+        { "id": "e23", "at": "2026-11-16T13:30:00Z", "type": "change", "actor": "Mateus Oyelaran", "title": "changed the billing cycle", "from": "Monthly", "to": "Annual" }
+      ]
+    </script>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Try the filter, expand a long comment, open the automated updates and press Show earlier activity above. It loads five events at a time from a pretend server with half a second of delay, until the history runs out.</p>
+
+      <section class="spec-state" aria-labelledby="st-compact">
+        <h3 id="st-compact">Compact</h3>
+        <p>Smaller icons, tighter rows and one line of each comment. For a sidebar or a short history.</p>
+        <div data-clone data-density="compact" data-first="5" data-heading="Recent activity (compact)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading earlier activity</h3>
+        <p>The button stays focusable and reports busy while the next page is in flight; skeleton rows show where the events will land.</p>
+        <div data-clone data-state="loading" data-first="3" data-heading="Activity (loading earlier)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Earlier activity could not be loaded</h3>
+        <p>The error is stated in words, the events already loaded stay, and Try again runs the loading state. This example fails again so the error stays on show.</p>
+        <div data-clone data-state="error" data-first="3" data-heading="Activity (error)" data-retry-fails></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-end">
+        <h3 id="st-end">The start of the history</h3>
+        <p>When the server has nothing older, the button is replaced by a sentence and the rail ends at the last event.</p>
+        <div data-clone data-first="30" data-heading="Activity (everything loaded)" data-done></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-filtered">
+        <h3 id="st-filtered">Nothing matches the filter</h3>
+        <p>Two events loaded, neither of them a comment. The empty message says what is loaded and offers the way out.</p>
+        <div data-clone data-filter="comments" data-first="2" data-only="e02,e03" data-heading="Activity (filtered)" data-done></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">No activity yet</h3>
+        <p>A new account with no events. The filter is disabled because there is nothing to filter.</p>
+        <div data-clone data-only="" data-heading="Activity (empty)" data-done></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long content</h3>
+        <p>A long unbroken address, a long file name and a long field change wrap inside the column instead of pushing it wider.</p>
+        <div data-clone data-only="long" data-heading="Activity (long content)" data-done></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 320px</h3>
+        <p>The time moves under the sentence, the filter fills the width and every target reaches 44px.</p>
+        <div class="spec-narrow"><div data-clone data-first="5" data-heading="Activity (narrow)"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="wt-tl-long">
+  [
+    { "id": "l1", "at": "2026-12-05T13:20:00Z", "type": "comment", "actor": "Sebastián Wojciechowski-Castellanos", "role": "Customer", "title": "commented", "text": "Please deliver the replacement door panels to the loading bay at the rear of the building, reached from the lane marked on the plan sent to accounts.halden-lift-eastern-region-operations@verylongsubdomain.halden-lift.example" },
+    { "id": "l2", "at": "2026-12-05T11:02:00Z", "type": "file", "actor": "Priya Raman", "title": "uploaded a file", "file": { "name": "halden-lift-annual-maintenance-agreement-renewal-2027-signed-countersigned-final-v3.pdf", "size": "12.8 MB" } },
+    { "id": "l3", "at": "2026-12-04T16:45:00Z", "type": "change", "actor": "Mateus Oyelaran", "title": "edited the service address", "from": "Unit 4, Dockside Park Industrial Estate, 1180 Quayside Road, Marlow Bend, OH 44099, United States", "to": "Unit 6, Dockside Park Industrial Estate, 1180 Quayside Road, Marlow Bend, OH 44099, United States" }
+  ]
+</script>
+
+<script>
+  // Specimen only: build each state from the live section, before the component initialises.
+  (() => {
+    const source = document.getElementById("activity");
+    let n = 0;
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      n += 1;
+      const copy = source.cloneNode(true);
+      const d = slot.dataset;
+      const id = `st-tl-${n}`;
+      copy.id = id;
+      copy.removeAttribute("aria-labelledby");
+      copy.setAttribute("aria-label", d.heading || "Activity");
+      copy.dataset.first = d.first || "9";
+      ["density", "state", "filter"].forEach((k) => { if (d[k]) copy.dataset[k] = d[k]; });
+      if ("done" in d) copy.dataset.done = "";
+      if ("retryFails" in d) copy.dataset.retryFails = "";
+      if (d.only === "long") copy.dataset.events = "#wt-tl-long";
+      else if (d.only != null) copy.dataset.only = d.only;
+      copy.querySelectorAll("input[type=radio]").forEach((r) => { r.name = `${id}-filter`; r.checked = r.value === (d.filter || "all"); });
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const TYPES = {
+      comment: { label: "Comment", icon: "M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1 -1 1h-8l-4 4v-4h-2a1 1 0 0 1 -1 -1v-9a1 1 0 0 1 1 -1z" },
+      status: { label: "Status change", icon: "M7 10h14l-4 -4M17 14h-14l4 4" },
+      change: { label: "Edit", icon: "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4M13.5 6.5l4 4" },
+      payment: { label: "Payment", icon: "M16.7 8a3 3 0 0 0 -2.7 -2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1 -2.7 -2M12 3v3m0 12v3" },
+      file: { label: "File", icon: "M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" },
+      invoice: { label: "Invoice", icon: "M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2zM9 13h6M9 17h4" },
+      alert: { label: "Alert", icon: "M12 9v4M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0zM12 16h.01" },
+      system: { label: "Automated update", icon: "M13 3v7h6l-8 11v-7h-6z" },
+      created: { label: "Created", icon: "M12 5v14M5 12h14" },
+    };
+    const FILTERS = {
+      all: () => true,
+      comments: (e) => e.type === "comment",
+      changes: (e) => e.type !== "comment" && e.type !== "system",
+    };
+    const FILTER_WORDS = { all: "events", comments: "comments", changes: "changes" };
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (path) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      path.split(/(?=M)/).forEach((d) => {
+        const p = document.createElementNS(SVG_NS, "path");
+        p.setAttribute("d", d);
+        svg.append(p);
+      });
+      return svg;
+    };
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+    class Timeline {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-tl-${++instanceCount}`;
+        const d = root.dataset;
+        const q = (selector) => root.querySelector(selector);
+        this.feed = q("[data-feed]");
+        this.more = q("[data-more]");
+        this.moreMsg = q("[data-more-msg]");
+        this.moreBtn = q("[data-more-btn]");
+        this.moreLabel = q("[data-more-label]");
+        this.skeleton = q("[data-skeleton]");
+        this.count = q("[data-count]");
+        this.live = q("[data-live]");
+        this.radios = [...root.querySelectorAll("input[type=radio]")];
+        this.noun = d.noun || "event";
+        this.nouns = d.nounPlural || `${this.noun}s`;
+        this.timeZone = d.timezone || "UTC";
+        this.fmtParts = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: this.timeZone });
+        // A calendar day (no time) is named in UTC so that no zone can shift it to the day before.
+        this.fmtLabel = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+        this.today = d.today || this.localDay(new Date().toISOString());
+        this.fmtTime = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: this.timeZone });
+        this.fmtDay = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: this.timeZone });
+        this.fmtYear = new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: this.timeZone });
+        this.filter = FILTERS[d.filter] ? d.filter : "all";
+        this.state = d.state === "loading" || d.state === "error" ? d.state : "ready";
+        this.done = "done" in d;
+        this.openRuns = new Set();
+        this.openText = new Set();
+        this.all = this.read(d.events);
+        if (d.only != null) {
+          const keep = new Set(d.only.split(",").filter(Boolean));
+          this.all = this.all.filter((e) => keep.has(e.id));
+        }
+        this.shown = Math.min(this.all.length, Number(d.first) || this.all.length);
+        this.events = this.all.slice(0, this.shown);
+        this.rest = this.all.slice(this.shown);
+
+        this.radios.forEach((r) => r.addEventListener("change", () => r.checked && this.setFilter(r.value, true)));
+        this.moreBtn.addEventListener("click", () => this.requestMore());
+        this.feed.addEventListener("click", (event) => this.onFeedClick(event));
+        new ResizeObserver(() => this.measure()).observe(this.root);
+        this.render();
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtTimeline = {
+          appendEvents: (events, options) => this.append(events, options),
+          setEvents: (events, options) => { this.events = this.sorted(events); this.rest = []; this.done = !!(options && options.done); this.state = "ready"; this.render(); },
+          setState: (state) => this.setState(state),
+          setFilter: (name) => this.setFilter(name, false),
+          get state() { return root.dataset.state || "ready"; },
+        };
+      }
+
+      read(selector) {
+        if (selector === undefined) return [];
+        const node = selector ? document.querySelector(selector) : null;
+        try { return this.sorted(JSON.parse(node ? node.textContent : "[]")); } catch (error) { console.error("wt-timeline: events are not valid JSON", error); return []; }
+      }
+
+      sorted(events) {
+        return (Array.isArray(events) ? events : []).slice().sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+      }
+
+      /* ----- more, loading, error ----- */
+
+      /** With a bundled list of events the next page comes from memory; otherwise the host is asked. */
+      requestMore() {
+        if (this.state === "loading") return;
+        this.setState("loading");
+        const cursor = this.events.length ? this.events[this.events.length - 1].id : null;
+        this.root.dispatchEvent(new CustomEvent("wt-timeline:more", { bubbles: true, detail: { cursor, retry: this.wasError === true } }));
+      }
+
+      setState(state) {
+        this.wasError = this.state === "error";
+        this.state = state === "loading" || state === "error" ? state : "ready";
+        this.root.dataset.state = this.state;
+        this.renderMore();
+        if (this.state === "loading") this.announce("Loading earlier activity.");
+        if (this.state === "error") {
+          this.announce("Earlier activity could not be loaded.");
+          // Do not pull focus from somewhere else on the page; only keep it where the person already was.
+          if (this.root.contains(document.activeElement) || document.activeElement === document.body) this.moreBtn.focus();
+        }
+      }
+
+      append(events, options) {
+        const added = this.sorted(events);
+        const firstNew = added[0];
+        this.events = this.sorted(this.events.concat(added));
+        if (options && options.done) this.done = true;
+        this.state = "ready";
+        this.render();
+        // Focus lands on the first new event (or the nearest visible item around it) so reading resumes there.
+        let target = firstNew && this.feed.querySelector(`[data-id="${CSS.escape(firstNew.id)}"]`);
+        while (target && target.offsetParent === null) target = target.parentElement && target.parentElement.closest("li");
+        if (target) { target.tabIndex = -1; target.focus(); }
+        else this.moreBtn.focus();
+        const oldest = this.events[this.events.length - 1];
+        const suffix = this.done ? " That is the start of the history." : ` Back to ${this.fmtDay.format(new Date(oldest.at))}.`;
+        this.announce(`${plural(added.length, this.noun, this.nouns)} loaded.${suffix}`);
+      }
+
+      /* ----- filter ----- */
+
+      setFilter(name, fromUser) {
+        if (!FILTERS[name]) return;
+        this.filter = name;
+        this.radios.forEach((r) => { r.checked = r.value === name; });
+        this.render();
+        if (fromUser) {
+          const n = this.events.filter(FILTERS[name]).length;
+          this.announce(`Showing ${plural(n, FILTER_WORDS[name].replace(/s$/, ""), FILTER_WORDS[name])}.`);
+        }
+      }
+
+      /* ----- rendering ----- */
+
+      /** The calendar day (YYYY-MM-DD) of an instant in the timeline's own zone, so an event at 23:41 in Tokyo stays on its Tokyo day. */
+      localDay(iso) {
+        const p = {};
+        this.fmtParts.formatToParts(new Date(iso)).forEach((part) => { p[part.type] = part.value; });
+        return `${p.year}-${p.month}-${p.day}`;
+      }
+
+      /** Names a local calendar day: "Today", "Yesterday", else the weekday and date (with the year when it is not this year). */
+      dayLabel(day) {
+        const date = new Date(`${day}T12:00:00Z`);
+        const diff = Math.round((new Date(`${this.today}T12:00:00Z`) - date) / 86400000);
+        const text = this.fmtLabel.format(date) + (day.slice(0, 4) !== this.today.slice(0, 4) ? ` ${day.slice(0, 4)}` : "");
+        if (diff === 0) return { main: "Today", date: text };
+        if (diff === 1) return { main: "Yesterday", date: text };
+        return { main: text, date: "" };
+      }
+
+      /** Groups visible events by day; two or more automated updates in a row fold into one run. */
+      units() {
+        const visible = this.events.filter(FILTERS[this.filter]);
+        const groups = [];
+        visible.forEach((event) => {
+          const key = this.localDay(event.at);
+          let group = groups[groups.length - 1];
+          if (!group || group.key !== key) { group = { key, at: event.at, units: [] }; groups.push(group); }
+          const last = group.units[group.units.length - 1];
+          if (event.type === "system" && last && last.run) last.run.push(event);
+          else if (event.type === "system" && last && last.event && last.event.type === "system") group.units[group.units.length - 1] = { run: [last.event, event] };
+          else group.units.push({ event });
+        });
+        return { groups, count: visible.length };
+      }
+
+      render() {
+        const { groups, count } = this.units();
+        this.root.classList.toggle("is-done", this.done);
+        this.feed.replaceChildren();
+        this.root.dataset.empty = String(!this.events.length);
+        this.radios.forEach((r) => { r.disabled = !this.events.length; });
+        if (!this.events.length) this.feed.append(this.emptyBlock("No activity yet", "Comments, payments and changes to this account will appear here as they happen."));
+        else if (!count) this.feed.append(this.filteredEmpty());
+        groups.forEach((group) => this.feed.append(this.renderGroup(group)));
+        this.count.textContent = this.events.length ? (this.filter === "all" ? plural(count, this.noun, this.nouns) : plural(count, FILTER_WORDS[this.filter].replace(/s$/, ""), FILTER_WORDS[this.filter])) : "";
+        this.renderMore();
+        requestAnimationFrame(() => this.measure());
+      }
+
+      renderGroup(group) {
+        const section = make("div", "wt-tl__group");
+        const label = this.dayLabel(group.key);
+        const heading = make("h3", "wt-tl__heading");
+        heading.id = `${this.uid}-${group.key}`;
+        heading.append(make("span", "wt-tl__day", label.main));
+        // The space keeps the accessible name and textContent readable: "Today Saturday 5 December".
+        if (label.date) heading.append(" ", make("span", "wt-tl__date", label.date));
+        const list = make("ol", "wt-tl__list");
+        group.units.forEach((unit) => list.append(unit.run ? this.renderRun(unit.run) : this.renderItem(unit.event)));
+        section.append(heading, list);
+        return section;
+      }
+
+      renderItem(event, inRun) {
+        const type = TYPES[event.type] ? event.type : "system";
+        const item = make("li", "wt-tl__item");
+        item.dataset.type = type;
+        item.dataset.id = event.id;
+        const dot = make("span", "wt-tl__icon");
+        dot.append(icon(TYPES[type].icon));
+        const body = make("div", "wt-tl__body");
+        const head = make("p", "wt-tl__head");
+        const what = make("span", "wt-tl__what");
+        what.append(make("span", "wt-tl__sr", `${TYPES[type].label}: `));
+        if (event.actor) {
+          what.append(make("span", "wt-tl__actor", event.actor));
+          if (event.role) what.append(" ", make("span", "wt-tl__role", `(${event.role})`));
+          what.append(` ${event.title}`);
+        } else {
+          what.append(event.title);
+        }
+        const at = new Date(event.at);
+        const time = make("time", "wt-tl__time", this.fmtTime.format(at));
+        time.dateTime = event.at;
+        time.title = `${this.fmtDay.format(at)} ${this.fmtYear.format(at)} at ${this.fmtTime.format(at)}`;
+        head.append(what, time);
+        body.append(head);
+        const detail = inRun ? null : this.renderDetail(event);
+        if (detail) body.append(detail);
+        item.append(dot, body);
+        return item;
+      }
+
+      renderDetail(event) {
+        const wrap = make("div", "wt-tl__detail");
+        if (event.from != null && event.to != null) {
+          const change = make("p", "wt-tl__change");
+          const arrow = icon("M5 12h14M13 18l6 -6M13 6l6 6");
+          change.append(make("span", "wt-tl__sr", "from "), make("span", "wt-tl__chip wt-tl__chip--from", event.from), make("span", "wt-tl__sr", " "), arrow, make("span", "wt-tl__sr", " to "), make("span", "wt-tl__chip", event.to));
+          wrap.append(change);
+        } else if (event.file) {
+          const file = make("p", "wt-tl__file");
+          file.append(make("span", "wt-tl__file-name", event.file.name), make("span", "wt-tl__file-size", event.file.size));
+          wrap.append(file);
+        } else if (event.type === "comment" && event.text) {
+          const quote = make("blockquote", "wt-tl__quote");
+          if (event.internal) {
+            quote.dataset.internal = "";
+            quote.append(make("span", "wt-tl__quote-label", "Internal note, not visible to the customer"));
+          }
+          const textId = `${this.uid}-${event.id}-text`;
+          const text = make("p", "wt-tl__text is-clamped", event.text);
+          text.id = textId;
+          if (this.openText.has(event.id)) text.classList.remove("is-clamped");
+          const toggle = make("button", "wt-tl__link");
+          toggle.type = "button";
+          toggle.dataset.toggleText = event.id;
+          toggle.setAttribute("aria-controls", textId);
+          toggle.setAttribute("aria-expanded", String(this.openText.has(event.id)));
+          toggle.hidden = true;
+          toggle.append(make("span", "", this.openText.has(event.id) ? "Show less" : "Show more"));
+          quote.append(text, toggle);
+          wrap.append(quote);
+        } else if (event.text) {
+          wrap.append(make("p", "wt-tl__text", event.text));
+        } else {
+          return null;
+        }
+        return wrap;
+      }
+
+      renderRun(events) {
+        const item = make("li", "wt-tl__item wt-tl__run");
+        item.dataset.type = "system";
+        item.dataset.run = events[0].id;
+        const dot = make("span", "wt-tl__icon");
+        dot.append(icon(TYPES.system.icon));
+        const body = make("div", "wt-tl__body");
+        const open = this.openRuns.has(events[0].id);
+        const listId = `${this.uid}-${events[0].id}-run`;
+        const button = make("button", "wt-tl__link");
+        button.type = "button";
+        button.dataset.toggleRun = events[0].id;
+        button.setAttribute("aria-expanded", String(open));
+        button.setAttribute("aria-controls", listId);
+        button.append(make("span", "", plural(events.length, "automated update", "automated updates")), icon("M6 9l6 6l6 -6"));
+        const list = make("ol", "wt-tl__list");
+        list.id = listId;
+        list.hidden = !open;
+        events.forEach((e) => list.append(this.renderItem(e, true)));
+        body.append(button, list);
+        item.append(dot, body);
+        return item;
+      }
+
+      emptyBlock(title, text, action) {
+        const box = make("div", "wt-tl__empty");
+        box.append(make("p", "wt-tl__empty-title", title), make("p", "wt-tl__empty-text", text));
+        if (action) box.append(action);
+        return box;
+      }
+
+      filteredEmpty() {
+        const word = FILTER_WORDS[this.filter];
+        const button = make("button", "wt-tl__btn", "Show all activity");
+        button.type = "button";
+        button.dataset.action = "clear-filter";
+        return this.emptyBlock(`No ${word} in the ${plural(this.events.length, this.noun, this.nouns)} loaded`, this.done ? "Nothing older exists, so there is nothing further to load." : "Earlier history may have some. Load more below, or go back to all activity.", button);
+      }
+
+      renderMore() {
+        const loading = this.state === "loading";
+        const failed = this.state === "error";
+        const end = this.done;
+        this.more.hidden = !this.events.length && !loading && !failed;
+        this.more.toggleAttribute("data-end", end && !loading && !failed);
+        this.root.setAttribute("aria-busy", String(loading));
+        this.skeleton.hidden = !loading;
+        this.moreMsg.hidden = !failed && !(end && !loading);
+        this.moreMsg.toggleAttribute("data-error", failed);
+        this.moreMsg.textContent = failed ? "Earlier activity could not be loaded. The events above are unchanged." : "That is everything. The history starts here.";
+        this.moreBtn.hidden = end && !failed && !loading;
+        this.moreBtn.setAttribute("aria-disabled", String(loading));
+        this.moreLabel.textContent = loading ? "Loading earlier activity" : failed ? "Try again" : "Show earlier activity";
+      }
+
+      onFeedClick(event) {
+        const run = event.target.closest("[data-toggle-run]");
+        const text = event.target.closest("[data-toggle-text]");
+        const clear = event.target.closest("[data-action='clear-filter']");
+        if (run) {
+          const id = run.dataset.toggleRun;
+          const open = run.getAttribute("aria-expanded") !== "true";
+          open ? this.openRuns.add(id) : this.openRuns.delete(id);
+          run.setAttribute("aria-expanded", String(open));
+          document.getElementById(run.getAttribute("aria-controls")).hidden = !open;
+        } else if (text) {
+          const id = text.dataset.toggleText;
+          const open = text.getAttribute("aria-expanded") !== "true";
+          open ? this.openText.add(id) : this.openText.delete(id);
+          text.setAttribute("aria-expanded", String(open));
+          text.firstChild.textContent = open ? "Show less" : "Show more";
+          document.getElementById(text.getAttribute("aria-controls")).classList.toggle("is-clamped", !open);
+        } else if (clear) {
+          this.setFilter("all", true);
+          this.radios.find((r) => r.value === "all").focus();
+        }
+      }
+
+      /** A comment gets a Show more button only when its text really is cut off. */
+      measure() {
+        this.feed.querySelectorAll(".wt-tl__text.is-clamped").forEach((text) => {
+          const toggle = text.parentElement.querySelector(".wt-tl__link");
+          if (toggle) toggle.hidden = text.scrollHeight <= text.clientHeight + 1;
+        });
+        this.feed.querySelectorAll(".wt-tl__text:not(.is-clamped)").forEach((text) => {
+          const toggle = text.parentElement.querySelector(".wt-tl__link");
+          if (toggle) toggle.hidden = !this.openText.has(toggle.dataset.toggleText);
+        });
+      }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-timeline]").forEach((root) => new Timeline(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: a pretend server, and the light and dark switch.
+  (() => {
+    const pageSize = 5;
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const all = JSON.parse(document.getElementById("wt-tl-events").textContent);
+    document.querySelectorAll("[data-wt-timeline]").forEach((el) => {
+      const sent = new Set();
+      el.addEventListener("wt-timeline:more", async (event) => {
+        if (el.hasAttribute("data-retry-fails")) { await wait(1200); el.wtTimeline.setState("error"); return; }
+        await wait(500);
+        const sorted = all.slice().sort((a, b) => (a.at < b.at ? 1 : -1));
+        const at = event.detail.cursor ? sorted.findIndex((e) => e.id === event.detail.cursor) + 1 : 0;
+        const next = sorted.slice(at, at + pageSize);
+        el.wtTimeline.appendEvents(next, { done: at + pageSize >= sorted.length });
+      });
+    });
+
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>

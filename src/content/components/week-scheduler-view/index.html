@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week scheduler view · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--wt-bg); color: var(--wt-text); font: 14px/20px var(--wt-font); }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); margin-bottom: calc(var(--wt-space) * 6); }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button { min-height: 30px; padding: 0 calc(var(--wt-space) * 3); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-muted); font: inherit; cursor: pointer; }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 6); margin: calc(var(--wt-space) * 3) 0; }
+  .spec-tools label { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 32px; }
+  .spec-tools input { width: 16px; height: 16px; margin: 0; accent-color: var(--wt-accent); }
+  .spec-tools input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-saved { min-height: 20px; margin: 0; color: var(--wt-muted); }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-ws {
+    --wt-ws-hour: 48px;
+    --wt-ws-gutter: 56px;
+    --wt-ws-day: 124px;
+    --wt-ws-view: 520px;
+    min-width: 0;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-ws *, .wt-ws *::before, .wt-ws *::after { box-sizing: border-box; }
+  .wt-ws :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-ws [hidden] { display: none !important; }
+  .wt-ws__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .wt-ws__icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .wt-ws__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(var(--wt-space) * 3) calc(var(--wt-space) * 6); margin-bottom: calc(var(--wt-space) * 3); }
+  .wt-ws__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-ws__sub { margin: 0; color: var(--wt-muted); }
+  .wt-ws__hint { max-width: 58ch; margin: var(--wt-space) 0 0; color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+  .wt-ws__hint kbd { padding: 0 4px; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius-sm); background: var(--wt-bg); color: var(--wt-text); font: 12px/16px var(--wt-font-mono); }
+  .wt-ws__nav { display: inline-flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); }
+  .wt-ws__range { min-width: 11rem; margin: 0 var(--wt-space); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+  .wt-ws__btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--wt-space); min-width: 36px; min-height: 36px; padding: 0 calc(var(--wt-space) * 2.5); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; font-weight: 500; cursor: pointer; }
+  .wt-ws__btn:hover { background: var(--wt-surface-2); }
+  .wt-ws__flash { display: flex; align-items: flex-start; gap: calc(var(--wt-space) * 2); margin: 0 0 calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); border: 1px solid var(--wt-danger); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-danger); font-weight: 500; }
+  .wt-ws__flash span { flex: 1; }
+  .wt-ws__flash button { min-height: 28px; padding: 0 calc(var(--wt-space) * 2); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-text); font: inherit; text-decoration: underline; cursor: pointer; }
+  .wt-ws__note { margin: 0 0 calc(var(--wt-space) * 3); color: var(--wt-muted); }
+
+  /* One scroll region holds the whole week: it scrolls down through the hours and, when narrow, sideways. */
+  .wt-ws__scroll { overflow: auto; max-height: var(--wt-ws-view); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-bg); }
+  .wt-ws__scroll:focus-visible { outline-offset: 0; }
+  .wt-ws__grid { --wt-ws-head: 44px; display: grid; grid-template-columns: var(--wt-ws-gutter) repeat(7, minmax(var(--wt-ws-day), 1fr)); min-width: calc(var(--wt-ws-gutter) + 7 * var(--wt-ws-day)); }
+  .wt-ws__gutter { position: sticky; left: 0; z-index: 9; background: var(--wt-bg); }
+  .wt-ws__corner { position: sticky; top: 0; z-index: 2; height: var(--wt-ws-head); border-bottom: 1px solid var(--wt-border); background: var(--wt-bg); }
+  .wt-ws__hours { position: relative; }
+  .wt-ws__hour { position: absolute; right: calc(var(--wt-space) * 2); transform: translateY(-50%); color: var(--wt-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .wt-ws__hour:first-child { transform: none; }
+  .wt-ws__nowlabel { position: absolute; right: calc(var(--wt-space) * 2); z-index: 1; transform: translateY(-50%); padding: 0 calc(var(--wt-space) * 1.5); border-radius: var(--wt-radius-sm); background: var(--wt-danger); color: var(--wt-bg); font-size: 11px; font-weight: 700; line-height: 16px; font-variant-numeric: tabular-nums; }
+
+  .wt-ws__day { position: relative; min-width: 0; border-left: 1px solid var(--wt-border); }
+  .wt-ws__day[data-weekend] { background: var(--wt-surface); }
+  .wt-ws__dayhead { position: sticky; top: 0; z-index: 8; height: var(--wt-ws-head); padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 2); border-bottom: 1px solid var(--wt-border); background: var(--wt-bg); }
+  .wt-ws__day[data-weekend] .wt-ws__dayhead { background: var(--wt-surface); }
+  .wt-ws__dayname { display: flex; align-items: center; gap: calc(var(--wt-space) * 1.5); margin: 0; font-size: 13px; line-height: 24px; font-weight: 600; }
+  .wt-ws__daynum { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; font-variant-numeric: tabular-nums; }
+  .wt-ws__day[data-today] .wt-ws__daynum { background: var(--wt-text); color: var(--wt-bg); }
+  .wt-ws__todaytag { color: var(--wt-muted); font-size: 12px; font-weight: 500; }
+  .wt-ws__allday { display: flex; flex-direction: column; gap: 2px; margin: calc(var(--wt-space) * 1.5) 0 0; padding: 0; list-style: none; }
+  .wt-ws__chip { overflow: hidden; padding: 0 calc(var(--wt-space) * 2); border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); color: var(--wt-text); font-size: 12px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+
+  .wt-ws__track { position: relative; overflow: hidden; height: calc(var(--wt-ws-total, 13) * var(--wt-ws-hour)); background-image: linear-gradient(var(--wt-border) 1px, transparent 1px); background-size: 100% var(--wt-ws-hour); }
+  .wt-ws__off { position: absolute; inset-inline: 0; background: var(--wt-surface); pointer-events: none; }
+  .wt-ws__events { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+  .wt-ws__now { position: absolute; inset-inline: 0; z-index: 3; height: 2px; margin-top: -1px; background: var(--wt-danger); pointer-events: none; }
+  .wt-ws__now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--wt-danger); }
+
+  .wt-ws__event { position: absolute; display: flex; flex-direction: column; gap: 1px; overflow: hidden; padding: 2px 6px 2px 8px; border: 1px solid var(--wt-border-strong); border-left-width: 4px; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); color: var(--wt-text); font-size: 12px; line-height: 16px; cursor: grab; list-style: none; }
+  .wt-ws__event[data-kind="tentative"] { border-style: dashed; border-left-style: dashed; background: var(--wt-bg); }
+  .wt-ws__event:hover { border-color: var(--wt-text); }
+  .wt-ws__event[data-selected] { border-color: var(--wt-accent); box-shadow: inset 0 0 0 1px var(--wt-accent); }
+  .wt-ws__event[data-held] { border-style: dashed; border-color: var(--wt-muted); background: var(--wt-bg); }
+  .wt-ws__event[data-saving]::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; background: var(--wt-text); animation: wt-ws-save 900ms ease-in-out infinite alternate; }
+  .wt-ws__event[data-failed] { border-color: var(--wt-danger); }
+  @keyframes wt-ws-save { from { opacity: 0.2; } to { opacity: 1; } }
+  .wt-ws__etitle { margin: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wt-ws__event[data-size="l"] .wt-ws__etitle { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .wt-ws__etime, .wt-ws__eplace { margin: 0; color: var(--wt-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .wt-ws__event { container: wt-ws-ev / inline-size; }
+  .wt-ws__event[data-size="s"] { flex-direction: row; align-items: center; gap: 6px; padding-block: 0; }
+  .wt-ws__event[data-size="s"] .wt-ws__etime { flex: none; }
+  /* In a narrow block (events side by side) the title keeps the room: the time goes, and a one hour title may use two lines.
+     The time is still in the accessible name, the tooltip and the form. */
+  @container wt-ws-ev (max-width: 109px) {
+    .wt-ws__etime { display: none; }
+    .wt-ws__event[data-size="m"] .wt-ws__etitle { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  }
+  /* The now line passes behind the text of an event, which sits on the event's own ground, so it never strikes through words. */
+  .wt-ws__etitle, .wt-ws__etime, .wt-ws__eplace { position: relative; z-index: 4; background: inherit; }
+  .wt-ws__tag { color: var(--wt-text); font-weight: 600; }
+  .wt-ws__resize { position: absolute; z-index: 5; inset: auto 0 0 0; height: 8px; cursor: ns-resize; }
+  .wt-ws__preview { position: absolute; z-index: 6; inset-inline: 2px; display: flex; flex-direction: column; overflow: hidden; padding: 2px 8px; border: 2px solid var(--wt-accent); border-radius: var(--wt-radius-sm); background: var(--wt-bg); color: var(--wt-text); font-size: 12px; line-height: 16px; pointer-events: none; box-shadow: 0 2px 6px color-mix(in srgb, var(--wt-text) 16%, transparent); }
+  .wt-ws__preview strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wt-ws__preview span { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-ws[data-dragging] { user-select: none; -webkit-user-select: none; }
+  .wt-ws[data-dragging] .wt-ws__event { cursor: grabbing; }
+
+  .wt-ws__panel { margin-top: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-surface); }
+  .wt-ws__panel fieldset { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); min-width: 0; margin: 0; padding: 0; border: 0; }
+  .wt-ws__panel legend { float: left; width: 100%; margin: 0 0 calc(var(--wt-space) * 2); padding: 0; font-weight: 600; }
+  .wt-ws__field { display: flex; flex-direction: column; gap: var(--wt-space); font-size: 12px; font-weight: 500; }
+  .wt-ws__field select, .wt-ws__field input { min-width: 8rem; min-height: 36px; padding: 0 calc(var(--wt-space) * 2); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .wt-ws__field input[aria-invalid="true"] { border-color: var(--wt-danger); }
+  .wt-ws__msg { flex: 1 1 14rem; margin: 0; color: var(--wt-muted); }
+  .wt-ws__msg[data-error] { color: var(--wt-danger); font-weight: 600; }
+
+  .wt-ws__message { display: grid; place-content: center; min-height: 260px; padding: calc(var(--wt-space) * 6); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); text-align: center; }
+  .wt-ws__message strong { display: block; color: var(--wt-danger); font-size: 16px; line-height: 24px; }
+  .wt-ws__message p { max-width: 44ch; margin: var(--wt-space) auto calc(var(--wt-space) * 3); color: var(--wt-muted); }
+  .wt-ws__skel { position: absolute; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-ws-pulse 1.4s ease-in-out infinite; }
+  @keyframes wt-ws-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .wt-ws__skel, .wt-ws__event[data-saving]::after { animation: none; } }
+
+  /* Narrow and touch: bigger targets. The script sets data-narrow under 640px. */
+  .wt-ws[data-narrow] .wt-ws__btn, .wt-ws[data-narrow] .wt-ws__field select, .wt-ws[data-narrow] .wt-ws__field input, .wt-ws[data-narrow] .wt-ws__flash button { min-height: 44px; min-width: 44px; }
+  .wt-ws[data-narrow] .wt-ws__resize { height: 14px; }
+  @media (pointer: coarse) { .wt-ws__resize { height: 14px; } .wt-ws__btn { min-height: 44px; min-width: 44px; } }
+  @media (forced-colors: active) {
+    .wt-ws .wt-ws__event[data-selected], .wt-ws .wt-ws__preview { outline: 2px solid Highlight; }
+    .wt-ws .wt-ws__now { background: CanvasText; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Week scheduler view</h1>
+      <p>A Monday to Sunday time grid with a fixed "now" line. Drag an event to move it, drag its foot to change its length, or lift it with the keyboard; a small form under the grid does the same for touch and for anyone who would rather type a time.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- component: start -->
+    <section class="wt-ws" id="week-main" data-wt-schedule data-schedule="#wt-ws-main" data-now="2026-12-05T10:42">
+      <header class="wt-ws__head">
+        <div><h3 class="wt-ws__title" data-title></h3><p class="wt-ws__sub" data-sub></p>
+          <p class="wt-ws__hint">Focus an event and press <kbd>Space</kbd> to lift it; arrows move it, <kbd>Shift</kbd> with up or down changes its length, <kbd>Space</kbd> drops, <kbd>Esc</kbd> cancels. <kbd>Enter</kbd> opens its time form.</p></div>
+        <div class="wt-ws__nav" role="group" aria-label="Week">
+          <button type="button" class="wt-ws__btn" data-nav="prev" aria-label="Previous week"></button>
+          <p class="wt-ws__range" data-range></p>
+          <button type="button" class="wt-ws__btn" data-nav="next" aria-label="Next week"></button>
+          <button type="button" class="wt-ws__btn" data-nav="today">Today</button>
+        </div>
+      </header>
+      <div data-flash></div>
+      <div class="wt-ws__scroll" data-scroll></div>
+      <div class="wt-ws__panel" data-panel hidden></div>
+      <div class="wt-ws__sr" role="status" aria-live="polite" data-live></div>
+    </section>
+    <!-- component: end -->
+
+    <div class="spec-tools">
+      <label><input type="checkbox" id="fail-next"> Make the next save fail (specimen only)</label>
+      <p class="spec-saved" id="saved" role="status"></p>
+    </div>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each view below is the same component with different data or state. The first card of the main view is the one on the week of 30 November.</p>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading</h3>
+        <p>The frame, the hours and the day headings are known; events are not. The region is busy and nothing can be lifted.</p>
+        <div data-clone data-schedule="#wt-ws-main" data-state="loading" data-heading="Team calendar (loading)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Error</h3>
+        <p>An alert says what failed and offers Try again, which raises <code>wt-schedule:retry</code> for the host.</p>
+        <div data-clone data-schedule="#wt-ws-main" data-state="error" data-heading="Team calendar (error)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">An empty week</h3>
+        <p>The grid stays, with the "now" line, and a line above says nothing is booked. Go to the next week to see events again.</p>
+        <div data-clone data-schedule="#wt-ws-empty" data-heading="Studio calendar (empty week)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow, 340px</h3>
+        <p>The days keep their width, so the grid scrolls inside its own named region; targets are 44px. Moving by drag is for mouse and pen: on touch, tap an event and use the form.</p>
+        <div class="spec-narrow"><div data-clone data-schedule="#wt-ws-main" data-heading="Team calendar (narrow)"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="wt-ws-main">
+  { "title": "Team calendar", "subtitle": "Harbour Street shop",
+    "dayStart": "07:00", "dayEnd": "20:00", "work": ["09:00", "17:30"],
+    "events": [
+      { "id": "a1", "title": "Mara on leave", "date": "2026-12-02", "endDate": "2026-12-03", "allDay": true },
+      { "id": "a2", "title": "Shop closed", "date": "2026-12-06", "allDay": true },
+      { "id": "e01", "title": "Sprint planning", "date": "2026-11-30", "start": "09:30", "end": "10:30", "place": "Studio" },
+      { "id": "e02", "title": "Supplier call", "date": "2026-11-30", "start": "13:00", "end": "13:45", "place": "Phone" },
+      { "id": "e03", "title": "One to one: Mara and Jonas", "date": "2026-11-30", "start": "15:00", "end": "15:30" },
+      { "id": "e04", "title": "Stock take", "date": "2026-12-01", "start": "08:00", "end": "11:00", "place": "Warehouse" },
+      { "id": "e05", "title": "Design review", "date": "2026-12-01", "start": "10:30", "end": "11:30", "place": "Studio", "kind": "tentative" },
+      { "id": "e06", "title": "Lunch and learn", "date": "2026-12-01", "start": "12:30", "end": "13:30", "place": "Kitchen" },
+      { "id": "e07", "title": "Courier handover", "date": "2026-12-02", "start": "07:30", "end": "08:15", "place": "Dock" },
+      { "id": "e08", "title": "Interview: Ines", "date": "2026-12-02", "start": "14:00", "end": "15:00", "place": "Meeting room" },
+      { "id": "e09", "title": "All hands", "date": "2026-12-02", "start": "16:00", "end": "17:00", "place": "Studio" },
+      { "id": "e10", "title": "Photo shoot, autumn range", "date": "2026-12-03", "start": "09:00", "end": "12:30", "place": "Studio" },
+      { "id": "e11", "title": "Payments sync", "date": "2026-12-03", "start": "11:00", "end": "11:30", "place": "Call" },
+      { "id": "e12", "title": "Retro", "date": "2026-12-03", "start": "16:00", "end": "17:00", "place": "Studio" },
+      { "id": "e13", "title": "Launch checklist", "date": "2026-12-04", "start": "10:00", "end": "11:00", "place": "Studio" },
+      { "id": "e14", "title": "Packing line training", "date": "2026-12-04", "start": "13:00", "end": "15:00", "place": "Dispatch" },
+      { "id": "e15", "title": "Friday wrap", "date": "2026-12-04", "start": "16:30", "end": "17:00", "kind": "tentative" },
+      { "id": "e16", "title": "Weekend rota handover", "date": "2026-12-05", "start": "09:00", "end": "09:30" },
+      { "id": "e17", "title": "Market stall setup", "date": "2026-12-05", "start": "10:00", "end": "12:00", "place": "Quay market" },
+      { "id": "e18", "title": "Stock delivery window", "date": "2026-12-05", "start": "14:00", "end": "16:00", "place": "Dock" },
+      { "id": "e19", "title": "Sprint planning", "date": "2026-12-07", "start": "09:30", "end": "10:30", "place": "Studio" },
+      { "id": "e20", "title": "Carrier review", "date": "2026-12-08", "start": "11:00", "end": "12:00", "place": "Call" },
+      { "id": "e21", "title": "Christmas rota", "date": "2026-12-09", "start": "15:00", "end": "16:00", "kind": "tentative" } ] }
+</script>
+<script type="application/json" id="wt-ws-empty">
+  { "title": "Studio calendar", "subtitle": "Nothing booked this week", "dayStart": "07:00", "dayEnd": "20:00", "work": ["09:00", "17:30"],
+    "events": [ { "id": "s1", "title": "Open studio", "date": "2026-12-08", "start": "10:00", "end": "13:00", "place": "Studio" } ] }
+</script>
+
+<script>
+  // Specimen only: build each state from the live view, before the component initialises.
+  (() => {
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      const copy = document.getElementById("week-main").cloneNode(true);
+      const d = slot.dataset;
+      copy.removeAttribute("id");
+      copy.dataset.schedule = d.schedule;
+      copy.setAttribute("aria-label", d.heading);
+      if (d.state) copy.dataset.state = d.state;
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    /* Icons: Tabler Icons, MIT licence, https://tabler.io/icons (24px grid, stroke 2). */
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const ICONS = {
+      left: ["M15 6l-6 6l6 6"],
+      right: ["M9 6l6 6l-6 6"],
+      alert: ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"],
+    };
+    const SNAP = 15;
+    const MIN_LENGTH = 15;
+    const DRAG_START_PX = 4;
+    const EDGE_PX = 48;
+    const EDGE_MAX_SPEED = 18;
+    const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (name) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("class", "wt-ws__icon");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      ICONS[name].forEach((d) => { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); svg.append(p); });
+      return svg;
+    };
+    /** The browser's local date and time as "2026-12-05T10:42", used only when the host sets no data-now. */
+    const localNow = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+    const pad = (n) => String(n).padStart(2, "0");
+    const toMin = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+    const toHM = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
+    const snap = (min) => Math.round(min / SNAP) * SNAP;
+    const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+    /* Dates are ISO strings and every sum is done in UTC, so a time zone or daylight saving never moves a day. */
+    const utc = (s) => new Date(`${s}T00:00:00Z`);
+    const isoOf = (d) => d.toISOString().slice(0, 10);
+    const addDays = (s, n) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); return isoOf(d); };
+    const weekday = (s) => utc(s).getUTCDay();
+    const mondayOf = (s) => addDays(s, -((weekday(s) + 6) % 7));
+    const longDay = (s) => `${DAY_NAMES[weekday(s)]} ${utc(s).getUTCDate()} ${MONTH_NAMES[utc(s).getUTCMonth()]}`;
+    const shortDate = (s) => `${utc(s).getUTCDate()} ${MONTH_NAMES[utc(s).getUTCMonth()].slice(0, 3)}`;
+    const joinNames = (names) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+
+    class Schedule {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-ws-${++instanceCount}`;
+        const q = (selector) => root.querySelector(selector);
+        this.titleEl = q("[data-title]");
+        this.subEl = q("[data-sub]");
+        this.rangeEl = q("[data-range]");
+        this.scroll = q("[data-scroll]");
+        this.panel = q("[data-panel]");
+        this.live = q("[data-live]");
+        this.flashBox = q("[data-flash]");
+        this.now = root.dataset.now || localNow();
+        this.today = this.now.slice(0, 10);
+        this.state = root.dataset.state === "loading" || root.dataset.state === "error" ? root.dataset.state : "ready";
+        this.data = this.read(root.dataset.schedule);
+        this.weekStart = mondayOf(this.data.weekStart || this.today);
+        this.selected = null;
+        this.drag = null;
+        this.pending = null;
+        this.suppressClick = false;
+
+        this.titleEl.id = `${this.uid}-title`;
+        if (!root.hasAttribute("aria-label")) root.setAttribute("aria-labelledby", this.titleEl.id);
+        this.help = make("span", "wt-ws__sr", "Space lifts this event. Enter opens its time form.");
+        this.help.id = `${this.uid}-help`;
+        root.append(this.help);
+        root.querySelector('[data-nav="prev"]').append(icon("left"));
+        root.querySelector('[data-nav="next"]').append(icon("right"));
+        root.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => this.navigate(b.dataset.nav)));
+
+        this.scroll.addEventListener("keydown", (event) => this.onKeyDown(event));
+        this.scroll.addEventListener("focusin", (event) => this.onFocusIn(event));
+        this.scroll.addEventListener("focusout", (event) => this.onFocusOut(event));
+        this.scroll.addEventListener("click", (event) => this.onClick(event));
+        this.scroll.addEventListener("pointerdown", (event) => this.onPointerDown(event));
+        this.scroll.addEventListener("pointermove", (event) => this.onPointerMove(event));
+        this.scroll.addEventListener("pointerup", (event) => this.onPointerUp(event));
+        this.scroll.addEventListener("pointercancel", () => this.cancelDrag("Move cancelled."));
+        this.scroll.addEventListener("lostpointercapture", () => { if (this.drag && this.drag.mode !== "keyboard") this.cancelDrag("Move cancelled."); });
+        this.panel.addEventListener("change", (event) => this.onPanelChange(event));
+        this.panel.addEventListener("keydown", (event) => { if (event.key === "Escape") this.closePanel(true); });
+        const watch = new ResizeObserver(() => { this.root.toggleAttribute("data-narrow", this.root.clientWidth < 640); });
+        watch.observe(this.root);
+        this.render(true);
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtSchedule = {
+          setData: (data) => { this.data = this.normalise(data); this.state = "ready"; this.selected = null; this.render(true); },
+          setState: (state) => { this.state = state === "loading" || state === "error" ? state : "ready"; this.render(false); },
+          setWeek: (date) => this.setWeek(mondayOf(date)),
+          getData: () => ({ ...this.data, events: this.data.events.map((e) => ({ ...e })) }),
+          focusEvent: (id) => this.focusEvent(id),
+        };
+      }
+
+      read(selector) {
+        const node = selector ? document.querySelector(selector) : null;
+        try { return this.normalise(JSON.parse(node ? node.textContent : "{}")); } catch (error) { console.error("wt-schedule: data is not valid JSON", error); return this.normalise({}); }
+      }
+
+      normalise(data) {
+        const d = { title: "Calendar", subtitle: "", dayStart: "07:00", dayEnd: "20:00", work: ["09:00", "17:30"], events: [], ...data };
+        d.events = d.events.map((e) => ({ kind: "busy", ...e }));
+        return d;
+      }
+
+      get min0() { return toMin(this.data.dayStart); }
+      get min1() { return toMin(this.data.dayEnd); }
+      get hourPx() { return parseFloat(getComputedStyle(this.root).getPropertyValue("--wt-ws-hour")) || 48; }
+      get weekEnd() { return addDays(this.weekStart, 6); }
+      timed(date) { return this.state === "loading" ? [] : this.data.events.filter((e) => !e.allDay && e.date === date); }
+      eventById(id) { return this.data.events.find((e) => e.id === id); }
+      elOf(id) { return this.scroll.querySelector(`.wt-ws__event[data-id="${CSS.escape(id)}"]`); }
+
+      /* ----- building the week ----- */
+
+      render(resetScroll) {
+        if (this.drag) this.endDrag();
+        const keepTop = this.scroll.scrollTop;
+        const keepLeft = this.scroll.scrollLeft;
+        this.titleEl.textContent = this.data.title;
+        this.subEl.textContent = this.data.subtitle || "";
+        this.subEl.hidden = !this.data.subtitle;
+        this.rangeEl.textContent = `${shortDate(this.weekStart)} to ${shortDate(this.weekEnd)} ${utc(this.weekEnd).getUTCFullYear()}`;
+        this.root.setAttribute("aria-busy", String(this.state === "loading"));
+        this.root.style.setProperty("--wt-ws-total", String((this.min1 - this.min0) / 60));
+        this.flashBox.replaceChildren();
+        if (this.state === "error") { this.renderError(); return; }
+        this.scroll.replaceChildren(this.buildGrid());
+        this.syncScrollRegion();
+        if (this.state === "ready" && !this.data.events.some((e) => e.date <= this.weekEnd && (e.endDate || e.date) >= this.weekStart)) {
+          this.flashBox.replaceChildren(make("p", "wt-ws__note", "Nothing is booked this week."));
+        }
+        if (resetScroll) this.scroll.scrollTop = this.initialScroll(); else { this.scroll.scrollTop = keepTop; this.scroll.scrollLeft = keepLeft; }
+        const first = this.scroll.querySelector(".wt-ws__event");
+        if (first) this.setRoving(this.selectedEl() || first);
+        this.syncPanel();
+      }
+
+      renderError() {
+        const box = make("div", "wt-ws__message");
+        box.setAttribute("role", "alert");
+        const button = make("button", "wt-ws__btn", "Try again");
+        button.type = "button";
+        button.addEventListener("click", () => this.root.dispatchEvent(new CustomEvent("wt-schedule:retry", { bubbles: true })));
+        box.append(make("strong", "", `${this.data.title} could not be loaded`), make("p", "", "The events did not arrive, so nothing here can be moved. Nothing was changed."), button);
+        this.scroll.replaceChildren(box);
+        this.scroll.removeAttribute("role");
+        this.scroll.removeAttribute("aria-label");
+        this.scroll.removeAttribute("tabindex");
+        this.panel.hidden = true;
+      }
+
+      /** Where to start scrolled: an hour and a half before "now" when this week holds today, else 08:00. */
+      initialScroll() {
+        const nowMin = toMin(this.now.slice(11, 16));
+        const inWeek = this.today >= this.weekStart && this.today <= this.weekEnd;
+        const target = inWeek ? nowMin - 90 : 8 * 60 - 30;
+        return Math.max(0, ((target - this.min0) / 60) * this.hourPx);
+      }
+
+      buildGrid() {
+        const grid = make("div", "wt-ws__grid");
+        const dates = Array.from({ length: 7 }, (_, i) => addDays(this.weekStart, i));
+        const allDayRows = Math.max(0, ...dates.map((d) => this.allDayOn(d).length));
+        grid.style.setProperty("--wt-ws-head", `${38 + (allDayRows ? allDayRows * 22 + 6 : 0)}px`);
+        const gutter = make("div", "wt-ws__gutter");
+        gutter.setAttribute("aria-hidden", "true");
+        const hours = make("div", "wt-ws__hours");
+        hours.style.height = `calc(var(--wt-ws-total) * var(--wt-ws-hour))`;
+        for (let h = Math.ceil(this.min0 / 60); h * 60 < this.min1; h += 1) {
+          const label = make("span", "wt-ws__hour", `${pad(h)}:00`);
+          label.style.top = `calc(${(h * 60 - this.min0) / 60} * var(--wt-ws-hour))`;
+          hours.append(label);
+        }
+        gutter.append(make("div", "wt-ws__corner"), hours);
+        grid.append(gutter);
+        dates.forEach((date) => grid.append(this.buildDay(date, hours)));
+        return grid;
+      }
+
+      allDayOn(date) { return this.state === "loading" ? [] : this.data.events.filter((e) => e.allDay && e.date <= date && (e.endDate || e.date) >= date); }
+
+      buildDay(date, hours) {
+        const day = make("section", "wt-ws__day");
+        day.dataset.date = date;
+        const dow = weekday(date);
+        if (dow === 0 || dow === 6) day.dataset.weekend = "";
+        const isToday = date === this.today;
+        if (isToday) day.dataset.today = "";
+        const head = make("header", "wt-ws__dayhead");
+        const name = make("h4", "wt-ws__dayname");
+        name.id = `${this.uid}-${date}`;
+        day.setAttribute("aria-labelledby", name.id);
+        const visible = make("span", "", DAY_NAMES[dow].slice(0, 3));
+        visible.setAttribute("aria-hidden", "true");
+        const num = make("span", "wt-ws__daynum", String(utc(date).getUTCDate()));
+        num.setAttribute("aria-hidden", "true");
+        const full = make("span", "wt-ws__sr", `${longDay(date)}${isToday ? ", today" : ""}`);
+        name.append(visible, num, full);
+        if (isToday) { const tag = make("span", "wt-ws__todaytag", "Today"); tag.setAttribute("aria-hidden", "true"); name.append(tag); }
+        head.append(name);
+        const allDay = this.allDayOn(date);
+        if (allDay.length) {
+          const list = make("ul", "wt-ws__allday");
+          list.setAttribute("aria-label", "All day");
+          allDay.forEach((e) => list.append(make("li", "wt-ws__chip", e.title)));
+          head.append(list);
+        }
+        const track = make("div", "wt-ws__track");
+        track.dataset.date = date;
+        if (dow !== 0 && dow !== 6) this.offHours(track);
+        const list = make("ol", "wt-ws__events");
+        list.setAttribute("aria-label", `${longDay(date)} events`);
+        this.layout(this.timed(date)).forEach((ev) => list.append(this.buildEvent(ev)));
+        track.append(list);
+        if (this.state === "loading") this.addSkeleton(track, date);
+        if (isToday) this.addNow(track, hours);
+        day.append(head, track);
+        return day;
+      }
+
+      /** Hours outside working time are shaded so the shape of the day reads at a glance. */
+      offHours(track) {
+        const [w0, w1] = this.data.work.map(toMin);
+        const band = (from, to) => {
+          if (to <= from) return;
+          const el = make("div", "wt-ws__off");
+          el.style.top = `calc(${(from - this.min0) / 60} * var(--wt-ws-hour))`;
+          el.style.height = `calc(${(to - from) / 60} * var(--wt-ws-hour))`;
+          el.setAttribute("aria-hidden", "true");
+          track.append(el);
+        };
+        band(this.min0, Math.min(w0, this.min1));
+        band(Math.max(w1, this.min0), this.min1);
+      }
+
+      /** Grey blocks where events will be: a few per day, placed from the date so the shape is steady between renders. */
+      addSkeleton(track, date) {
+        const seed = utc(date).getUTCDate();
+        [[9 + (seed % 3), 1.5], [13 + (seed % 4), 1], [16, 0.75]].forEach(([hour, length], i) => {
+          if (weekday(date) % 6 === 0 && i > 0) return;
+          const block = make("span", "wt-ws__skel");
+          block.setAttribute("aria-hidden", "true");
+          block.style.top = `calc(${hour - this.min0 / 60} * var(--wt-ws-hour))`;
+          block.style.height = `calc(${length} * var(--wt-ws-hour) - 4px)`;
+          block.style.insetInline = "4px";
+          track.append(block);
+        });
+      }
+
+      addNow(track, hours) {
+        const nowMin = toMin(this.now.slice(11, 16));
+        if (nowMin < this.min0 || nowMin > this.min1) return;
+        const top = `calc(${(nowMin - this.min0) / 60} * var(--wt-ws-hour))`;
+        const line = make("div", "wt-ws__now");
+        line.setAttribute("aria-hidden", "true");
+        line.style.top = top;
+        track.append(line);
+        const label = make("span", "wt-ws__nowlabel", this.now.slice(11, 16));
+        label.style.top = top;
+        hours.append(label);
+        // The chip would sit on top of the hour label nearest to it (10:42 over 11:00), so that label steps aside.
+        hours.querySelectorAll(".wt-ws__hour").forEach((hourLabel) => {
+          const h = parseInt(hourLabel.textContent, 10);
+          if ((Math.abs(h * 60 - nowMin) * this.hourPx) / 60 < 17) hourLabel.style.visibility = "hidden";
+        });
+      }
+
+      /** Side-by-side columns for events that overlap in time: each takes the first column that is free. */
+      layout(list) {
+        const items = list.map((e) => ({ e, s: toMin(e.start), f: toMin(e.end) })).sort((a, b) => a.s - b.s || b.f - a.f);
+        const placed = [];
+        let cluster = [];
+        let clusterEnd = -1;
+        const flush = () => {
+          const ends = [];
+          cluster.forEach((item) => {
+            let col = ends.findIndex((end) => end <= item.s);
+            if (col < 0) { col = ends.length; ends.push(0); }
+            ends[col] = item.f;
+            item.col = col;
+          });
+          cluster.forEach((item) => { item.cols = ends.length; placed.push(item); });
+          cluster = [];
+        };
+        items.forEach((item) => {
+          if (cluster.length && item.s >= clusterEnd) { flush(); clusterEnd = -1; }
+          cluster.push(item);
+          clusterEnd = Math.max(clusterEnd, item.f);
+        });
+        if (cluster.length) flush();
+        return placed;
+      }
+
+      buildEvent(item) {
+        const e = item.e;
+        const len = item.f - item.s;
+        const li = make("li", "wt-ws__event");
+        li.dataset.id = e.id;
+        li.dataset.kind = e.kind;
+        // Under an hour the title and start time share one row; an hour or more adds the time range; 90 minutes adds the place.
+        li.dataset.size = len >= 90 ? "l" : len >= 60 ? "m" : "s";
+        li.tabIndex = -1;
+        li.setAttribute("aria-describedby", this.help.id);
+        li.style.top = `calc(${(item.s - this.min0) / 60} * var(--wt-ws-hour) + 1px)`;
+        li.style.height = `max(20px, calc(${len / 60} * var(--wt-ws-hour) - 2px))`;
+        li.style.left = `calc(${(item.col / item.cols) * 100}% + 2px)`;
+        li.style.width = `calc(${100 / item.cols}% - 4px)`;
+        li.append(make("p", "wt-ws__etitle", e.title));
+        const when = `${e.start} to ${e.end}`;
+        if (li.dataset.size === "s") li.append(make("p", "wt-ws__etime", e.start));
+        else li.append(make("p", "wt-ws__etime", `${when}${e.kind === "tentative" ? ", tentative" : ""}`));
+        if (li.dataset.size === "l" && e.place) li.append(make("p", "wt-ws__eplace", e.place));
+        const grab = make("span", "wt-ws__resize");
+        grab.setAttribute("aria-hidden", "true");
+        li.append(grab);
+        li.setAttribute("aria-label", this.eventLabel(e));
+        li.title = `${e.title}, ${e.start} to ${e.end}${e.kind === "tentative" ? ", tentative" : ""}`;
+        if (this.selected === e.id) li.dataset.selected = "";
+        return li;
+      }
+
+      /** What a screen reader hears on focus: title, day, time, place, status and anything it overlaps. */
+      eventLabel(e) {
+        const clash = this.conflicts(e.id, e.date, toMin(e.start), toMin(e.end));
+        const parts = [`${e.title}, ${longDay(e.date)}, ${e.start} to ${e.end}`];
+        if (e.place) parts.push(e.place);
+        if (e.kind === "tentative") parts.push("Tentative");
+        if (clash.length) parts.push(`Overlaps ${joinNames(clash)}`);
+        return parts.join(". ");
+      }
+
+      conflicts(id, date, s, f) {
+        return this.timed(date).filter((o) => o.id !== id && toMin(o.start) < f && toMin(o.end) > s).map((o) => o.title);
+      }
+
+      /** Words about a time that is not in the working day; empty when it is. */
+      hoursNote(date, s, f) {
+        const dow = weekday(date);
+        if (dow === 0 || dow === 6) return "That is a weekend day.";
+        const [w0, w1] = this.data.work.map(toMin);
+        return s < w0 || f > w1 ? `Outside working hours, ${this.data.work[0]} to ${this.data.work[1]}.` : "";
+      }
+
+      syncScrollRegion() {
+        this.scroll.setAttribute("role", "region");
+        this.scroll.setAttribute("aria-label", `${this.data.title}, week of ${shortDate(this.weekStart)} to ${shortDate(this.weekEnd)}, scrolls`);
+        this.scroll.tabIndex = 0;
+      }
+
+      /* ----- week navigation ----- */
+
+      navigate(which) {
+        const next = which === "today" ? mondayOf(this.today) : addDays(this.weekStart, which === "prev" ? -7 : 7);
+        this.setWeek(next);
+      }
+
+      setWeek(start) {
+        if (start === this.weekStart) { this.announce(`Already showing ${shortDate(this.weekStart)} to ${shortDate(this.weekEnd)}.`); return; }
+        this.weekStart = start;
+        this.selected = null;
+        this.render(true);
+        this.announce(`Showing ${longDay(this.weekStart)} to ${longDay(this.weekEnd)}.`);
+        this.root.dispatchEvent(new CustomEvent("wt-schedule:weekchange", { bubbles: true, detail: { start: this.weekStart, end: this.weekEnd } }));
+      }
+
+      /* ----- focus and browsing ----- */
+
+      setRoving(el) { this.scroll.querySelectorAll(".wt-ws__event").forEach((c) => { c.tabIndex = -1; }); el.tabIndex = 0; }
+      focusEvent(id) { const el = this.elOf(id); if (el) { this.setRoving(el); el.focus(); } }
+      selectedEl() { return this.selected ? this.elOf(this.selected) : null; }
+      onFocusIn(event) { const el = event.target.closest && event.target.closest(".wt-ws__event"); if (el && !this.drag) this.setRoving(el); }
+      onFocusOut(event) {
+        if (!this.drag || this.drag.mode !== "keyboard" || event.target !== this.drag.el) return;
+        this.cancelDrag("Move cancelled because focus left the event.");
+      }
+
+      dayEvents(date) { return [...this.scroll.querySelectorAll(`.wt-ws__track[data-date="${date}"] .wt-ws__event`)]; }
+
+      /** Up and down walk one day's events by start time; left and right go to the nearest start in the next day that has any. */
+      focusRelative(el, dc, dr) {
+        const e = this.eventById(el.dataset.id);
+        if (dr) {
+          const list = this.dayEvents(e.date);
+          const next = list[clamp(list.indexOf(el) + dr, 0, list.length - 1)];
+          if (next) this.focusEvent(next.dataset.id);
+          return;
+        }
+        for (let date = addDays(e.date, dc); date >= this.weekStart && date <= this.weekEnd; date = addDays(date, dc)) {
+          const list = this.dayEvents(date);
+          if (!list.length) continue;
+          const start = toMin(e.start);
+          const best = list.reduce((a, b) => (Math.abs(toMin(this.eventById(b.dataset.id).start) - start) < Math.abs(toMin(this.eventById(a.dataset.id).start) - start) ? b : a));
+          this.focusEvent(best.dataset.id);
+          return;
+        }
+      }
+
+      /* ----- keyboard ----- */
+
+      onKeyDown(event) {
+        const el = event.target.closest && event.target.closest(".wt-ws__event");
+        if (!el || event.target !== el || this.state !== "ready") return;
+        if (this.drag) {
+          if (this.drag.mode === "keyboard") this.holdKey(event);
+          else if (event.key === "Escape") this.cancelDrag(`Move cancelled. ${this.drag.event.title} is back on ${this.describeTime(this.drag.from)}.`);
+          return;
+        }
+        const key = event.key;
+        if (key === " ") { event.preventDefault(); this.pickUp(el); return; }
+        if (key === "Enter") { event.preventDefault(); this.select(el.dataset.id, true); return; }
+        const moves = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] };
+        if (moves[key]) { event.preventDefault(); this.focusRelative(el, ...moves[key]); return; }
+        if (key === "Home" || key === "End") {
+          event.preventDefault();
+          const list = this.dayEvents(this.eventById(el.dataset.id).date);
+          this.focusEvent((key === "Home" ? list[0] : list[list.length - 1]).dataset.id);
+        }
+      }
+
+      describeTime(t) { return `${longDay(t.date)}, ${t.start} to ${t.end}`; }
+
+      pickUp(el) {
+        this.clearFlash();
+        const e = this.eventById(el.dataset.id);
+        const from = { date: e.date, start: e.start, end: e.end };
+        this.drag = { mode: "keyboard", el, event: e, from, target: { ...from } };
+        el.dataset.held = "";
+        this.root.dataset.dragging = "";
+        this.showPreview(this.drag.target);
+        this.announce(`Picked up ${e.title}. ${this.describeTime(from)}. Left and right change the day, up and down move it by ${SNAP} minutes, Page Up and Page Down by an hour, Shift with up or down changes its length. Space drops it, Escape cancels.`);
+      }
+
+      holdKey(event) {
+        const key = event.key;
+        if (key === "Escape") { event.preventDefault(); this.cancelDrag(`Move cancelled. ${this.drag.event.title} is back on ${this.describeTime(this.drag.from)}.`); return; }
+        if (key === " " || key === "Enter") { event.preventDefault(); this.dropHeld(); return; }
+        const t = this.drag.target;
+        const s = toMin(t.start);
+        const f = toMin(t.end);
+        const len = f - s;
+        let next = null;
+        let limit = "";
+        const shift = (delta) => { const ns = clamp(s + delta, this.min0, this.min1 - len); if (ns === s) { limit = delta < 0 ? "No earlier time." : "No later time."; return null; } return { ...t, start: toHM(ns), end: toHM(ns + len) }; };
+        if (key === "ArrowLeft" || key === "ArrowRight") {
+          const date = addDays(t.date, key === "ArrowLeft" ? -1 : 1);
+          if (date < this.weekStart || date > this.weekEnd) limit = key === "ArrowLeft" ? "No earlier day this week." : "No later day this week."; else next = { ...t, date };
+        } else if ((key === "ArrowUp" || key === "ArrowDown") && event.shiftKey) {
+          const nf = clamp(f + (key === "ArrowUp" ? -SNAP : SNAP), s + MIN_LENGTH, this.min1);
+          if (nf === f) limit = key === "ArrowUp" ? `It cannot be shorter than ${MIN_LENGTH} minutes.` : "It cannot end later.";
+          else next = { ...t, end: toHM(nf) };
+        } else if (key === "ArrowUp" || key === "ArrowDown") next = shift(key === "ArrowUp" ? -SNAP : SNAP);
+        else if (key === "PageUp" || key === "PageDown") next = shift(key === "PageUp" ? -60 : 60);
+        else return;
+        event.preventDefault();
+        if (!next) { this.announce(`${this.describeTime(t)}. ${limit}`); return; }
+        this.drag.target = next;
+        this.showPreview(next);
+        this.announce(this.sentence(next));
+        this.drag.preview.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+
+      /** The place, any overlap and any working-hours note, as one short sentence for the live region. */
+      sentence(t) {
+        const clash = this.conflicts(this.drag ? this.drag.event.id : "", t.date, toMin(t.start), toMin(t.end));
+        return [`${this.describeTime(t)}.`, clash.length ? `Overlaps ${joinNames(clash)}.` : "", this.hoursNote(t.date, toMin(t.start), toMin(t.end))].filter(Boolean).join(" ");
+      }
+
+      dropHeld() {
+        const { target, from } = this.drag;
+        if (target.date === from.date && target.start === from.start && target.end === from.end) { this.cancelDrag(`${this.drag.event.title} dropped back in place: ${this.describeTime(from)}.`); return; }
+        this.finish(target);
+      }
+
+      /* ----- the pointer ----- */
+
+      onPointerDown(event) {
+        if (event.button !== 0 || event.pointerType === "touch" || this.state !== "ready" || this.drag) return;
+        const el = event.target.closest && event.target.closest(".wt-ws__event");
+        if (!el) return;
+        event.preventDefault();
+        this.focusEvent(el.dataset.id);
+        const resize = Boolean(event.target.closest(".wt-ws__resize"));
+        this.pending = { el, id: event.pointerId, x: event.clientX, y: event.clientY, resize };
+        el.setPointerCapture(event.pointerId);
+      }
+
+      onPointerMove(event) {
+        if (this.pending && event.pointerId === this.pending.id) {
+          if (Math.hypot(event.clientX - this.pending.x, event.clientY - this.pending.y) < DRAG_START_PX) return;
+          this.startPointerDrag();
+        }
+        if (!this.drag || this.drag.mode === "keyboard") return;
+        this.drag.pointer = { x: event.clientX, y: event.clientY };
+        this.updatePointerTarget();
+      }
+
+      onPointerUp(event) {
+        if (this.pending && event.pointerId === this.pending.id) { this.pending = null; return; }
+        if (!this.drag || this.drag.mode === "keyboard") return;
+        this.suppressClick = true;
+        setTimeout(() => { this.suppressClick = false; }, 0);
+        const box = this.scroll.getBoundingClientRect();
+        const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        const { target, from, event: e } = this.drag;
+        if (!inside) { this.cancelDrag(`Move cancelled. ${e.title} is back on ${this.describeTime(from)}.`); return; }
+        if (target.date === from.date && target.start === from.start && target.end === from.end) { this.cancelDrag(null); return; }
+        this.finish(target);
+      }
+
+      startPointerDrag() {
+        const { el, x, y, resize } = this.pending;
+        const e = this.eventById(el.dataset.id);
+        const from = { date: e.date, start: e.start, end: e.end };
+        const rect = el.getBoundingClientRect();
+        this.drag = { mode: resize ? "resize" : "move", el, event: e, from, target: { ...from }, pointer: { x, y }, grab: ((y - rect.top) / this.hourPx) * 60 };
+        this.pending = null;
+        this.clearFlash();
+        el.dataset.held = "";
+        this.root.dataset.dragging = "";
+        this.showPreview(this.drag.target);
+        this.drag.raf = requestAnimationFrame(() => this.autoscroll());
+      }
+
+      trackAtX(x) {
+        return [...this.scroll.querySelectorAll(".wt-ws__track")].find((t) => { const r = t.getBoundingClientRect(); return x >= r.left && x < r.right; });
+      }
+
+      /** Snaps the pointer to a day and a quarter hour. A move keeps the length and the grabbed point; a resize moves only the end. */
+      updatePointerTarget() {
+        const d = this.drag;
+        const track = this.trackAtX(d.pointer.x);
+        if (!track) return;
+        const rect = track.getBoundingClientRect();
+        const minuteAtPointer = ((d.pointer.y - rect.top) / this.hourPx) * 60 + this.min0;
+        const from = d.from;
+        const len = toMin(from.end) - toMin(from.start);
+        let next;
+        if (d.mode === "resize") {
+          const s = toMin(from.start);
+          next = { date: from.date, start: from.start, end: toHM(clamp(snap(minuteAtPointer), s + MIN_LENGTH, this.min1)) };
+        } else {
+          const start = clamp(snap(minuteAtPointer - d.grab), this.min0, this.min1 - len);
+          next = { date: track.dataset.date, start: toHM(start), end: toHM(start + len) };
+        }
+        const cur = d.target;
+        if (cur.date === next.date && cur.start === next.start && cur.end === next.end && d.preview) return;
+        d.target = next;
+        this.showPreview(next);
+      }
+
+      autoscroll() {
+        if (!this.drag || this.drag.mode === "keyboard") return;
+        const { x, y } = this.drag.pointer;
+        const r = this.scroll.getBoundingClientRect();
+        const speed = (depth) => Math.max(1, Math.round(Math.min(1, depth / EDGE_PX) * EDGE_MAX_SPEED));
+        let dx = 0;
+        let dy = 0;
+        if (x < r.left + EDGE_PX + 56) dx = -speed(r.left + EDGE_PX + 56 - x);
+        else if (x > r.right - EDGE_PX) dx = speed(x - (r.right - EDGE_PX));
+        if (y < r.top + EDGE_PX + 44) dy = -speed(r.top + EDGE_PX + 44 - y);
+        else if (y > r.bottom - EDGE_PX) dy = speed(y - (r.bottom - EDGE_PX));
+        if (dx) this.scroll.scrollLeft += dx;
+        if (dy) this.scroll.scrollTop += dy;
+        if (dx || dy) this.updatePointerTarget();
+        this.drag.raf = requestAnimationFrame(() => this.autoscroll());
+      }
+
+      onClick(event) {
+        const el = event.target.closest && event.target.closest(".wt-ws__event");
+        if (!el || this.drag || this.suppressClick || event.detail === 0) return;
+        this.select(el.dataset.id, false);
+      }
+
+      /* ----- the preview of where it would land ----- */
+
+      showPreview(t) {
+        const d = this.drag;
+        const track = this.scroll.querySelector(`.wt-ws__track[data-date="${t.date}"]`);
+        if (!d.preview) {
+          d.preview = make("div", "wt-ws__preview");
+          d.preview.setAttribute("aria-hidden", "true");
+          d.preview.append(make("strong", "", d.event.title), make("span", ""));
+        }
+        const s = toMin(t.start);
+        const f = toMin(t.end);
+        d.preview.style.top = `calc(${(s - this.min0) / 60} * var(--wt-ws-hour))`;
+        d.preview.style.height = `max(22px, calc(${(f - s) / 60} * var(--wt-ws-hour)))`;
+        d.preview.lastChild.textContent = `${t.start} to ${t.end}`;
+        if (d.preview.parentNode !== track) track.append(d.preview);
+      }
+
+      /* ----- finishing a move ----- */
+
+      /** Writes the new time, redraws the week, tells the host, and says where it went. */
+      finish(target, options = {}) {
+        const { event: e, from } = this.drag || { event: this.eventById(options.id), from: options.from };
+        if (this.drag) this.endDrag();
+        this.apply(e, target);
+        if (!options.keepFocus) this.focusEvent(e.id);
+        const rev = (e._rev = (e._rev || 0) + 1);
+        const clash = this.conflicts(e.id, e.date, toMin(e.start), toMin(e.end));
+        this.announce([`Dropped ${e.title} on ${this.describeTime(e)}.`, clash.length ? `Overlaps ${joinNames(clash)}.` : "", this.hoursNote(e.date, toMin(e.start), toMin(e.end))].filter(Boolean).join(" "));
+        const detail = {
+          id: e.id, from, to: { date: e.date, start: e.start, end: e.end },
+          /** Hand over the promise of the save; a rejection puts the event back and says so. */
+          save: (promise) => {
+            const mark = (on) => { const el = this.elOf(e.id); if (el) { if (on) { el.dataset.saving = ""; el.setAttribute("aria-busy", "true"); } else { el.removeAttribute("data-saving"); el.removeAttribute("aria-busy"); } } };
+            mark(true);
+            return Promise.resolve(promise).then(
+              () => mark(false),
+              (error) => {
+                console.warn("wt-schedule: save failed", error);
+                if (e._rev !== rev) { this.showFlash(`Error: the earlier change to ${e.title} could not be saved.`); return; }
+                this.apply(e, from);
+                this.focusEvent(e.id);
+                const el = this.elOf(e.id);
+                if (el) { el.dataset.failed = ""; setTimeout(() => el.removeAttribute("data-failed"), 2400); }
+                this.showFlash(`Error: ${e.title} could not be saved, so it is back on ${this.describeTime(from)}.`);
+              });
+          },
+        };
+        this.root.dispatchEvent(new CustomEvent("wt-schedule:change", { bubbles: true, detail }));
+      }
+
+      apply(e, t) {
+        e.date = t.date;
+        e.start = t.start;
+        e.end = t.end;
+        if (t.date < this.weekStart || t.date > this.weekEnd) this.weekStart = mondayOf(t.date);
+        this.render(false);
+      }
+
+      endDrag() {
+        const d = this.drag;
+        if (!d) return;
+        cancelAnimationFrame(d.raf);
+        if (d.preview) d.preview.remove();
+        d.el.removeAttribute("data-held");
+        this.root.removeAttribute("data-dragging");
+        this.drag = null;
+        this.pending = null;
+      }
+
+      /** Abandons a move. A message of null says nothing (a drop where it started). */
+      cancelDrag(message) {
+        if (!this.drag) return;
+        const { el, mode } = this.drag;
+        this.endDrag();
+        if (message) this.announce(message);
+        if (mode !== "keyboard" || document.activeElement === el) el.focus({ preventScroll: true });
+      }
+
+      /* ----- the time form: the route that needs no dragging ----- */
+
+      select(id, focusForm) {
+        this.selected = id;
+        this.scroll.querySelectorAll(".wt-ws__event").forEach((el) => { if (el.dataset.id === id) el.dataset.selected = ""; else el.removeAttribute("data-selected"); });
+        this.syncPanel();
+        this.root.dispatchEvent(new CustomEvent("wt-schedule:select", { bubbles: true, detail: { id } }));
+        if (focusForm) this.panel.querySelector("select").focus();
+      }
+
+      closePanel(restoreFocus) {
+        const id = this.selected;
+        this.selected = null;
+        this.scroll.querySelectorAll("[data-selected]").forEach((el) => el.removeAttribute("data-selected"));
+        this.panel.hidden = true;
+        this.panel.replaceChildren();
+        if (restoreFocus && id) this.focusEvent(id);
+      }
+
+      syncPanel() {
+        const e = this.selected ? this.eventById(this.selected) : null;
+        if (!e || e.allDay || e.date < this.weekStart || e.date > this.weekEnd || this.state !== "ready") { this.panel.hidden = true; this.panel.replaceChildren(); if (this.selected && !e) this.selected = null; return; }
+        if (this.panel.dataset.for !== e.id || this.panel.hidden) this.buildPanel(e);
+        this.panel.dataset.for = e.id;
+        this.panel.hidden = false;
+        const set = (name, value) => { const f = this.panel.querySelector(`[name="${name}"]`); if (f && f.value !== value) f.value = value; };
+        set("date", e.date);
+        set("start", e.start);
+        set("end", e.end);
+        this.panel.querySelectorAll("[aria-invalid]").forEach((f) => f.removeAttribute("aria-invalid"));
+        const msg = this.panel.querySelector(".wt-ws__msg");
+        msg.removeAttribute("data-error");
+        const clash = this.conflicts(e.id, e.date, toMin(e.start), toMin(e.end));
+        msg.textContent = [clash.length ? `Overlaps ${joinNames(clash)}.` : "No overlaps.", this.hoursNote(e.date, toMin(e.start), toMin(e.end))].filter(Boolean).join(" ");
+      }
+
+      buildPanel(e) {
+        const set = make("fieldset");
+        set.append(make("legend", "", `Time for ${e.title}`));
+        const field = (label, control) => { const wrap = make("label", "wt-ws__field", label); wrap.append(control); return wrap; };
+        const select = make("select");
+        select.name = "date";
+        for (let i = 0; i < 7; i += 1) { const date = addDays(this.weekStart, i); const o = make("option", "", longDay(date)); o.value = date; select.append(o); }
+        const time = (name) => { const i = make("input"); i.type = "time"; i.name = name; i.step = String(SNAP * 60); i.min = this.data.dayStart; i.max = this.data.dayEnd; return i; };
+        const msg = make("p", "wt-ws__msg");
+        msg.setAttribute("role", "status");
+        const close = make("button", "wt-ws__btn", "Close");
+        close.type = "button";
+        close.addEventListener("click", () => this.closePanel(true));
+        set.append(field("Day", select), field("Starts", time("start")), field("Ends", time("end")), msg, close);
+        this.panel.replaceChildren(set);
+      }
+
+      /** A change in the form is the same move as a drop: day, start (the length is kept) or end (a new length). */
+      onPanelChange(event) {
+        const e = this.eventById(this.selected);
+        const input = event.target;
+        if (!e || !input.name) return;
+        const to = { date: e.date, start: e.start, end: e.end };
+        const msg = this.panel.querySelector(".wt-ws__msg");
+        const fail = (text) => { input.setAttribute("aria-invalid", "true"); msg.dataset.error = ""; msg.textContent = text; };
+        if (input.name === "date") to.date = input.value;
+        else {
+          if (!/^\d{2}:\d{2}$/.test(input.value)) { fail("Enter a time as hours and minutes."); return; }
+          const v = toMin(input.value);
+          if (v < this.min0 || v > this.min1) { fail(`Choose a time between ${this.data.dayStart} and ${this.data.dayEnd}.`); return; }
+          if (input.name === "start") {
+            const len = toMin(e.end) - toMin(e.start);
+            to.start = toHM(v);
+            to.end = toHM(Math.min(this.min1, v + len));
+            if (toMin(to.end) - v < MIN_LENGTH) { fail("There is no room for it before the end of the day."); return; }
+          } else {
+            if (v < toMin(e.start) + MIN_LENGTH) { fail(`It must end at least ${MIN_LENGTH} minutes after it starts.`); return; }
+            to.end = toHM(v);
+          }
+        }
+        const from = { date: e.date, start: e.start, end: e.end };
+        if (to.date === from.date && to.start === from.start && to.end === from.end) return;
+        this.finish(to, { id: e.id, from, keepFocus: true });
+        this.syncPanel();
+        const field = this.panel.querySelector(`[name="${input.name}"]`);
+        if (field) field.focus();
+      }
+
+      /* ----- messages ----- */
+
+      showFlash(text) {
+        const box = make("div", "wt-ws__flash");
+        box.setAttribute("role", "alert");
+        const dismiss = make("button", "", "Dismiss");
+        dismiss.type = "button";
+        dismiss.addEventListener("click", () => this.clearFlash());
+        box.append(icon("alert"), make("span", "", text), dismiss);
+        this.flashBox.replaceChildren(box);
+      }
+      clearFlash() { this.flashBox.replaceChildren(); }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-schedule]").forEach((root) => new Schedule(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: a pretend server that saves a change after a pause, and fails on request.
+  (() => {
+    const fail = document.getElementById("fail-next");
+    const saved = document.getElementById("saved");
+    document.querySelectorAll("[data-wt-schedule]").forEach((board) => {
+      board.addEventListener("wt-schedule:change", (event) => {
+        const { id } = event.detail;
+        event.detail.save(new Promise((resolve, reject) => setTimeout(() => {
+          if (fail.checked) { fail.checked = false; reject(new Error(`pretend server refused ${id}`)); } else { saved.textContent = `Saved ${id}.`; resolve(); }
+        }, 500)));
+      });
+      board.addEventListener("wt-schedule:retry", () => { board.wtSchedule.setState("ready"); });
+    });
+  })();
+</script>
+
+<script>
+  // Specimen only: the light and dark switch.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>

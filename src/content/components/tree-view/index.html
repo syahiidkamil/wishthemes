@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree view · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 760px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-title { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-pane { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: calc(var(--wt-space) * 6); align-items: start; }
+  .spec-detail { padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); color: var(--wt-muted); }
+  .spec-detail strong { display: block; color: var(--wt-text); font-weight: 600; }
+  .spec-detail code { font-family: var(--wt-font-mono); font-size: 13px; color: var(--wt-text); overflow-wrap: anywhere; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-box { max-width: 360px; }
+  .spec-narrow { max-width: 300px; }
+  @media (max-width: 680px) {
+    .spec-pane { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-tv {
+    container: wt-tv / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-tv *, .wt-tv *::before, .wt-tv *::after { box-sizing: border-box; }
+  .wt-tv [hidden] { display: none !important; }
+  .wt-tv__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-tv svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  .wt-tv__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); margin-bottom: calc(var(--wt-space) * 2); }
+  .wt-tv__btn {
+    min-height: 32px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-tv__btn:hover:not(:disabled) { background: var(--wt-surface-2); }
+  .wt-tv__btn:disabled { border-color: var(--wt-border); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-tv__btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-tv__count { margin-left: auto; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+
+  .wt-tv__frame { max-height: 28rem; overflow: auto; padding: var(--wt-space); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-bg); }
+  .wt-tv__tree, .wt-tv__group { margin: 0; padding: 0; list-style: none; }
+  .wt-tv__item { margin: 0; padding: 0; outline: 0; }
+
+  .wt-tv__row {
+    --wt-tv-pad: calc(var(--wt-space) * 2 + (var(--level, 1) - 1) * 20px);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 32px;
+    padding: 0 calc(var(--wt-space) * 2) 0 var(--wt-tv-pad);
+    border-radius: var(--wt-radius-sm);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-tv__twist { display: grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--wt-muted); }
+  .wt-tv__twist svg { width: 14px; height: 14px; transition: transform var(--wt-duration); }
+  .wt-tv__item[aria-expanded="true"] > .wt-tv__row .wt-tv__twist svg { transform: rotate(90deg); }
+  .wt-tv__icon { display: grid; place-items: center; flex: none; width: 20px; height: 20px; color: var(--wt-muted); }
+  .wt-tv__icon svg { width: 16px; height: 16px; }
+  .wt-tv__item[aria-expanded="false"] > .wt-tv__row .wt-tv__icon--open,
+  .wt-tv__item[aria-expanded="true"] > .wt-tv__row .wt-tv__icon--closed,
+  .wt-tv__item:not([aria-expanded]) > .wt-tv__row .wt-tv__icon--open { display: none; }
+  .wt-tv__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wt-tv__item[data-folder] > .wt-tv__row .wt-tv__label { font-weight: 500; }
+  .wt-tv__meta { flex: none; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-tv__badge {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-width: 18px;
+    height: 18px;
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius-sm);
+    font: 600 11px/1 var(--wt-font-mono);
+    color: var(--wt-text);
+  }
+  .wt-tv__badge[data-status="A"] { border-color: var(--wt-success); }
+  .wt-tv__badge[data-status="M"] { border-color: var(--wt-warning); }
+  .wt-tv__lock { flex: none; color: var(--wt-muted); }
+  .wt-tv__lock svg { width: 14px; height: 14px; }
+
+  @media (hover: hover) { .wt-tv__item:not([aria-disabled="true"]) > .wt-tv__row:hover { background: var(--wt-surface); } }
+  .wt-tv__item[aria-selected="true"] > .wt-tv__row { background: var(--wt-surface-2); box-shadow: inset 2px 0 0 var(--wt-accent); }
+  .wt-tv__item[aria-selected="true"] > .wt-tv__row .wt-tv__label { font-weight: 600; }
+  .wt-tv__item:focus-visible > .wt-tv__row { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+  .wt-tv__item[aria-disabled="true"] > .wt-tv__row { color: var(--wt-muted); cursor: not-allowed; }
+  .wt-tv__item[aria-busy="true"] > .wt-tv__row { cursor: progress; }
+  .wt-tv__empty > .wt-tv__row, .wt-tv__error > .wt-tv__row { font-style: italic; }
+  .wt-tv__empty > .wt-tv__row { color: var(--wt-muted); cursor: default; }
+  .wt-tv__error > .wt-tv__row { color: var(--wt-danger); }
+  .wt-tv__error > .wt-tv__row .wt-tv__label { font-weight: 500; font-style: normal; }
+  .wt-tv__none { margin: 0; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); text-align: center; color: var(--wt-muted); }
+  .wt-tv__none strong { display: block; color: var(--wt-text); font-size: 16px; line-height: 24px; font-weight: 600; }
+
+  /* A narrow container tightens the indent; a touch screen or a phone gets 44px targets. */
+  @container wt-tv (max-width: 359px) {
+    .wt-tv__row { --wt-tv-pad: calc(var(--wt-space) * 1 + (var(--level, 1) - 1) * 16px); }
+  }
+  @media (pointer: coarse), (max-width: 559px) {
+    .wt-tv__row { min-height: 44px; }
+    .wt-tv__twist { width: 28px; height: 28px; }
+    .wt-tv__btn { min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .wt-tv__item[aria-selected="true"] > .wt-tv__row { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Tree view</h1>
+      <p>A collapsible hierarchy with one tab stop, full keyboard navigation, folders that load their children on demand, and single or multiple selection. Shown as a file explorer.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <h2 class="spec-title" id="tv-h">Project files</h2>
+    <div class="spec-pane">
+      <!-- Icons: Tabler Icons (outline, 24px grid), https://tabler.io/icons, Copyright (c) 2020-2024 Paweł Kuna, MIT License.
+           Used: chevron-right, folder, folder-open, file, file-code, file-text, photo, lock. -->
+
+      <!-- component: start -->
+      <div class="wt-tv" id="files" data-wt-tree data-nodes="#wt-tv-files" data-select="single" data-label="Project files" data-noun="item">
+        <div class="wt-tv__toolbar">
+          <button type="button" class="wt-tv__btn" data-action="expand-all">Expand all</button>
+          <button type="button" class="wt-tv__btn" data-action="collapse-all">Collapse all</button>
+          <span class="wt-tv__count" data-count></span>
+        </div>
+        <div class="wt-tv__frame"><ul class="wt-tv__tree" role="tree" data-tree></ul></div>
+        <div class="wt-tv__sr" role="status" aria-live="polite" data-live></div>
+      </div>
+      <script type="application/json" id="wt-tv-files">
+        [
+          { "id": "gh", "name": ".github", "type": "folder", "children": [
+            { "id": "gh-wf", "name": "workflows", "type": "folder", "children": [
+              { "id": "ci", "name": "ci.yml", "type": "file", "icon": "code" },
+              { "id": "release", "name": "release.yml", "type": "file", "icon": "code" }
+            ] }
+          ] },
+          { "id": "docs", "name": "docs", "type": "folder", "children": [
+            { "id": "arch", "name": "architecture.md", "type": "file", "icon": "text" },
+            { "id": "deploy", "name": "deploy.md", "type": "file", "icon": "text" },
+            { "id": "runbook", "name": "runbook.md", "type": "file", "icon": "text" }
+          ] },
+          { "id": "public", "name": "public", "type": "folder", "children": [
+            { "id": "favicon", "name": "favicon.svg", "type": "file", "icon": "image" },
+            { "id": "logo", "name": "logo.svg", "type": "file", "icon": "image" }
+          ] },
+          { "id": "src", "name": "src", "type": "folder", "expanded": true, "children": [
+            { "id": "components", "name": "components", "type": "folder", "children": [
+              { "id": "button", "name": "Button.tsx", "type": "file", "icon": "code" },
+              { "id": "cart", "name": "CartDrawer.tsx", "type": "file", "icon": "code", "status": "M" },
+              { "id": "header", "name": "Header.tsx", "type": "file", "icon": "code" }
+            ] },
+            { "id": "lib", "name": "lib", "type": "folder", "children": [
+              { "id": "api", "name": "api.ts", "type": "file", "icon": "code", "status": "M" },
+              { "id": "format", "name": "format.ts", "type": "file", "icon": "code" }
+            ] },
+            { "id": "pages", "name": "pages", "type": "folder", "expanded": true, "children": [
+              { "id": "checkout", "name": "checkout.tsx", "type": "file", "icon": "code", "status": "A" },
+              { "id": "index", "name": "index.tsx", "type": "file", "icon": "code", "selected": true },
+              { "id": "orders", "name": "orders", "type": "folder", "lazy": true }
+            ] },
+            { "id": "main", "name": "main.tsx", "type": "file", "icon": "code" }
+          ] },
+          { "id": "tests", "name": "tests", "type": "folder", "children": [] },
+          { "id": "modules", "name": "node_modules", "type": "folder", "disabled": true, "meta": "not tracked" },
+          { "id": "pkg", "name": "package.json", "type": "file", "icon": "code" },
+          { "id": "readme", "name": "README.md", "type": "file", "icon": "text" },
+          { "id": "tsconfig", "name": "tsconfig.json", "type": "file", "icon": "code" }
+        ]
+      </script>
+      <!-- component: end -->
+      <div class="spec-detail" aria-live="off">
+        <strong>Selected</strong>
+        <code data-detail-for="files">src/pages/index.tsx</code>
+      </div>
+    </div>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Click, or tab into the tree above and use the arrow keys: Right opens, Left closes or goes to the parent, Home and End jump, a letter jumps to the next name starting with it, and the star key opens every sibling. The orders folder loads on demand after half a second.</p>
+
+      <section class="spec-state" aria-labelledby="st-multi">
+        <h3 id="st-multi">Multiple selection</h3>
+        <p>Space toggles the focused item, Shift with the arrows extends a range, Control and A selects everything visible, and the count says how many. Restricted folders are focusable but cannot be chosen.</p>
+        <div class="spec-box"><div data-clone data-select="multiple" data-nodes="#wt-tv-drive" data-heading="Folders to back up"></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">A folder that fails to load</h3>
+        <p>Opening Archive fails. The error is a row in the tree, in words, and Enter on it tries again; this example fails every time so the state stays on show.</p>
+        <div class="spec-box"><div data-clone data-nodes="#wt-tv-error" data-heading="Archive (error)" data-fail="archive"></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty folder, and no files at all</h3>
+        <p>Opening tests shows a muted Empty folder row. A tree with no nodes is replaced by a message and the toolbar is disabled.</p>
+        <div class="spec-box"><div data-clone data-nodes="#wt-tv-none" data-heading="No files" data-select="single"></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long names and deep nesting</h3>
+        <p>Names are cut with an ellipsis and the full name is the tooltip and the accessible name. Indentation is 20px a level.</p>
+        <div class="spec-box"><div data-clone data-nodes="#wt-tv-long" data-heading="Statutory filings"></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 300px</h3>
+        <p>The indent tightens to 16px a level when the container is under 360px. On a phone or any touch screen, rows and toolbar buttons also reach 44px.</p>
+        <div class="spec-narrow"><div data-clone data-heading="Project files (narrow)"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="wt-tv-drive">
+  [
+    { "id": "fin", "name": "Finance", "type": "folder", "expanded": true, "children": [
+      { "id": "fin-inv", "name": "Invoices 2026", "type": "folder", "children": [
+        { "id": "fin-inv-q2", "name": "Q2 statement.pdf", "type": "file" },
+        { "id": "fin-inv-q3", "name": "Q3 statement.pdf", "type": "file" }
+      ] },
+      { "id": "fin-bud", "name": "Budgets", "type": "folder", "children": [
+        { "id": "fin-bud-27", "name": "Budget 2027.xlsx", "type": "file" }
+      ] },
+      { "id": "fin-pay", "name": "Payroll", "type": "folder", "disabled": true, "meta": "restricted" }
+    ] },
+    { "id": "mkt", "name": "Marketing", "type": "folder", "children": [
+      { "id": "mkt-cam", "name": "Campaigns", "type": "folder", "children": [
+        { "id": "mkt-cam-w", "name": "Winter launch.pdf", "type": "file" }
+      ] },
+      { "id": "mkt-brand", "name": "Brand assets", "type": "folder", "children": [] }
+    ] },
+    { "id": "ops", "name": "Operations", "type": "folder", "children": [
+      { "id": "ops-rota", "name": "Rota December.xlsx", "type": "file" },
+      { "id": "ops-sops", "name": "Standard procedures", "type": "folder", "children": [
+        { "id": "ops-sop1", "name": "Opening checklist.pdf", "type": "file" }
+      ] }
+    ] }
+  ]
+</script>
+<script type="application/json" id="wt-tv-error">
+  [
+    { "id": "current", "name": "Current", "type": "folder", "children": [
+      { "id": "cur1", "name": "contract-2026.pdf", "type": "file" }
+    ] },
+    { "id": "archive", "name": "Archive", "type": "folder", "lazy": true }
+  ]
+</script>
+<script type="application/json" id="wt-tv-none">[]</script>
+<script type="application/json" id="wt-tv-long">
+  [
+    { "id": "l1", "name": "Statutory accounts and directors' report for the year ended 31 March 2026", "type": "folder", "expanded": true, "children": [
+      { "id": "l2", "name": "Supporting schedules and working papers, reviewed", "type": "folder", "expanded": true, "children": [
+        { "id": "l3", "name": "Fixed asset register and depreciation schedule, final signed version.xlsx", "type": "file" },
+        { "id": "l4", "name": "board-minutes-2026-06-approval-of-accounts.pdf", "type": "file", "status": "M" }
+      ] }
+    ] }
+  ]
+</script>
+
+<script>
+  // Specimen only: build each state from the live tree, before the component initialises.
+  (() => {
+    const source = document.getElementById("files");
+    let n = 0;
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      n += 1;
+      const copy = source.cloneNode(true);
+      const d = slot.dataset;
+      copy.id = `st-tv-${n}`;
+      copy.dataset.label = d.heading || "Files";
+      if (d.nodes) copy.dataset.nodes = d.nodes;
+      if (d.select) copy.dataset.select = d.select;
+      if (d.fail) copy.dataset.fail = d.fail;
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const TYPEAHEAD_MS = 500;
+    const ICONS = {
+      chevron: "M9 6l6 6l-6 6",
+      folder: "M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2",
+      folderOpen: "M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2",
+      file: "M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z",
+      code: "M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2zM10 13l-1 2l1 2M14 13l1 2l-1 2",
+      text: "M14 3v4a1 1 0 0 0 1 1h4M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2zM9 9h1M9 13h6M9 17h6",
+      image: "M15 8h.01M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3",
+      lock: "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6zM11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0M8 11v-4a4 4 0 1 1 8 0v4",
+    };
+    const STATUS_WORDS = { A: "added", M: "modified" };
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (name, className) => {
+      const wrap = make("span", className);
+      wrap.setAttribute("aria-hidden", "true");
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      ICONS[name].split(/(?=M)/).forEach((d) => {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      });
+      wrap.append(svg);
+      return wrap;
+    };
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+    class Tree {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-tv-${++instanceCount}`;
+        const d = root.dataset;
+        this.tree = root.querySelector("[data-tree]");
+        this.live = root.querySelector("[data-live]");
+        this.countEl = root.querySelector("[data-count]");
+        this.mode = d.select === "multiple" ? "multiple" : "single";
+        this.noun = d.noun || "item";
+        this.nouns = d.nounPlural || `${this.noun}s`;
+        this.nodes = new Map();
+        this.selected = new Set();
+        this.current = null;
+        this.anchor = null;
+        this.buffer = "";
+        const data = this.read(d.nodes);
+
+        this.tree.setAttribute("aria-label", d.label || "Tree");
+        if (this.mode === "multiple") this.tree.setAttribute("aria-multiselectable", "true");
+        if (!data.length) this.showNone(); else this.build(data);
+
+        this.tree.addEventListener("keydown", (event) => this.onKey(event));
+        this.tree.addEventListener("click", (event) => this.onClick(event));
+        this.tree.addEventListener("pointerover", (event) => this.maybeTitle(event.target));
+        this.tree.addEventListener("focusin", (event) => this.onFocusIn(event));
+        root.querySelectorAll("[data-action]").forEach((b) => {
+          b.disabled = !data.length;
+          b.addEventListener("click", () => (b.dataset.action === "expand-all" ? this.expandAll() : this.collapseAll()));
+        });
+        this.updateCount();
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtTree = {
+          setChildren: (id, children) => this.setChildren(id, children),
+          setError: (id) => this.setError(id),
+          expandAll: () => this.expandAll(),
+          collapseAll: () => this.collapseAll(),
+          select: (ids) => { this.selected = new Set([].concat(ids)); this.syncSelection(); this.emitSelect(); },
+          getSelected: () => [...this.selected],
+          focus: (id) => this.focusById(id),
+        };
+      }
+
+      read(selector) {
+        const node = selector ? document.querySelector(selector) : null;
+        try { return JSON.parse(node ? node.textContent : "[]"); } catch (error) { console.error("wt-tree: nodes are not valid JSON", error); return []; }
+      }
+
+      /* ----- building ----- */
+
+      build(data) {
+        this.fill(this.tree, data, 1);
+        const shown = this.visible();
+        this.setCurrent(shown.find((li) => li.getAttribute("aria-selected") === "true") || shown[0], false);
+      }
+
+      showNone() {
+        const box = make("p", "wt-tv__none");
+        box.append(make("strong", "", "No files yet"), "Files you add to this project will be listed here.");
+        this.tree.hidden = true;
+        this.tree.after(box);
+      }
+
+      fill(list, nodes, level) {
+        nodes.forEach((node, i) => list.append(this.item(node, level, i + 1, nodes.length)));
+      }
+
+      item(node, level, pos, size) {
+        const li = make("li", "wt-tv__item");
+        const key = `${this.uid}-${node.id}`;
+        li.id = key;
+        li.dataset.nodeId = node.id;
+        li.setAttribute("role", "treeitem");
+        li.setAttribute("aria-level", String(level));
+        li.setAttribute("aria-setsize", String(size));
+        li.setAttribute("aria-posinset", String(pos));
+        li.tabIndex = -1;
+        this.nodes.set(node.id, node);
+        const row = make("div", "wt-tv__row");
+        row.style.setProperty("--level", String(level));
+        const folder = node.type === "folder";
+        if (folder) li.dataset.folder = "";
+        const twist = make("span", "wt-tv__twist");
+        twist.setAttribute("aria-hidden", "true");
+        if (folder && !node.disabled) twist.append(icon("chevron", "").firstChild);
+        row.append(twist);
+        if (folder) row.append(icon("folder", "wt-tv__icon wt-tv__icon--closed"), icon("folderOpen", "wt-tv__icon wt-tv__icon--open"));
+        else row.append(icon(ICONS[node.icon] ? node.icon : "file", "wt-tv__icon"));
+        const label = make("span", "wt-tv__label", node.name);
+        label.id = `${key}-l`;
+        row.append(label);
+        const names = [label.id];
+        if (node.meta) row.append(make("span", "wt-tv__meta", node.meta));
+        if (node.status) {
+          const badge = make("span", "wt-tv__badge", node.status);
+          badge.dataset.status = node.status;
+          badge.setAttribute("aria-hidden", "true");
+          row.append(badge);
+          const sr = make("span", "wt-tv__sr", STATUS_WORDS[node.status] || node.status);
+          sr.id = `${key}-s`;
+          row.append(sr);
+          names.push(sr.id);
+        }
+        if (node.disabled) {
+          li.setAttribute("aria-disabled", "true");
+          row.append(icon("lock", "wt-tv__lock"));
+          if (node.meta) { const m = row.querySelector(".wt-tv__meta"); m.id = `${key}-m`; names.push(m.id); }
+        }
+        li.setAttribute("aria-labelledby", names.join(" "));
+        if (this.mode !== "none") li.setAttribute("aria-selected", "false");
+        li.append(row);
+        if (folder && !node.disabled) {
+          li.setAttribute("aria-expanded", "false");
+          const group = make("ul", "wt-tv__group");
+          group.setAttribute("role", "group");
+          group.hidden = true;
+          li.append(group);
+          if (node.lazy) li.dataset.lazy = "";
+          else this.fillFolder(li, node.children || [], level + 1);
+          if (node.expanded && !node.lazy) this.setExpanded(li, true);
+        }
+        // A locked folder never opens, so it does not claim to be expandable: no aria-expanded, only aria-disabled.
+        if (node.selected && !node.disabled) {
+          this.selected.add(node.id);
+          li.setAttribute("aria-selected", "true");
+        }
+        return li;
+      }
+
+      fillFolder(li, children, level) {
+        const group = li.querySelector(":scope > ul");
+        group.replaceChildren();
+        if (!children.length) {
+          const empty = make("li", "wt-tv__item wt-tv__empty");
+          empty.setAttribute("role", "treeitem");
+          empty.setAttribute("aria-disabled", "true");
+          empty.setAttribute("aria-level", String(level));
+          empty.setAttribute("aria-setsize", "1");
+          empty.setAttribute("aria-posinset", "1");
+          empty.tabIndex = -1;
+          const row = make("div", "wt-tv__row");
+          row.style.setProperty("--level", String(level));
+          row.append(make("span", "wt-tv__twist"), make("span", "wt-tv__label", "Empty folder"));
+          empty.append(row);
+          if (this.mode !== "none") empty.setAttribute("aria-selected", "false");
+          group.append(empty);
+        } else {
+          this.fill(group, children, level);
+        }
+      }
+
+      /* ----- structure helpers ----- */
+
+      byId(id) { return this.tree.querySelector(`[data-node-id="${CSS.escape(id)}"]`); }
+      labelOf(li) { return li.querySelector(":scope > .wt-tv__row .wt-tv__label").textContent; }
+      isFolder(li) { return li.hasAttribute("aria-expanded"); }
+      isOpen(li) { return li.getAttribute("aria-expanded") === "true"; }
+      groupOf(li) { return li.querySelector(":scope > ul"); }
+      parentItem(li) { return li.parentElement.closest("[role=treeitem]"); }
+      isSelectable(li) { return li.getAttribute("aria-disabled") !== "true"; }
+
+      /** Every item you can reach without opening anything: the order the arrow keys walk. */
+      visible() {
+        const out = [];
+        const walk = (list) => {
+          [...list.children].forEach((li) => {
+            if (li.getAttribute("role") !== "treeitem") return;
+            out.push(li);
+            const group = this.groupOf(li);
+            if (group && this.isOpen(li)) walk(group);
+          });
+        };
+        walk(this.tree);
+        return out;
+      }
+
+      /** Focuses an item by id. Closed folders above it are opened first: a hidden item as the tab stop would take the whole tree out of the Tab order. */
+      focusById(id) {
+        const li = this.byId(id);
+        if (!li) return;
+        for (let parent = this.parentItem(li); parent; parent = this.parentItem(parent)) {
+          if (!this.isOpen(parent)) this.setExpanded(parent, true);
+        }
+        this.updateCount();
+        this.setCurrent(li, true);
+      }
+
+      setCurrent(li, focus) {
+        if (!li) return;
+        if (this.current && this.current !== li) this.current.tabIndex = -1;
+        this.current = li;
+        li.tabIndex = 0;
+        if (focus) li.focus();
+      }
+
+      onFocusIn(event) {
+        const li = event.target.closest("[role=treeitem]");
+        if (li && li !== this.current && this.tree.contains(li)) this.setCurrent(li, false);
+      }
+
+      /* ----- expand and collapse ----- */
+
+      setExpanded(li, open) {
+        const group = this.groupOf(li);
+        if (!group || li.getAttribute("aria-disabled") === "true") return;
+        li.setAttribute("aria-expanded", String(open));
+        group.hidden = !open;
+      }
+
+      expand(li, announce) {
+        if (!this.isFolder(li) || this.isOpen(li) || !this.isSelectable(li)) return;
+        if (li.hasAttribute("data-lazy")) { this.load(li, false); return; }
+        this.setExpanded(li, true);
+        this.updateCount();
+        if (announce) this.announce(`${this.labelOf(li)} opened.`);
+      }
+
+      collapse(li) {
+        if (!this.isFolder(li) || !this.isOpen(li)) return;
+        const hadFocus = li.contains(document.activeElement) && document.activeElement !== li;
+        this.setExpanded(li, false);
+        if (hadFocus) this.setCurrent(li, true);
+        this.updateCount();
+      }
+
+      toggle(li) { this.isOpen(li) ? this.collapse(li) : this.expand(li, false); }
+
+      expandAll() {
+        this.tree.querySelectorAll("[aria-expanded='false']").forEach((li) => { if (!li.hasAttribute("data-lazy")) this.setExpanded(li, true); });
+        this.updateCount();
+        this.announce("All loaded folders opened.");
+      }
+
+      collapseAll() {
+        const current = this.current;
+        this.tree.querySelectorAll("[aria-expanded='true']").forEach((li) => this.setExpanded(li, false));
+        const top = current && this.visible().includes(current) ? current : this.topOf(current);
+        if (top && this.tree.contains(document.activeElement)) this.setCurrent(top, true); else if (top) this.setCurrent(top, false);
+        this.updateCount();
+        this.announce("All folders closed.");
+      }
+
+      topOf(li) {
+        let node = li;
+        while (node && this.parentItem(node)) node = this.parentItem(node);
+        return node;
+      }
+
+      /** The * key opens every folder at the level of the focused item. */
+      expandSiblings(li) {
+        [...li.parentElement.children].filter((s) => this.isFolder(s) && !this.isOpen(s)).forEach((s) => this.expand(s, false));
+        this.announce("Folders at this level opened.");
+      }
+
+      /* ----- loading on demand ----- */
+
+      load(li, retry) {
+        if (li.getAttribute("aria-busy") === "true") return;
+        li.setAttribute("aria-busy", "true");
+        const row = li.querySelector(":scope > .wt-tv__row");
+        const note = make("span", "wt-tv__meta", "Loading");
+        note.dataset.loading = "";
+        row.append(note);
+        this.announce(`Loading ${this.labelOf(li)}.`);
+        this.root.dispatchEvent(new CustomEvent("wt-tree:load", { bubbles: true, detail: { id: li.dataset.nodeId, retry } }));
+      }
+
+      endLoad(li) {
+        li.removeAttribute("aria-busy");
+        li.querySelectorAll(":scope > .wt-tv__row [data-loading]").forEach((n) => n.remove());
+      }
+
+      setChildren(id, children) {
+        const li = this.byId(id);
+        if (!li) return;
+        this.endLoad(li);
+        li.removeAttribute("data-lazy");
+        this.fillFolder(li, children, Number(li.getAttribute("aria-level")) + 1);
+        this.setExpanded(li, true);
+        this.updateCount();
+        this.announce(`${this.labelOf(li)} loaded, ${plural(children.length, this.noun, this.nouns)}.`);
+      }
+
+      setError(id) {
+        const li = this.byId(id);
+        if (!li) return;
+        this.endLoad(li);
+        const level = Number(li.getAttribute("aria-level")) + 1;
+        const group = this.groupOf(li);
+        group.replaceChildren();
+        const error = make("li", "wt-tv__item wt-tv__error");
+        error.setAttribute("role", "treeitem");
+        error.dataset.retryFor = id;
+        error.setAttribute("aria-level", String(level));
+        error.setAttribute("aria-setsize", "1");
+        error.setAttribute("aria-posinset", "1");
+        if (this.mode !== "none") error.setAttribute("aria-selected", "false");
+        error.tabIndex = -1;
+        const row = make("div", "wt-tv__row");
+        row.style.setProperty("--level", String(level));
+        row.append(make("span", "wt-tv__twist"), make("span", "wt-tv__label", `Could not load ${this.labelOf(li)}. Press Enter to try again.`));
+        error.append(row);
+        group.append(error);
+        this.setExpanded(li, true);
+        this.updateCount();
+        this.announce(`${this.labelOf(li)} could not be loaded. Press Enter on the error to try again.`);
+      }
+
+      retry(error) {
+        const li = this.byId(error.dataset.retryFor);
+        if (!li) return;
+        this.setCurrent(li, true);
+        this.setExpanded(li, false);
+        li.setAttribute("data-lazy", "");
+        this.load(li, true);
+      }
+
+      /* ----- selection ----- */
+
+      syncSelection() {
+        this.tree.querySelectorAll("[role=treeitem][aria-selected]").forEach((li) => li.setAttribute("aria-selected", String(this.selected.has(li.dataset.nodeId))));
+        this.updateCount();
+      }
+
+      emitSelect() {
+        this.root.dispatchEvent(new CustomEvent("wt-tree:select", { bubbles: true, detail: { ids: [...this.selected] } }));
+      }
+
+      choose(li, how) {
+        if (!this.isSelectable(li) || li.dataset.retryFor) return;
+        const id = li.dataset.nodeId;
+        if (this.mode === "single") this.selected = new Set([id]);
+        else if (how === "toggle") { this.selected.has(id) ? this.selected.delete(id) : this.selected.add(id); this.anchor = li; }
+        else if (how === "range") this.rangeTo(li);
+        else { this.selected = new Set([id]); this.anchor = li; }
+        this.syncSelection();
+        this.emitSelect();
+        if (this.mode === "multiple") this.announce(`${this.selected.size} selected.`);
+      }
+
+      rangeTo(li) {
+        const list = this.visible();
+        const a = list.indexOf(this.anchor || this.current);
+        const b = list.indexOf(li);
+        if (a < 0 || b < 0) return;
+        const [from, to] = a < b ? [a, b] : [b, a];
+        this.selected = new Set(list.slice(from, to + 1).filter((x) => this.isSelectable(x) && !x.dataset.retryFor && !x.classList.contains("wt-tv__empty")).map((x) => x.dataset.nodeId));
+      }
+
+      /** Keyboard range: select from the anchor to the item the arrow reached, and say how many that is. */
+      extendTo(li) {
+        this.rangeTo(li);
+        this.syncSelection();
+        this.emitSelect();
+        this.announce(`${this.selected.size} selected.`);
+      }
+
+      selectAll() {
+        this.selected = new Set(this.visible().filter((x) => this.isSelectable(x) && !x.dataset.retryFor).map((x) => x.dataset.nodeId));
+        this.syncSelection();
+        this.emitSelect();
+        this.announce(`${this.selected.size} selected.`);
+      }
+
+      updateCount() {
+        if (this.countEl) this.countEl.textContent = this.mode === "multiple" ? `${this.selected.size} selected` : "";
+      }
+
+      /* ----- keyboard ----- */
+
+      onKey(event) {
+        const li = event.target.closest("[role=treeitem]");
+        if (!li || event.altKey) return;
+        const list = this.visible();
+        const index = list.indexOf(li);
+        const go = (target) => { if (target) { event.preventDefault(); this.setCurrent(target, true); } return target; };
+        const extend = event.shiftKey && this.mode === "multiple";
+        switch (event.key) {
+          case "ArrowDown": case "ArrowUp": {
+            const target = go(list[index + (event.key === "ArrowDown" ? 1 : -1)]);
+            if (target && extend) { if (!this.anchor) this.anchor = li; this.extendTo(target); }
+            if (!target) event.preventDefault();
+            break;
+          }
+          case "Home": case "End": {
+            const target = go(event.key === "Home" ? list[0] : list[list.length - 1]);
+            if (target && extend && event.ctrlKey) { this.anchor = this.anchor || li; this.extendTo(target); }
+            break;
+          }
+          case "ArrowRight":
+            event.preventDefault();
+            if (this.isFolder(li) && this.isSelectable(li)) {
+              if (!this.isOpen(li)) this.expand(li, false);
+              else go(this.groupOf(li).querySelector("[role=treeitem]"));
+            }
+            break;
+          case "ArrowLeft":
+            event.preventDefault();
+            if (this.isFolder(li) && this.isOpen(li)) this.collapse(li);
+            else go(this.parentItem(li));
+            break;
+          case "Enter":
+            event.preventDefault();
+            this.activate(li);
+            break;
+          case " ":
+            event.preventDefault();
+            this.choose(li, this.mode === "multiple" ? "toggle" : "select");
+            break;
+          case "*":
+            event.preventDefault();
+            this.expandSiblings(li);
+            break;
+          default:
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a" && this.mode === "multiple") { event.preventDefault(); this.selectAll(); return; }
+            if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) { this.typeahead(event.key, list, index); }
+        }
+      }
+
+      /** Enter: open a folder (and choose it), choose a file, or retry a failed load. */
+      activate(li) {
+        if (li.dataset.retryFor) { this.retry(li); return; }
+        if (!this.isSelectable(li)) return;
+        this.choose(li, "select");
+        if (this.isFolder(li)) this.toggle(li);
+        this.root.dispatchEvent(new CustomEvent("wt-tree:activate", { bubbles: true, detail: { id: li.dataset.nodeId } }));
+      }
+
+      /** A printed character jumps to the next visible item whose name starts with what was typed. */
+      typeahead(char, list, index) {
+        clearTimeout(this.bufferTimer);
+        this.buffer += char.toLowerCase();
+        this.bufferTimer = setTimeout(() => { this.buffer = ""; }, TYPEAHEAD_MS);
+        const repeated = this.buffer.split("").every((c) => c === this.buffer[0]);
+        const query = repeated ? this.buffer[0] : this.buffer;
+        const from = repeated ? index + 1 : index;
+        const order = list.slice(from).concat(list.slice(0, from));
+        const hit = order.find((x) => !x.dataset.retryFor && this.labelOf(x).toLowerCase().startsWith(query));
+        if (hit) this.setCurrent(hit, true);
+      }
+
+      /* ----- pointer ----- */
+
+      onClick(event) {
+        const li = event.target.closest("[role=treeitem]");
+        if (!li || !this.tree.contains(li) || !event.target.closest(".wt-tv__row")) return;
+        this.setCurrent(li, true);
+        if (li.dataset.retryFor) { this.retry(li); return; }
+        if (event.target.closest(".wt-tv__twist") && this.isFolder(li)) { this.toggle(li); return; }
+        if (!this.isSelectable(li)) return;
+        const how = this.mode === "multiple" ? (event.shiftKey ? "range" : event.ctrlKey || event.metaKey ? "toggle" : "select") : "select";
+        this.choose(li, how);
+        if (this.isFolder(li) && how === "select") this.toggle(li);
+      }
+
+      /** Long names are cut with an ellipsis; the full name shows as a tooltip only when it was cut. */
+      maybeTitle(target) {
+        const label = target.closest && target.closest(".wt-tv__label");
+        if (!label) return;
+        if (label.scrollWidth > label.clientWidth) label.title = label.textContent;
+        else label.removeAttribute("title");
+      }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-tree]").forEach((root) => new Tree(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: a pretend server for the lazy folders, the detail pane, and the light and dark switch.
+  (() => {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const folders = {
+      orders: [
+        { id: "orders-index", name: "index.tsx", type: "file", icon: "code" },
+        { id: "orders-id", name: "[id].tsx", type: "file", icon: "code" },
+        { id: "orders-receipt", name: "receipt.tsx", type: "file", icon: "code" },
+      ],
+    };
+    document.querySelectorAll("[data-wt-tree]").forEach((el) => {
+      el.addEventListener("wt-tree:load", async (event) => {
+        await wait(500);
+        const { id } = event.detail;
+        if (el.dataset.fail === id || !folders[id]) el.wtTree.setError(id);
+        else el.wtTree.setChildren(id, folders[id]);
+      });
+    });
+    const pane = document.querySelector("[data-detail-for=files]");
+    const files = document.getElementById("files");
+    files.addEventListener("wt-tree:select", (event) => {
+      const id = event.detail.ids[0];
+      const item = id && files.querySelector(`[data-node-id="${CSS.escape(id)}"]`);
+      if (!item) { pane.textContent = "Nothing selected"; return; }
+      const path = [];
+      for (let li = item; li; li = li.parentElement.closest("[role=treeitem]")) path.unshift(li.querySelector(".wt-tv__label").textContent);
+      pane.textContent = path.join("/");
+    });
+
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>
