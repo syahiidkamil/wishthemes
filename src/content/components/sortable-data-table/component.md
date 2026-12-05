@@ -124,10 +124,11 @@ The component is a table, not a grid: every control is a normal Tab stop and kee
 - **Focus.** 2px `--wt-focus` ring, 2px offset. When a re-render removes the focused control (Try again,
   Clear filter, a disabled Next), focus moves somewhere meaningful: the table, the filter, the current page.
 - **Colour is never alone.** Status is a word plus a dot; void rows are also struck through.
-- **Contrast.** Every text pair used passes 4.5:1 in both themes. Two pairs from the token table do not, so
-  the component avoids them: `--wt-success` text on `--wt-surface-2` is 4.49:1 in light, so Paid keeps the
-  word in `--wt-text` and puts the colour on the dot; `--wt-border-strong` on `--wt-surface` and
-  `--wt-surface-2` is under 3:1, so an unchecked box on the header or a hovered row takes a `--wt-muted` border.
+- **Contrast.** Every text pair used passes 4.5:1 in both themes. One text pair from the token table does
+  not, so the component avoids it: `--wt-success` text on `--wt-surface-2` is 4.49:1 in light, so Paid keeps
+  the word in `--wt-text` and puts the colour on the dot. `--wt-border-strong` now clears 3:1 on
+  `--wt-surface` and `--wt-surface-2` (3.47:1 and 3.17:1 in light), and an unchecked box on the header or a
+  hovered row still takes a `--wt-muted` border, which is the specimen's choice.
 - **Targets.** Controls are 36px; in the stacked layout they grow to 44px.
 - **Forced colours.** Checkboxes fall back to the native control.
 - **Reduced motion.** `--wt-duration` drops to 0 and the skeleton stops pulsing.

@@ -127,8 +127,9 @@ tab order. The choice is kept in the URL hash (`#media`, `#statement`, `#form`).
   announced; the script ignores presses.
 - On success, focus moves to the confirmation (`tabindex="-1"`), so screen reader users hear the result
   and keyboard users are not left on a button that disappeared.
-- Contrast: every text pair is AA in both token sets. Input borders sit on `--wt-bg` (3.2:1 light,
-  3.6:1 dark); on `--wt-surface` the light pair would fall to 2.96:1, which is why the panel is not tinted.
+- Contrast: every text pair is AA in both token sets. Input borders sit on `--wt-bg` (3.75:1 light,
+  4.15:1 dark); on `--wt-surface` the light pair is 3.47:1, so the token clears 3:1 there too. The panel
+  stays untinted, which is the specimen's choice.
 
 ## Lift it into a page
 

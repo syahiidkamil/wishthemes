@@ -95,7 +95,7 @@ Every control is a normal Tab stop and keeps its native keys.
   readers either way.
 - **Contrast.** Links (`--wt-muted` on `--wt-bg`) 6.0:1 in light, 7.5:1 in dark; on the hover tint
   (`--wt-surface-2`) 5.1:1 and 5.8:1. Separators and the button border (`--wt-border-strong` on `--wt-bg`)
-  3.2:1 and 3.6:1.
+  3.75:1 and 4.15:1.
 - **Targets.** 36px high; 44px in a container under 480px.
 - **Forced colours.** The separators take `CanvasText`.
 - **Reduced motion.** `--wt-duration` drops to 0.

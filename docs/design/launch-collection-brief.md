@@ -1396,7 +1396,7 @@ else. A host page overrides them to adopt the component.
 | `--wt-text` | `#1A1B1E` | `#ECEDEE` | text |
 | `--wt-muted` | `#5F636B` | `#A3A8B0` | secondary text |
 | `--wt-border` | `#D7D8D4` | `#383B42` | dividers |
-| `--wt-border-strong` | `#8C9098` | `#6B7079` | control borders (3:1) |
+| `--wt-border-strong` | `#80848C` | `#757A83` | control borders, at least 3:1 on bg, surface and surface-2 |
 | `--wt-accent` | `#1F5FBF` | `#7FB0F5` | selection, primary action, links |
 | `--wt-on-accent` | `#FFFFFF` | `#0E1A2B` | text on the accent |
 | `--wt-danger` | `#B3261E` | `#F2867E` | errors, destructive |

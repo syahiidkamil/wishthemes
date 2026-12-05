@@ -105,10 +105,10 @@ Contrast was measured on the rendered page for every pair used, in both themes (
 panel 15.9 / 13.8; description, hint and close icon (muted) on panel 5.6 / 6.7; secondary button text
 17.2 / 15.3; primary button text on accent 6.1 / 7.9; danger button text on danger 6.5 / 7.1; danger text
 on panel 6.0 / 6.5; warning text on panel 5.5 / 8.4; disabled button text on its fill 5.6 / 6.7; focus
-ring on panel 5.6 / 7.2; selected option border on its fill 6.1 / 8.1. `--wt-border-strong` on
-`--wt-surface` is 2.96:1 in the light theme, just under 3:1, so the specimen's text fields mix 15% of the
-text colour into that border (3.8 / 4.2). Buttons keep the plain token border because their label, not
-the border, identifies them.
+ring on panel 5.6 / 7.2; selected option border on its fill 6.1 / 8.1. `--wt-border-strong` now clears
+3:1 on every ground (3.47:1 on `--wt-surface` in the light theme), and the specimen's text fields still
+mix 15% of the text colour into that border (4.3 / 4.7). Buttons keep the plain token border because
+their label, not the border, identifies them.
 
 ## Keyboard
 

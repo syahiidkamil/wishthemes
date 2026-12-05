@@ -98,7 +98,7 @@ separators), `--wt-border-strong` (button), `--wt-danger`, `--wt-focus`, `--wt-r
 Contrast was measured on the rendered page in both themes (light / dark): item text on popup 15.9 /
 13.8; muted hints, group labels and icons (12px text included) on popup 5.6 / 6.7; disabled items on
 popup 5.6 / 6.7 and on the highlight 5.1 / 5.8; danger items on popup 6.0 / 6.5 and on the highlight
-5.5 / 5.6; focus ring on the highlight 5.1 / 6.2; button border on the page 3.2 / 3.6.
+5.5 / 5.6; focus ring on the highlight 5.1 / 6.2; button border on the page 3.8 / 4.2.
 
 ## Keyboard
 

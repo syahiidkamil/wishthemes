@@ -142,8 +142,8 @@ the tokens to. `--wt-danger`, `--wt-on-accent`, `--wt-border-strong` and `--wt-r
 - **Contrast.** Every token colour passes 4.5:1 on `--wt-surface` and on `--wt-bg` in both themes
   (`--wt-success` 4.91, `--wt-warning` 5.48, `--wt-accent` 5.63, `--wt-muted` 5.57 in light on surface). The
   highlight ground is `--wt-bg`, not `--wt-surface-2`, because strings on `--wt-surface-2` in light
-  would measure 4.49:1. Pressed and copied borders use `--wt-muted` because `--wt-border-strong` is 2.96:1
-  on `--wt-surface`.
+  would measure 4.49:1. Pressed and copied borders use `--wt-muted`, the specimen's choice;
+  `--wt-border-strong` now clears 3:1 on every ground (3.47:1 on `--wt-surface` in light).
 - **Targets.** Controls are 36px, tabs 44px, and everything is 44px in the narrow layout.
 - **Reduced motion.** `--wt-duration` drops to 0; the component has no other animation.
 

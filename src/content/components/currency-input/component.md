@@ -89,7 +89,7 @@ border), `--wt-danger` (error), `--wt-focus`, `--wt-radius`, `--wt-font`, `--wt-
 
 Contrast was checked for every pair used, in both themes: text on bg (15.3:1 or more), muted on bg
 (6.0:1 or more) and on surface (5.6:1 or more), danger on bg (6.5:1 or more), the field border on bg
-(3.2:1 light, 3.6:1 dark), focus ring on bg (6.1:1 or more).
+(3.75:1 light, 4.15:1 dark), focus ring on bg (6.1:1 or more).
 
 ## Keyboard
 

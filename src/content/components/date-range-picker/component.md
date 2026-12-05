@@ -94,7 +94,7 @@ outside the tokens.
 
 Contrast was checked in both themes for every pair used: text on bg, surface and surface-2 (11.8:1 or
 more); muted on the same (5.1:1 or more); on-accent on accent (6.1:1 light, 7.9:1 dark); danger on bg
-(6.5:1 or more); field borders on bg (3.2:1 or more); the focus ring on every background (5.1:1 or more).
+(6.5:1 or more); field borders on bg (3.75:1 or more); the focus ring on every background (5.1:1 or more).
 
 ## Keyboard
 

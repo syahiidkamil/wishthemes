@@ -73,8 +73,9 @@ a link: hide a destination the person cannot use, or let its page explain.
 
 Verified AA in both themes: text on bg, surface and surface-2 (11.8:1 or better); muted on all
 three (5.09:1 or better); accent on surface-2 (light 5.14, dark 6.21); focus ring against every
-fill (5.14:1 or better). `--wt-border-strong` on `--wt-surface` is 2.96:1 in light, so icon
-buttons on the panel get a `--wt-bg` fill (3.20:1). Their icons are at text contrast either way.
+fill (5.14:1 or better). `--wt-border-strong` now clears 3:1 on every ground (3.47:1 on
+`--wt-surface` in light), and icon buttons on the panel keep a `--wt-bg` fill (3.75:1). Their icons
+are at text contrast either way.
 
 ## Keyboard
 

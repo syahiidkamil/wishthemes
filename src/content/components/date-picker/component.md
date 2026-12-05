@@ -91,7 +91,7 @@ shadow is mixed from `--wt-text` with `color-mix()`, so there is no colour outsi
 
 Contrast was checked for every pair used, in both themes: text on bg, surface and surface-2 (11.8:1 or
 more); muted on the same three (5.1:1 or more); danger on bg (5.4:1 or more); on-accent on accent (6.1:1);
-field border on bg (3.2:1 light, 3.6:1 dark); focus ring on bg, surface and surface-2 (5.1:1 or more).
+field border on bg (3.75:1 light, 4.15:1 dark); focus ring on bg, surface and surface-2 (5.1:1 or more).
 
 ## Keyboard
 

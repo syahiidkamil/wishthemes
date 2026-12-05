@@ -93,9 +93,9 @@ in light, `--wt-bg` at 72% in dark). Shadows are mixed from `--wt-text`. `--wt-d
 Contrast was measured on the rendered page in both themes (light / dark): title on panel 15.9 / 13.8;
 description, close icon and grip (muted) on panel 5.6 / 6.7; primary button text on accent 6.1 / 7.9;
 danger button text 6.5 / 7.1; notice heading and border (danger) 6.5 and 6.0 / 7.2 and 6.5; field text
-17.2 / 15.3; muted status text on the highlighted row 5.1 / 5.8. `--wt-border-strong` on
-`--wt-surface` is 2.96:1 in the light theme, so the specimen's fields mix a little text colour into
-their border (3.8 / 4.2).
+17.2 / 15.3; muted status text on the highlighted row 5.1 / 5.8. `--wt-border-strong` now clears
+3:1 on every ground (3.47:1 on `--wt-surface` in the light theme), and the specimen's fields still mix
+a little text colour into their border (4.3 / 4.7).
 
 ## Keyboard
 

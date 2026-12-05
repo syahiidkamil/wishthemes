@@ -103,7 +103,7 @@ page around it.
 ### Contrast (verified, both themes)
 
 Text on bg 15.3:1 or better; muted on bg 6.03:1 or better; on-accent on accent 6.09 (light) and
-7.85 (dark); muted on surface-2 (disabled) 5.09 or better; secondary border on bg 3.20 or better;
+7.85 (dark); muted on surface-2 (disabled) 5.09 or better; secondary border on bg 3.75 or better;
 focus ring on bg 6.09 or better. The drawing is decorative and hidden, so it is not held to a
 contrast ratio.
 
