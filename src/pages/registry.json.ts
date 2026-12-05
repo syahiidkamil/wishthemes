@@ -7,7 +7,7 @@ import type { RegistryAsset, RegistryComponent, RegistryTheme } from "../scripts
 // Static machine-readable registry served at /registry.json, version 1.3:
 // published themes, components, assets, and the agent skill. One source of
 // truth shared by the website catalog, AI coding agents, and the
-// `wish-themes` CLI. Absolute URLs come from `site` in astro.config.mjs so
+// `wishthemes` CLI. Absolute URLs come from `site` in astro.config.mjs so
 // external fetchers get full links. 1.1 is additive over 1.0: `count` still
 // counts themes, and `backlogId`, `group`, `assets`, `components`, and
 // `skills` are new. 1.2 is additive over 1.1: a theme's `files.media` lists

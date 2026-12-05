@@ -63,13 +63,13 @@ test("add <component> writes exactly index.html and component.md", async (t) => 
   assert.match(res.stderr, /Added component pricing-table/);
 });
 
-test("add <skill> installs into .claude/skills/wish-themes by default", async (t) => {
+test("add <skill> installs into .claude/skills/wishthemes by default", async (t) => {
   const { cwd, run } = await project(t);
   const res = await run("add", "design-skill");
   assert.equal(res.code, 0, res.stderr);
   assert.deepEqual(await listFiles(cwd), [
-    ".claude/skills/wish-themes/SKILL.md",
-    ".claude/skills/wish-themes/reference.md",
+    ".claude/skills/wishthemes/SKILL.md",
+    ".claude/skills/wishthemes/reference.md",
   ]);
 });
 

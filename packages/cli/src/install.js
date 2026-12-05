@@ -5,12 +5,12 @@ import { assertSafeSlug, safeTarget } from "./paths.js";
 
 /**
  * Where `add` writes an item: --dir if given (the exact folder), otherwise
- * ./wishthemes/<slug>/ for themes and assets, and ./.claude/skills/wish-themes/
+ * ./wishthemes/<slug>/ for themes and assets, and ./.claude/skills/wishthemes/
  * for skills, where Claude Code discovers project skills.
  */
 export function destinationFor(item, dirFlag, cwd) {
   if (dirFlag) return path.resolve(cwd, dirFlag);
-  if (item.kind === "skill") return path.resolve(cwd, ".claude", "skills", "wish-themes");
+  if (item.kind === "skill") return path.resolve(cwd, ".claude", "skills", "wishthemes");
   assertSafeSlug(item.id);
   return path.resolve(cwd, "wishthemes", item.id);
 }

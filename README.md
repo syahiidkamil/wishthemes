@@ -72,14 +72,14 @@ Pick one on [wishthemes.com](https://wishthemes.com) or in the [catalog](https:/
    ```
 3. **CLI** (Node 18+). Not on npm yet, so do not run these until the package is published; the commands are shown for what they will do:
    ```sh
-   npx wish-themes search "inventory admin"
-   npx wish-themes add inventory-warehouse-admin
-   npx wish-themes list
-   npx wish-themes info inventory-warehouse-admin
+   npx wishthemes search "inventory admin"
+   npx wishthemes add inventory-warehouse-admin
+   npx wishthemes list
+   npx wishthemes info inventory-warehouse-admin
    ```
 4. **Agent prompt.** Paste this into your agent:
    > Use a theme from Wish Themes (https://wishthemes.com). Fetch https://wishthemes.com/llms.txt, pick the theme that matches what I'm building, read its index.html (the ground truth) and design.md (the tokens and reasoning), then rebuild it in my stack.
-5. **Agent skill.** Save [`skills/design-skill/SKILL.md`](skills/design-skill/SKILL.md) (also served at `https://wishthemes.com/skills/design-skill/SKILL.md`) into your agent's skills folder, or run `npx wish-themes add design-skill` once the CLI is on npm. It teaches the agent to find a theme, component or asset here and use it well.
+5. **Agent skill.** Save [`skills/design-skill/SKILL.md`](skills/design-skill/SKILL.md) (also served at `https://wishthemes.com/skills/design-skill/SKILL.md`) into your agent's skills folder, or run `npx wishthemes add design-skill` once the CLI is on npm. It teaches the agent to find a theme, component or asset here and use it well.
 
 ## The bundle
 

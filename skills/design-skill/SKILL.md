@@ -27,7 +27,7 @@ curl -s https://wishthemes.com/registry.json | jq '.themes[] | select(.category 
 
 The registry (version 1.x; new minor versions only add fields, so ignore any you do not know) has `themes[]` (`slug`, `title`, `category`, `group`, `tags`, `description`, `thumbnail`, `files.html`, `files.design`, `files.components`, `files.bundle`, and `files.media[]` of `{ name, url }`: the theme's photographs and `PHOTOS.md`, often empty), `components[]` (`slug`, `title`, `group`, `tags`, `description`, `preview`, `files[]` of `{ name, url }`, `bundle`), `assets[]` (`slug`, `title`, `kind`, `format`, `group`, `tags`, `description`, `preview`, `files[]` of `{ name, url, format }`, `bundle`), and `skills[]`. An asset's `format` is its preview's (`svg`, `png`, `webp` or `gif`); each file's `format` is its extension. Every URL is absolute. Match on `category` (landing, dashboard, admin, saas, portfolio, ecommerce, agency, blog, mobile-app, game, slides, motion), `group` (such as `admin/operations` or `components/inputs`), or `kind` (empty-state, scene, background, decorative, sprite, isometric, animated), then on `tags` and `description`.
 
-A `wish-themes` command-line tool is planned. Run it only when `/llms.txt` lists it as published and shows the command; before that, a package of that name on npm is not from Wish Themes.
+A `wishthemes` command-line tool is planned. Run it only when `/llms.txt` lists it as published and shows the command; before that, a package of that name on npm is not from Wish Themes.
 
 ## Use a theme
 

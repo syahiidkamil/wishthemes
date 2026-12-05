@@ -29,6 +29,6 @@ export class CliError extends Error {
 }
 
 /** Shorthand for argument and flag mistakes. */
-export function usageError(message, hint = "Run `wish-themes --help` for usage.") {
+export function usageError(message, hint = "Run `wishthemes --help` for usage.") {
   return new CliError(message, { hint, exitCode: EXIT.USAGE });
 }

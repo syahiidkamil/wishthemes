@@ -4,7 +4,7 @@ import { openUrl, wishUrl } from "../wish.js";
 export default {
   name: "wish",
   summary: "Open a prefilled GitHub wish for a theme that does not exist yet",
-  usage: `wish-themes wish "<idea>" [--no-open] [--json]
+  usage: `wishthemes wish "<idea>" [--no-open] [--json]
 
 Prints a GitHub issue link with the wish form already filled in. In a
 terminal it also opens the link in your browser; upvotes on wishes decide
@@ -15,11 +15,11 @@ Options:
   --json      print { "url": ... } only
 
 Examples:
-  wish-themes wish "Dark pricing page with a feature comparison table"`,
+  wishthemes wish "Dark pricing page with a feature comparison table"`,
 
   async run(ctx, args, opts, env) {
     const idea = args.join(" ").trim();
-    if (!idea) throw usageError("wish needs an idea", 'Example: wish-themes wish "Podcast landing page"');
+    if (!idea) throw usageError("wish needs an idea", 'Example: wishthemes wish "Podcast landing page"');
     const url = wishUrl({ idea });
 
     if (opts.json) {

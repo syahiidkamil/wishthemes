@@ -46,7 +46,7 @@ export const DEFAULT_CACHE_TTL_SECONDS = 600;
  *   base is the site root, used to build page links.
  */
 export function resolveEndpoints(flag, env) {
-  const raw = flag || env.WISH_THEMES_REGISTRY || DEFAULT_ORIGIN;
+  const raw = flag || env.WISHTHEMES_REGISTRY || DEFAULT_ORIGIN;
   let url;
   try {
     url = new URL(raw);
@@ -73,26 +73,26 @@ export function resolveEndpoints(flag, env) {
 }
 
 /**
- * The per-user cache folder. WISH_THEMES_CACHE_DIR wins (tests, sandboxes),
+ * The per-user cache folder. WISHTHEMES_CACHE_DIR wins (tests, sandboxes),
  * then the platform convention: XDG on Linux and macOS, LOCALAPPDATA on Windows.
  */
 export function resolveCacheDir(env, platform, homedir) {
-  if (env.WISH_THEMES_CACHE_DIR) return path.resolve(env.WISH_THEMES_CACHE_DIR);
+  if (env.WISHTHEMES_CACHE_DIR) return path.resolve(env.WISHTHEMES_CACHE_DIR);
   if (platform === "win32" && env.LOCALAPPDATA) {
-    return path.join(env.LOCALAPPDATA, "wish-themes", "Cache");
+    return path.join(env.LOCALAPPDATA, "wishthemes", "Cache");
   }
   const base = env.XDG_CACHE_HOME || path.join(homedir, ".cache");
-  return path.join(base, "wish-themes");
+  return path.join(base, "wishthemes");
 }
 
-/** Cache freshness in milliseconds; WISH_THEMES_CACHE_TTL is in seconds. */
+/** Cache freshness in milliseconds; WISHTHEMES_CACHE_TTL is in seconds. */
 export function resolveCacheTtlMs(env) {
-  const raw = env.WISH_THEMES_CACHE_TTL;
+  const raw = env.WISHTHEMES_CACHE_TTL;
   if (raw === undefined || raw === "") return DEFAULT_CACHE_TTL_SECONDS * 1000;
   const seconds = Number(raw);
   if (!Number.isFinite(seconds) || seconds < 0) {
     throw usageError(
-      `WISH_THEMES_CACHE_TTL must be a number of seconds, got "${raw}"`,
+      `WISHTHEMES_CACHE_TTL must be a number of seconds, got "${raw}"`,
       "Unset it or set it to a number such as 600."
     );
   }

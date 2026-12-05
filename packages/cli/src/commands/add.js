@@ -14,7 +14,7 @@ const NEXT_STEP = {
 export default {
   name: "add",
   summary: "Download a theme, component, asset or skill into your project",
-  usage: `wish-themes add <slug> [--dir <path>] [--force] [--json]
+  usage: `wishthemes add <slug> [--dir <path>] [--force] [--json]
 
 Downloads a published item by slug (or by its backlog id, such as T003).
 A slug is looked up in themes, then components, then assets, then skills.
@@ -23,7 +23,7 @@ A slug is looked up in themes, then components, then assets, then skills.
              plus its photo-*.webp files and PHOTOS.md when it has photos
   component  index.html, component.md                into ./wishthemes/<slug>/
   asset      its SVG files and usage.md               into ./wishthemes/<slug>/
-  skill      SKILL.md and any extra files             into ./.claude/skills/wish-themes/
+  skill      SKILL.md and any extra files             into ./.claude/skills/wishthemes/
 
 Options:
   --dir <path>   install into exactly this folder instead
@@ -31,13 +31,13 @@ Options:
   --json         print what was written as JSON
 
 Examples:
-  wish-themes add inventory-warehouse-admin
-  wish-themes add design-skill
-  wish-themes add empty-state-404 --dir public/illustrations`,
+  wishthemes add inventory-warehouse-admin
+  wishthemes add design-skill
+  wishthemes add empty-state-404 --dir public/illustrations`,
 
   async run(ctx, args, opts, env) {
     const [input, extra] = args;
-    if (!input) throw usageError("add needs a slug", "Example: wish-themes add inventory-warehouse-admin");
+    if (!input) throw usageError("add needs a slug", "Example: wishthemes add inventory-warehouse-admin");
     if (extra) throw usageError(`add takes one slug, got "${input}" and "${extra}"`);
 
     const published = await ctx.loadPublished();

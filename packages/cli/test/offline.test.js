@@ -26,7 +26,7 @@ test("offline with a fresh cache: served from cache without a warning", async (t
 
 test("offline with a stale cache: falls back to it and says so", async (t) => {
   const { run } = await cacheThenGoOffline(t);
-  const res = await run(["search", "crm"], { WISH_THEMES_CACHE_TTL: "0" });
+  const res = await run(["search", "crm"], { WISHTHEMES_CACHE_TTL: "0" });
   assert.equal(res.code, 0, res.stderr);
   assert.match(res.stdout, /T132/);
   assert.match(res.stderr, /could not reach .*using the cached copy/);

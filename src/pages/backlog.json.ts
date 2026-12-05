@@ -5,7 +5,7 @@ import { WISH_URL } from "../config/site";
 // Static machine-readable wishlist served at /backlog.json: the planned
 // counterpart to /registry.json. Items that have been published (matched by
 // their `backlogId`) are removed at build time, so the two never overlap.
-// Consumed by the `wish-themes` CLI and by agents deciding what to wish for.
+// Consumed by the `wishthemes` CLI and by agents deciding what to wish for.
 export const GET: APIRoute = async ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";
   const { planned } = await loadCatalog();

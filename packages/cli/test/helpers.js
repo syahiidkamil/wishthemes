@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
-const BIN = fileURLToPath(new URL("../bin/wish-themes.js", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/wishthemes.js", import.meta.url));
 
 /** Backlog rows: T003 and A003 are fulfilled by published items in the v1.1 registry. */
 const BACKLOG = [
@@ -275,7 +275,7 @@ export async function startServer() {
 
 /** A fresh empty folder; removed by the returned cleanup. */
 export async function tempDir(t) {
-  const dir = await mkdtemp(path.join(tmpdir(), "wish-themes-test-"));
+  const dir = await mkdtemp(path.join(tmpdir(), "wishthemes-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -291,8 +291,8 @@ export async function runCli(args, { cwd, registry, cacheDir, env = {} }) {
     PATH: process.env.PATH,
     // A shell sets PWD to the logical cwd; the OS gives the child the resolved one.
     PWD: cwd,
-    WISH_THEMES_CACHE_DIR: cacheDir,
-    ...(registry ? { WISH_THEMES_REGISTRY: registry } : {}),
+    WISHTHEMES_CACHE_DIR: cacheDir,
+    ...(registry ? { WISHTHEMES_REGISTRY: registry } : {}),
     ...env,
   };
   try {

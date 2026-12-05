@@ -67,7 +67,7 @@ export function normalizeRegistry(registry, { registryUrl, base, warn }) {
   }
   const major = Number(String(registry.version || "1").split(".")[0]);
   if (major > 1) {
-    warn(`registry version ${registry.version} is newer than this CLI knows; run npx wish-themes@latest.`);
+    warn(`registry version ${registry.version} is newer than this CLI knows; run npx wishthemes@latest.`);
   }
   const abs = (u) => (typeof u === "string" && u ? new URL(u, registryUrl).href : undefined);
   const list = (v) => (Array.isArray(v) ? v : []);

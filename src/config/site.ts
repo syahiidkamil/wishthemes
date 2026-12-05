@@ -11,7 +11,7 @@ export const GITHUB_URL = "https://github.com/syahiidkamil/wishthemes";
 export const WISH_URL = `${GITHUB_URL}/issues/new?template=theme-wish.yml`;
 
 /**
- * Flip to `true` right after `npm publish` of the `wish-themes` package.
+ * Flip to `true` right after `npm publish` of the `wishthemes` package.
  * Every "soon" badge and every sentence that
  * says the CLI is not released yet reads this one value: the home hero pill,
  * the "For your AI agent" block, theme and asset pages, the docs page, and
@@ -19,12 +19,8 @@ export const WISH_URL = `${GITHUB_URL}/issues/new?template=theme-wish.yml`;
  */
 export const CLI_PUBLISHED = false;
 
-/**
- * The npm package name, and the only command name the site shows. A second
- * package name was planned as an alias, but npm may refuse it as too similar,
- * so no copy advertises it.
- */
-export const CLI_NAME = "wish-themes";
+/** The npm package name and the command it installs. One name, no alias. */
+export const CLI_NAME = "wishthemes";
 
 export const cli = {
   add: (slug: string) => `npx ${CLI_NAME} add ${slug}`,

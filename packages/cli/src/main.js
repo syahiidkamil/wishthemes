@@ -29,11 +29,11 @@ const OPTIONS = {
   "no-open": { type: "boolean" },
 };
 
-const HELP = `wish-themes ${VERSION}
+const HELP = `wishthemes ${VERSION}
 Free single-file HTML themes, UI components, SVG and raster assets and agent skills
 from wishthemes.com, each documented in markdown your AI coding agent can read.
 
-Usage: wish-themes <command> [options]
+Usage: wishthemes <command> [options]
 
 Commands:
 ${COMMANDS.map((c) => `  ${[c.name, ...(c.aliases ?? [])].join(", ").padEnd(14)}${c.summary}`).join("\n")}
@@ -41,15 +41,15 @@ ${COMMANDS.map((c) => `  ${[c.name, ...(c.aliases ?? [])].join(", ").padEnd(14)}
 Options:
   --json             machine-readable output (search, list, info, add, wish)
   --registry <url>   use another site origin, e.g. http://localhost:4321
-                     (or set WISH_THEMES_REGISTRY)
+                     (or set WISHTHEMES_REGISTRY)
   --no-cache         fetch fresh data instead of the 10 minute local cache
-  -h, --help         help for a command: wish-themes add --help
+  -h, --help         help for a command: wishthemes add --help
   -v, --version      print the version
 
 Examples:
-  npx wish-themes search "crm dashboard"
-  npx wish-themes add inventory-warehouse-admin
-  npx wish-themes add design-skill
+  npx wishthemes search "crm dashboard"
+  npx wishthemes add inventory-warehouse-admin
+  npx wishthemes add design-skill
 
 Exit codes: 0 ok, 1 error, 2 bad usage, 3 not found, 4 planned but not published.
 Docs: https://wishthemes.com  Source: https://github.com/syahiidkamil/wishthemes`;
@@ -78,7 +78,7 @@ export async function main(io) {
     }
     const command = BY_NAME.get(name);
     if (!command) {
-      throw usageError(`unknown command "${name}"`, `Commands: ${COMMANDS.map((c) => c.name).join(", ")}. See wish-themes --help.`);
+      throw usageError(`unknown command "${name}"`, `Commands: ${COMMANDS.map((c) => c.name).join(", ")}. See wishthemes --help.`);
     }
     if (opts.help) {
       out.line(command.usage);
@@ -91,7 +91,7 @@ export async function main(io) {
       cacheTtlMs: resolveCacheTtlMs(io.env),
       useCache: !opts["no-cache"],
       fetch: io.fetch,
-      userAgent: `wish-themes-cli/${VERSION} (+https://wishthemes.com)`,
+      userAgent: `wishthemes-cli/${VERSION} (+https://wishthemes.com)`,
       out,
     });
     const cwd = logicalCwd(io.cwd, io.env);
@@ -123,6 +123,6 @@ function report(out, err, env) {
     return EXIT.ERROR;
   }
   out.error(err?.message ?? String(err), "This looks like a bug; please report it at https://github.com/syahiidkamil/wishthemes/issues");
-  if (env.WISH_THEMES_DEBUG) out.note(err?.stack ?? "");
+  if (env.WISHTHEMES_DEBUG) out.note(err?.stack ?? "");
   return EXIT.ERROR;
 }

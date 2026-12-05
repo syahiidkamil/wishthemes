@@ -14,7 +14,7 @@
  * (Astro frontmatter, src/lib) are fine: they never reach the browser.
  *
  * Pure on purpose: no DOM, no Astro imports, erasable-only TypeScript. The
- * `wish-themes` CLI strips the types and ships this file as-is
+ * `wishthemes` CLI strips the types and ships this file as-is
  * (packages/cli/scripts/build-search.mjs).
  */
 
@@ -150,7 +150,7 @@ type SearchablePlanned = Pick<BacklogItem, "id" | "name" | "group" | "descriptio
 
 /**
  * Builds the search documents for published themes, assets and components
- * plus planned items. Shared by the site catalog and the `wish-themes` CLI:
+ * plus planned items. Shared by the site catalog and the `wishthemes` CLI:
  * ranking depends on the whole document set, so both must build it the same
  * way. A record's own `group` wins; registries without one fall back by
  * category or asset kind.

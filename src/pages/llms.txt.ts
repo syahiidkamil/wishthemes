@@ -63,7 +63,7 @@ export const GET: APIRoute = async ({ site }) => {
 - Install the agent skill: \`${cli.add(DESIGN_SKILL.slug)}\``
     : // No runnable command while the npm name is unclaimed: an agent acts on
       // what it reads here, and `npx <name>` would run whoever publishes it.
-      `- CLI: planned, not published. Do not run \`npx ${CLI_NAME}\` yet: until this line shows the commands, a package of that name on npm is not from Wish Themes. Use the links in this file, or the registry.`;
+      `- CLI: the \`${CLI_NAME}\` package is planned, not published. Do not run it yet: until this line shows the commands, a package of that name on npm is not from Wish Themes. Use the links in this file, or the registry.`;
 
   const body = `# Wish Themes
 

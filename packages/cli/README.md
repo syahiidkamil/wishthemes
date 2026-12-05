@@ -1,4 +1,4 @@
-# wish-themes
+# wishthemes
 
 Free, open-source themes your AI coding agent can read. Search the
 [Wish Themes](https://wishthemes.com) catalog and drop a theme, a UI
@@ -10,8 +10,8 @@ the reasoning behind them. Hand `design.md` to Claude Code, Cursor, Codex or
 any other agent and it can rebuild the design in your stack.
 
 ```sh
-npx wish-themes search "crm dashboard"
-npx wish-themes add inventory-warehouse-admin
+npx wishthemes search "crm dashboard"
+npx wishthemes add inventory-warehouse-admin
 ```
 
 Node 18.3 or newer. No dependencies, no telemetry, no update checks, no prompts.
@@ -26,7 +26,7 @@ synonyms ("login" also finds auth and sign-in), field weighting and typo
 tolerance.
 
 ```console
-$ npx wish-themes search "warehouse inventory"
+$ npx wishthemes search "warehouse inventory"
 published  inventory-warehouse-admin  theme  Morrow: Inventory Admin           admin/operations
 planned    T098                       theme  Logistics / freight company site  marketing/industry       tier 3
 planned    T135                       theme  POS dashboard                     dashboards/business-ops  tier 1
@@ -47,17 +47,17 @@ then components, then assets, then skills.
 | theme | `index.html`, `components.html`, `design.md`, plus its photos and `PHOTOS.md` when it has them | `./wishthemes/<slug>/` |
 | component | `index.html`, `component.md` | `./wishthemes/<slug>/` |
 | asset | its SVG or raster files and `usage.md` | `./wishthemes/<slug>/` |
-| skill | `SKILL.md` and any extra files | `./.claude/skills/wish-themes/` |
+| skill | `SKILL.md` and any extra files | `./.claude/skills/wishthemes/` |
 
 ```console
-$ npx wish-themes add inventory-warehouse-admin
+$ npx wishthemes add inventory-warehouse-admin
 wishthemes/inventory-warehouse-admin/index.html
 wishthemes/inventory-warehouse-admin/components.html
 wishthemes/inventory-warehouse-admin/design.md
 Added theme inventory-warehouse-admin. Hand design.md to your agent, or open index.html in a browser.
 
-$ npx wish-themes add design-skill
-.claude/skills/wish-themes/SKILL.md
+$ npx wishthemes add design-skill
+.claude/skills/wishthemes/SKILL.md
 ```
 
 - `--dir <path>` installs into exactly that folder instead.
@@ -78,10 +78,10 @@ With one, lists its items. A group is a path prefix (`marketing`,
 (`themes`, `components`, `assets`, `skills`).
 
 ```sh
-npx wish-themes list
-npx wish-themes list dashboards
-npx wish-themes list components --published
-npx wish-themes list assets/spot-vertical
+npx wishthemes list
+npx wishthemes list dashboards
+npx wishthemes list components --published
+npx wishthemes list assets/spot-vertical
 ```
 
 ### `info <slug>`
@@ -92,8 +92,8 @@ where their credits are), and the install command (or the wish link for a
 planned item).
 
 ```sh
-npx wish-themes info inventory-warehouse-admin
-npx wish-themes info T132 --json
+npx wishthemes info inventory-warehouse-admin
+npx wishthemes info T132 --json
 ```
 
 ### `wish "<idea>"`
@@ -103,7 +103,7 @@ when you run it in a terminal. Nothing is posted until you submit the form.
 Upvotes on wishes decide what gets built next.
 
 ```sh
-npx wish-themes wish "Dark pricing page with a feature comparison table"
+npx wishthemes wish "Dark pricing page with a feature comparison table"
 ```
 
 ## For AI agents
@@ -125,15 +125,15 @@ often over 100 KB).
 A typical agent flow:
 
 ```sh
-npx wish-themes search "inventory admin" --json --published   # pick an id
-npx wish-themes add inventory-warehouse-admin                 # fetch the bundle
+npx wishthemes search "inventory admin" --json --published   # pick an id
+npx wishthemes add inventory-warehouse-admin                 # fetch the bundle
 # then read wishthemes/inventory-warehouse-admin/design.md before writing any UI
 ```
 
 Install the agent skill once and your agent learns this flow on its own:
 
 ```sh
-npx wish-themes add design-skill
+npx wishthemes add design-skill
 ```
 
 ## Options
@@ -141,20 +141,20 @@ npx wish-themes add design-skill
 | Option | What it does |
 |---|---|
 | `--json` | Machine-readable output |
-| `--registry <url>` | Use another site origin, such as a local preview at `http://localhost:4321`. Also `WISH_THEMES_REGISTRY`. |
+| `--registry <url>` | Use another site origin, such as a local preview at `http://localhost:4321`. Also `WISHTHEMES_REGISTRY`. |
 | `--no-cache` | Fetch fresh data instead of reading the local cache |
-| `-h`, `--help` | Help, also per command: `wish-themes add --help` |
+| `-h`, `--help` | Help, also per command: `wishthemes add --help` |
 | `-v`, `--version` | Print the version |
 
 ## Cache and offline use
 
 `search`, `list` and `info` read `/registry.json` and `/backlog.json` and keep
-them for 10 minutes in `~/.cache/wish-themes/` (or `$XDG_CACHE_HOME/wish-themes`,
-or `%LOCALAPPDATA%\wish-themes\Cache` on Windows). When the site cannot be
+them for 10 minutes in `~/.cache/wishthemes/` (or `$XDG_CACHE_HOME/wishthemes`,
+or `%LOCALAPPDATA%\wishthemes\Cache` on Windows). When the site cannot be
 reached, the last cached copy is used with a warning, so search keeps working
 offline. `add` needs the network to download files.
 
-Environment overrides: `WISH_THEMES_CACHE_DIR` (folder), `WISH_THEMES_CACHE_TTL`
+Environment overrides: `WISHTHEMES_CACHE_DIR` (folder), `WISHTHEMES_CACHE_TTL`
 (seconds).
 
 ## Safety

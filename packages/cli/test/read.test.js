@@ -107,7 +107,7 @@ test("info shows a component with its files and preview", async (t) => {
   assert.match(text.stdout, /^kind\s+component$/m);
   assert.match(text.stdout, /^group\s+components\/content$/m);
   assert.match(text.stdout, /^preview\s+http:\/\/127\.0\.0\.1:\d+\/component-files\/pricing-table\/index\.html$/m);
-  assert.match(text.stdout, /^install\s+npx wish-themes add pricing-table$/m);
+  assert.match(text.stdout, /^install\s+npx wishthemes add pricing-table$/m);
   const body = JSON.parse((await run("info", "C059", "--json")).stdout);
   assert.equal(body.id, "pricing-table", "a fulfilled backlog id resolves to the component");
   assert.deepEqual(body.files.map((f) => f.name), ["index.html", "component.md"]);
@@ -129,7 +129,7 @@ test("info shows published and planned items; --json parses", async (t) => {
   const theme = await run("info", "inventory-warehouse-admin");
   assert.equal(theme.code, 0, theme.stderr);
   assert.match(theme.stdout, /^status\s+published$/m);
-  assert.match(theme.stdout, /^install\s+npx wish-themes add inventory-warehouse-admin$/m);
+  assert.match(theme.stdout, /^install\s+npx wishthemes add inventory-warehouse-admin$/m);
 
   const planned = JSON.parse((await run("info", "T132", "--json")).stdout);
   assert.equal(planned.status, "planned");
@@ -171,7 +171,7 @@ test("help, version, and usage errors", async (t) => {
   const run = await runner(t);
   const help = await run("--help");
   assert.equal(help.code, 0);
-  assert.match(help.stdout, /Usage: wish-themes <command>/);
+  assert.match(help.stdout, /Usage: wishthemes <command>/);
   assert.doesNotMatch(help.stdout, /—/, "no em dashes in help");
   assert.match((await run("add", "--help")).stdout, /--force/);
   assert.match((await run("--version")).stdout, /^\d+\.\d+\.\d+\n$/);

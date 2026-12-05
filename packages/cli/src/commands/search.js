@@ -9,7 +9,7 @@ export default {
   name: "search",
   aliases: ["find"],
   summary: "Find themes, components, assets and planned use cases",
-  usage: `wish-themes search <query> [--limit <n>] [--published | --planned] [--json]
+  usage: `wishthemes search <query> [--limit <n>] [--published | --planned] [--json]
 
 Ranks published and planned items with the same search the website uses
 (synonyms, field weighting, typo tolerance). Columns: status, id, kind,
@@ -23,13 +23,13 @@ Options:
   --no-cache     skip the local cache and fetch fresh data
 
 Examples:
-  wish-themes search "crm dashboard"
-  wish-themes find login --published
-  wish-themes search "empty state" --json`,
+  wishthemes search "crm dashboard"
+  wishthemes find login --published
+  wishthemes search "empty state" --json`,
 
   async run(ctx, args, opts) {
     const query = args.join(" ").trim();
-    if (!query) throw usageError("search needs a query", 'Example: wish-themes search "pricing page"');
+    if (!query) throw usageError("search needs a query", 'Example: wishthemes search "pricing page"');
     const limit = parseLimit(opts.limit);
 
     // Rank over the full catalog, then filter, so scores match the website.
@@ -47,12 +47,12 @@ Examples:
       return;
     }
     if (!shown.length) {
-      ctx.out.note(`No matches for "${query}". Wish for it: wish-themes wish "${query}"`);
+      ctx.out.note(`No matches for "${query}". Wish for it: wishthemes wish "${query}"`);
       return;
     }
     for (const line of itemRows(shown.map((r) => r.item), ctx.out.paint)) ctx.out.line(line);
     const more = matches.length > shown.length ? ` (${matches.length - shown.length} more: --limit 0)` : "";
-    ctx.out.note(`${shown.length} of ${matches.length}${more}. Next: wish-themes add <id>, or wish-themes info <id>`);
+    ctx.out.note(`${shown.length} of ${matches.length}${more}. Next: wishthemes add <id>, or wishthemes info <id>`);
   },
 };
 

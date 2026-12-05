@@ -203,16 +203,34 @@ test("catalog keeps planned items one switch away, with counts that match", () =
   assert.equal(Number(plan[1]), planned, "Planned count");
 });
 
-// npm may refuse the second package name as too similar to `wish-themes`, so
-// built copy must only ever show `npx wish-themes ...`.
-test("built copy only shows the `npx wish-themes` command", () => {
+// The package was first planned as `wish-themes`. One name only: the old
+// spelling must not come back in any built page or agent file.
+test("built copy never shows the retired `wish-themes` name", () => {
   const offenders = [];
   for (const file of walk(DIST)) {
     const rel = relative(DIST, file);
-    if (rel.startsWith("theme-files") || !/\.(html|txt|md|json)$/.test(file)) continue;
-    if (/npx\s+wishthemes\b/.test(readFileSync(file, "utf8"))) offenders.push(rel);
+    if (/^(theme|component|asset)-files/.test(rel) || !/\.(html|txt|md|json)$/.test(file)) continue;
+    if (/wish-themes\b/.test(readFileSync(file, "utf8"))) offenders.push(rel);
   }
-  assert.deepEqual(offenders, [], "files showing `npx wishthemes`");
+  assert.deepEqual(offenders, [], "files showing `wish-themes`");
+});
+
+// An agent acts on what it reads. While the npm name is unclaimed, `npx
+// wishthemes` would run whoever publishes it first, so no file written for
+// agents (.txt, .md, .json) may print a runnable command until
+// CLI_PUBLISHED is true. Pages for people show it beside a "soon" label.
+test("agent files print no npx command while the CLI is unpublished", () => {
+  const config = readFileSync("src/config/site.ts", "utf8");
+  const flag = config.match(/export const CLI_PUBLISHED = (true|false);/);
+  assert.ok(flag, "CLI_PUBLISHED found in src/config/site.ts");
+  if (flag[1] === "true") return;
+  const offenders = [];
+  for (const file of walk(DIST)) {
+    const rel = relative(DIST, file);
+    if (/^(theme|component|asset)-files/.test(rel) || !/\.(txt|md|json)$/.test(file)) continue;
+    if (/npx\s+(-y\s+)?wishthemes\b/.test(readFileSync(file, "utf8"))) offenders.push(rel);
+  }
+  assert.deepEqual(offenders, [], "agent files showing `npx wishthemes` before it is published");
 });
 
 // Themes ship photographs as photo-*.webp beside index.html, credited in

@@ -25,7 +25,7 @@ Everything is generated at build time from the content collections through `load
 | `/registry.json` v1.3 | `src/pages/registry.json.ts` | 126 KB, about 32k tokens (15 KB gzipped) | Every published theme, component, asset and skill, with absolute file URLs |
 | `/backlog.json` | `src/pages/backlog.json.ts` | 57 KB | Every planned item, with its wish link |
 | `/skills/design-skill/SKILL.md` | `skills/design-skill/SKILL.md` | 6 KB | Teaches an agent to find an item and use it well |
-| `wish-themes` CLI | `packages/cli/` | `search --json --limit 3` 3.7 KB, `info --json` 1.7 KB, `list --json` 3.1 KB | `search`, `info`, `add`, `list`, `wish`; reads the registry and backlog, caches them for 10 minutes. Built and tested, **not published to npm** |
+| `wishthemes` CLI | `packages/cli/` | `search --json --limit 3` 3.7 KB, `info --json` 1.7 KB, `list --json` 3.1 KB | `search`, `info`, `add`, `list`, `wish`; reads the registry and backlog, caches them for 10 minutes. Built and tested, **not published to npm** |
 | Per-item files | `/theme-files/<slug>/…` and siblings | theme `index.html` 55 to 248 KB (median 101 KB), `design.md` 11 to 30 KB | The design itself |
 
 Sizes were measured on the build of 2026-12-05 with `gitignored/surface-sizes.mjs` and the CLI against a local preview.
@@ -36,7 +36,7 @@ Sizes were measured on the build of 2026-12-05 with `gitignored/surface-sizes.mj
 2. **There is no small page for one item.** A fetch-only agent that has picked a theme has nowhere to read just that theme's files, tags and photo notes. The only complete source is the whole registry.
 3. **The skill sent agents to the registry first.** 126 KB of JSON to choose one of 51 items. (Corrected on 2026-12-05: the skill now starts at `/llms.txt` and tells agents with a shell to query the registry instead of reading it.)
 4. **The cheapest path is not available.** The CLI answers a search in under 4 KB and `add` puts files on disk without reading them, but it is not on npm.
-5. **The npm name is unclaimed.** `npm view wish-themes` returned 404 on 2026-12-05. Until the owner publishes, any text that tells an agent to run `npx wish-themes` is an instruction to run whatever a stranger publishes under that name. (Corrected on 2026-12-05 for the agent-facing text: `/llms.txt` and `SKILL.md` no longer show a runnable command while `CLI_PUBLISHED` is false. The human pages still show the command with a "soon" label; the real fix is to publish.)
+5. **The npm name is unclaimed.** `npm view wishthemes` returned 404 on 2026-12-05. Until the owner publishes, any text that tells an agent to run `npx wishthemes` is an instruction to run whatever a stranger publishes under that name. (Corrected on 2026-12-05 for the agent-facing text: `/llms.txt` and `SKILL.md` no longer show a runnable command while `CLI_PUBLISHED` is false. The human pages still show the command with a "soon" label; the real fix is to publish.)
 6. **Nothing tells an agent how big a file is.** A theme's `index.html` is 100 KB at the median. An agent that fetches it into context has spent about 25k tokens before it writes a line.
 7. **The contract was implicit.** The CLI already reads the registry tolerantly (unknown fields ignored, missing ones defaulted, a warning on a newer major version), but the rule was only in code.
 
@@ -56,7 +56,7 @@ flowchart TD
   S[skills/design-skill/SKILL.md] --> K["/skills/design-skill/SKILL.md"]
 
   I --> M --> F
-  R --> CLI[wish-themes CLI]
+  R --> CLI[wishthemes CLI]
   B --> CLI
   CLI --> F
 
@@ -80,7 +80,7 @@ flowchart TD
 
 The same three lines appear in `/llms.txt` and in the skill, so an agent finds them whichever way it arrives.
 
-1. **You can run commands and the CLI is published:** `npx wish-themes search "<need>" --json`, then `npx wish-themes add <slug>`, then read the files from disk.
+1. **You can run commands and the CLI is published:** `npx wishthemes search "<need>" --json`, then `npx wishthemes add <slug>`, then read the files from disk.
 2. **You can only fetch:** read `/llms.txt`, pick an item, read its `.md` page, then fetch the files it lists.
 3. **You are a program:** read `/registry.json`.
 
@@ -136,7 +136,7 @@ The spec asks for a markdown version of a page at the same URL with `.md` append
 
 ## Use it
 
-Read design.md first for the system, then the parts of index.html you need. With a shell: `npx wish-themes add erp-admin-dashboard`.
+Read design.md first for the system, then the parts of index.html you need. With a shell: `npx wishthemes add erp-admin-dashboard`.
 ```
 
 The file sizes are the point: they let an agent decide to download a 118 KB page to disk and read parts of it, instead of fetching it whole.
@@ -173,7 +173,7 @@ When the CLI is published, the routing line in `/llms.txt` changes and every ins
 
 | Step | Who | Why this order |
 |---|---|---|
-| 1. Publish `wish-themes` to npm and set `CLI_PUBLISHED = true` | Owner | Closes the unclaimed-name risk and opens the cheapest path. Nothing else depends on it, and it is the only step that removes a real hazard. |
+| 1. Publish `wishthemes` to npm and set `CLI_PUBLISHED = true` | Owner | Closes the unclaimed-name risk and opens the cheapest path. Nothing else depends on it, and it is the only step that removes a real hazard. |
 | 2. Item `.md` pages, `rel="alternate"` links, registry `bytes` and `markdown` fields (registry 1.4) | Atlas | Additive. Nothing that exists changes. |
 | 3. Compact `/llms.txt` with the 30 KB check | Atlas | Only after step 2, because the item lines need the `.md` pages to link to. This is the one step that changes an existing public file. |
 | 4. Point the skill's fetch-only path at the item pages | Atlas | After step 3 has been live for a release. |
