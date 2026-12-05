@@ -25,6 +25,27 @@ links:
 featured: true
 order: 8
 date: "2026-12-03"
+inside:
+  unit: sections
+  scheme: dark
+  parts:
+    - name: "Lee Wave"
+      what: "Key art over snow ranges with a wishlist button, a trailer button that opens a placeholder dialog, and a patch card."
+    - name: "The game"
+      what: "Four mechanics, each a photograph with HUD readouts and a table of figures; the third adds the 300.5 km task card."
+    - name: "Screenshots"
+      what: "Six captures under an HTML flight display. Open one in a lightbox; arrow keys step through, Escape closes."
+    - name: "Editions"
+      what: "Standard $24.99, Deluxe $34.99 and Founder's Pack $49.99 with their contents; each button shows a store-link notice."
+    - name: "Specs"
+      what: "Controls, head tracking, offline play and languages, with Minimum and Recommended hardware tabs (arrow keys work)."
+    - name: "Roadmap"
+      what: "Six dated milestones marked shipped, next or planned, notes for patch 0.6.2, and two older patches that expand."
+    - name: "Press"
+      what: "Three preview quotes, one set large, each with its outlet and the test build it covered."
+    - name: "Flight notes"
+      what: "Email, platform and a closed-test box. An empty or incomplete address is refused; a valid one shows a confirmation."
+  notIncluded: "Store pages, a trailer video and a mailing backend: wishlist buttons show a notice, the trailer opens a placeholder. Photographs stand in for captures; press kit and legal links are placeholders."
 ---
 
 For an indie game heading into Early Access that needs a wishlist page, editions, specs and a roadmap players can scan in one pass.

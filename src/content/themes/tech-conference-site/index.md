@@ -25,6 +25,27 @@ links:
 featured: true
 date: "2026-12-03"
 backlogId: "T073"
+inside:
+  unit: sections
+  scheme: light
+  parts:
+    - name: "Joinery 2027"
+      what: "Hall photograph, dates and city, ticket and programme buttons, and a Thursday morning card that jumps to each talk."
+    - name: "One track"
+      what: "Why the conference keeps one room, and four figures from 2026: attendees, countries, talk rating, designer split."
+    - name: "Speakers"
+      what: "Ten portraits with day, time and talk. Select one for a side panel with bio and abstract; step on or go to the talk."
+    - name: "Programme"
+      what: "Thursday and Friday tabs (arrow keys work), each slot with time, length and type; a speaker name opens their panel."
+    - name: "Tickets"
+      what: "Regular €590, Team €520 from five, Indie €290 up to two: set quantities for a live order total with 21% VAT."
+    - name: "Venue"
+      what: "Dark band with a hall photograph, the address with a copy button, and train, tram, bike, car and hotel notes."
+    - name: "FAQ"
+      what: "Code of conduct with three rules and a report address, beside seven questions that open to their answers."
+    - name: "Programme news"
+      what: "Email sign-up that refuses an empty or incomplete address and confirms with the address given."
+  notIncluded: "Ticket checkout and payment, speaker pages, a call for papers and a mailing backend. Continue to checkout, Privacy and Terms of sale are placeholders; the sign-up confirms in the page."
 ---
 
 For a conference, meetup or workshop that has to show who is speaking, when, and what a ticket costs, on one page.

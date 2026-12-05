@@ -26,6 +26,17 @@ featured: false
 order: 12
 backlogId: "T162"
 date: "2026-12-04"
+inside:
+  unit: scenes
+  scheme: dark
+  parts:
+    - name: "Teaser"
+      what: "12 s, 360 frames in five beats: a hook, the Iron-Slip Teapot, the Oak Table Mug, a 42-vessel numbered run, an end card."
+    - name: "Kinetic Tip"
+      what: "10 s, 300 frames on bone linen: a hook, three buyer checks in kinetic type with word-by-word captions, an end card."
+    - name: "Before & After"
+      what: "14 s, 420 frames: a hook, throwing and trimming steps, a wipe from raw clay to the fired pot, an open studio end card."
+  notIncluded: "Audio, an editor and a download button: copy and timing are edited in the HTML, and MP4 comes from the Playwright and ffmpeg script in export.md. Photographs stand in for footage."
 ---
 
 For a small brand that wants short vertical videos with a hook in the first second, captions as real text, a product moment and an end card, built in HTML so the copy and timing stay editable.
