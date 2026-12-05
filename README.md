@@ -19,7 +19,7 @@ Use Wish Themes (https://wishthemes.com), a free library of designs written for 
 That's all. Your AI picks a design that fits what you're making and builds it for you. To choose one yourself, browse **[wishthemes.com](https://wishthemes.com)**.
 
 <!-- counts:start -->
-**Published so far:** 41 themes (including 1 slide deck and 1 motion template), 69 UI components and 57 asset sets.
+**Published so far:** 42 themes (including 1 slide deck and 1 motion template), 69 UI components and 57 asset sets.
 <!-- counts:end -->
 
 [Website](https://wishthemes.com) · [Catalog](https://wishthemes.com/catalog) · [Wishlist](https://wishthemes.com/wishlist) · [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)
@@ -68,34 +68,35 @@ Every brand, person and company in a theme is invented. The photographs are real
 <tr>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/hotel-software-landing"><img src="src/content/themes/hotel-software-landing/thumbnail.png" alt="Fanlight: Hotel Software Landing"></a><br><b>Fanlight</b><br>Hotel Software Landing</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/crm-dashboard"><img src="src/content/themes/crm-dashboard/thumbnail.png" alt="Ferrule CRM: CRM Dashboard"></a><br><b>Ferrule CRM</b><br>CRM Dashboard</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/ai-receptionist-landing"><img src="src/content/themes/ai-receptionist-landing/thumbnail.png" alt="Hollin: AI Receptionist Landing"></a><br><b>Hollin</b><br>AI Receptionist Landing</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/yarn-shop-category"><img src="src/content/themes/yarn-shop-category/thumbnail.png" alt="Hnykill: Yarn Shop Category Page"></a><br><b>Hnykill</b><br>Yarn Shop Category Page</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/ai-receptionist-landing"><img src="src/content/themes/ai-receptionist-landing/thumbnail.png" alt="Hollin: AI Receptionist Landing"></a><br><b>Hollin</b><br>AI Receptionist Landing</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/shared-expenses-waitlist"><img src="src/content/themes/shared-expenses-waitlist/thumbnail.png" alt="Huispot: Waiting List Page"></a><br><b>Huispot</b><br>Waiting List Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/tech-conference-site"><img src="src/content/themes/tech-conference-site/thumbnail.png" alt="Joinery: Tech Conference Site"></a><br><b>Joinery</b><br>Tech Conference Site</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/mobile-app-landing"><img src="src/content/themes/mobile-app-landing/thumbnail.png" alt="Lacet: Mobile App Landing"></a><br><b>Lacet</b><br>Mobile App Landing</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/mobile-app-landing"><img src="src/content/themes/mobile-app-landing/thumbnail.png" alt="Lacet: Mobile App Landing"></a><br><b>Lacet</b><br>Mobile App Landing</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/erp-saas-landing"><img src="src/content/themes/erp-saas-landing/thumbnail.png" alt="Millrace: ERP SaaS Landing Page"></a><br><b>Millrace</b><br>ERP SaaS Landing Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/inventory-warehouse-admin"><img src="src/content/themes/inventory-warehouse-admin/thumbnail.png" alt="Morrow: Inventory Admin"></a><br><b>Morrow</b><br>Inventory Admin</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/backup-tool-docs"><img src="src/content/themes/backup-tool-docs/thumbnail.png" alt="Nagamochi: Backup Tool Documentation"></a><br><b>Nagamochi</b><br>Backup Tool Documentation</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/backup-tool-docs"><img src="src/content/themes/backup-tool-docs/thumbnail.png" alt="Nagamochi: Backup Tool Documentation"></a><br><b>Nagamochi</b><br>Backup Tool Documentation</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/newsletter-pricing-page"><img src="src/content/themes/newsletter-pricing-page/thumbnail.png" alt="Pennypost: Newsletter Pricing Page"></a><br><b>Pennypost</b><br>Newsletter Pricing Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/web-analytics-dashboard"><img src="src/content/themes/web-analytics-dashboard/thumbnail.png" alt="Plover: Web Analytics Dashboard"></a><br><b>Plover</b><br>Web Analytics Dashboard</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/app-changelog"><img src="src/content/themes/app-changelog/thumbnail.png" alt="Quietcar: App Changelog"></a><br><b>Quietcar</b><br>App Changelog</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/app-changelog"><img src="src/content/themes/app-changelog/thumbnail.png" alt="Quietcar: App Changelog"></a><br><b>Quietcar</b><br>App Changelog</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/webhook-api-landing"><img src="src/content/themes/webhook-api-landing/thumbnail.png" alt="Redrive: Webhook Delivery Landing"></a><br><b>Redrive</b><br>Webhook Delivery Landing</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/issue-tracker-app"><img src="src/content/themes/issue-tracker-app/thumbnail.png" alt="Shunt: Issue Tracker App"></a><br><b>Shunt</b><br>Issue Tracker App</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/personal-blog"><img src="src/content/themes/personal-blog/thumbnail.png" alt="Slow Sand: Personal Blog"></a><br><b>Slow Sand</b><br>Personal Blog</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/personal-blog"><img src="src/content/themes/personal-blog/thumbnail.png" alt="Slow Sand: Personal Blog"></a><br><b>Slow Sand</b><br>Personal Blog</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/local-news-site"><img src="src/content/themes/local-news-site/thumbnail.png" alt="The Dunvarra Dispatch: Local News Site"></a><br><b>The Dunvarra Dispatch</b><br>Local News Site</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/pos-register"><img src="src/content/themes/pos-register/thumbnail.png" alt="Tillroll: Point of Sale Register"></a><br><b>Tillroll</b><br>Point of Sale Register</td>
-<td width="33%" valign="top"><a href="https://wishthemes.com/themes/hr-saas-landing"><img src="src/content/themes/hr-saas-landing/thumbnail.png" alt="Tussock: HR Software Landing Page"></a><br><b>Tussock</b><br>HR Software Landing Page</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/hr-saas-landing"><img src="src/content/themes/hr-saas-landing/thumbnail.png" alt="Tussock: HR Software Landing Page"></a><br><b>Tussock</b><br>HR Software Landing Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/real-estate-agency-site"><img src="src/content/themes/real-estate-agency-site/thumbnail.png" alt="Vang & Holm: Real Estate Agency Site"></a><br><b>Vang & Holm</b><br>Real Estate Agency Site</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/saas-settings-shell"><img src="src/content/themes/saas-settings-shell/thumbnail.png" alt="Wortlaut: SaaS Settings Shell"></a><br><b>Wortlaut</b><br>SaaS Settings Shell</td>
 </tr>
