@@ -610,8 +610,9 @@ export function tipProblems(dist, slugs) {
     }
     const twin = readFileSync(twinPath, "utf8");
     const bytes = Buffer.byteLength(twin);
-    if (!/^# \S/.test(twin) || /^\s*</.test(twin) || /<\/?(html|body|div)\b/i.test(twin)) {
-      problems.push(`${slug}: the twin is not Markdown (it must start with "# <title>" and hold no HTML)`);
+    // Judged by its start only: a post may show HTML in code, an HTML page never starts with "# ".
+    if (!/^# \S/.test(twin)) {
+      problems.push(`${slug}: the twin is not Markdown (it must start with "# <title>")`);
     }
     if (!twin.includes(`- URL: ${SITE}/tips/${slug}\n`)) problems.push(`${slug}: the twin does not state its page URL`);
     const stated = twin.match(/^- Size: ([^,\n]+)/m)?.[1];
@@ -682,7 +683,7 @@ test("the tip checks catch a missing page, a bad twin and a wrong llms.txt line"
     const alternate = (slug) => `<link rel="alternate" type="text/markdown" href="/tips/${slug}.md">`;
     write("themes/crm-dashboard.md", "# CRM\n");
     write("tips/good/index.html", alternate("good"));
-    write("tips/good.md", twin("good", `See [the card](${SITE}/themes/crm-dashboard.md).\n\n\`\`\`md\n[relative](/inside-code)\n\`\`\``));
+    write("tips/good.md", twin("good", `See [the card](${SITE}/themes/crm-dashboard.md), wrap it in a \`<div>\`.\n\n\`\`\`html\n<div class="card"><a href="/inside-code">[relative](/inside-code)</a></div>\n\`\`\``));
     write("tips/bad/index.html", "<html></html>");
     write("tips/bad.md", twin("bad", `See [a theme](/themes/crm-dashboard), ![chart](chart.svg) and [gone](${SITE}/themes/gone.md).`));
     write("tips/lies.md", `# Lies\n\n- URL: ${SITE}/tips/lies\n- Size: 9 KB, about 2k tokens\n`);
@@ -698,7 +699,7 @@ test("the tip checks catch a missing page, a bad twin and a wrong llms.txt line"
       "lies: no page at /tips/lies",
       `lies: the twin says it is 9 KB, it is ${sizeOf("lies")}`,
       "html: no page at /tips/html",
-      'html: the twin is not Markdown (it must start with "# <title>" and hold no HTML)',
+      'html: the twin is not Markdown (it must start with "# <title>")',
       "html: the twin does not state its page URL",
       `html: the twin says it is undefined, it is ${sizeOf("html")}`,
       "none: no page at /tips/none",
