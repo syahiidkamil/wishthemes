@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table toolbar · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 960px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-tt {
+    container: wt-tt / inline-size;
+    position: relative;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-tt *, .wt-tt *::before, .wt-tt *::after { box-sizing: border-box; }
+  .wt-tt [hidden] { display: none !important; }
+  .wt-tt :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-tt__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Search sits beside the toolbar, not in it: arrow keys inside a text field must move the caret. */
+  .wt-tt__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); }
+  .wt-tt__search { position: relative; display: flex; flex: 1 1 16rem; max-width: 24rem; min-width: 0; }
+  .wt-tt__search svg { position: absolute; top: 50%; left: calc(var(--wt-space) * 2.5); width: 16px; height: 16px; margin-top: -8px; pointer-events: none; fill: none; stroke: var(--wt-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-tt__input {
+    width: 100%;
+    height: 36px;
+    padding: 0 calc(var(--wt-space) * 3) 0 calc(var(--wt-space) * 9);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    transition: border-color var(--wt-duration);
+  }
+  .wt-tt__input::placeholder { color: var(--wt-muted); }
+  .wt-tt__input:hover { border-color: var(--wt-text); }
+
+  .wt-tt__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); }
+  .wt-tt__group { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); }
+  .wt-tt__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration), border-color var(--wt-duration);
+  }
+  .wt-tt__btn:hover:not(:disabled) { background: var(--wt-surface-2); }
+  .wt-tt__btn:disabled { border-color: var(--wt-border); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-tt__btn[aria-expanded="true"] { background: var(--wt-surface-2); }
+  .wt-tt__btn--quiet { border-color: transparent; background: transparent; }
+  .wt-tt__btn--primary { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); }
+  .wt-tt__btn--primary:hover:not(:disabled) { background: var(--wt-accent); text-decoration: underline; }
+  .wt-tt__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-tt__badge { min-width: 20px; padding: 0 calc(var(--wt-space) * 1.5); border-radius: var(--wt-radius-sm); background: var(--wt-accent); color: var(--wt-on-accent); font-size: 12px; line-height: 20px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* Density: three toggle buttons in one box. Pressed is a tint and a heavier icon, not colour alone. */
+  .wt-tt__group .wt-tt__btn { min-width: 36px; padding: 0 calc(var(--wt-space) * 2); border: 0; border-radius: 0; }
+  .wt-tt__group .wt-tt__btn:first-child { border-radius: calc(var(--wt-radius) - 1px) 0 0 calc(var(--wt-radius) - 1px); }
+  .wt-tt__group .wt-tt__btn:last-child { border-radius: 0 calc(var(--wt-radius) - 1px) calc(var(--wt-radius) - 1px) 0; }
+  .wt-tt__group .wt-tt__btn + .wt-tt__btn { border-left: 1px solid var(--wt-border); }
+  .wt-tt__group .wt-tt__btn:focus-visible { outline-offset: -2px; }
+  .wt-tt__group .wt-tt__btn[aria-pressed="true"] { background: var(--wt-surface-2); }
+  .wt-tt__group .wt-tt__btn[aria-pressed="true"] svg { stroke-width: 2.4; }
+  .wt-tt__group .wt-tt__btn { position: relative; }
+  .wt-tt__group .wt-tt__btn[aria-pressed="true"]::after { content: ""; position: absolute; inset: auto calc(var(--wt-space) * 2) -1px; height: 2px; background: var(--wt-accent); }
+
+  /* Popups: one small shadow, the only one in the component. */
+  .wt-tt__pop { position: relative; }
+  .wt-tt__menu,
+  .wt-tt__panel {
+    position: absolute;
+    z-index: 5;
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius);
+    background: var(--wt-surface);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--wt-text) 12%, transparent);
+  }
+  .wt-tt__menu { top: calc(100% + 4px); right: 0; min-width: 12rem; margin: 0; padding: var(--wt-space); list-style: none; }
+  .wt-tt__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 3);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 2.5);
+    border-radius: var(--wt-radius-sm);
+    cursor: pointer;
+  }
+  .wt-tt__item:hover, .wt-tt__item:focus { background: var(--wt-surface-2); outline: none; }
+  .wt-tt__item:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+  .wt-tt__item[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; }
+  .wt-tt__hint { color: var(--wt-muted); font-size: 12px; }
+
+  .wt-tt__panel { top: 44px; right: 0; width: min(24rem, 100%); padding: calc(var(--wt-space) * 4); }
+  .wt-tt__panel fieldset { min-width: 0; margin: 0 0 calc(var(--wt-space) * 4); padding: 0; border: 0; }
+  .wt-tt__panel legend { padding: 0; margin-bottom: calc(var(--wt-space) * 1); font-weight: 600; }
+  .wt-tt__option { display: flex; align-items: center; gap: calc(var(--wt-space) * 2.5); min-height: 36px; cursor: pointer; }
+  .wt-tt__option input { width: 16px; height: 16px; margin: 0; accent-color: var(--wt-accent); }
+  .wt-tt__option span:last-child { margin-left: auto; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-tt__panel-foot { display: flex; justify-content: space-between; gap: calc(var(--wt-space) * 2); }
+  /* Column picker: the same panel, narrower. The row header's own row is locked, so its box is disabled and says why. */
+  .wt-tt__panel--columns { width: min(17rem, 100%); }
+  .wt-tt__col { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 36px; }
+  .wt-tt__col label { display: flex; flex: 1; align-items: center; gap: calc(var(--wt-space) * 2.5); min-width: 0; min-height: inherit; cursor: pointer; }
+  .wt-tt__col input { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--wt-accent); }
+  .wt-tt__col input:disabled, .wt-tt__col input:disabled + span { cursor: default; }
+
+  /* Applied filters, as chips that can be taken off one by one. */
+  .wt-tt__chips { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); margin: calc(var(--wt-space) * 3) 0 0; padding: 0; list-style: none; }
+  .wt-tt__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 28px;
+    padding: 0 calc(var(--wt-space) * 2) 0 calc(var(--wt-space) * 2.5);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius-sm);
+    background: var(--wt-surface);
+    color: var(--wt-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .wt-tt__chip:hover { background: var(--wt-surface-2); }
+  .wt-tt__chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .wt-tt__count { margin: calc(var(--wt-space) * 3) 0 calc(var(--wt-space) * 2); color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+
+  /* The table it acts on. Density is a data attribute on the table, so any table can take it. */
+  .wt-tt__scroll { overflow-x: auto; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+  .wt-tt__table { width: 100%; border-collapse: collapse; }
+  .wt-tt__table th,
+  .wt-tt__table td { padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); text-align: left; vertical-align: middle; transition: padding var(--wt-duration); }
+  .wt-tt__table thead th { border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); font-weight: 600; white-space: nowrap; }
+  /* Rules go above each body row and merge with the header's, so the last row that is showing never doubles the box's own
+     border, whichever rows a filter hides. They apply to every cell of the row, the row header (th) included. */
+  .wt-tt__table tbody tr > * { border-top: 1px solid var(--wt-border); }
+  .wt-tt__table tbody tr:hover > * { background: var(--wt-surface-2); }
+  .wt-tt__table .wt-tt__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-tt__table[data-density="compact"] th, .wt-tt__table[data-density="compact"] td { padding-block: var(--wt-space); }
+  .wt-tt__table[data-density="comfortable"] th, .wt-tt__table[data-density="comfortable"] td { padding-block: calc(var(--wt-space) * 4); }
+  .wt-tt__none td { padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 4); text-align: center; color: var(--wt-muted); }
+  .wt-tt__none button { margin-left: calc(var(--wt-space) * 2); }
+
+  @container wt-tt (max-width: 559px) {
+    .wt-tt__search { flex-basis: 100%; max-width: none; }
+    .wt-tt__input, .wt-tt__btn { min-height: 44px; height: 44px; }
+    .wt-tt__option, .wt-tt__col { min-height: 44px; }
+    .wt-tt__group .wt-tt__btn { min-width: 44px; }
+    .wt-tt__panel { left: 0; right: 0; width: auto; }
+    .wt-tt__chip { min-height: 36px; }
+    .wt-tt__item { min-height: 44px; }
+    .wt-tt__table th, .wt-tt__table td { white-space: nowrap; }
+  }
+  /* A finger needs 44px whatever the width: chips are 28px for a mouse, 36px in a narrow box, 44px on a touch screen. */
+  @media (pointer: coarse) {
+    .wt-tt__chip { min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .wt-tt__group .wt-tt__btn[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Table toolbar</h1>
+      <p>Search, filters, columns, row density and export for a table. The tools are one toolbar with one Tab stop and arrow keys; the filters and the column picker follow the disclosure pattern, and the export menu the menu button pattern.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="main-slot">
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License. The three density icons are original. -->
+      <section class="wt-tt" data-wt-toolbar data-noun="customer" data-export-name="customers" data-now="2026-12-05" data-density="default">
+        <div class="wt-tt__row">
+          <div class="wt-tt__search">
+            <label class="wt-tt__sr" for="customer-search">Search customers</label>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>
+            <input class="wt-tt__input" id="customer-search" type="search" data-search placeholder="Search customers" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="wt-tt__toolbar" role="toolbar" aria-label="Table tools" aria-controls="customer-table">
+            <button type="button" class="wt-tt__btn" data-item data-tool="filters" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z"/></svg>
+              Filters<span class="wt-tt__badge" data-filter-count hidden></span>
+            </button>
+            <button type="button" class="wt-tt__btn" data-item data-tool="columns" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M12 4l0 16"/></svg>
+              Columns<span class="wt-tt__badge" data-column-count hidden></span>
+            </button>
+            <div class="wt-tt__group" role="group" aria-label="Row density">
+              <button type="button" class="wt-tt__btn" data-item data-density="compact" aria-pressed="false" aria-label="Compact" title="Compact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M5 8h14M5 12h14M5 16h14M5 20h14"/></svg></button>
+              <button type="button" class="wt-tt__btn" data-item data-density="default" aria-pressed="true" aria-label="Default" title="Default"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h14M5 15h14M5 20h14"/></svg></button>
+              <button type="button" class="wt-tt__btn" data-item data-density="comfortable" aria-pressed="false" aria-label="Comfortable" title="Comfortable"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button>
+            </div>
+            <div class="wt-tt__pop">
+              <button type="button" class="wt-tt__btn" data-item data-tool="export" aria-haspopup="menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg>
+                Export
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>
+              </button>
+              <ul class="wt-tt__menu" role="menu" aria-label="Export" hidden>
+                <li class="wt-tt__item" role="menuitem" tabindex="-1" data-export="csv">Export as CSV<span class="wt-tt__hint">.csv</span></li>
+                <li class="wt-tt__item" role="menuitem" tabindex="-1" data-export="json">Export as JSON<span class="wt-tt__hint">.json</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="wt-tt__panel" role="group" aria-label="Filters" data-panel hidden>
+          <fieldset data-filter="status">
+            <legend>Status</legend>
+            <label class="wt-tt__option"><input type="checkbox" value="Active"><span>Active</span><span data-n></span></label>
+            <label class="wt-tt__option"><input type="checkbox" value="Trial"><span>Trial</span><span data-n></span></label>
+            <label class="wt-tt__option"><input type="checkbox" value="Past due"><span>Past due</span><span data-n></span></label>
+            <label class="wt-tt__option"><input type="checkbox" value="Cancelled"><span>Cancelled</span><span data-n></span></label>
+          </fieldset>
+          <fieldset data-filter="plan">
+            <legend>Plan</legend>
+            <label class="wt-tt__option"><input type="checkbox" value="Starter"><span>Starter</span><span data-n></span></label>
+            <label class="wt-tt__option"><input type="checkbox" value="Studio"><span>Studio</span><span data-n></span></label>
+            <label class="wt-tt__option"><input type="checkbox" value="Business"><span>Business</span><span data-n></span></label>
+          </fieldset>
+          <div class="wt-tt__panel-foot">
+            <button type="button" class="wt-tt__btn wt-tt__btn--quiet" data-clear-filters>Clear filters</button>
+            <button type="button" class="wt-tt__btn wt-tt__btn--primary" data-close-panel>Done</button>
+          </div>
+        </div>
+
+        <!-- The script fills the list from the table's header cells: one box each, the first one locked on. -->
+        <div class="wt-tt__panel wt-tt__panel--columns" data-columns-panel hidden>
+          <fieldset data-columns>
+            <legend>Show columns</legend>
+          </fieldset>
+          <div class="wt-tt__panel-foot">
+            <button type="button" class="wt-tt__btn wt-tt__btn--quiet" data-show-columns>Show all</button>
+            <button type="button" class="wt-tt__btn wt-tt__btn--primary" data-close-columns>Done</button>
+          </div>
+        </div>
+
+        <ul class="wt-tt__chips" aria-label="Applied filters" data-chips hidden></ul>
+        <p class="wt-tt__count" data-count></p>
+
+        <div class="wt-tt__scroll">
+          <table class="wt-tt__table" id="customer-table" data-density="default">
+            <caption class="wt-tt__sr">Customers</caption>
+            <thead>
+              <tr><th scope="col">Customer</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col" class="wt-tt__num">MRR</th><th scope="col">Customer since</th></tr>
+            </thead>
+            <tbody>
+              <tr data-status="Active" data-plan="Studio"><th scope="row">Northfield Ceramics</th><td>Studio</td><td>Active</td><td class="wt-tt__num" data-value="129">£129.00</td><td>12 Mar 2024</td></tr>
+              <tr data-status="Active" data-plan="Business"><th scope="row">Halden Lift Services</th><td>Business</td><td>Active</td><td class="wt-tt__num" data-value="449">£449.00</td><td>3 Jun 2023</td></tr>
+              <tr data-status="Active" data-plan="Starter"><th scope="row">Bramble Street Books</th><td>Starter</td><td>Active</td><td class="wt-tt__num" data-value="29">£29.00</td><td>21 Jan 2025</td></tr>
+              <tr data-status="Trial" data-plan="Studio"><th scope="row">Quayside Sailmakers</th><td>Studio</td><td>Trial</td><td class="wt-tt__num" data-value="0">£0.00</td><td>24 Nov 2026</td></tr>
+              <tr data-status="Past due" data-plan="Business"><th scope="row">Oakhollow Veterinary Clinic</th><td>Business</td><td>Past due</td><td class="wt-tt__num" data-value="449">£449.00</td><td>9 Sep 2022</td></tr>
+              <tr data-status="Active" data-plan="Starter"><th scope="row">Copperleaf Florists</th><td>Starter</td><td>Active</td><td class="wt-tt__num" data-value="29">£29.00</td><td>17 Apr 2025</td></tr>
+              <tr data-status="Active" data-plan="Studio"><th scope="row">Ridgeway Print Cooperative</th><td>Studio</td><td>Active</td><td class="wt-tt__num" data-value="129">£129.00</td><td>30 Oct 2024</td></tr>
+              <tr data-status="Cancelled" data-plan="Studio"><th scope="row">Marisol Tile Works</th><td>Studio</td><td>Cancelled</td><td class="wt-tt__num" data-value="0">£0.00</td><td>5 Feb 2024</td></tr>
+              <tr data-status="Active" data-plan="Business"><th scope="row">Tern Harbour Ferries</th><td>Business</td><td>Active</td><td class="wt-tt__num" data-value="449">£449.00</td><td>14 Aug 2021</td></tr>
+              <tr data-status="Past due" data-plan="Starter"><th scope="row">Kestrel Hill Dairy</th><td>Starter</td><td>Past due</td><td class="wt-tt__num" data-value="29">£29.00</td><td>2 Jul 2025</td></tr>
+              <tr data-status="Active" data-plan="Business"><th scope="row">Juniper and Vale Architects</th><td>Business</td><td>Active</td><td class="wt-tt__num" data-value="449">£449.00</td><td>11 Nov 2023</td></tr>
+              <tr data-status="Trial" data-plan="Studio"><th scope="row">Lowmoor Climbing Wall</th><td>Studio</td><td>Trial</td><td class="wt-tt__num" data-value="0">£0.00</td><td>1 Dec 2026</td></tr>
+              <tr data-status="Active" data-plan="Studio"><th scope="row">Pell Street Dental</th><td>Studio</td><td>Active</td><td class="wt-tt__num" data-value="129">£129.00</td><td>19 May 2024</td></tr>
+              <tr data-status="Cancelled" data-plan="Starter"><th scope="row">Cobalt Yard Brewing</th><td>Starter</td><td>Cancelled</td><td class="wt-tt__num" data-value="0">£0.00</td><td>28 Sep 2025</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="wt-tt__sr" role="status" aria-live="polite" data-live></div>
+      </section>
+      <!-- component: end -->
+    </div>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example is the same toolbar over the same fourteen customers, started in a different state. Try the arrow keys on the tools, open Filters and Export, and export what you see.</p>
+
+      <section class="spec-state" aria-labelledby="st-filtered">
+        <h3 id="st-filtered">Filtered, with chips</h3>
+        <p>Status Past due and Active, plan Business. Values within a group are alternatives, groups narrow each other. Each applied filter is a chip that takes itself off.</p>
+        <div data-clone data-preset="status=Past due,Active;plan=Business"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-none">
+        <h3 id="st-none">No results</h3>
+        <p>A search that matches nothing keeps the table's header and says so in the table, with a way back. Export is disabled because there is nothing to export.</p>
+        <div data-clone data-preset="query=zzz"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">An empty table</h3>
+        <p>No rows at all: search and Export are disabled, and there is no count to announce.</p>
+        <div data-clone data-preset="empty"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-dense">
+        <h3 id="st-dense">Comfortable density</h3>
+        <p>The same data with room to breathe. Density is a data attribute on the table, so it also works on a table the toolbar does not own.</p>
+        <div data-clone data-preset="density=comfortable"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-columns">
+        <h3 id="st-columns">Columns hidden</h3>
+        <p>Plan and Customer since are off. The Columns button counts what is hidden, the table and its no-results row follow, and an export carries only the columns showing. The first column is the row header and stays.</p>
+        <div data-clone data-preset="hide=Plan,Customer since"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>Search takes its own row, the tools wrap, targets grow to 44px, the filter panel spans the width, and the table scrolls sideways inside its box.</p>
+        <div class="spec-narrow"><div data-clone data-preset="density=compact"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Specimen only: copy the live toolbar into each state slot, with its start state, before the component starts.
+  (() => {
+    const source = document.querySelector("#main-slot .wt-tt");
+    document.querySelectorAll("[data-clone]").forEach((slot, i) => {
+      const copy = source.cloneNode(true);
+      copy.querySelector("#customer-search").id = `search-${i}`;
+      copy.querySelector("label[for]").htmlFor = `search-${i}`;
+      copy.querySelector("#customer-table").id = `table-${i}`;
+      copy.querySelector("[role='toolbar']").setAttribute("aria-controls", `table-${i}`);
+      copy.dataset.preset = slot.dataset.preset;
+      if (slot.dataset.preset === "empty") copy.querySelector("tbody").replaceChildren();
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const DENSITIES = ["compact", "default", "comfortable"];
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const fold = (value) => String(value).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const xIcon = () => {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", "M18 6l-12 12M6 6l12 12");
+      svg.append(path);
+      return svg;
+    };
+
+    /** A cell for a spreadsheet: quote what needs it, and defuse text that a spreadsheet would run as a formula. */
+    function csvCell(value) {
+      let text = String(value);
+      if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+      return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+
+    class TableToolbar {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-tt-${++instanceCount}`;
+        this.noun = root.dataset.noun || "row";
+        this.nouns = root.dataset.nounPlural || `${this.noun}s`;
+        this.exportName = root.dataset.exportName || "export";
+        this.today = root.dataset.now || new Date().toISOString().slice(0, 10);
+        const q = (selector) => root.querySelector(selector);
+        this.table = q(".wt-tt__table");
+        this.search = q("[data-search]");
+        this.toolbar = q("[role='toolbar']");
+        this.items = [...this.toolbar.querySelectorAll("[data-item]")];
+        this.filterBtn = q("[data-tool='filters']");
+        this.badge = q("[data-filter-count]");
+        this.panel = q("[data-panel]");
+        this.exportBtn = q("[data-tool='export']");
+        this.menu = q(".wt-tt__menu");
+        this.chips = q("[data-chips]");
+        this.count = q("[data-count]");
+        this.live = q("[data-live]");
+        this.densityBtns = [...root.querySelectorAll("[data-density]")].filter((b) => b.tagName === "BUTTON");
+        this.menuItems = [...this.menu.querySelectorAll("[role='menuitem']")];
+        this.rows = [...this.table.tBodies[0].rows];
+        this.headCells = [...this.table.tHead.rows[0].cells];
+        this.columnLabels = this.headCells.map((cell) => cell.textContent.trim());
+        this.columns = this.headCells.length; // the columns showing; the no-results row spans them
+        this.columnsBtn = q("[data-tool='columns']");
+        this.columnBadge = q("[data-column-count]");
+        this.columnsPanel = q("[data-columns-panel]");
+        this.query = "";
+        this.density = "default";
+        this.current = 0;
+        this.visible = this.rows.length;
+        // Two disclosure panels share one set of rules: one open at a time, each hangs under its own button.
+        this.panels = [
+          { btn: this.filterBtn, el: this.panel },
+          { btn: this.columnsBtn, el: this.columnsPanel },
+        ];
+
+        this.panel.id = `${this.uid}-panel`;
+        this.columnsPanel.id = `${this.uid}-columns`;
+        this.menu.id = `${this.uid}-menu`;
+        this.filterBtn.setAttribute("aria-controls", this.panel.id);
+        this.columnsBtn.setAttribute("aria-controls", this.columnsPanel.id);
+        this.exportBtn.setAttribute("aria-controls", this.menu.id);
+        this.menu.setAttribute("aria-labelledby", (this.exportBtn.id ||= `${this.uid}-export`));
+        this.fillCounts();
+        this.buildColumns();
+        this.bind();
+        this.applyPreset(root.dataset.preset);
+        this.setDensity(root.dataset.density || this.table.dataset.density || "default", false);
+        this.setColumns();
+        this.apply({ announce: false });
+        this.roving(0);
+      }
+
+      /* ---------- Wiring ---------- */
+
+      bind() {
+        this.search.addEventListener("input", () => { this.query = this.search.value; this.debounced(); });
+        // One Tab stop, arrow keys between the tools. The search field is outside the toolbar on purpose.
+        this.toolbar.addEventListener("keydown", (event) => this.onToolbarKey(event));
+        this.toolbar.addEventListener("focusin", (event) => {
+          const i = this.enabledItems().indexOf(event.target.closest("[data-item]"));
+          if (i >= 0) this.roving(i);
+        });
+        this.panels.forEach((panel) => {
+          panel.btn.addEventListener("click", () => (panel.el.hidden ? this.openPanel(panel) : this.closePanel(panel, true)));
+          // Escape inside the panel puts focus back on its button; Escape on the button itself just closes it.
+          panel.el.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); this.closePanel(panel, true); } });
+          panel.btn.addEventListener("keydown", (event) => { if (event.key === "Escape" && !panel.el.hidden) { event.stopPropagation(); this.closePanel(panel, false); } });
+        });
+        this.panel.addEventListener("change", () => this.apply());
+        this.root.querySelector("[data-close-panel]").addEventListener("click", () => this.closePanel(this.panels[0], true));
+        this.root.querySelector("[data-clear-filters]").addEventListener("click", () => this.clearFilters());
+        this.columnsPanel.addEventListener("change", (event) => this.onColumnChange(event.target));
+        this.root.querySelector("[data-close-columns]").addEventListener("click", () => this.closePanel(this.panels[1], true));
+        this.root.querySelector("[data-show-columns]").addEventListener("click", () => this.showAllColumns());
+        this.densityBtns.forEach((b) => b.addEventListener("click", () => this.setDensity(b.dataset.density)));
+        this.exportBtn.addEventListener("click", () => (this.menu.hidden ? this.openMenu() : this.closeMenu(true)));
+        this.exportBtn.addEventListener("keydown", (event) => {
+          if (event.key === "ArrowDown") { event.preventDefault(); this.openMenu(0); }
+          else if (event.key === "ArrowUp") { event.preventDefault(); this.openMenu(-1); }
+        });
+        this.menu.addEventListener("keydown", (event) => this.onMenuKey(event));
+        this.menu.addEventListener("click", (event) => { const item = event.target.closest("[role='menuitem']"); if (item) this.activate(item); });
+        document.addEventListener("pointerdown", (event) => {
+          this.panels.forEach((panel) => {
+            if (!panel.el.hidden && !panel.el.contains(event.target) && !panel.btn.contains(event.target)) this.closePanel(panel, false);
+          });
+          if (!this.menu.hidden && !this.menu.contains(event.target) && !this.exportBtn.contains(event.target)) this.closeMenu(false);
+        });
+        this.root.addEventListener("focusout", (event) => {
+          // Moving focus anywhere but into a panel, or onto its own button, closes it; leaving the component closes the menu too.
+          const next = event.relatedTarget;
+          if (!next) return;
+          this.panels.forEach((panel) => { if (!panel.el.contains(next) && !panel.btn.contains(next)) this.closePanel(panel, false); });
+          if (!this.root.contains(next)) this.closeMenu(false);
+        });
+      }
+
+      debounced() {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.apply(), 150);
+      }
+
+      /* ---------- Toolbar (APG toolbar: one Tab stop, arrows move) ---------- */
+
+      enabledItems() { return this.items.filter((item) => !item.disabled); }
+
+      roving(index) {
+        const enabled = this.enabledItems();
+        this.current = Math.min(Math.max(index, 0), enabled.length - 1);
+        this.items.forEach((item) => { item.tabIndex = item === enabled[this.current] ? 0 : -1; });
+      }
+
+      onToolbarKey(event) {
+        if (event.target.closest("[role='menu']")) return;
+        const enabled = this.enabledItems();
+        const i = enabled.indexOf(event.target.closest("[data-item]"));
+        if (i < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        let next = null;
+        if (event.key === "ArrowRight") next = (i + 1) % enabled.length;
+        else if (event.key === "ArrowLeft") next = (i - 1 + enabled.length) % enabled.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = enabled.length - 1;
+        if (next == null) return;
+        event.preventDefault();
+        this.closeMenu(false);
+        this.roving(next);
+        enabled[next].focus();
+      }
+
+      /* ---------- Filters ---------- */
+
+      groups() {
+        return [...this.panel.querySelectorAll("fieldset[data-filter]")].map((fieldset) => ({
+          key: fieldset.dataset.filter,
+          label: fieldset.querySelector("legend").textContent.trim(),
+          boxes: [...fieldset.querySelectorAll("input[type='checkbox']")],
+        }));
+      }
+
+      /** Every option shows how many rows carry it, counted over the whole table. */
+      fillCounts() {
+        this.groups().forEach(({ key, boxes }) => boxes.forEach((box) => {
+          const n = this.rows.filter((row) => row.dataset[key] === box.value).length;
+          box.parentElement.querySelector("[data-n]").textContent = String(n);
+        }));
+      }
+
+      selected() {
+        const out = {};
+        this.groups().forEach(({ key, boxes }) => {
+          const values = boxes.filter((b) => b.checked).map((b) => b.value);
+          if (values.length) out[key] = values;
+        });
+        return out;
+      }
+
+      /** Disclosure: open a panel under its button, close the others, and put focus on its first control that can take it. */
+      openPanel(panel) {
+        this.closeMenu(false);
+        this.panels.forEach((other) => { if (other !== panel) this.closePanel(other, false); });
+        // Hang the panel under the button that opened it, wherever a narrow container has wrapped the tools.
+        const box = this.root.getBoundingClientRect();
+        panel.el.style.top = `${panel.btn.getBoundingClientRect().bottom - box.top + 4}px`;
+        panel.el.hidden = false;
+        panel.btn.setAttribute("aria-expanded", "true");
+        panel.el.querySelector("input:not(:disabled)")?.focus();
+      }
+
+      closePanel(panel, returnFocus) {
+        if (panel.el.hidden) return;
+        panel.el.hidden = true;
+        panel.btn.setAttribute("aria-expanded", "false");
+        if (returnFocus) panel.btn.focus();
+      }
+
+      clearFilters() {
+        this.panel.querySelectorAll("input:checked").forEach((box) => { box.checked = false; });
+        this.apply();
+      }
+
+      applyPreset(preset) {
+        if (!preset || preset === "empty") return;
+        preset.split(";").forEach((part) => {
+          const [key, value] = part.split("=");
+          if (key === "query") { this.query = value; this.search.value = value; }
+          else if (key === "density") this.root.dataset.density = value;
+          else if (key === "hide") value.split(",").forEach((label) => {
+            const box = this.columnBoxes[this.columnLabels.indexOf(label)];
+            if (box && !box.disabled) box.checked = false;
+          });
+          else value.split(",").forEach((v) => {
+            const box = [...this.panel.querySelectorAll(`fieldset[data-filter="${key}"] input`)].find((b) => b.value === v);
+            if (box) box.checked = true;
+          });
+        });
+      }
+
+      /* ---------- Columns ---------- */
+
+      /** One box per header cell, read from the table so the list cannot drift from it. The first column is the row header: locked on. */
+      buildColumns() {
+        const list = this.columnsPanel.querySelector("[data-columns]");
+        this.columnBoxes = this.columnLabels.map((label, index) => {
+          const box = make("input");
+          box.type = "checkbox";
+          box.checked = true;
+          const name = make("label");
+          name.append(box, make("span", null, label));
+          const row = make("div", "wt-tt__col");
+          row.append(name);
+          if (index === 0) {
+            const hint = make("span", "wt-tt__hint", "Always shown");
+            hint.id = `${this.uid}-locked`;
+            box.disabled = true;
+            box.setAttribute("aria-describedby", hint.id);
+            row.append(hint);
+          }
+          list.append(row);
+          return box;
+        });
+      }
+
+      /** Show or hide every cell of a column, in the header and in each row, from the boxes. Hidden cells leave the reading order too. */
+      setColumns() {
+        const shown = this.columnBoxes.map((box) => box.checked);
+        [this.table.tHead.rows[0], ...this.rows].forEach((row) => [...row.cells].forEach((cell, i) => { cell.hidden = !shown[i]; }));
+        this.columns = shown.filter(Boolean).length;
+        const none = this.table.querySelector(".wt-tt__none td");
+        if (none) none.colSpan = this.columns;
+        const hidden = shown.length - this.columns;
+        this.columnBadge.hidden = hidden === 0;
+        this.columnBadge.textContent = String(hidden);
+        this.columnsBtn.setAttribute("aria-label", hidden ? `Columns, ${hidden} hidden` : "Columns");
+        this.root.dispatchEvent(new CustomEvent("wt-toolbar:change", { bubbles: true, detail: this.detail() }));
+      }
+
+      /** A search matches what is showing, so a change of columns can change the rows: run it again, and say so if the count moved. */
+      researchAfterColumns() {
+        const before = this.visible;
+        if (this.query.trim()) this.apply({ announce: false });
+        if (this.visible === before) return "";
+        return this.visible === 0 ? ` No ${this.nouns} match.` : ` ${this.visible} ${this.visible === 1 ? this.noun : this.nouns} shown.`;
+      }
+
+      onColumnChange(box) {
+        this.setColumns();
+        const rows = this.researchAfterColumns();
+        const label = this.columnLabels[this.columnBoxes.indexOf(box)];
+        this.say(`${label} column ${box.checked ? "shown" : "hidden"}. ${this.columns} of ${this.columnBoxes.length} columns shown.${rows}`);
+      }
+
+      showAllColumns() {
+        this.columnBoxes.forEach((box) => { box.checked = true; });
+        this.setColumns();
+        this.say(`All columns shown.${this.researchAfterColumns()}`);
+      }
+
+      /* ---------- Density ---------- */
+
+      setDensity(density, announce = true) {
+        if (!DENSITIES.includes(density)) return;
+        this.density = density;
+        this.table.dataset.density = density;
+        this.densityBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.density === density)));
+        if (announce) this.say(`${density[0].toUpperCase()}${density.slice(1)} rows.`);
+        this.root.dispatchEvent(new CustomEvent("wt-toolbar:change", { bubbles: true, detail: this.detail() }));
+      }
+
+      /* ---------- Applying search and filters ---------- */
+
+      /** The text a person can see in the row: a hidden column is not searched, or a row would match on words nobody can find. */
+      shownText(row) {
+        return [...row.cells].filter((cell) => !cell.hidden).map((cell) => cell.textContent).join(" ");
+      }
+
+      matches(row, needle, selected) {
+        if (needle && !fold(this.shownText(row)).includes(needle)) return false;
+        return Object.entries(selected).every(([key, values]) => values.includes(row.dataset[key]));
+      }
+
+      apply({ announce = true } = {}) {
+        const needle = fold(this.query.trim());
+        const selected = this.selected();
+        let visible = 0;
+        this.rows.forEach((row) => {
+          const show = this.matches(row, needle, selected);
+          row.hidden = !show;
+          if (show) visible += 1;
+        });
+        this.visible = visible;
+
+        const nFilters = Object.values(selected).reduce((sum, values) => sum + values.length, 0);
+        this.badge.hidden = nFilters === 0;
+        this.badge.textContent = String(nFilters);
+        // The badge is a number; the button's name carries the meaning.
+        this.filterBtn.setAttribute("aria-label", nFilters ? `Filters, ${nFilters} applied` : "Filters");
+        this.renderChips(selected);
+        this.renderNone(visible === 0 && this.rows.length > 0);
+
+        const total = this.rows.length;
+        const noun = visible === 1 ? this.noun : this.nouns;
+        const filtered = visible !== total;
+        this.count.textContent = total === 0 ? "" : filtered ? `${visible} of ${total} ${total === 1 ? this.noun : this.nouns}` : `${total} ${this.nouns}`;
+        this.search.disabled = total === 0;
+        this.filterBtn.disabled = total === 0;
+        this.exportBtn.disabled = visible === 0;
+        this.roving(Math.min(this.current, this.enabledItems().length - 1));
+        if (announce && total) this.say(visible === 0 ? `No ${this.nouns} match.` : `${visible} ${noun} shown.`);
+        this.root.dispatchEvent(new CustomEvent("wt-toolbar:change", { bubbles: true, detail: this.detail() }));
+      }
+
+      detail() {
+        const hiddenColumns = this.columnLabels.filter((label, i) => !this.columnBoxes[i].checked);
+        return { query: this.query, filters: this.selected(), density: this.density, hiddenColumns, visible: this.visible, total: this.rows.length };
+      }
+
+      renderChips(selected) {
+        const chips = [];
+        this.groups().forEach(({ key, label, boxes }) => (selected[key] || []).forEach((value) => {
+          const chip = make("button", "wt-tt__chip");
+          chip.type = "button";
+          chip.append(`${label}: ${value}`, xIcon());
+          chip.setAttribute("aria-label", `Remove filter ${label}: ${value}`);
+          const li = make("li");
+          chip.addEventListener("click", () => {
+            const index = [...this.chips.children].indexOf(li);
+            boxes.find((b) => b.value === value).checked = false;
+            this.apply();
+            // The chip is gone, so focus goes to the one that took its place (the next), or the one before when the last was removed,
+            // or the Filters button when none is left.
+            const left = [...this.chips.querySelectorAll("button")];
+            (left[index] || left[index - 1] || this.filterBtn).focus();
+          });
+          li.append(chip);
+          chips.push(li);
+        }));
+        this.chips.replaceChildren(...chips);
+        this.chips.hidden = chips.length === 0;
+      }
+
+      renderNone(show) {
+        const body = this.table.tBodies[0];
+        body.querySelector(".wt-tt__none")?.remove();
+        if (!show) return;
+        const row = make("tr", "wt-tt__none");
+        const cell = make("td");
+        cell.colSpan = this.columns;
+        const button = make("button", "wt-tt__btn", "Clear search and filters");
+        button.type = "button";
+        button.addEventListener("click", () => {
+          this.search.value = "";
+          this.query = "";
+          this.panel.querySelectorAll("input:checked").forEach((b) => { b.checked = false; });
+          this.apply();
+          this.search.focus();
+        });
+        cell.append(`No ${this.nouns} match.`, button);
+        row.append(cell);
+        body.append(row);
+      }
+
+      /* ---------- Export menu (APG menu button) ---------- */
+
+      openMenu(which = 0) {
+        if (this.exportBtn.disabled) return;
+        this.panels.forEach((panel) => this.closePanel(panel, false));
+        this.menu.hidden = false;
+        this.exportBtn.setAttribute("aria-expanded", "true");
+        const items = this.menuItems;
+        items[which < 0 ? items.length - 1 : which].focus();
+      }
+
+      closeMenu(returnFocus) {
+        if (this.menu.hidden) return;
+        this.menu.hidden = true;
+        this.exportBtn.setAttribute("aria-expanded", "false");
+        if (returnFocus) this.exportBtn.focus();
+      }
+
+      onMenuKey(event) {
+        const items = this.menuItems;
+        const i = items.indexOf(document.activeElement);
+        let next = null;
+        if (event.key === "ArrowDown") next = (i + 1) % items.length;
+        else if (event.key === "ArrowUp") next = (i - 1 + items.length) % items.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = items.length - 1;
+        else if (event.key === "Escape") { event.preventDefault(); this.closeMenu(true); return; }
+        else if (event.key === "Tab") { this.closeMenu(false); return; }
+        else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); this.activate(document.activeElement); return; }
+        else if (event.key.length === 1) {
+          // Type a letter to jump to the item that starts with it.
+          const hit = items.findIndex((item, j) => j > i && fold(item.textContent).startsWith(event.key.toLowerCase()));
+          next = hit >= 0 ? hit : items.findIndex((item) => fold(item.textContent).startsWith(event.key.toLowerCase()));
+          if (next < 0) return;
+        }
+        if (next == null) return;
+        event.preventDefault();
+        items[next].focus();
+      }
+
+      activate(item) {
+        if (!item || item.getAttribute("aria-disabled") === "true") return;
+        this.closeMenu(true);
+        this.export(item.dataset.export);
+      }
+
+      /* ---------- Export ---------- */
+
+      /** The headers, and the rows that are showing, of the columns that are showing: text, or the number in data-value when a cell has one. */
+      snapshot() {
+        const shown = (cells) => [...cells].filter((cell) => !cell.hidden);
+        const headers = shown(this.table.tHead.rows[0].cells).map((cell) => cell.textContent.trim());
+        const rows = this.rows.filter((row) => !row.hidden).map((row) => shown(row.cells).map((cell) => (cell.dataset.value != null ? Number(cell.dataset.value) : cell.textContent.trim())));
+        return { headers, rows };
+      }
+
+      export(format) {
+        const { headers, rows } = this.snapshot();
+        if (!rows.length) return;
+        let content;
+        let mime;
+        if (format === "json") {
+          content = JSON.stringify(rows.map((row) => Object.fromEntries(headers.map((h, i) => [h, row[i]]))), null, 2);
+          mime = "application/json";
+        } else {
+          format = "csv";
+          content = `﻿${[headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
+          mime = "text/csv;charset=utf-8";
+        }
+        const filename = `${this.exportName}-${this.today}.${format}`;
+        const url = URL.createObjectURL(new Blob([content], { type: mime }));
+        const link = make("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        this.say(`Exported ${rows.length} ${rows.length === 1 ? this.noun : this.nouns} as ${format.toUpperCase()}.`);
+        this.root.dispatchEvent(new CustomEvent("wt-toolbar:export", { bubbles: true, detail: { format, filename, rows: rows.length } }));
+      }
+
+      say(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-toolbar]").forEach((root) => {
+      root.wtToolbar = new TableToolbar(root);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>
