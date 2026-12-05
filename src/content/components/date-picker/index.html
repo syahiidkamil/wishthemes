@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date picker · Plain Stock component</title>
+<meta name="description" content="A date field with a calendar dialog. Type a date or choose one; closed days, a first and last date, typed text checked with clear messages, full keyboard grid navigation and every state shown.">
+<style>
+/* component: start (tokens, then the date picker) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-date {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-date *,
+.wt-date *::before,
+.wt-date *::after { box-sizing: border-box; }
+
+.wt-date__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-date__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-date__field { position: relative; }
+
+.wt-date__control {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-date__control:hover { border-color: var(--wt-text); }
+.wt-date__control:has(.wt-date__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-date__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-date__input::placeholder { color: var(--wt-muted); opacity: 1; }
+.wt-date__button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 1px;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-date__button:hover,
+.wt-date__button[aria-expanded="true"] { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-date__button:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+
+.wt-date__dialog {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: calc(var(--wt-space) * 2);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-date__dialog[hidden] { display: none; }
+.wt-date__dialog.is-above {
+  top: auto;
+  bottom: calc(100% + var(--wt-space));
+}
+.wt-date__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wt-space);
+  margin-bottom: var(--wt-space);
+}
+.wt-date__title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.wt-date__nav {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-date__nav:hover { background: var(--wt-surface-2); }
+.wt-date__nav[aria-disabled="true"] { color: var(--wt-muted); cursor: default; }
+.wt-date__nav[aria-disabled="true"]:hover { background: transparent; }
+.wt-date__nav:focus-visible,
+.wt-date__day:focus-visible,
+.wt-date__text:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+
+.wt-date__grid {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.wt-date__grid th {
+  width: 40px;
+  height: 28px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--wt-muted);
+  text-align: center;
+}
+.wt-date__grid td { width: 40px; height: 40px; padding: 0; text-align: center; }
+.wt-date__day {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-date__day:hover { background: var(--wt-surface-2); }
+.wt-date__grid td.is-today .wt-date__day { font-weight: 600; }
+.wt-date__grid td.is-today .wt-date__day::after {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  content: "";
+  background: currentColor;
+  border-radius: 50%;
+}
+.wt-date__day[aria-disabled="true"] { color: var(--wt-muted); cursor: default; }
+.wt-date__day[aria-disabled="true"]:hover { background: transparent; }
+.wt-date__day.is-closed { text-decoration: line-through; }
+.wt-date__grid td[aria-selected="true"] .wt-date__day {
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+}
+
+.wt-date__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--wt-space);
+  margin-top: var(--wt-space);
+  padding-top: calc(var(--wt-space) * 2);
+  border-top: 1px solid var(--wt-border);
+}
+.wt-date__foot .wt-date__text:last-child { margin-left: auto; }
+.wt-date__text {
+  min-height: 32px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-date__text:hover { background: var(--wt-surface-2); }
+.wt-date__text[aria-disabled="true"] { color: var(--wt-muted); cursor: default; }
+.wt-date__text[aria-disabled="true"]:hover { background: transparent; }
+.wt-date__text[hidden] { display: none; }
+
+.wt-date__foot-msg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wt-space) calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 1.5);
+}
+.wt-date__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-date__error[hidden] { display: none; }
+.wt-date__error svg { flex: none; margin-top: 3px; }
+.wt-date.is-invalid .wt-date__control { border-color: var(--wt-danger); }
+
+.wt-date.is-disabled .wt-date__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-date.is-disabled .wt-date__label,
+.wt-date.is-disabled .wt-date__input { color: var(--wt-muted); }
+.wt-date.is-disabled .wt-date__input { cursor: not-allowed; }
+.wt-date.is-disabled .wt-date__button { cursor: not-allowed; opacity: 0.6; }
+
+.wt-date__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-date__control { min-height: 44px; }
+  .wt-date__input { height: 42px; }
+  .wt-date__button { width: 40px; height: 40px; }
+  .wt-date__nav { width: 44px; height: 44px; }
+  .wt-date__grid th,
+  .wt-date__grid td { width: 44px; }
+  .wt-date__grid td { height: 44px; }
+  .wt-date__day { width: 42px; height: 42px; }
+  .wt-date__text { min-height: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  min-height: 520px;
+}
+.sp-form .sp-actions { margin-top: auto; padding-top: calc(var(--wt-space) * 4); }
+.sp-state--open { min-height: 420px; }
+.sp-state--narrow .wt-date { width: 240px; }
+@media (max-width: 560px) {
+  .sp-form { min-height: 600px; }
+  .sp-state--open { min-height: 460px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Date picker</h1>
+      <p>A field you can type a date into, with a calendar dialog beside it. Weeks start on Monday and today is Saturday 5 December 2026. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per field; the script builds the control, calendar dialog, error line and status region around the input) -->
+        <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-unavailable="2026-12-25,2026-12-26,2027-01-01" data-closed-message="We do not deliver on Sundays or public holidays." data-name="delivery" data-required="Choose a delivery date." data-value="2026-12-09" data-placement="below" data-open>
+          <label class="wt-date__label" for="delivery">Delivery date</label>
+          <p class="wt-date__hint">Monday to Saturday, from today until 5 Mar 2027. Type a date or open the calendar.</p>
+          <input class="wt-date__input" id="delivery" type="text" placeholder="e.g. 14 Dec 2026">
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Book delivery</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Previous or next day</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Previous or next week</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>Monday or Sunday of that week</td></tr>
+            <tr><th scope="row"><kbd>PgUp</kbd> <kbd>PgDn</kbd></th><td>Previous or next month</td></tr>
+            <tr><th scope="row"><kbd>Shift</kbd> + <kbd>PgUp</kbd> <kbd>PgDn</kbd></th><td>Previous or next year</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>Choose the day</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the calendar, back to its button</td></tr>
+            <tr><th scope="row"><kbd>Alt</kbd> + <kbd>↓</kbd></th><td>In the field, open the calendar</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>No date yet. The placeholder shows a format that works.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-closed-message="We do not deliver on Sundays or public holidays.">
+            <label class="wt-date__label" for="s-empty">Delivery date</label>
+            <input class="wt-date__input" id="s-empty" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Chosen</strong> <span>The field shows the date in the same form you can type. The calendar button names it.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-value="2026-12-14">
+            <label class="wt-date__label" for="s-chosen">Delivery date</label>
+            <input class="wt-date__input" id="s-chosen" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Not a real date</strong> <span>The text parses, the day does not exist. The message says which.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-query="31 Nov 2026" data-demo="validate">
+            <label class="wt-date__label" for="s-real">Delivery date</label>
+            <input class="wt-date__input" id="s-real" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Numbers only</strong> <span>07/12/2026 is refused: it means different days in different countries. The month is written as a word.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-query="07/12/2026" data-demo="validate">
+            <label class="wt-date__label" for="s-num">Delivery date</label>
+            <input class="wt-date__input" id="s-num" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Before the first date</strong> <span>Yesterday is out of range. The message names the earliest date.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-query="4 Dec 2026" data-demo="validate">
+            <label class="wt-date__label" for="s-before">Delivery date</label>
+            <input class="wt-date__input" id="s-before" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>After the last date</strong> <span>Past 5 Mar 2027. The message names the latest date.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-query="20 Mar 2027" data-demo="validate">
+            <label class="wt-date__label" for="s-after">Delivery date</label>
+            <input class="wt-date__input" id="s-after" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Closed day</strong> <span>A Sunday. The calendar strikes these through and the field explains why when one is typed.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-closed-message="We do not deliver on Sundays or public holidays." data-query="Sunday 6 December 2026" data-demo="validate">
+            <label class="wt-date__label" for="s-closed">Delivery date</label>
+            <input class="wt-date__input" id="s-closed" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required</strong> <span>Submitted with no date. The message is tied to the field.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-required="Choose a delivery date." data-error="Choose a delivery date.">
+            <label class="wt-date__label" for="s-req">Delivery date</label>
+            <input class="wt-date__input" id="s-req" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Read only. The date shows and the calendar cannot be opened.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-value="2026-12-14">
+            <label class="wt-date__label" for="s-off">Delivery date</label>
+            <p class="wt-date__hint">Fixed once the order is packed.</p>
+            <input class="wt-date__input" id="s-off" type="text" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--open">
+          <figcaption><strong>Closed days in the calendar</strong> <span>January 2027: Sundays and New Year's Day are struck through and marked unavailable for screen readers. Today's dot is on December.</span></figcaption>
+          <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-unavailable="2026-12-25,2026-12-26,2027-01-01" data-value="2027-01-04" data-placement="below" data-open>
+            <label class="wt-date__label" for="s-jan">Delivery date</label>
+            <input class="wt-date__input" id="s-jan" type="text" placeholder="e.g. 14 Dec 2026">
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. The field shrinks; the calendar keeps its width and opens over the page.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-date" data-wt-date data-today="2026-12-05" data-min="2026-12-05" data-max="2027-03-05" data-disabled-weekdays="Sun" data-value="2026-12-14">
+              <label class="wt-date__label" for="s-narrow">Delivery date</label>
+              <input class="wt-date__input" id="s-narrow" type="text" placeholder="e.g. 14 Dec 2026">
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_CALENDAR = ["M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12", "M16 3v4", "M8 3v4", "M4 11h16"];
+  const ICON_PREV = ["M15 6l-6 6l6 6"];
+  const ICON_NEXT = ["M9 6l6 6l-6 6"];
+  const ICON_ALERT = ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"];
+
+  /* ---------- calendar arithmetic on whole days (UTC day numbers, so no DST surprises) ---------- */
+
+  const MS_PER_DAY = 86400000;
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const MONTHS_SHORT = MONTHS.map((m) => m.slice(0, 3));
+  const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const WEEKDAYS_2 = WEEKDAYS.map((w) => w.slice(0, 2));
+
+  const dayOf = (y, m, d) => Date.UTC(y, m, d) / MS_PER_DAY;
+  function parts(day) {
+    const t = new Date(day * MS_PER_DAY);
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate(), weekday: (t.getUTCDay() + 6) % 7 };
+  }
+  const daysInMonth = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const monthKey = (day) => { const p = parts(day); return p.y * 12 + p.m; };
+  function addMonths(day, n) {
+    const p = parts(day);
+    const total = p.y * 12 + p.m + n;
+    const y = Math.floor(total / 12);
+    const m = total - y * 12;
+    return dayOf(y, m, Math.min(p.d, daysInMonth(y, m)));
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  const toIso = (day) => { const p = parts(day); return `${p.y}-${pad(p.m + 1)}-${pad(p.d)}`; };
+  function fromIso(s) {
+    const r = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+    return r ? dayOf(+r[1], +r[2] - 1, +r[3]) : null;
+  }
+  const todayDay = () => { const n = new Date(); return dayOf(n.getFullYear(), n.getMonth(), n.getDate()); };
+  const short = (day) => { const p = parts(day); return `${p.d} ${MONTHS_SHORT[p.m]} ${p.y}`; };
+  const long = (day) => { const p = parts(day); return `${WEEKDAYS[p.weekday]} ${p.d} ${MONTHS[p.m]} ${p.y}`; };
+
+  /* ---------- typed input ---------- */
+
+  function monthFromName(name) {
+    const n = name.toLowerCase().replace(/\.$/, "");
+    if (n.length < 3) return -1;
+    return MONTHS.findIndex((m) => m.toLowerCase().startsWith(n) || (n === "sept" && m === "September"));
+  }
+
+  /**
+   * Accepts 2026-12-07, 7 Dec 2026, 7 December 2026, Dec 7 2026, Dec 7, 2026, 7th Dec, with or
+   * without a leading weekday, and "today" or "tomorrow". A missing year means the current year.
+   * All-number forms like 07/12/2026 are refused on purpose: they read differently in different countries.
+   * Returns { day } or { error: "format" | "numeric" | "invalid", text }.
+   */
+  function parseTyped(raw, today) {
+    let s = raw.trim().replace(/\s+/g, " ");
+    const lower = s.toLowerCase();
+    if (lower === "today") return { day: today };
+    if (lower === "tomorrow") return { day: today + 1 };
+    s = s.replace(/^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? /i, "");
+    const defaultYear = parts(today).y;
+    let y, m, d, r;
+    if ((r = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) {
+      [y, m, d] = [+r[1], +r[2] - 1, +r[3]];
+    } else if ((r = /^(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]+\.?),? ?(\d{4})?$/.exec(s))) {
+      [d, m, y] = [+r[1], monthFromName(r[2]), r[3] ? +r[3] : defaultYear];
+    } else if ((r = /^([A-Za-z]+\.?) (\d{1,2})(?:st|nd|rd|th)?,? ?(\d{4})?$/.exec(s))) {
+      [m, d, y] = [monthFromName(r[1]), +r[2], r[3] ? +r[3] : defaultYear];
+    } else if (/^\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}$/.test(s)) {
+      return { error: "numeric" };
+    } else {
+      return { error: "format" };
+    }
+    if (m < 0 || m > 11) return { error: "format" };
+    if (d < 1 || d > daysInMonth(y, m)) return { error: "invalid", text: `${d} ${MONTHS[m]} ${y}` };
+    return { day: dayOf(y, m, d) };
+  }
+
+  /* ---------- small DOM helpers ---------- */
+
+  function h(tag, className, attrs = {}) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
+  }
+  function svgIcon(paths, size = 16) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+
+  let uid = 0;
+
+  class DatePicker {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-date__input");
+      const d = root.dataset;
+      this.today = fromIso(d.today) ?? todayDay();
+      this.min = fromIso(d.min);
+      this.max = fromIso(d.max);
+      const off = (d.disabledWeekdays || "").split(",").map((s) => s.trim().toLowerCase().slice(0, 3)).filter(Boolean);
+      this.closedWeekdays = new Set(WEEKDAYS.map((w, i) => (off.includes(w.toLowerCase().slice(0, 3)) ? i : -1)).filter((i) => i >= 0));
+      this.closedDates = new Set((d.unavailable || "").split(",").map((s) => fromIso(s.trim())).filter((v) => v != null));
+      this.closedMessage = d.closedMessage || "That date is not available.";
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      this.value = null; // a day number, or null
+      this.isOpen = false;
+      this.focusDay = this.today;
+      this.viewFirst = this.today;
+      this.liveTimer = 0;
+      this.onDocPointer = (e) => { if (!this.root.contains(e.target)) this.close({ restoreFocus: false }); };
+
+      this.build();
+      const start = fromIso(d.value);
+      if (start != null) this.value = start;
+      if (d.query) this.input.value = d.query;
+      else if (this.value != null) this.input.value = short(this.value);
+
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.syncValue();
+      if (d.error) this.setError(d.error);
+      if ("open" in d && !this.disabled) this.open({ focus: false });
+
+      root.wtDate = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-date-${++uid}`;
+      const id = input.id;
+      this.ids = { dialog: `${id}-dialog`, title: `${id}-title`, error: `${id}-error` };
+      const hint = root.querySelector(".wt-date__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+      this.baseDescribedBy = [hint && hint.id].filter(Boolean);
+
+      const field = h("div", "wt-date__field");
+      const control = h("div", "wt-date__control");
+      this.button = h("button", "wt-date__button", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-controls": this.ids.dialog });
+      this.button.append(svgIcon(ICON_CALENDAR, 18));
+      this.button.disabled = input.disabled;
+      input.replaceWith(field);
+      control.append(input, this.button);
+
+      const labelText = (root.querySelector(".wt-date__label") || { textContent: "date" }).textContent.trim().toLowerCase();
+      this.dialog = h("div", "wt-date__dialog", { id: this.ids.dialog, role: "dialog", "aria-modal": "true", "aria-label": `Choose ${labelText}` });
+      this.dialog.hidden = true;
+      const head = h("div", "wt-date__head");
+      this.prev = h("button", "wt-date__nav", { type: "button", "aria-label": "Previous month" });
+      this.prev.append(svgIcon(ICON_PREV, 18));
+      this.title = h("h2", "wt-date__title", { id: this.ids.title, "aria-live": "polite" });
+      this.next = h("button", "wt-date__nav", { type: "button", "aria-label": "Next month" });
+      this.next.append(svgIcon(ICON_NEXT, 18));
+      head.append(this.prev, this.title, this.next);
+
+      this.grid = h("table", "wt-date__grid", { role: "grid", "aria-labelledby": this.ids.title });
+      const thead = h("thead");
+      const hr = h("tr");
+      WEEKDAYS.forEach((w, i) => {
+        const th = h("th", "", { scope: "col", abbr: w });
+        th.textContent = WEEKDAYS_2[i];
+        hr.append(th);
+      });
+      thead.append(hr);
+      this.tbody = h("tbody");
+      this.grid.append(thead, this.tbody);
+
+      const foot = h("div", "wt-date__foot");
+      this.todayButton = h("button", "wt-date__text", { type: "button" });
+      this.todayButton.textContent = "Today";
+      this.clearButton = h("button", "wt-date__text", { type: "button" });
+      this.clearButton.textContent = "Clear";
+      this.closeButton = h("button", "wt-date__text", { type: "button" });
+      this.closeButton.textContent = "Close";
+      foot.append(this.todayButton, this.clearButton, this.closeButton);
+      this.dialog.append(head, this.grid, foot);
+      field.append(control, this.dialog);
+
+      const msg = h("div", "wt-date__foot-msg");
+      this.errorEl = h("p", "wt-date__error", { id: this.ids.error });
+      this.errorEl.hidden = true;
+      msg.append(this.errorEl);
+      this.valueOut = h("input", "", { type: "hidden" });
+      if (this.name) this.valueOut.name = this.name;
+      this.live = h("div", "wt-date__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(msg, this.valueOut, this.live);
+
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("spellcheck", "false");
+      if (this.baseDescribedBy.length) input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+    }
+
+    /* ---------- public API ---------- */
+
+    get iso() { return this.value == null ? "" : toIso(this.value); }
+
+    /** Sets the date from "2026-12-09", or clears it with an empty value. */
+    setValue(iso) {
+      const day = fromIso(iso);
+      if (day == null) this.clear();
+      else this.commit(day);
+    }
+
+    clear() {
+      this.value = null;
+      this.input.value = "";
+      this.clearError();
+      this.syncValue();
+      this.emit();
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.ids.error, ...this.baseDescribedBy].join(" "));
+    }
+
+    clearError() {
+      if (this.errorEl.hidden) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      if (this.baseDescribedBy.length) this.input.setAttribute("aria-describedby", this.baseDescribedBy.join(" "));
+      else this.input.removeAttribute("aria-describedby");
+    }
+
+    /** Reads the typed text; shows the message and returns false when it is wrong or missing. */
+    validate() {
+      if (this.input.value.trim()) return this.readTyped();
+      if (this.requiredMessage) {
+        this.setError(this.requiredMessage);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    open({ focus = true } = {}) {
+      if (this.disabled || this.isOpen) return;
+      this.isOpen = true;
+      this.dialog.hidden = false;
+      this.button.setAttribute("aria-expanded", "true");
+      this.focusDay = this.clampToRange(this.value ?? this.today);
+      this.viewFirst = this.focusDay - parts(this.focusDay).d + 1;
+      this.renderGrid();
+      this.placeDialog();
+      if (focus) this.focusCell();
+      document.addEventListener("pointerdown", this.onDocPointer, true);
+    }
+
+    close({ restoreFocus = true } = {}) {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      this.dialog.hidden = true;
+      this.button.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", this.onDocPointer, true);
+      if (restoreFocus) this.button.focus();
+    }
+
+    /* ---------- rules ---------- */
+
+    /** "" when the day can be chosen, else "before", "after" or "closed". */
+    reasonFor(day) {
+      if (this.min != null && day < this.min) return "before";
+      if (this.max != null && day > this.max) return "after";
+      if (this.closedWeekdays.has(parts(day).weekday) || this.closedDates.has(day)) return "closed";
+      return "";
+    }
+
+    clampToRange(day) {
+      return Math.min(this.max ?? Infinity, Math.max(this.min ?? -Infinity, day));
+    }
+
+    /** The message for a day that cannot be chosen. */
+    messageFor(day) {
+      const reason = this.reasonFor(day);
+      if (reason === "before") return `Choose ${short(this.min)} or later.`;
+      if (reason === "after") return `Choose ${short(this.max)} or earlier.`;
+      if (reason === "closed") return this.closedMessage;
+      return "";
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input } = this;
+      input.addEventListener("input", () => this.clearError());
+      input.addEventListener("change", () => this.readTyped());
+      input.addEventListener("keydown", (e) => {
+        if (this.disabled || e.isComposing) return;
+        if (e.key === "ArrowDown" && e.altKey) {
+          e.preventDefault();
+          this.open();
+        } else if (e.key === "Escape" && this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close({ restoreFocus: false });
+        } else if (e.key === "Enter" && input.value.trim()) {
+          if (!this.readTyped()) e.preventDefault(); // a wrong date never submits the form
+        }
+      });
+      this.button.addEventListener("click", () => (this.isOpen ? this.close() : this.open()));
+
+      this.prev.addEventListener("click", () => this.shiftView(-1));
+      this.next.addEventListener("click", () => this.shiftView(1));
+      this.todayButton.addEventListener("click", () => this.pick(this.today));
+      this.clearButton.addEventListener("click", () => {
+        this.clear();
+        this.close();
+        this.say("Date cleared.");
+      });
+      this.closeButton.addEventListener("click", () => this.close());
+
+      this.tbody.addEventListener("click", (e) => {
+        const b = e.target.closest(".wt-date__day");
+        if (b) this.pick(Number(b.dataset.day));
+      });
+      this.tbody.addEventListener("keydown", (e) => this.onGridKey(e));
+      this.dialog.addEventListener("keydown", (e) => this.onDialogKey(e));
+      window.addEventListener("resize", () => this.isOpen && this.placeDialog());
+    }
+
+    onDialogKey(e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        this.close();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      // Modal dialog: Tab cycles through the dialog's controls only.
+      const stops = [this.prev, this.next, this.cells.get(this.focusDay), this.todayButton, this.clearButton, this.closeButton].filter(Boolean);
+      const i = stops.indexOf(document.activeElement);
+      const to = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : i === stops.length - 1 ? 0 : i + 1;
+      e.preventDefault();
+      stops[to].focus();
+    }
+
+    onGridKey(e) {
+      const b = e.target.closest(".wt-date__day");
+      if (!b) return;
+      const day = Number(b.dataset.day);
+      const wd = parts(day).weekday;
+      const jump = {
+        ArrowLeft: day - 1,
+        ArrowRight: day + 1,
+        ArrowUp: day - 7,
+        ArrowDown: day + 7,
+        Home: day - wd,
+        End: day + (6 - wd),
+        PageUp: addMonths(day, e.shiftKey ? -12 : -1),
+        PageDown: addMonths(day, e.shiftKey ? 12 : 1),
+      }[e.key];
+      if (jump !== undefined) {
+        e.preventDefault();
+        this.moveFocus(jump);
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        this.pick(day);
+      }
+    }
+
+    /** Typed text to value. Returns true when the field is empty or holds a day that can be chosen. */
+    readTyped() {
+      const text = this.input.value.trim();
+      if (!text) {
+        if (this.value != null) {
+          this.value = null;
+          this.syncValue();
+          this.emit();
+        }
+        return true;
+      }
+      const r = parseTyped(text, this.today);
+      let message = "";
+      if (r.error === "format") message = "Use a date like 7 Dec 2026 or 2026-12-07.";
+      else if (r.error === "numeric") message = "Write the month as a word, like 7 Dec 2026. 07/12 reads differently in different countries.";
+      else if (r.error === "invalid") message = `${r.text} is not a real date.`;
+      else message = this.messageFor(r.day);
+      if (message) {
+        this.setError(message);
+        this.say(message);
+        if (this.value != null) {
+          this.value = null;
+          this.syncValue();
+          this.emit();
+        }
+        return false;
+      }
+      this.clearError();
+      if (r.day !== this.value) this.commit(r.day);
+      else this.input.value = short(r.day);
+      return true;
+    }
+
+    /* ---------- choosing ---------- */
+
+    pick(day) {
+      const message = this.messageFor(day);
+      if (message) {
+        this.say(`${long(day)}. ${message}`);
+        return;
+      }
+      this.commit(day);
+      this.close();
+    }
+
+    commit(day) {
+      this.value = day;
+      this.input.value = short(day);
+      this.clearError();
+      this.syncValue();
+      this.say(`Selected ${long(day)}.`);
+      this.emit();
+    }
+
+    emit() {
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: this.iso } }));
+    }
+
+    syncValue() {
+      this.valueOut.value = this.iso;
+      this.button.setAttribute("aria-label", this.value == null ? "Choose date" : `Choose date, ${long(this.value)}`);
+    }
+
+    /* ---------- the month grid ---------- */
+
+    shiftView(n) {
+      const key = monthKey(this.viewFirst) + n;
+      if ((this.min != null && key < monthKey(this.min)) || (this.max != null && key > monthKey(this.max))) return;
+      const target = addMonths(this.focusDay, n);
+      this.focusDay = this.clampToRange(target);
+      this.viewFirst = addMonths(this.viewFirst, n);
+      this.renderGrid();
+    }
+
+    moveFocus(day) {
+      this.focusDay = this.clampToRange(day);
+      if (monthKey(this.focusDay) !== monthKey(this.viewFirst)) {
+        this.viewFirst = this.focusDay - parts(this.focusDay).d + 1;
+        this.renderGrid();
+      } else {
+        for (const [d, b] of this.cells) b.tabIndex = d === this.focusDay ? 0 : -1;
+      }
+      this.focusCell();
+    }
+
+    focusCell() {
+      const b = this.cells.get(this.focusDay);
+      if (b) b.focus();
+    }
+
+    renderGrid() {
+      const { y, m } = parts(this.viewFirst);
+      this.title.textContent = `${MONTHS[m]} ${y}`;
+      this.cells = new Map();
+      const lead = parts(this.viewFirst).weekday;
+      const total = daysInMonth(y, m);
+      const frag = document.createDocumentFragment();
+      let row = h("tr");
+      const blank = () => h("td", "", { "aria-hidden": "true" });
+      for (let i = 0; i < lead; i++) row.append(blank());
+      for (let n = 1; n <= total; n++) {
+        const day = dayOf(y, m, n);
+        const reason = this.reasonFor(day);
+        const selected = day === this.value;
+        const td = h("td", day === this.today ? "is-today" : "", { role: "gridcell", "aria-selected": String(selected) });
+        let label = long(day);
+        if (day === this.today) label += ", today";
+        if (selected) label += ", selected";
+        if (reason) label += ", unavailable";
+        const b = h("button", "wt-date__day" + (reason === "closed" ? " is-closed" : ""), { type: "button", tabindex: day === this.focusDay ? "0" : "-1", "aria-label": label });
+        b.dataset.day = String(day);
+        b.textContent = String(n);
+        if (reason) b.setAttribute("aria-disabled", "true");
+        td.append(b);
+        row.append(td);
+        this.cells.set(day, b);
+        if (parts(day).weekday === 6 || n === total) {
+          while (row.children.length < 7) row.append(blank());
+          frag.append(row);
+          row = h("tr");
+        }
+      }
+      this.tbody.replaceChildren(frag);
+
+      const key = monthKey(this.viewFirst);
+      this.prev.setAttribute("aria-disabled", String(this.min != null && key <= monthKey(this.min)));
+      this.next.setAttribute("aria-disabled", String(this.max != null && key >= monthKey(this.max)));
+      this.todayButton.setAttribute("aria-disabled", String(!!this.reasonFor(this.today)));
+    }
+
+    /** Open below the field, or above it when there is clearly more room there (data-placement="below" never flips). */
+    placeDialog() {
+      this.dialog.classList.remove("is-above");
+      if (this.root.dataset.placement === "below") return;
+      const field = this.input.closest(".wt-date__control").getBoundingClientRect();
+      const height = this.dialog.offsetHeight;
+      const below = window.innerHeight - field.bottom;
+      const onScreen = field.top >= 0 && field.bottom <= window.innerHeight;
+      if (onScreen && below < height + 8 && field.top >= height + 8) this.dialog.classList.add("is-above");
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-date]").forEach((root) => {
+      if (!root.wtDate && root.querySelector(".wt-date__input")) new DatePicker(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+  const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+  ready(() => {
+    // The state figures that show a message run the same check a submit would.
+    document.querySelectorAll("[data-demo='validate']").forEach((root) => root.wtDate.validate());
+
+    const form = document.getElementById("sp-form");
+    const saved = document.getElementById("sp-saved");
+    const date = document.getElementById("delivery").closest("[data-wt-date]");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saved.textContent = "";
+      if (!date.wtDate.validate()) {
+        document.getElementById("delivery").focus();
+        return;
+      }
+      saved.textContent = `Delivery booked for ${longDate.format(new Date(date.wtDate.iso + "T00:00:00Z")).replace(",", "")}.`;
+    });
+    form.addEventListener("wt-change", () => { saved.textContent = ""; });
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

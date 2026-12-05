@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Currency input · Plain Stock component</title>
+<meta name="description" content="A money field that formats for the reader's locale, keeps the value in minor units, and handles precision, paste, limits and errors. Symbol outside the text, keyboard steps, every state shown.">
+<style>
+/* component: start (tokens, then the currency input) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-cur {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-cur *,
+.wt-cur *::before,
+.wt-cur *::after { box-sizing: border-box; }
+
+.wt-cur__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-cur__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+
+/* The symbol lives outside the text, so what you edit is only digits and one separator. */
+.wt-cur__control {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: text;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-cur__control:hover { border-color: var(--wt-text); }
+.wt-cur__control:has(.wt-cur__input:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-cur__affix {
+  flex: none;
+  color: var(--wt-muted);
+  user-select: none;
+}
+.wt-cur__affix:empty { display: none; }
+.wt-cur__input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-cur__input::placeholder { color: var(--wt-muted); opacity: 1; }
+
+.wt-cur__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 1.5) 0 0;
+  color: var(--wt-danger);
+}
+.wt-cur__error[hidden] { display: none; }
+.wt-cur__error svg { flex: none; width: 14px; height: 14px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wt-cur.is-invalid .wt-cur__control { border-color: var(--wt-danger); }
+
+/* Read only keeps the value selectable and in the tab order; disabled does neither. */
+.wt-cur.is-readonly .wt-cur__control { background: var(--wt-surface); border-color: var(--wt-border); cursor: default; }
+.wt-cur.is-readonly .wt-cur__control:hover { border-color: var(--wt-border); }
+.wt-cur.is-disabled .wt-cur__label,
+.wt-cur.is-disabled .wt-cur__affix { color: var(--wt-muted); }
+.wt-cur.is-disabled .wt-cur__control {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-cur.is-disabled .wt-cur__control:hover { border-color: var(--wt-border); }
+.wt-cur.is-disabled .wt-cur__input { color: var(--wt-muted); cursor: not-allowed; }
+
+.wt-cur__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-cur__control { min-height: 44px; }
+  .wt-cur__input { height: 42px; font-size: 16px; } /* 16px stops iOS zooming the page on focus */
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 320px; }
+.sp-form .wt-cur { margin-bottom: calc(var(--wt-space) * 4); }
+.sp-sum { margin: 0 0 calc(var(--wt-space) * 5); padding: 0; }
+.sp-sum div { display: flex; justify-content: space-between; gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 1.5) 0; border-top: 1px solid var(--wt-border); }
+.sp-sum div:last-child { font-weight: 600; border-bottom: 1px solid var(--wt-border); }
+.sp-sum dt { color: var(--wt-muted); }
+.sp-sum div:last-child dt { color: var(--wt-text); }
+.sp-sum dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 3); }
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-saved { margin: 0; color: var(--wt-success); }
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2,
+.sp-states > h3 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-states > h3 { margin-top: calc(var(--wt-space) * 12); }
+.sp-lede { max-width: 64ch; margin: calc(var(--wt-space) * -1) 0 calc(var(--wt-space) * 6); color: var(--wt-muted); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: calc(var(--wt-space) * 10) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .wt-cur { width: 200px; }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Currency input</h1>
+      <p>A money field that formats for the reader's locale. The symbol sits outside the text, typing is limited to digits and one decimal mark, and the value is kept in minor units so no sum is ever done on a float.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-cur__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start -->
+        <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-min="5" data-max="5000" data-step="5" data-value="60" data-name="amount" data-required="Enter an amount to give.">
+          <label class="wt-cur__label" for="cur-main">Gift amount</label>
+          <p class="wt-cur__hint" id="cur-main-hint">Between $5.00 and $5,000.00.</p>
+          <div class="wt-cur__control">
+            <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+            <input class="wt-cur__input" id="cur-main" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cur-main-hint cur-main-unit" placeholder="0.00">
+            <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+          </div>
+          <p class="wt-cur__error" id="cur-main-error" hidden></p>
+          <span class="wt-cur__sr" id="cur-main-unit"></span>
+          <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+        </div>
+        <!-- component: end -->
+
+        <dl class="sp-sum" aria-label="Summary">
+          <div><dt>Gift</dt><dd id="sp-gift">$60.00</dd></div>
+          <div><dt>Card fee (2.9% + $0.30)</dt><dd id="sp-fee">$2.04</dd></div>
+          <div><dt>Charged to your card</dt><dd id="sp-total">$62.04</dd></div>
+        </dl>
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Give</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and behaviour</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Add or take away one step ($5.00 here)</td></tr>
+            <tr><th scope="row"><kbd>Shift</kbd> + <kbd>↑</kbd> <kbd>↓</kbd></th><td>Ten steps</td></tr>
+            <tr><th scope="row"><kbd>Page Up</kbd> <kbd>Page Down</kbd></th><td>Ten steps</td></tr>
+            <tr><th scope="row">Type</th><td>Digits and one decimal mark; extra decimals are refused, and a numpad point becomes the locale's mark</td></tr>
+            <tr><th scope="row">Paste</th><td>"$1,234.50", "1.234,50 €" and "(45.00)" are read correctly; extra decimals round</td></tr>
+            <tr><th scope="row">Leave the field</th><td>The value is formatted and checked against the limits</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Does the same as leaving, then submits the form</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>The placeholder shows the format and precision; it is not a value.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD">
+            <label class="wt-cur__label" for="cur-empty">Amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-empty" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cur-empty-unit" placeholder="0.00">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-empty-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-empty-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Filled</strong> <span>Grouped and padded to two decimals when you leave it. While you type it shows plain digits.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-value="1250.5">
+            <label class="wt-cur__label" for="cur-filled">Amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-filled" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cur-filled-unit" placeholder="0.00">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-filled-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-filled-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Below the minimum</strong> <span>$2.00 against a $5.00 floor. The message names the limit.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-min="5" data-max="5000" data-value="2" data-check-on-load>
+            <label class="wt-cur__label" for="cur-low">Gift amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-low" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cur-low-unit" placeholder="0.00">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-low-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-low-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Above the maximum</strong> <span>The value is kept so it can be corrected, not silently cut.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-min="5" data-max="5000" data-value="7500" data-check-on-load>
+            <label class="wt-cur__label" for="cur-high">Gift amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-high" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cur-high-unit" placeholder="0.00">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-high-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-high-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required, empty</strong> <span>Submitted with nothing in it.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-required="Enter an amount to give." data-check-on-load>
+            <label class="wt-cur__label" for="cur-req">Gift amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-req" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cur-req-unit" placeholder="0.00">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-req-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-req-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Negative allowed</strong> <span>A credit note. A minus is accepted only as the first character.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-allow-negative data-value="-45">
+            <label class="wt-cur__label" for="cur-neg">Adjustment</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-neg" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cur-neg-unit" placeholder="0.00">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-neg-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-neg-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Read only</strong> <span>Formatted and selectable, still in the tab order. Nothing can be typed.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-value="842.15">
+            <label class="wt-cur__label" for="cur-ro">Balance</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-ro" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="cur-ro-unit" readonly>
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-ro-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-ro-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Out of the tab order and muted.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-value="250">
+            <label class="wt-cur__label" for="cur-dis">Monthly cap</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="cur-dis" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="cur-dis-unit" disabled>
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="cur-dis-error" hidden></p>
+            <span class="wt-cur__sr" id="cur-dis-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Long value, narrow container</strong> <span>A 200px field holding a twelve digit amount. The text scrolls inside; the symbol stays.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-value="123456789012.34">
+              <label class="wt-cur__label" for="cur-long">Pledged</label>
+              <div class="wt-cur__control">
+                <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+                <input class="wt-cur__input" id="cur-long" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="cur-long-unit">
+                <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+              </div>
+              <p class="wt-cur__error" id="cur-long-error" hidden></p>
+              <span class="wt-cur__sr" id="cur-long-unit"></span>
+              <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+          </div>
+        </figure>
+
+      </div>
+
+      <h3 id="sp-locales-h">Locale and precision</h3>
+      <p class="sp-lede">The same amount, 1234567.89, in five places. Each field reads its own locale for grouping, the decimal mark, where the symbol goes and how many decimals the currency has. This is the one place the specimen uses more than one currency, because that is the point of the component.</p>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>en-US, US dollar</strong> <span>Two decimals, symbol first.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-US" data-currency="USD" data-value="1234567.89">
+            <label class="wt-cur__label" for="loc-us">Amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="loc-us" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="loc-us-unit">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="loc-us-error" hidden></p>
+            <span class="wt-cur__sr" id="loc-us-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>de-DE, euro</strong> <span>Dot groups, comma decimal, symbol last.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="de-DE" data-currency="EUR" data-value="1234567.89">
+            <label class="wt-cur__label" for="loc-de">Betrag</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="loc-de" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="loc-de-unit">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="loc-de-error" hidden></p>
+            <span class="wt-cur__sr" id="loc-de-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>ja-JP, yen</strong> <span>No decimals at all: the point key is refused and 1234567.89 rounds to 1,234,568.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="ja-JP" data-currency="JPY" data-value="1234567.89">
+            <label class="wt-cur__label" for="loc-jp">金額</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="loc-jp" type="text" role="spinbutton" inputmode="numeric" autocomplete="off" aria-describedby="loc-jp-unit">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="loc-jp-error" hidden></p>
+            <span class="wt-cur__sr" id="loc-jp-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>en-IN, rupee</strong> <span>Lakh grouping: the last three digits, then pairs.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-IN" data-currency="INR" data-value="1234567.89">
+            <label class="wt-cur__label" for="loc-in">Amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="loc-in" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="loc-in-unit">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="loc-in-error" hidden></p>
+            <span class="wt-cur__sr" id="loc-in-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>en-GB, Kuwaiti dinar</strong> <span>Three decimals, so the minor unit is a thousandth.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="en-GB" data-currency="KWD" data-value="1234567.89">
+            <label class="wt-cur__label" for="loc-kw">Amount</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="loc-kw" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="loc-kw-unit">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="loc-kw-error" hidden></p>
+            <span class="wt-cur__sr" id="loc-kw-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>de-CH, Swiss franc</strong> <span>An apostrophe groups, a point is the decimal mark, the code goes first.</span></figcaption>
+          <div class="wt-cur" data-wt-currency data-locale="de-CH" data-currency="CHF" data-value="1234567.89">
+            <label class="wt-cur__label" for="loc-ch">Betrag</label>
+            <div class="wt-cur__control">
+              <span class="wt-cur__affix wt-cur__prefix" aria-hidden="true"></span>
+              <input class="wt-cur__input" id="loc-ch" type="text" role="spinbutton" inputmode="decimal" autocomplete="off" aria-describedby="loc-ch-unit">
+              <span class="wt-cur__affix wt-cur__suffix" aria-hidden="true"></span>
+            </div>
+            <p class="wt-cur__error" id="loc-ch-error" hidden></p>
+            <span class="wt-cur__sr" id="loc-ch-unit"></span>
+            <div class="wt-cur__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  const MAX_INTEGER_DIGITS = 12; // keeps minor units inside Number.MAX_SAFE_INTEGER for 0 to 3 decimals
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SPACES = /[\s  '’]/g;
+
+  /** Digits of a canonical decimal string ("-12.5") as minor units, rounding half up. Returns null if not a number. */
+  function canonicalToMinor(text, fractionDigits) {
+    const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(String(text).trim());
+    if (!m || (m[2] === "" && !m[3])) return null;
+    const frac = m[3] || "";
+    let minor = Number((m[2] || "0") + frac.slice(0, fractionDigits).padEnd(fractionDigits, "0"));
+    if (frac.length > fractionDigits && Number(frac[fractionDigits]) >= 5) minor += 1;
+    return m[1] ? -minor : minor;
+  }
+
+  /** Minor units as a canonical decimal string with a dot, never through a float: 125050 -> "1250.50". */
+  function minorToCanonical(minor, fractionDigits) {
+    const sign = minor < 0 ? "-" : "";
+    const digits = String(Math.abs(minor)).padStart(fractionDigits + 1, "0");
+    if (!fractionDigits) return sign + digits;
+    return `${sign}${digits.slice(0, -fractionDigits)}.${digits.slice(-fractionDigits)}`;
+  }
+
+  class CurrencyInput {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-cur__input");
+      this.prefixEl = root.querySelector(".wt-cur__prefix");
+      this.suffixEl = root.querySelector(".wt-cur__suffix");
+      this.errorEl = root.querySelector(".wt-cur__error");
+      this.unitEl = root.querySelector(".wt-cur__sr:not([role])");
+      this.live = root.querySelector(".wt-cur__sr[role='status']");
+
+      const d = root.dataset;
+      this.locale = d.locale || "en-US";
+      this.currency = d.currency || "USD";
+      this.requiredMessage = d.required || "";
+      this.allowNegative = "allowNegative" in d;
+      this.name = d.name || "";
+      this.disabled = this.input.disabled;
+      this.readOnly = this.input.readOnly;
+      this.minor = null;
+      this.focused = false;
+      this.liveTimer = 0;
+      this.describedBy = (this.input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+
+      this.hasPlaceholder = this.input.hasAttribute("placeholder");
+      this.applyLocale();
+      if (this.name) {
+        this.hidden = document.createElement("input");
+        this.hidden.type = "hidden";
+        this.hidden.name = this.name;
+        root.append(this.hidden);
+      }
+      root.classList.toggle("is-disabled", this.disabled);
+      root.classList.toggle("is-readonly", this.readOnly);
+
+      if (d.value !== undefined) this.minor = canonicalToMinor(d.value, this.fd);
+      this.bind();
+      this.render();
+      if ("checkOnLoad" in d) this.validate();
+
+      root.wtCurrency = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- locale ---------- */
+
+    /** Reads the locale and currency, then the limits and step (written as plain decimals), and redraws the symbol. */
+    applyLocale() {
+      this.readLocale();
+      const d = this.root.dataset;
+      this.min = d.min !== undefined ? canonicalToMinor(d.min, this.fd) : null;
+      this.max = d.max !== undefined ? canonicalToMinor(d.max, this.fd) : null;
+      this.stepMinor = d.step !== undefined ? canonicalToMinor(d.step, this.fd) : Math.pow(10, this.fd);
+      if (this.hasPlaceholder) this.input.placeholder = this.plain.format(0);
+      this.input.setAttribute("inputmode", this.fd ? "decimal" : "numeric");
+      this.prefixEl.textContent = this.prefix;
+      this.suffixEl.textContent = this.suffix;
+      this.unitEl.textContent = this.unitName;
+      for (const [attr, value] of [["aria-valuemin", this.min], ["aria-valuemax", this.max]]) {
+        if (value === null) this.input.removeAttribute(attr);
+        else this.input.setAttribute(attr, String(this.toNumber(value)));
+      }
+    }
+
+    /** Everything the field needs to know about how this locale writes money. */
+    readLocale() {
+      const money = new Intl.NumberFormat(this.locale, { style: "currency", currency: this.currency });
+      this.fd = money.resolvedOptions().maximumFractionDigits;
+      const sample = money.formatToParts(1234567.5);
+      const firstInt = sample.findIndex((p) => p.type === "integer");
+      const lastNum = sample.map((p) => p.type).lastIndexOf(this.fd ? "fraction" : "integer");
+      const text = (parts) => parts.map((p) => p.value).join("").replace(/[\s  ]+/g, " ").trim();
+      this.prefix = text(sample.slice(0, firstInt));
+      this.suffix = text(sample.slice(lastNum + 1));
+      const plainParts = new Intl.NumberFormat(this.locale, { minimumFractionDigits: 1 }).formatToParts(1234567.5);
+      this.decimalSep = (plainParts.find((p) => p.type === "decimal") || { value: "." }).value;
+      this.groupSep = (plainParts.find((p) => p.type === "group") || { value: "," }).value;
+      this.money = money;
+      this.plain = new Intl.NumberFormat(this.locale, { minimumFractionDigits: this.fd, maximumFractionDigits: this.fd });
+      try {
+        this.unitName = `Currency: ${new Intl.DisplayNames("en", { type: "currency" }).of(this.currency)}.`;
+      } catch {
+        this.unitName = `Currency: ${this.currency}.`;
+      }
+    }
+
+    toNumber(minor) { return minor / Math.pow(10, this.fd); }
+
+    /* ---------- public API ---------- */
+
+    get decimal() { return this.minor === null ? null : minorToCanonical(this.minor, this.fd); }
+
+    /** Switch currency or locale. The amount typed so far is kept as a decimal and rounded to the new precision. */
+    setCurrency(currency, locale = this.locale) {
+      const keep = this.decimal;
+      this.currency = currency;
+      this.locale = locale;
+      this.applyLocale();
+      this.minor = keep === null ? null : canonicalToMinor(keep, this.fd);
+      this.clearError();
+      this.render();
+      this.changed();
+    }
+
+    setMinor(minor) {
+      this.minor = minor;
+      this.render();
+      this.changed();
+    }
+
+    /** Read the box (when it is being edited), check the limits, show any message. True when acceptable. */
+    validate() {
+      return this.settle(this.input === document.activeElement);
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(icon(), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.errorEl.id, ...this.describedBy].join(" "));
+    }
+
+    clearError() {
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      this.input.setAttribute("aria-describedby", this.describedBy.join(" "));
+    }
+
+    /* ---------- checking ---------- */
+
+    check() {
+      if (this.minor === null) return this.requiredMessage;
+      const show = (m) => this.money.format(this.toNumber(m));
+      if (this.min !== null && this.minor < this.min) return `Enter ${show(this.min)} or more.`;
+      if (this.max !== null && this.minor > this.max) return `Enter ${show(this.max)} or less.`;
+      return "";
+    }
+
+    fail(message) {
+      this.setError(message);
+      this.say(message);
+      return false;
+    }
+
+    /* ---------- text in, text out ---------- */
+
+    /** What the box shows while you are editing: no grouping, the locale's decimal mark. */
+    rawText() {
+      if (this.minor === null) return "";
+      return minorToCanonical(this.minor, this.fd).replace(".", this.decimalSep);
+    }
+
+    /** undefined when the text is not a number (a lone minus or decimal mark), null when empty. */
+    parseText(text) {
+      const t = text.trim();
+      if (t === "") return null;
+      const negative = t.startsWith("-");
+      const body = negative ? t.slice(1) : t;
+      const [intPart = "", fracPart = ""] = body.split(this.decimalSep);
+      if (!intPart && !fracPart) return undefined;
+      const minor = canonicalToMinor(`${intPart || "0"}.${fracPart}`, this.fd);
+      if (minor === null) return undefined;
+      return negative ? -minor : minor;
+    }
+
+    /** Keeps digits, one decimal mark (if the currency has decimals) and a leading minus; trims extra decimals. */
+    sanitize(raw) {
+      let out = "";
+      let sep = false;
+      let frac = 0;
+      let ints = 0;
+      for (const ch of raw) {
+        if (ch >= "0" && ch <= "9") {
+          if (sep) { if (frac < this.fd) { out += ch; frac += 1; } }
+          else if (ints < MAX_INTEGER_DIGITS) { out += ch; ints += 1; }
+        } else if (ch === "." || ch === "," || ch === this.decimalSep) {
+          // Any point or comma typed is read as the decimal mark: numpads send "." whatever the locale.
+          if (this.fd > 0 && !sep) { out += this.decimalSep; sep = true; }
+        } else if ((ch === "-" || ch === "−") && this.allowNegative && out === "") {
+          out += "-";
+        }
+      }
+      return out;
+    }
+
+    /**
+     * Turns pasted text into this field's own notation. A string with both marks takes the last one as the
+     * decimal; a single mark followed by three digits is a group mark when the locale groups with it.
+     */
+    normalisePasted(text) {
+      const negative = /^\s*\(.*\)\s*$/.test(text) || /^\s*[-−]/.test(text) || /[-−]\s*$/.test(text);
+      let s = text.replace(/[^\d.,'’\s  ]/g, "").replace(SPACES, "");
+      const dot = s.lastIndexOf(".");
+      const comma = s.lastIndexOf(",");
+      let decimalChar = "";
+      if (dot >= 0 && comma >= 0) decimalChar = dot > comma ? "." : ",";
+      else if (dot >= 0 || comma >= 0) {
+        const c = dot >= 0 ? "." : ",";
+        const count = s.split(c).length - 1;
+        const after = s.length - s.lastIndexOf(c) - 1;
+        const isGroup = count > 1 || (after === 3 && (this.groupSep === c || this.fd === 0));
+        decimalChar = isGroup ? "" : c;
+      }
+      s = s.split("").map((ch) => (ch === decimalChar ? "\u0000" : /[.,]/.test(ch) ? "" : ch)).join("").replace("\u0000", ".");
+      const frac = s.split(".")[1] || "";
+      if (frac.length > this.fd) s = minorToCanonical(canonicalToMinor(s, this.fd), this.fd); // more decimals than the currency has: round, do not cut
+      return (negative ? "-" : "") + s.replace(".", this.decimalSep);
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      if (this.disabled) return;
+      this.input.addEventListener("focus", () => this.onFocus());
+      this.input.addEventListener("blur", () => this.onBlur());
+      this.input.addEventListener("input", () => this.onInput());
+      this.input.addEventListener("keydown", (e) => this.onKey(e));
+      this.input.addEventListener("paste", (e) => this.onPaste(e));
+      // A press on the symbol or the padding goes to the text.
+      this.root.querySelector(".wt-cur__control").addEventListener("mousedown", (e) => {
+        if (e.target !== this.input) { e.preventDefault(); this.input.focus(); }
+      });
+    }
+
+    onFocus() {
+      this.focused = true;
+      if (this.readOnly) return;
+      this.input.value = this.rawText();
+      const end = this.input.value.length;
+      this.input.setSelectionRange(end, end);
+    }
+
+    onBlur() {
+      this.focused = false;
+      if (this.readOnly) return;
+      this.settle(true);
+    }
+
+    /**
+     * Turns the text into a value and checks it. While the box is being edited its text is the truth
+     * (fromText); otherwise the text is formatted for display (it may contain group marks) and the
+     * value is the truth.
+     */
+    settle(fromText) {
+      if (fromText) {
+        const parsed = this.parseText(this.input.value);
+        if (parsed === undefined) return this.fail("Enter an amount as a number.");
+        this.minor = parsed;
+      }
+      const message = this.check();
+      this.render();
+      this.changed();
+      if (message) return this.fail(message);
+      this.clearError();
+      return true;
+    }
+
+    onInput() {
+      const caret = this.input.selectionStart ?? this.input.value.length;
+      const cleaned = this.sanitize(this.input.value);
+      if (cleaned !== this.input.value) {
+        const at = this.sanitize(this.input.value.slice(0, caret)).length; // the caret keeps its place among the kept characters
+        this.input.value = cleaned;
+        this.input.setSelectionRange(at, at);
+      }
+      const parsed = this.parseText(cleaned);
+      this.minor = parsed === undefined ? null : parsed;
+      this.syncAria();
+      this.syncHidden();
+      if (this.root.classList.contains("is-invalid") && !this.check()) this.clearError(); // fixed while typing: say so at once
+      this.emit("wt-input");
+    }
+
+    onPaste(e) {
+      if (this.readOnly) return;
+      const text = e.clipboardData ? e.clipboardData.getData("text") : "";
+      if (!text) return;
+      e.preventDefault();
+      this.input.setRangeText(this.normalisePasted(text), this.input.selectionStart, this.input.selectionEnd, "end");
+      this.onInput();
+    }
+
+    onKey(e) {
+      if (this.readOnly) return;
+      const k = e.key;
+      const ten = e.shiftKey ? 10 : 1;
+      if (k === "ArrowUp") { e.preventDefault(); this.step(1, ten); }
+      else if (k === "ArrowDown") { e.preventDefault(); this.step(-1, ten); }
+      else if (k === "PageUp") { e.preventDefault(); this.step(1, 10); }
+      else if (k === "PageDown") { e.preventDefault(); this.step(-1, 10); }
+      else if (k === "Enter") this.settle(true); // settle the value first; the form may then submit it
+    }
+
+    step(direction, times) {
+      const base = this.minor ?? Math.max(this.min ?? 0, 0);
+      let next = this.minor === null && direction > 0 ? base : base + direction * times * this.stepMinor;
+      if (this.min !== null) next = Math.max(next, this.min);
+      if (this.max !== null) next = Math.min(next, this.max);
+      if (!this.allowNegative) next = Math.max(next, 0);
+      this.minor = next;
+      this.input.value = this.focused ? this.rawText() : this.plain.format(this.toNumber(next));
+      if (this.root.classList.contains("is-invalid")) this.clearError();
+      this.syncAria();
+      this.syncHidden();
+      this.emit("wt-input");
+      this.emit("wt-change");
+    }
+
+    /* ---------- rendering ---------- */
+
+    render() {
+      this.input.value = this.minor === null ? "" : this.focused ? this.rawText() : this.plain.format(this.toNumber(this.minor));
+      this.syncAria();
+      this.syncHidden();
+    }
+
+    syncAria() {
+      if (this.minor === null) {
+        this.input.removeAttribute("aria-valuenow");
+        this.input.removeAttribute("aria-valuetext");
+      } else {
+        this.input.setAttribute("aria-valuenow", String(this.toNumber(this.minor)));
+        this.input.setAttribute("aria-valuetext", this.money.format(this.toNumber(this.minor)));
+      }
+    }
+
+    syncHidden() {
+      if (this.hidden) this.hidden.value = this.decimal ?? "";
+    }
+
+    changed() {
+      this.syncHidden();
+      this.emit("wt-change");
+    }
+
+    emit(name) {
+      this.root.dispatchEvent(new CustomEvent(name, {
+        bubbles: true,
+        detail: { minor: this.minor, decimal: this.decimal, formatted: this.minor === null ? "" : this.money.format(this.toNumber(this.minor)) },
+      }));
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // Emptying first makes screen readers repeat a message that has not changed.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function icon() {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"]) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    return svg; // Tabler "alert-triangle", MIT, Copyright (c) 2020-2024 Paweł Kuna
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-currency]").forEach((root) => {
+      if (!root.wtCurrency && root.querySelector(".wt-cur__input")) new CurrencyInput(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and the demo summary; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  // The card fee is 2.9% + 30 cents, worked out in whole cents so nothing is ever a float.
+  const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  const cents = (c) => usd.format(c / 100);
+  const form = document.getElementById("sp-form");
+  const [gift, fee, total] = ["sp-gift", "sp-fee", "sp-total"].map((id) => document.getElementById(id));
+  const saved = document.getElementById("sp-saved");
+  const field = form.querySelector("[data-wt-currency]");
+  const show = (minor) => {
+    const ok = minor !== null && minor > 0;
+    const f = ok ? Math.floor((minor * 29 + 500) / 1000) + 30 : 0;
+    gift.textContent = ok ? cents(minor) : "$0.00";
+    fee.textContent = ok ? cents(f) : "$0.00";
+    total.textContent = ok ? cents(minor + f) : "$0.00";
+    saved.textContent = "";
+  };
+  form.addEventListener("wt-input", (e) => show(e.detail.minor));
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!field.wtCurrency.validate()) { field.querySelector(".wt-cur__input").focus(); return; }
+    saved.textContent = `Thank you. ${total.textContent} will be charged.`;
+  });
+  const start = () => show(field.wtCurrency.minor);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

@@ -174,21 +174,32 @@ test("every size in registry.json is the built file's size", () => {
   assert.deepEqual(wrong, [], "sizes that differ from the built file");
 });
 
-// /llms.txt is read whole by every agent that starts there, so its size is a
-// budget (LLMS_TXT_MAX_BYTES in src/pages/llms.txt.ts), and it must list each
-// published item once, by its card.
-test("llms.txt lists every published item once, by its card, within its size limit", () => {
-  const source = readFileSync("src/pages/llms.txt.ts", "utf8");
-  const limit = Number(source.match(/export const LLMS_TXT_MAX_BYTES = ([\d_]+);/)?.[1].replaceAll("_", ""));
-  assert.ok(limit > 0, "LLMS_TXT_MAX_BYTES found in src/pages/llms.txt.ts");
-  const text = readFileSync(join(DIST, "llms.txt"), "utf8");
-  assert.ok(Buffer.byteLength(text) <= limit, `llms.txt is ${Buffer.byteLength(text)} bytes, over ${limit}`);
+// /llms.txt and the per-kind indexes (/llms/<kind>.txt) are each read whole by
+// an agent, so each has a size budget (LLMS_TXT_MAX_BYTES in
+// src/lib/llmsIndex.ts). Each kind's index lists all of that kind by its card;
+// /llms.txt lists a kind the same way or links its index, never half of it.
+const cardLinks = (text, plural) =>
+  [...text.matchAll(new RegExp(`\\]\\((https://wishthemes\\.com/${plural}/[^)\\s]+\\.md)\\)`, "g"))].map((m) => m[1]);
 
+test("llms.txt and the kind indexes list every published item by its card, within the size limit", () => {
+  const source = readFileSync("src/lib/llmsIndex.ts", "utf8");
+  const limit = Number(source.match(/export const LLMS_TXT_MAX_BYTES = ([\d_]+);/)?.[1].replaceAll("_", ""));
+  assert.ok(limit > 0, "LLMS_TXT_MAX_BYTES found in src/lib/llmsIndex.ts");
   const r = readJson("registry.json");
-  const cards = [...r.themes, ...r.components, ...r.assets].map((item) => item.markdown);
-  const linked = [...text.matchAll(/\]\((https:\/\/wishthemes\.com\/(?:themes|components|assets)\/[^)\s]+\.md)\)/g)].map((m) => m[1]);
-  assert.deepEqual([...linked].sort(), [...cards].sort(), "card links in llms.txt equal the registry's items");
-  assert.doesNotMatch(text, /(theme|component|asset)-files\//, "llms.txt links cards, never the design files");
+  const root = readFileSync(join(DIST, "llms.txt"), "utf8");
+
+  for (const [name, text] of [["llms.txt", root], ...["themes", "components", "assets"].map((p) => [`llms/${p}.txt`, readFileSync(join(DIST, "llms", `${p}.txt`), "utf8")])]) {
+    assert.ok(Buffer.byteLength(text) <= limit, `${name} is ${Buffer.byteLength(text)} bytes, over ${limit}`);
+    assert.doesNotMatch(text, /(theme|component|asset)-files\//, `${name} links cards, never the design files`);
+  }
+  for (const plural of ["themes", "components", "assets"]) {
+    const cards = r[plural].map((item) => item.markdown).sort();
+    const own = readFileSync(join(DIST, "llms", `${plural}.txt`), "utf8");
+    assert.deepEqual(cardLinks(own, plural).sort(), cards, `llms/${plural}.txt lists every ${plural} card once`);
+    const inRoot = cardLinks(root, plural).sort();
+    if (root.includes(`${SITE}/llms/${plural}.txt`)) assert.deepEqual(inRoot, [], `llms.txt links the ${plural} index instead of listing them`);
+    else assert.deepEqual(inRoot, cards, `llms.txt lists every ${plural} card once`);
+  }
   assert.ok(distPathFor(`${SITE}/planned.md`), "planned.md is built");
 });
 

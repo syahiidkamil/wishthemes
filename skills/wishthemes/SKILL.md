@@ -36,7 +36,7 @@ A count of 1 or more means it is published: run it as `npx wishthemes <command>`
 
 Add `--json` to any command for structured output. If `find` returns two or three good matches, show the user their titles and let them choose.
 
-**You can only fetch.** Start at `https://wishthemes.com/llms.txt`: one line per published item with a link to its card. Fetch the card, then only the files it tells you to.
+**You can only fetch.** Start at `https://wishthemes.com/llms.txt`: one line per published item with a link to its card. A kind with too many items to fit there (assets now) has its own index, `/llms/<themes|components|assets>.txt`, linked in its section. Fetch the card, then only the files it tells you to.
 
 **You are writing a program.** `https://wishthemes.com/registry.json` has every published item with absolute file URLs, sizes in bytes and the card as `markdown`. Query it, do not read it whole; new minor versions only add fields.
 

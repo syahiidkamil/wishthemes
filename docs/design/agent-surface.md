@@ -74,7 +74,7 @@ A planned item is never presented as available. `find` marks it, `add` and `show
 llmstxt.org shape: an H1, a blockquote summary, free text, then H2 sections of `- [name](url): notes` lines.
 
 - **It links cards, never design files.** The old file carried four file links per item and was 34 KB at 51 items.
-- **Size is a budget.** `LLMS_TXT_MAX_BYTES` is 30 KB. While the file fits in 28 KB each line carries the item's whole description, because the description is what the agent chooses by. Past that, every line falls back to its first sentence automatically. Past 30 KB even then (near 110 items), `npm run check` fails, and the fix is a deliberate one: a section moves to its own index page.
+- **Size is a budget.** `LLMS_TXT_MAX_BYTES` is 30 KB. While the file fits in 28 KB each line carries the item's whole description, because the description is what the agent chooses by. Past that, every line falls back to its first sentence automatically. Past that, a kind moves to its own index, `/llms/<kind>.txt` (assets first, then components, then themes), and `/llms.txt` links it in that kind's section. The three kind indexes are always built, so their URLs hold. Each file has the same 30 KB limit, and `npm run check` fails when one is over; a kind index that outgrows it is the next deliberate fix. This happened at 100 items (2026-12-05): assets moved out. Decision: `docs/decision_logs/2026-12-05-llms-split.md`.
 - **It says whether the CLI is live.** The Tools section shows the commands only when `CLI_PUBLISHED` is true. Otherwise it says the package is not published and that a package of that name on npm is not from Wish Themes.
 - **No `llms-full.txt`.** A single file with everything is what the registry already is.
 

@@ -1,6 +1,9 @@
 import type { APIRoute } from "astro";
 import { loadCatalog, type Catalog } from "../lib/catalog";
-import { cardPath, cardSize } from "../lib/itemCard";
+import { cardSize } from "../lib/itemCard";
+import {
+  FULL_TEXT_BUDGET, fitted, inlineSection, linkedSection, sections, type Describe, type Kind,
+} from "../lib/llmsIndex";
 import { tipMarkdown, tipPath } from "../lib/tipMarkdown";
 import { CLI_NAME, CLI_PUBLISHED, DESIGN_SKILL, GITHUB_URL, cli } from "../config/site";
 
@@ -10,32 +13,22 @@ import { CLI_NAME, CLI_PUBLISHED, DESIGN_SKILL, GITHUB_URL, cli } from "../confi
 // (src/lib/itemCard.ts) tells the agent what each file costs before it fetches
 // one. Design: docs/design/agent-surface.md.
 
-/**
- * The size this file must stay under; `npm run check` enforces it. When full
- * descriptions no longer fit, the index falls back to each item's first
- * sentence (the card keeps the full text), which roughly doubles the room.
- * Past that, the index splits into one file per kind.
- */
-export const LLMS_TXT_MAX_BYTES = 30_000;
-/** Switch to first sentences a little early, so the limit is never the surprise. */
-const FULL_TEXT_BUDGET = LLMS_TXT_MAX_BYTES - 2_000;
+// Its size limit and the per-kind split live in src/lib/llmsIndex.ts: while
+// everything fits, every item is listed here; a kind that no longer fits moves
+// to its own index (assets first, then components, then themes) and this file
+// links it.
 
-const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0];
+/** Kinds in the order they move out of this file when it is full. */
+const MOVE_ORDER: Kind[] = ["asset", "component", "theme"];
 
-function render(base: string, catalog: Catalog, describe: (text: string) => string): string {
-  const { themes, components, assets, counts } = catalog;
-  const link = (title: string, kind: "theme" | "component" | "asset", slug: string) =>
-    `[${title}](${base}${cardPath(kind, slug)})`;
-
-  const themeLines = themes
-    .map((t) => `- ${link(t.title, "theme", t.slug)} \`${t.category}\`: ${describe(t.description)}`)
-    .join("\n");
-  const componentLines = components
-    .map((c) => `- ${link(c.title, "component", c.slug)} \`${c.group}\`: ${describe(c.description)}`)
-    .join("\n");
-  const assetLines = assets
-    .map((a) => `- ${link(a.title, "asset", a.slug)} \`${a.kind}\`, ${a.format}: ${describe(a.description)}`)
-    .join("\n");
+function render(base: string, catalog: Catalog, describe: Describe, moved: Set<Kind>): string {
+  const { counts } = catalog;
+  const body = sections(catalog)
+    .map((s) => (moved.has(s.kind) ? linkedSection(s, base) : inlineSection(s, base, describe)))
+    .join("\n\n");
+  const listed = moved.size
+    ? `one line for each published item, except ${[...moved].map((k) => `${k}s`).join(" and ")}, which have their own index linked in their section. There are ${counts.published} published items`
+    : `one line for each of the ${counts.published} published items`;
 
   // No runnable command while the npm name is unclaimed: an agent acts on what
   // it reads here, and `npx <name>` would run whoever publishes it first.
@@ -49,7 +42,7 @@ function render(base: string, catalog: Catalog, describe: (text: string) => stri
 
 ## How to use this file
 
-This is the index: one line for each of the ${counts.published} published items. It does not link the design files, because they are large (a theme's index.html runs from 55 KB to 250 KB).
+This is the index: ${listed}. It does not link the design files, because they are large (a theme's index.html runs from 55 KB to 250 KB).
 
 1. Choose an item below by its title and description. If two or three fit, show the user their titles and let them choose.
 2. Fetch its card, the link on its line. A card is 2 KB to 5 KB and lists every file of the item with its size, what it is for and the order to read them in.
@@ -62,23 +55,7 @@ ${cliLine}
 - [Agent skill](${base}${DESIGN_SKILL.path}): ${DESIGN_SKILL.description}
 - [Registry](${base}/registry.json) (JSON, version 1.4): the same catalog for programs, with absolute file URLs, file sizes in bytes and each item's card as \`markdown\`. It is several times the size of this file: query it with a command, do not read it whole. New minor versions only add fields.
 
-## Themes (${themes.length})
-
-Full pages and apps, slide decks and motion templates. The word in backticks is the category.
-
-${themeLines || "None published yet."}
-
-## Components (${components.length})
-
-Single interface pieces, themed through CSS custom properties so they take on the host's tokens. The path in backticks is the group.
-
-${componentLines || "None published yet."}
-
-## Assets (${assets.length})
-
-Illustration, background, sprite and icon sets. Backticks give the kind, then the format: SVG sets recolor from CSS, raster sets do not.
-
-${assetLines || "None published yet."}
+${body}
 
 ## About
 
@@ -118,8 +95,13 @@ export const GET: APIRoute = async ({ site }) => {
   const base = site ? site.toString().replace(/\/$/, "") : "";
   const catalog = await loadCatalog();
 
-  let body = render(base, catalog, (text) => text);
-  if (Buffer.byteLength(body) > FULL_TEXT_BUDGET) body = render(base, catalog, firstSentence);
+  const moved = new Set<Kind>();
+  let body = fitted((describe) => render(base, catalog, describe, moved));
+  for (const kind of MOVE_ORDER) {
+    if (Buffer.byteLength(body) <= FULL_TEXT_BUDGET) break;
+    moved.add(kind);
+    body = fitted((describe) => render(base, catalog, describe, moved));
+  }
 
   return new Response(body, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },

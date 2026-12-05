@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawer and sheet · Plain Stock component</title>
+<meta name="description" content="An edge panel on the native dialog element: right, left or bottom, modal or beside the page, with a scrolling body between a fixed header and a sticky footer, an inline unsaved-changes check and a draggable bottom sheet.">
+<style>
+/* component: start (tokens, then the drawer and its buttons) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  /* Derived from the table above, not a new colour: the layer behind a modal drawer. */
+  --wt-scrim: color-mix(in srgb, var(--wt-text) 45%, transparent);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  --wt-scrim: color-mix(in srgb, var(--wt-bg) 72%, transparent);
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    --wt-scrim: color-mix(in srgb, var(--wt-bg) 72%, transparent);
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+/* Page scroll lock while a modal drawer is open (the script sets --wt-lock-gap to the scrollbar width). */
+html.wt-drawer-lock {
+  overflow: hidden;
+  padding-right: var(--wt-lock-gap, 0px);
+}
+
+/* The dialog is the panel itself, docked to an edge. Modal drawers sit in the top layer; non-modal
+   ones are fixed, so they need a z-index to clear the page. */
+dialog.wt-drawer {
+  --wt-drawer-w: 480px;
+  --wt-drawer-h: 520px;
+  position: fixed;
+  z-index: 40;
+  inset: 0 0 0 auto;
+  box-sizing: border-box;
+  width: min(100%, var(--wt-drawer-w));
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-surface);
+  border: 0;
+  border-left: 1px solid var(--wt-border);
+  box-shadow: -8px 0 24px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+dialog.wt-drawer[open] { display: flex; flex-direction: column; }
+dialog.wt-drawer *,
+dialog.wt-drawer *::before,
+dialog.wt-drawer *::after { box-sizing: border-box; }
+dialog.wt-drawer[data-size="sm"] { --wt-drawer-w: 360px; --wt-drawer-h: 380px; }
+dialog.wt-drawer[data-size="md"] { --wt-drawer-w: 480px; --wt-drawer-h: 520px; }
+dialog.wt-drawer[data-size="lg"] { --wt-drawer-w: 640px; --wt-drawer-h: 680px; }
+dialog.wt-drawer[data-side="left"] {
+  inset: 0 auto 0 0;
+  border-left: 0;
+  border-right: 1px solid var(--wt-border);
+  box-shadow: 8px 0 24px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+dialog.wt-drawer[data-side="bottom"] {
+  inset: auto 0 0 0;
+  width: min(100%, var(--wt-drawer-w));
+  height: auto;
+  max-height: min(92%, var(--wt-drawer-h));
+  margin: 0 auto;
+  border-left: 1px solid var(--wt-border);
+  border-right: 1px solid var(--wt-border);
+  border-top: 1px solid var(--wt-border);
+  border-radius: calc(var(--wt-radius) * 2) calc(var(--wt-radius) * 2) 0 0;
+  box-shadow: 0 -8px 24px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+dialog.wt-drawer::backdrop {
+  background: var(--wt-scrim);
+  animation: wt-drawer-fade calc(var(--wt-duration) * 1.5) ease-out;
+}
+
+dialog.wt-drawer[open] { animation: wt-drawer-in-right calc(var(--wt-duration) * 2) ease-out; }
+dialog.wt-drawer[open][data-side="left"] { animation-name: wt-drawer-in-left; }
+dialog.wt-drawer[open][data-side="bottom"] { animation-name: wt-drawer-in-bottom; }
+dialog.wt-drawer.is-closing { pointer-events: none; animation: wt-drawer-out-right calc(var(--wt-duration) * 1.5) ease-in forwards; }
+dialog.wt-drawer.is-closing[data-side="left"] { animation-name: wt-drawer-out-left; }
+dialog.wt-drawer.is-closing[data-side="bottom"] { animation-name: wt-drawer-out-bottom; }
+dialog.wt-drawer.is-closing::backdrop { animation: wt-drawer-fade calc(var(--wt-duration) * 1.5) ease-in reverse forwards; }
+dialog.wt-drawer.is-nudged { border-color: var(--wt-focus); animation: wt-drawer-nudge calc(var(--wt-duration) * 2) ease-out; }
+@keyframes wt-drawer-in-right { from { transform: translateX(100%); } }
+@keyframes wt-drawer-in-left { from { transform: translateX(-100%); } }
+@keyframes wt-drawer-in-bottom { from { transform: translateY(100%); } }
+@keyframes wt-drawer-out-right { to { transform: translateX(100%); } }
+@keyframes wt-drawer-out-left { to { transform: translateX(-100%); } }
+@keyframes wt-drawer-out-bottom { to { transform: translateY(100%); } }
+@keyframes wt-drawer-fade { from { opacity: 0; } }
+@keyframes wt-drawer-nudge { 50% { transform: translateX(-4px); } }
+dialog.wt-drawer[data-side="left"].is-nudged { animation-name: wt-drawer-nudge-left; }
+dialog.wt-drawer[data-side="bottom"].is-nudged { animation-name: wt-drawer-nudge-bottom; }
+@keyframes wt-drawer-nudge-left { 50% { transform: translateX(4px); } }
+@keyframes wt-drawer-nudge-bottom { 50% { transform: translateY(-4px); } }
+
+.wt-drawer__panel {
+  container-type: inline-size;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+.wt-drawer__grab {
+  display: none;
+  flex: none;
+  place-items: center;
+  height: 24px;
+  cursor: grab;
+  touch-action: none;
+}
+dialog.wt-drawer[data-side="bottom"] .wt-drawer__grab { display: grid; }
+.wt-drawer__grab::before {
+  width: 36px;
+  height: 4px;
+  content: "";
+  background: var(--wt-muted);
+  border-radius: 2px;
+}
+dialog.wt-drawer.is-dragging { transition: none; }
+dialog.wt-drawer.is-dragging .wt-drawer__grab { cursor: grabbing; }
+
+.wt-drawer__head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 3);
+  padding: calc(var(--wt-space) * 4) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 5);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--wt-duration) ease;
+}
+dialog.wt-drawer[data-side="bottom"] .wt-drawer__head { padding-top: 0; }
+.wt-drawer__head[data-stuck] { border-bottom-color: var(--wt-border); }
+.wt-drawer__titles { flex: 1 1 auto; min-width: 0; }
+.wt-drawer__title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wt-drawer__title:focus { outline: none; }
+.wt-drawer__title:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-drawer__desc { margin: calc(var(--wt-space) * 0.5) 0 0; color: var(--wt-muted); }
+.wt-drawer__close {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: calc(var(--wt-space) * -0.5) 0 0;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-drawer__close:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-drawer__close:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-drawer__close[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
+.wt-drawer__close[aria-disabled="true"]:hover { color: var(--wt-muted); background: transparent; }
+
+.wt-drawer__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--wt-space) calc(var(--wt-space) * 5) calc(var(--wt-space) * 5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wt-drawer__body:focus { outline: none; }
+.wt-drawer__body:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+
+.wt-drawer__foot {
+  flex: none;
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 5) calc(var(--wt-space) * 4);
+  background: var(--wt-surface);
+  border-top: 1px solid transparent;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-drawer__foot[data-stuck] { border-top-color: var(--wt-border); }
+.wt-drawer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--wt-space) * 2);
+}
+.wt-drawer__actions[hidden], .wt-drawer__confirm[hidden] { display: none; }
+.wt-drawer__foot-start { margin-right: auto; }
+/* Replaces the actions when someone leaves with unsaved work. */
+.wt-drawer__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+}
+.wt-drawer__confirm p { margin: 0; font-weight: 600; }
+.wt-drawer__confirm div { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); }
+
+.wt-drawer__alert {
+  display: flex;
+  gap: calc(var(--wt-space) * 2);
+  margin: 0 0 calc(var(--wt-space) * 4);
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-danger);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-drawer__alert[hidden] { display: none; }
+.wt-drawer__alert svg { flex: none; margin-top: 1px; color: var(--wt-danger); }
+.wt-drawer__alert p { margin: 0; }
+.wt-drawer__alert strong { display: block; color: var(--wt-danger); }
+
+.wt-drawer__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@container (max-width: 480px) {
+  .wt-drawer__foot .wt-btn { min-height: 44px; }
+  .wt-drawer__close { width: 44px; height: 44px; margin: calc(var(--wt-space) * -2) calc(var(--wt-space) * -1) 0 0; }
+}
+@media (pointer: coarse) {
+  .wt-drawer__foot .wt-btn { min-height: 44px; }
+  .wt-drawer__close { width: 44px; height: 44px; margin: calc(var(--wt-space) * -2) calc(var(--wt-space) * -1) 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.wt-drawer[open],
+  dialog.wt-drawer.is-closing,
+  dialog.wt-drawer.is-nudged,
+  dialog.wt-drawer::backdrop,
+  dialog.wt-drawer.is-closing::backdrop { animation: none; }
+}
+/* component: end */
+
+/* component: start (buttons used by the footer; skip this block if your page already has buttons) */
+.wt-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease, border-color var(--wt-duration) ease;
+}
+.wt-btn:hover { background: var(--wt-surface-2); }
+.wt-btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-btn--primary { color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-btn--primary:hover { background: color-mix(in srgb, var(--wt-accent) 86%, var(--wt-text)); }
+.wt-btn--danger { color: var(--wt-on-accent); background: var(--wt-danger); border-color: var(--wt-danger); }
+.wt-btn--danger:hover { background: color-mix(in srgb, var(--wt-danger) 86%, var(--wt-text)); }
+.wt-btn--quiet { background: transparent; border-color: transparent; }
+.wt-btn--quiet:hover { background: var(--wt-surface-2); }
+.wt-btn[aria-disabled="true"]:not(.is-busy) {
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-btn.is-busy { cursor: progress; }
+.wt-btn.is-busy::before {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  content: "";
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: wt-drawer-spin 800ms linear infinite;
+}
+@keyframes wt-drawer-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wt-btn.is-busy::before { animation: none; border-right-color: currentColor; }
+}
+/* component: end */
+
+/* specimen: start (page chrome and demo content around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+@media (min-width: 1200px) {
+  html[data-pushed] body { padding-right: 640px; }
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible,
+.sp-order:focus-visible,
+.sp-check input:focus-visible,
+.sp-field input:focus-visible,
+.sp-field select:focus-visible,
+.sp-field textarea:focus-visible,
+.sp-nav a:focus-visible,
+.sp-opt input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  margin-bottom: calc(var(--wt-space) * 3);
+}
+.sp-bar__count { margin-left: auto; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+.sp-saved { display: inline-flex; align-items: center; min-height: 20px; margin: calc(var(--wt-space) * 3) 0 0; color: var(--wt-success); }
+.sp-saved:empty { display: none; }
+.sp-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sp-table th, .sp-table td {
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3) calc(var(--wt-space) * 2) 0;
+  text-align: left;
+  vertical-align: middle;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-table thead th { color: var(--wt-muted); font-weight: 400; border-top: 0; }
+.sp-table .sp-num { text-align: right; padding-right: calc(var(--wt-space) * 3); }
+.sp-order {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-accent);
+  background: none;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sp-table tr[aria-current="true"] td { background: var(--wt-surface-2); }
+.sp-table tr[hidden] { display: none; }
+.sp-status { color: var(--wt-muted); }
+.sp-empty { margin: calc(var(--wt-space) * 4) 0 0; color: var(--wt-muted); }
+.sp-keys h2, .sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th, .sp-keys td { padding: calc(var(--wt-space) * 1.5) 0; text-align: left; vertical-align: top; border-top: 1px solid var(--wt-border); }
+.sp-keys th { width: 38%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+
+/* demo content inside the drawers */
+.sp-field { display: block; margin: 0 0 calc(var(--wt-space) * 4); }
+.sp-field > label, .sp-field > .sp-label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.sp-field input[type="text"], .sp-field input[type="date"], .sp-field input[type="number"], .sp-field select, .sp-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 2.5);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid color-mix(in srgb, var(--wt-border-strong) 85%, var(--wt-text));
+  border-radius: var(--wt-radius);
+}
+.sp-field textarea { min-height: 72px; resize: vertical; }
+.sp-field input:focus-visible, .sp-field select:focus-visible, .sp-field textarea:focus-visible { outline-offset: 0; }
+.sp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 calc(var(--wt-space) * 3); }
+.sp-lines { width: 100%; margin: 0 0 calc(var(--wt-space) * 4); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sp-lines caption { padding: 0 0 var(--wt-space); text-align: left; font-weight: 600; }
+.sp-lines th, .sp-lines td { padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 2) calc(var(--wt-space) * 2) 0; text-align: left; vertical-align: middle; border-top: 1px solid var(--wt-border); }
+.sp-lines thead th { color: var(--wt-muted); font-weight: 400; }
+.sp-lines .sp-num { text-align: right; padding-right: 0; }
+.sp-lines input[type="number"] { width: 64px; min-height: 32px; padding: 0 calc(var(--wt-space) * 2); font: inherit; color: var(--wt-text); background: var(--wt-bg); border: 1px solid color-mix(in srgb, var(--wt-border-strong) 85%, var(--wt-text)); border-radius: var(--wt-radius); }
+.sp-lines tfoot td, .sp-lines tfoot th { font-weight: 400; }
+.sp-lines tfoot tr:last-child th, .sp-lines tfoot tr:last-child td { font-weight: 600; }
+.sp-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 5); margin: 0 0 calc(var(--wt-space) * 5); }
+.sp-facts dt { color: var(--wt-muted); }
+.sp-facts dd { margin: 0; }
+.sp-opts { margin: 0 0 calc(var(--wt-space) * 5); padding: 0; border: 0; }
+.sp-opts legend { padding: 0; margin-bottom: calc(var(--wt-space) * 2); font-weight: 600; }
+.sp-opt { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); min-height: 36px; cursor: pointer; }
+.sp-opt input { width: 16px; height: 16px; margin: 0; accent-color: var(--wt-accent); }
+.sp-opt span { flex: 1 1 auto; }
+.sp-opt output { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+.sp-nav { margin: 0; padding: 0; list-style: none; }
+.sp-nav a { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 calc(var(--wt-space) * 2); color: var(--wt-text); text-decoration: none; border-radius: var(--wt-radius-sm); }
+.sp-nav a:hover { background: var(--wt-surface-2); }
+.sp-nav a[aria-current="page"] { font-weight: 600; background: var(--wt-surface-2); }
+.sp-nav small { color: var(--wt-muted); font-size: 12px; }
+.sp-hint { margin: var(--wt-space) 0 0; color: var(--wt-muted); }
+
+/* states */
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage {
+  position: relative;
+  height: 460px;
+  overflow: hidden;
+  background-color: var(--wt-bg);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-stage--dim::before { position: absolute; inset: 0; content: ""; background: var(--wt-scrim); }
+.sp-stage--page::after {
+  position: absolute;
+  inset: 16px auto auto 16px;
+  width: 26%;
+  color: var(--wt-muted);
+  content: "The page stays readable and usable.";
+}
+.sp-stage--page dialog.wt-drawer { width: 70%; }
+.sp-stage dialog.wt-drawer { position: absolute; z-index: 1; animation: none !important; }
+.sp-stage--narrow { width: 320px; max-width: 100%; }
+@media (max-width: 860px) { .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); } }
+@media (max-width: 640px) {
+  .sp-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sp-table, .sp-table tbody { display: block; }
+  .sp-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 2) 0; border-top: 1px solid var(--wt-border); }
+  .sp-table tr[hidden] { display: none; }
+  .sp-table td, .sp-table th { display: block; padding: 0; border: 0; }
+  .sp-table .sp-placed { display: none; }
+  .sp-table .sp-num { text-align: right; padding: 0; }
+  .sp-order { min-height: 32px; }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-bar .wt-btn { min-height: 44px; }
+  .sp-order { min-height: 44px; }
+  .sp-opt, .sp-check { min-height: 44px; }
+  .sp-pair { grid-template-columns: minmax(0, 1fr); }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Drawer and sheet</h1>
+      <p>An edge panel for forms and detail views, on the native <code>dialog</code> element. It docks right, left or at the bottom; it is modal with a scrim, or sits beside a page that stays usable. The header and footer stay put while the body scrolls.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <div>
+        <h2 id="sp-live-h" class="wt-drawer__sr">Live example</h2>
+        <div class="sp-bar">
+          <button class="wt-btn" type="button" data-wt-drawer-open="#drw-menu">Menu</button>
+          <button class="wt-btn" type="button" data-wt-drawer-open="#drw-filters">Filters</button>
+          <button class="wt-btn" type="button" data-wt-drawer-open="#drw-edit">Edit invoice INV-2041</button>
+          <span class="sp-bar__count" id="sp-count">6 orders</span>
+        </div>
+        <table class="sp-table" id="sp-orders">
+          <caption class="wt-drawer__sr">Orders, newest first. Open an order to see its details beside the list.</caption>
+          <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col" class="sp-placed">Placed</th><th scope="col">Status</th><th scope="col" class="sp-num">Total</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="sp-empty" id="sp-none" hidden>No orders match these filters.</p>
+        <p class="sp-saved" id="sp-saved" role="status"></p>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd> <kbd>Shift</kbd>+<kbd>Tab</kbd></th><td>Modal: loops inside the drawer. Beside the page: moves on into the page</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close. With unsaved work, ask first; Esc again keeps editing</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>In a form, save. On a button, press it</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>PgDn</kbd></th><td>Scroll the body when it has focus</td></tr>
+            <tr><th scope="row">Click outside</th><td>Close a modal drawer, unless it holds unsaved work or is busy</td></tr>
+            <tr><th scope="row">Drag the grip</th><td>Bottom sheet only: pull down to close</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <p class="sp-hint" style="margin: 0 0 24px; max-width: 70ch;">Each box is a small viewport holding a copy of a drawer from above, switched off so you can read it. The live ones open from the buttons and the order numbers.</p>
+      <div class="sp-grid">
+        <figure class="sp-state">
+          <figcaption><strong>Right, medium (480px)</strong> <span>The form drawer. A scrim behind it, the page is held still. Header and footer stay while the body scrolls.</span></figcaption>
+          <div class="sp-stage sp-stage--dim" data-clone="#drw-edit"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Unsaved changes</strong> <span>Closing with work in the form swaps the footer for a question. No second dialog, no lost place. Focus goes to Keep editing.</span></figcaption>
+          <div class="sp-stage sp-stage--dim" data-clone="#drw-edit" data-mod="confirm"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Busy</strong> <span>Saving. The primary button shows progress, close is disabled, Esc and a click outside only make the drawer pulse.</span></figcaption>
+          <div class="sp-stage sp-stage--dim" data-clone="#drw-edit" data-mod="busy"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Save failed</strong> <span>A notice in the body says what happened to the input. Nothing was lost and the form stays open.</span></figcaption>
+          <div class="sp-stage sp-stage--dim" data-clone="#drw-edit" data-mod="failed"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Beside the page (640px)</strong> <span>Not modal: no scrim, no lock, no focus trap. Pick another order and the drawer updates in place. Esc closes it from inside.</span></figcaption>
+          <div class="sp-stage sp-stage--page" data-clone="#drw-detail"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Left, small (360px)</strong> <span>Navigation. A link closes it as the page changes.</span></figcaption>
+          <div class="sp-stage sp-stage--dim" data-clone="#drw-menu"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Bottom sheet</strong> <span>Rounded top, a grip you can pull down, a count in the main action that follows the choices.</span></figcaption>
+          <div class="sp-stage sp-stage--dim" data-clone="#drw-filters"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Narrow</strong> <span>Under the drawer's own width it takes the whole width, footer buttons 44px tall, close button 44px.</span></figcaption>
+          <div class="sp-stage sp-stage--dim sp-stage--narrow" data-clone="#drw-edit"></div>
+        </figure>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- component: start (markup; one <dialog class="wt-drawer"> per drawer, placed anywhere in the body) -->
+<!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="wt-i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="wt-i-alert-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+</svg>
+
+<dialog class="wt-drawer" id="drw-edit" data-side="right" data-size="md" aria-labelledby="drw-edit-title" aria-describedby="drw-edit-desc">
+  <form class="wt-drawer__panel" id="edit-form" novalidate>
+    <div class="wt-drawer__grab" aria-hidden="true"></div>
+    <header class="wt-drawer__head">
+      <div class="wt-drawer__titles">
+        <h2 class="wt-drawer__title" id="drw-edit-title">Edit invoice INV-2041</h2>
+        <p class="wt-drawer__desc" id="drw-edit-desc">Draft. Nothing is sent until you issue it.</p>
+      </div>
+      <button class="wt-drawer__close" type="button" data-wt-drawer-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-drawer__body">
+      <div class="wt-drawer__alert" hidden>
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-alert-circle"/></svg>
+        <p><strong>The invoice was not saved</strong>The server did not answer. Your changes are still here; try again in a moment.</p>
+      </div>
+      <div class="sp-field">
+        <label for="edit-customer">Customer</label>
+        <input type="text" id="edit-customer" name="customer" value="Hollin &amp; Wray Studio" autocomplete="off">
+      </div>
+      <div class="sp-pair">
+        <div class="sp-field">
+          <label for="edit-issued">Issue date</label>
+          <input type="date" id="edit-issued" name="issued" value="2026-12-03">
+        </div>
+        <div class="sp-field">
+          <label for="edit-due">Due date</label>
+          <input type="date" id="edit-due" name="due" value="2027-01-02" aria-describedby="edit-due-hint">
+        </div>
+      </div>
+      <p class="sp-hint" id="edit-due-hint" style="margin: -8px 0 16px;">Net 30 from the issue date.</p>
+      <table class="sp-lines">
+        <caption>Line items</caption>
+        <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col" class="sp-num">Amount</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight:400">Dye batch, indigo<br><span class="sp-hint" style="margin:0">€86.00 each</span></th><td><input type="number" min="0" max="99" value="4" id="qty-dye" name="qty-dye" data-price="86.00" aria-label="Quantity, dye batch, indigo"></td><td class="sp-num" data-line="qty-dye">€344.00</td></tr>
+          <tr><th scope="row" style="font-weight:400">Courier, tracked<br><span class="sp-hint" style="margin:0">€18.50 each</span></th><td><input type="number" min="0" max="99" value="1" id="qty-courier" name="qty-courier" data-price="18.50" aria-label="Quantity, courier, tracked"></td><td class="sp-num" data-line="qty-courier">€18.50</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><th scope="row" colspan="2">Subtotal</th><td class="sp-num" id="edit-sub">€362.50</td></tr>
+          <tr><th scope="row" colspan="2">VAT 20%</th><td class="sp-num" id="edit-vat">€72.50</td></tr>
+          <tr><th scope="row" colspan="2">Total</th><td class="sp-num" id="edit-total">€435.00</td></tr>
+        </tfoot>
+      </table>
+      <div class="sp-field">
+        <label for="edit-notes">Note on the invoice</label>
+        <textarea id="edit-notes" name="notes" placeholder="Optional. Payment details or a thank you."></textarea>
+      </div>
+    </div>
+    <footer class="wt-drawer__foot">
+      <div class="wt-drawer__actions">
+        <button class="wt-btn" type="button" data-wt-drawer-close>Cancel</button>
+        <button class="wt-btn wt-btn--primary" type="submit" data-wt-drawer-primary data-busy-label="Saving…"><span class="wt-btn__label">Save draft</span></button>
+      </div>
+      <div class="wt-drawer__confirm" hidden>
+        <p id="edit-confirm-text">You have unsaved changes.</p>
+        <div>
+          <button class="wt-btn" type="button" data-wt-drawer-keep>Keep editing</button>
+          <button class="wt-btn wt-btn--danger" type="button" data-wt-drawer-discard>Discard changes</button>
+        </div>
+      </div>
+    </footer>
+    <div class="wt-drawer__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </form>
+</dialog>
+
+<dialog class="wt-drawer" id="drw-detail" data-side="right" data-size="lg" data-modal="false" aria-labelledby="drw-detail-title" aria-describedby="drw-detail-desc">
+  <div class="wt-drawer__panel">
+    <header class="wt-drawer__head">
+      <div class="wt-drawer__titles">
+        <h2 class="wt-drawer__title" id="drw-detail-title" tabindex="-1" data-wt-initial-focus>Order</h2>
+        <p class="wt-drawer__desc" id="drw-detail-desc"></p>
+      </div>
+      <button class="wt-drawer__close" type="button" data-wt-drawer-close aria-label="Close order details"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-drawer__body" id="detail-body">
+      <dl class="sp-facts" id="detail-facts"></dl>
+      <table class="sp-lines">
+        <caption>Items</caption>
+        <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col" class="sp-num">Price</th><th scope="col" class="sp-num">Amount</th></tr></thead>
+        <tbody id="detail-lines"></tbody>
+        <tfoot id="detail-totals"></tfoot>
+      </table>
+    </div>
+    <footer class="wt-drawer__foot">
+      <div class="wt-drawer__actions">
+        <span class="wt-drawer__foot-start sp-hint" id="detail-placed" style="margin:0"></span>
+        <button class="wt-btn" type="button" data-wt-drawer-close>Close</button>
+        <button class="wt-btn wt-btn--primary" type="button" id="detail-action">Print packing slip</button>
+      </div>
+    </footer>
+    <div class="wt-drawer__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</dialog>
+
+<dialog class="wt-drawer" id="drw-menu" data-side="left" data-size="sm" aria-labelledby="drw-menu-title">
+  <div class="wt-drawer__panel">
+    <header class="wt-drawer__head">
+      <div class="wt-drawer__titles"><h2 class="wt-drawer__title" id="drw-menu-title">Menu</h2></div>
+      <button class="wt-drawer__close" type="button" data-wt-drawer-close aria-label="Close menu"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <nav class="wt-drawer__body" aria-label="Shop">
+      <ul class="sp-nav">
+        <li><a href="#orders" aria-current="page" data-wt-drawer-close>Orders <small>6 new this week</small></a></li>
+        <li><a href="#products" data-wt-drawer-close>Products <small>48</small></a></li>
+        <li><a href="#customers" data-wt-drawer-close>Customers <small>312</small></a></li>
+        <li><a href="#invoices" data-wt-drawer-close>Invoices <small>2 drafts</small></a></li>
+        <li><a href="#shipping" data-wt-drawer-close>Shipping</a></li>
+        <li><a href="#settings" data-wt-drawer-close>Settings</a></li>
+      </ul>
+    </nav>
+    <div class="wt-drawer__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</dialog>
+
+<dialog class="wt-drawer" id="drw-filters" data-side="bottom" data-size="md" aria-labelledby="drw-filters-title">
+  <form class="wt-drawer__panel" id="filters-form" novalidate>
+    <div class="wt-drawer__grab" aria-hidden="true"></div>
+    <header class="wt-drawer__head">
+      <div class="wt-drawer__titles">
+        <h2 class="wt-drawer__title" id="drw-filters-title">Filter orders</h2>
+      </div>
+      <button class="wt-drawer__close" type="button" data-wt-drawer-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-drawer__body">
+      <fieldset class="sp-opts">
+        <legend>Status</legend>
+        <label class="sp-opt"><input type="checkbox" name="status" value="Paid" checked><span>Paid</span><output>2</output></label>
+        <label class="sp-opt"><input type="checkbox" name="status" value="Packing" checked><span>Packing</span><output>1</output></label>
+        <label class="sp-opt"><input type="checkbox" name="status" value="Shipped" checked><span>Shipped</span><output>2</output></label>
+        <label class="sp-opt"><input type="checkbox" name="status" value="Refunded" checked><span>Refunded</span><output>1</output></label>
+      </fieldset>
+    </div>
+    <footer class="wt-drawer__foot">
+      <div class="wt-drawer__actions">
+        <button class="wt-btn wt-btn--quiet wt-drawer__foot-start" type="button" id="filters-reset">Reset</button>
+        <button class="wt-btn wt-btn--primary" type="submit" id="filters-apply" data-wt-drawer-primary><span class="wt-btn__label">Show 6 orders</span></button>
+      </div>
+    </footer>
+    <div class="wt-drawer__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </form>
+</dialog>
+<!-- component: end -->
+
+<script>
+/* component: start (behaviour; no globals, one instance per dialog.wt-drawer) */
+(() => {
+  "use strict";
+
+  const root = document.documentElement;
+  const TABBABLE = "a[href], button, input:not([type='hidden']), select, textarea, summary, [tabindex], [contenteditable='true']";
+  let locks = 0;
+
+  function lockScroll() {
+    if (locks++ > 0) return;
+    root.style.setProperty("--wt-lock-gap", window.innerWidth - root.clientWidth + "px");
+    root.classList.add("wt-drawer-lock");
+  }
+  function unlockScroll() {
+    if (locks === 0 || --locks > 0) return;
+    root.classList.remove("wt-drawer-lock");
+    root.style.removeProperty("--wt-lock-gap");
+  }
+  const isVisible = (el) => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.getClientRects().length > 0);
+  function isRadioTabStop(el) {
+    if (el.type !== "radio" || !el.name) return true;
+    const group = Array.from((el.form || document).querySelectorAll("input[type='radio']")).filter((r) => r.name === el.name && !r.disabled);
+    return (group.find((r) => r.checked) || group[0]) === el;
+  }
+  function tabbables(container) {
+    return [...container.querySelectorAll(TABBABLE)].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && !el.closest("[inert], [hidden]") && isVisible(el) && isRadioTabStop(el)
+    );
+  }
+  /** Milliseconds of --wt-duration (0 under reduced motion), so JS waits as long as the CSS animates. */
+  function durationMs(el) {
+    const v = getComputedStyle(el).getPropertyValue("--wt-duration").trim();
+    const n = parseFloat(v) || 0;
+    return v.endsWith("ms") ? n : n * 1000;
+  }
+
+  class Drawer {
+    constructor(el) {
+      this.el = el;
+      this.modal = el.dataset.modal !== "false";
+      this.side = el.dataset.side || "right";
+      this.panel = el.querySelector(".wt-drawer__panel");
+      this.head = el.querySelector(".wt-drawer__head");
+      this.body = el.querySelector(".wt-drawer__body");
+      this.foot = el.querySelector(".wt-drawer__foot");
+      this.titleEl = el.querySelector(".wt-drawer__title");
+      this.status = el.querySelector(".wt-drawer__sr[role='status']");
+      this.actions = el.querySelector(".wt-drawer__actions");
+      this.confirmBar = el.querySelector(".wt-drawer__confirm");
+      this.grab = el.querySelector(".wt-drawer__grab");
+      this.busy = false;
+      this.closing = false;
+      this.opener = null;
+      this.confirmReturn = null;
+      this.pressedBackdrop = false;
+      this.timers = { nudge: 0, announce: 0, close: 0 };
+
+      if (this.modal) el.setAttribute("aria-modal", "true"); else el.removeAttribute("aria-modal");
+      el.addEventListener("keydown", (e) => this.onKeydown(e));
+      el.addEventListener("cancel", (e) => { e.preventDefault(); this.requestClose("escape"); });
+      el.addEventListener("close", () => this.afterClose());
+      el.addEventListener("pointerdown", (e) => { this.pressedBackdrop = this.outside(e); });
+      el.addEventListener("mousedown", (e) => { if (this.outside(e)) e.preventDefault(); });
+      el.addEventListener("click", (e) => this.onClick(e));
+      if (this.body) {
+        this.body.addEventListener("scroll", () => this.syncEdges(), { passive: true });
+        this.resizeObserver = new ResizeObserver(() => this.syncScrollable());
+      }
+      if (this.grab) this.bindGrab();
+      if (this.confirmBar) {
+        this.confirmBar.querySelector("[data-wt-drawer-keep]").addEventListener("click", () => this.setConfirm(false));
+        this.confirmBar.querySelector("[data-wt-drawer-discard]").addEventListener("click", () => this.close("discarded"));
+      }
+      el.wtDrawer = this;
+    }
+
+    /** True when a pointer event landed on the backdrop, that is outside the drawer's own box. */
+    outside(e) {
+      if (e.target !== this.el) return false;
+      const r = this.el.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    }
+
+    /** Opens the drawer; asking again while it is open (a modeless detail view) just moves focus to it. */
+    open(opener) {
+      const from = opener || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      if (this.el.open) {
+        this.opener = from;
+        this.focusInitial();
+        return;
+      }
+      this.opener = from;
+      if (this.modal) { this.el.showModal(); lockScroll(); } else { this.el.show(); }
+      if (this.resizeObserver) this.resizeObserver.observe(this.body);
+      this.syncScrollable();
+      this.focusInitial();
+      this.el.dispatchEvent(new CustomEvent("wt-drawer-open", { bubbles: true }));
+    }
+
+    /** Closes without asking anyone, after the exit animation. `value` becomes dialog.returnValue. */
+    close(value = "") {
+      if (!this.el.open || this.closing) return;
+      this.setConfirm(false, { silent: true });
+      const wait = this.el.style.transform ? 160 : durationMs(this.el) * 1.5;
+      if (!wait) { this.el.close(value); return; }
+      this.closing = true;
+      if (this.el.style.transform) {
+        this.el.style.transition = "transform 160ms ease-in";
+        this.el.style.transform = "translateY(100%)";
+      } else {
+        this.el.classList.add("is-closing");
+      }
+      this.timers.close = setTimeout(() => this.el.close(value), wait);
+    }
+
+    /**
+     * A person asked to close (Esc, the backdrop, a close button, a drag). Ignored while busy. The host can
+     * veto with preventDefault() on wt-drawer-dismiss; the specimen vetoes to show the unsaved-changes bar.
+     */
+    requestClose(reason, value = "") {
+      if (this.closing) return false;
+      if (this.busy) { this.nudge(); return false; }
+      if (this.confirmBar && !this.confirmBar.hidden) {
+        if (reason === "escape" || reason === "backdrop") { this.setConfirm(false); return false; }
+      }
+      if (reason === "backdrop" && this.el.dataset.backdrop === "static") { this.nudge(); return false; }
+      const allowed = this.el.dispatchEvent(new CustomEvent("wt-drawer-dismiss", { bubbles: true, cancelable: true, detail: { reason, value } }));
+      if (allowed) this.close(value);
+      else if (reason === "drag") this.resetDrag();
+      return allowed;
+    }
+
+    /** Swaps the footer actions for the "unsaved changes" question and back; focus follows. */
+    setConfirm(on, { silent = false } = {}) {
+      if (!this.confirmBar || this.confirmBar.hidden === !on) return;
+      this.confirmBar.hidden = !on;
+      this.actions.hidden = on;
+      if (silent) return;
+      if (on) {
+        this.confirmReturn = document.activeElement;
+        this.confirmBar.querySelector("[data-wt-drawer-keep]").focus();
+        this.announce(this.confirmBar.querySelector("p").textContent + " Keep editing or discard them.");
+      } else if (this.confirmReturn && this.confirmReturn.isConnected && this.el.contains(this.confirmReturn) && isVisible(this.confirmReturn)) {
+        this.confirmReturn.focus();
+      } else {
+        this.focusInitial();
+      }
+    }
+
+    setBusy(on, announcement = "") {
+      this.busy = on;
+      this.panel.setAttribute("aria-busy", String(on));
+      const primary = this.el.querySelector("[data-wt-drawer-primary]");
+      const label = primary && primary.querySelector(".wt-btn__label");
+      if (primary && label) {
+        if (on) {
+          primary.dataset.idleLabel = label.textContent;
+          primary.dataset.idleDisabled = primary.getAttribute("aria-disabled") || "";
+          label.textContent = primary.dataset.busyLabel || label.textContent;
+          primary.setAttribute("aria-disabled", "true");
+        } else if ("idleLabel" in primary.dataset) {
+          label.textContent = primary.dataset.idleLabel;
+          if (primary.dataset.idleDisabled) primary.setAttribute("aria-disabled", primary.dataset.idleDisabled);
+          else primary.removeAttribute("aria-disabled");
+          delete primary.dataset.idleLabel;
+          delete primary.dataset.idleDisabled;
+        }
+        primary.classList.toggle("is-busy", on);
+      }
+      this.el.querySelectorAll(".wt-drawer__close").forEach((b) => {
+        if (on) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+      });
+      if (announcement) this.announce(announcement);
+    }
+
+    announce(text) {
+      if (!this.status) return;
+      clearTimeout(this.timers.announce);
+      this.status.textContent = "";
+      this.timers.announce = setTimeout(() => { this.status.textContent = text; }, 60);
+    }
+
+    nudge() {
+      this.el.classList.remove("is-nudged");
+      void this.el.offsetWidth;
+      this.el.classList.add("is-nudged");
+      clearTimeout(this.timers.nudge);
+      this.timers.nudge = setTimeout(() => this.el.classList.remove("is-nudged"), 320);
+    }
+
+    /** [data-wt-initial-focus], [autofocus], first control in the body, last button in the footer, else the title. */
+    focusInitial() {
+      const pick =
+        this.el.querySelector("[data-wt-initial-focus]") ||
+        this.el.querySelector("[autofocus]") ||
+        (this.body && tabbables(this.body)[0]) ||
+        (this.foot && tabbables(this.foot).pop());
+      if (pick) { pick.focus(); return; }
+      if (this.titleEl) { this.titleEl.tabIndex = -1; this.titleEl.focus(); }
+    }
+
+    onKeydown(e) {
+      if (e.key === "Escape" && !e.isComposing) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.requestClose("escape");
+        return;
+      }
+      // A beside-the-page drawer must not trap focus: Tab moves on into the page.
+      if (e.key !== "Tab" || !this.modal) return;
+      const items = tabbables(this.el);
+      if (items.length === 0) { e.preventDefault(); return; }
+      const active = document.activeElement;
+      const towards = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+      const somethingAhead = items.some((item) => item !== active && active.compareDocumentPosition(item) & towards);
+      if (somethingAhead && this.el.contains(active)) return;
+      e.preventDefault();
+      (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+    }
+
+    onClick(e) {
+      if (this.outside(e)) {
+        if (this.pressedBackdrop) this.requestClose("backdrop");
+        this.pressedBackdrop = false;
+        return;
+      }
+      const closer = e.target.closest("[data-wt-drawer-close]");
+      if (!closer || !this.el.contains(closer)) return;
+      this.requestClose("button", closer.value || "");
+    }
+
+    afterClose() {
+      clearTimeout(this.timers.close);
+      this.closing = false;
+      this.el.classList.remove("is-closing", "is-nudged", "is-dragging");
+      this.el.style.transform = "";
+      this.el.style.transition = "";
+      if (this.modal) unlockScroll();
+      if (this.resizeObserver) this.resizeObserver.disconnect();
+      if (this.busy) this.setBusy(false);
+      const opener = this.opener && this.opener.isConnected && isVisible(this.opener) ? this.opener : null;
+      const back = opener || (this.el.dataset.returnFocus && document.querySelector(this.el.dataset.returnFocus));
+      if (back) back.focus({ preventScroll: true });
+      this.el.dispatchEvent(new CustomEvent("wt-drawer-close", { bubbles: true, detail: { returnValue: this.el.returnValue } }));
+    }
+
+    /** Pull the grip down to close a bottom sheet. Pointer only; Esc and the close button are the keyboard routes. */
+    bindGrab() {
+      let startY = 0;
+      let dy = 0;
+      let active = false;
+      const down = (e) => {
+        if (this.busy || this.closing || (e.pointerType === "mouse" && e.button !== 0)) return;
+        active = true; startY = e.clientY; dy = 0;
+        this.el.classList.add("is-dragging");
+        this.grab.setPointerCapture(e.pointerId);
+      };
+      const move = (e) => {
+        if (!active) return;
+        dy = Math.max(0, e.clientY - startY);
+        this.el.style.transform = `translateY(${dy}px)`;
+      };
+      const up = () => {
+        if (!active) return;
+        active = false;
+        this.el.classList.remove("is-dragging");
+        if (dy > this.el.offsetHeight * 0.3) this.requestClose("drag");
+        else this.resetDrag();
+      };
+      this.grab.addEventListener("pointerdown", down);
+      this.grab.addEventListener("pointermove", move);
+      this.grab.addEventListener("pointerup", up);
+      this.grab.addEventListener("pointercancel", up);
+    }
+    resetDrag() {
+      this.el.style.transition = "transform 160ms ease-out";
+      this.el.style.transform = "";
+      setTimeout(() => { this.el.style.transition = ""; }, 180);
+    }
+
+    syncScrollable() {
+      if (!this.body) return;
+      const scrolls = this.body.scrollHeight > this.body.clientHeight + 1;
+      if (scrolls && this.body.tagName !== "NAV") {
+        this.body.tabIndex = 0;
+        this.body.setAttribute("role", "region");
+        if (this.titleEl && this.titleEl.id) this.body.setAttribute("aria-labelledby", this.titleEl.id);
+      } else if (!scrolls && this.body.tagName !== "NAV") {
+        this.body.removeAttribute("tabindex");
+        this.body.removeAttribute("role");
+        this.body.removeAttribute("aria-labelledby");
+      }
+      this.syncEdges();
+    }
+
+    syncEdges() {
+      const { scrollTop, scrollHeight, clientHeight } = this.body;
+      this.head.toggleAttribute("data-stuck", scrollTop > 0);
+      if (this.foot) this.foot.toggleAttribute("data-stuck", scrollTop + clientHeight < scrollHeight - 1);
+    }
+  }
+
+  /** Wires every dialog.wt-drawer and trigger not wired yet. Dispatch `wt-drawer-scan` on the document after adding more. */
+  function scan() {
+    document.querySelectorAll("dialog.wt-drawer").forEach((el) => { if (!el.wtDrawer) new Drawer(el); });
+    document.querySelectorAll("[data-wt-drawer-open]").forEach((t) => t.setAttribute("aria-haspopup", "dialog"));
+  }
+  scan();
+  document.addEventListener("wt-drawer-scan", scan);
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-wt-drawer-open]");
+    if (!trigger) return;
+    const dialog = document.querySelector(trigger.dataset.wtDrawerOpen);
+    if (dialog && dialog.wtDrawer) dialog.wtDrawer.open(trigger);
+  });
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, demo behaviour and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    n.append(...kids);
+    return n;
+  };
+  const eur = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
+
+  // Colour scheme switch
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const saved = $("#sp-saved");
+  const say = (text) => { saved.textContent = ""; setTimeout(() => { saved.textContent = text; }, 60); };
+
+  // Orders: invented, with totals computed from the lines so they always add up
+  const ORDERS = [
+    { id: 4826, customer: "Marit Solberg", placed: "Sat 5 Dec 2026", status: "Packing", ship: 6, to: ["14 Quayside Lane", "Galway H91 X4K2", "Ireland"], lines: [["Linen apron, indigo", 2, 38], ["Enamel mug set", 1, 24.5]] },
+    { id: 4825, customer: "Kofi Adjei", placed: "Fri 4 Dec 2026", status: "Shipped", ship: 6, to: ["7 Harbour Row", "Cork T12 R8D4", "Ireland"], lines: [["Cast iron trivet", 1, 29]] },
+    { id: 4824, customer: "Lucía Ferrer", placed: "Fri 4 Dec 2026", status: "Paid", ship: 0, to: ["22 Mill Street", "Kilkenny R95 W2N7", "Ireland"], lines: [["Wool throw, oat", 1, 120], ["Cushion cover", 2, 22]] },
+    { id: 4823, customer: "Tomás Hrabal", placed: "Thu 3 Dec 2026", status: "Shipped", ship: 9, to: ["3 Orchard Court", "Limerick V94 H6T1", "Ireland"], lines: [["Enamel mug set", 4, 24.5]] },
+    { id: 4822, customer: "Ingrid Ocampo", placed: "Wed 2 Dec 2026", status: "Refunded", ship: 6, to: ["91 Bridge Road", "Sligo F91 D3P0", "Ireland"], lines: [["Linen apron, indigo", 1, 38]] },
+    { id: 4821, customer: "Dmitri Aaltonen", placed: "Tue 1 Dec 2026", status: "Paid", ship: 0, to: ["5 Church Hill", "Waterford X91 K7M3", "Ireland"], lines: [["Wool throw, oat", 2, 120]] },
+  ];
+  const subtotal = (o) => o.lines.reduce((s, [, q, p]) => s + q * p, 0);
+  const total = (o) => subtotal(o) + o.ship;
+
+  const tbody = $("#sp-orders tbody");
+  ORDERS.forEach((o) => {
+    const btn = el("button", { className: "sp-order", type: "button", textContent: "#" + o.id });
+    btn.dataset.order = o.id;
+    btn.setAttribute("aria-label", "Order " + o.id + ", " + o.customer);
+    const tr = el("tr", {}, el("th", { scope: "row" }, btn), el("td", { textContent: o.customer }), el("td", { className: "sp-placed", textContent: o.placed }), el("td", { className: "sp-status", textContent: o.status }), el("td", { className: "sp-num", textContent: eur.format(total(o)) }));
+    tr.dataset.status = o.status;
+    tr.dataset.order = o.id;
+    tbody.append(tr);
+  });
+
+  // Order details: a drawer that sits beside the page
+  const detail = $("#drw-detail");
+  let current = null;
+  function renderDetail(o) {
+    current = o;
+    $("#drw-detail-title").textContent = "Order #" + o.id;
+    $("#drw-detail-desc").textContent = o.customer + ", " + o.status.toLowerCase();
+    const facts = $("#detail-facts");
+    facts.replaceChildren(
+      el("dt", { textContent: "Customer" }), el("dd", { textContent: o.customer }),
+      el("dt", { textContent: "Status" }), el("dd", { textContent: o.status }),
+      el("dt", { textContent: "Ship to" }), el("dd", {}, ...o.to.flatMap((l, i) => (i ? [document.createElement("br"), l] : [l])))
+    );
+    $("#detail-lines").replaceChildren(...o.lines.map(([name, qty, price]) => el("tr", {}, el("th", { scope: "row", textContent: name, style: "font-weight:400" }), el("td", { textContent: String(qty) }), el("td", { className: "sp-num", textContent: eur.format(price) }), el("td", { className: "sp-num", textContent: eur.format(qty * price) }))));
+    const row = (label, value, strong) => el("tr", {}, el("th", { scope: "row", colSpan: 3, textContent: label }), el("td", { className: "sp-num", textContent: value }));
+    $("#detail-totals").replaceChildren(row("Subtotal", eur.format(subtotal(o))), row("Shipping", o.ship ? eur.format(o.ship) : "Free"), row("Total", eur.format(total(o))));
+    $("#detail-placed").textContent = "Placed " + o.placed;
+    tbody.querySelectorAll("tr").forEach((tr) => { if (tr.dataset.order === String(o.id)) tr.setAttribute("aria-current", "true"); else tr.removeAttribute("aria-current"); });
+  }
+  tbody.addEventListener("click", (e) => {
+    const btn = e.target.closest(".sp-order");
+    if (!btn) return;
+    const o = ORDERS.find((x) => String(x.id) === btn.dataset.order);
+    const wasOpen = detail.open;
+    renderDetail(o);
+    detail.wtDrawer.open(btn);
+    if (wasOpen) detail.wtDrawer.announce("Showing order " + o.id + ", " + o.customer + ".");
+  });
+  detail.addEventListener("wt-drawer-open", () => { root.setAttribute("data-pushed", ""); });
+  detail.addEventListener("wt-drawer-close", () => {
+    root.removeAttribute("data-pushed");
+    tbody.querySelectorAll("tr[aria-current]").forEach((tr) => tr.removeAttribute("aria-current"));
+  });
+  $("#detail-action").addEventListener("click", () => { detail.wtDrawer.announce("This is a demo, so nothing was printed."); });
+
+  // Menu
+  const menu = $("#drw-menu");
+  menu.addEventListener("click", (e) => {
+    const link = e.target.closest("a");
+    if (!link) return;
+    e.preventDefault();
+    menu.querySelectorAll("a").forEach((a) => a.removeAttribute("aria-current"));
+    link.setAttribute("aria-current", "page");
+    say("Went to " + link.firstChild.textContent.trim() + " (a demo, the page does not change).");
+  });
+
+  // Filters: the main action's count follows the choices, and the table follows Apply
+  const filters = $("#drw-filters");
+  const fform = $("#filters-form");
+  const apply = $("#filters-apply .wt-btn__label");
+  const boxes = Array.from(fform.querySelectorAll("input[name='status']"));
+  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value);
+  const countFor = (statuses) => ORDERS.filter((o) => statuses.includes(o.status)).length;
+  const plural = (n) => n + (n === 1 ? " order" : " orders");
+  function syncFilters() {
+    const n = countFor(chosen());
+    apply.textContent = n ? "Show " + plural(n) : "No orders match";
+    const btn = $("#filters-apply");
+    if (n) btn.removeAttribute("aria-disabled"); else btn.setAttribute("aria-disabled", "true");
+  }
+  fform.addEventListener("change", syncFilters);
+  $("#filters-reset").addEventListener("click", () => { boxes.forEach((b) => { b.checked = true; }); syncFilters(); });
+  fform.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if ($("#filters-apply").getAttribute("aria-disabled") === "true") return;
+    const keep = chosen();
+    tbody.querySelectorAll("tr").forEach((tr) => { tr.hidden = !keep.includes(tr.dataset.status); });
+    const n = countFor(keep);
+    $("#sp-count").textContent = plural(n) + (keep.length < boxes.length ? " (filtered)" : "");
+    $("#sp-none").hidden = n > 0;
+    filters.wtDrawer.close("applied");
+    say("Showing " + plural(n) + ".");
+  });
+  syncFilters();
+
+  // Edit invoice: live totals, an unsaved-changes bar, a simulated save
+  const edit = $("#drw-edit");
+  const eform = $("#edit-form");
+  const qtys = Array.from(eform.querySelectorAll("input[type='number']"));
+  const snapshot = () => JSON.stringify(Array.from(eform.elements).filter((f) => f.name).map((f) => f.value));
+  let initial = snapshot();
+  function totals() {
+    let sub = 0;
+    qtys.forEach((q) => {
+      const amount = Math.max(0, Number(q.value) || 0) * Number(q.dataset.price);
+      sub += amount;
+      $("[data-line='" + q.id + "']", eform).textContent = eur.format(amount);
+    });
+    const vat = Math.round(sub * 20) / 100;
+    $("#edit-sub").textContent = eur.format(sub);
+    $("#edit-vat").textContent = eur.format(vat);
+    $("#edit-total").textContent = eur.format(sub + vat);
+  }
+  qtys.forEach((q) => q.addEventListener("input", totals));
+  edit.addEventListener("wt-drawer-open", () => { eform.reset(); totals(); $(".wt-drawer__alert", edit).hidden = true; initial = snapshot(); });
+  edit.addEventListener("wt-drawer-dismiss", (e) => {
+    if (snapshot() === initial) return;
+    e.preventDefault();
+    edit.wtDrawer.setConfirm(true);
+  });
+  eform.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const d = edit.wtDrawer;
+    if (d.busy) return;
+    d.setBusy(true, "Saving invoice");
+    setTimeout(() => {
+      d.setBusy(false);
+      if (edit.dataset.fail === "true") {
+        $(".wt-drawer__alert", edit).hidden = false;
+        d.announce("The invoice was not saved. The server did not answer. Your changes are still here.");
+        return;
+      }
+      initial = snapshot();
+      d.close("saved");
+      say("Invoice INV-2041 saved as a draft, total " + $("#edit-total").textContent + ".");
+    }, 900);
+  });
+  // Offer a way to see the failure path without breaking the demo for everyone else
+  const failLabel = el("label", { className: "sp-check", style: "display:inline-flex;gap:8px;align-items:center;margin-top:12px" }, el("input", { type: "checkbox", id: "sp-fail" }), " Make the next save fail");
+  failLabel.querySelector("input").addEventListener("change", (e) => { edit.dataset.fail = String(e.target.checked); });
+  $("#sp-saved").before(failLabel);
+
+  // State copies: clone each source dialog, open it in place inside its stage, switch it off
+  document.querySelectorAll("[data-clone]").forEach((stage) => {
+    const copy = $(stage.dataset.clone).cloneNode(true);
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    copy.querySelectorAll("[for], [aria-labelledby], [aria-describedby]").forEach((n) => { n.removeAttribute("for"); n.removeAttribute("aria-labelledby"); n.removeAttribute("aria-describedby"); });
+    copy.querySelectorAll("[data-wt-initial-focus]").forEach((n) => n.removeAttribute("data-wt-initial-focus"));
+    copy.removeAttribute("aria-modal");
+    copy.removeAttribute("aria-labelledby");
+    copy.removeAttribute("aria-describedby");
+    const mod = stage.dataset.mod;
+    if (mod === "confirm") {
+      $(".wt-drawer__actions", copy).hidden = true;
+      $(".wt-drawer__confirm", copy).hidden = false;
+      $("input[name='customer']", copy).value = "Hollin & Wray Studio (Berlin)";
+    }
+    if (mod === "busy") {
+      const primary = $("[data-wt-drawer-primary]", copy);
+      primary.classList.add("is-busy");
+      primary.setAttribute("aria-disabled", "true");
+      $(".wt-btn__label", primary).textContent = primary.dataset.busyLabel;
+      $(".wt-drawer__close", copy).setAttribute("aria-disabled", "true");
+    }
+    if (mod === "failed") $(".wt-drawer__alert", copy).hidden = false;
+    stage.append(copy);
+    copy.setAttribute("open", "");
+    stage.setAttribute("inert", "");
+  });
+  // The detail copy needs content, and long bodies get their rules
+  const demo = ORDERS[2];
+  const stageDetail = $(".sp-stage--page dialog");
+  if (stageDetail) {
+    $(".wt-drawer__title", stageDetail).textContent = "Order #" + demo.id;
+    $(".wt-drawer__desc", stageDetail).textContent = demo.customer + ", " + demo.status.toLowerCase();
+    $(".sp-facts", stageDetail).replaceChildren(el("dt", { textContent: "Customer" }), el("dd", { textContent: demo.customer }), el("dt", { textContent: "Status" }), el("dd", { textContent: demo.status }), el("dt", { textContent: "Ship to" }), el("dd", {}, demo.to[0], document.createElement("br"), demo.to[1], document.createElement("br"), demo.to[2]));
+    $("tbody", stageDetail).replaceChildren(...demo.lines.map(([name, qty, price]) => el("tr", {}, el("th", { scope: "row", textContent: name, style: "font-weight:400" }), el("td", { textContent: String(qty) }), el("td", { className: "sp-num", textContent: eur.format(price) }), el("td", { className: "sp-num", textContent: eur.format(qty * price) }))));
+    const row = (label, value) => el("tr", {}, el("th", { scope: "row", colSpan: 3, textContent: label }), el("td", { className: "sp-num", textContent: value }));
+    $("tfoot", stageDetail).replaceChildren(row("Subtotal", eur.format(subtotal(demo))), row("Shipping", "Free"), row("Total", eur.format(total(demo))));
+    $(".wt-drawer__foot-start", stageDetail).textContent = "Placed " + demo.placed;
+    $(".wt-drawer__head", stageDetail).setAttribute("data-stuck", "");
+  }
+  document.querySelectorAll(".sp-stage .wt-drawer__body").forEach((b) => {
+    const dlg = b.closest("dialog");
+    const head = dlg.querySelector(".wt-drawer__head");
+    const foot = dlg.querySelector(".wt-drawer__foot");
+    if (foot && b.scrollHeight > b.clientHeight + 1) foot.setAttribute("data-stuck", "");
+    b.addEventListener("scroll", () => head.toggleAttribute("data-stuck", b.scrollTop > 0));
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
