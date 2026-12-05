@@ -12,7 +12,7 @@ tags:
   - print-to-pdf
 frameworks:
   - HTML
-description: "A twelve-slide seed round deck for an invented substation monitoring startup, on warm paper with one Prussian blue accent. Keyboard and swipe navigation, an overview grid, a presenter view with notes and a timer, and a print stylesheet that gives one slide per PDF page. Every chart and figure comes from one data object, so ARR, market size and use of funds always add up."
+description: "A twelve-slide seed round deck for an invented substation monitoring startup, on warm paper with one Prussian blue accent. Keyboard and swipe navigation, an overview grid, a presenter view with notes and a timer, and a print stylesheet that gives one slide per PDF page. Every chart and table reads one data object, so ARR, market size and use of funds add up; the slide headlines are typed and quote the same figures."
 thumbnail: "/theme-files/startup-pitch-deck/thumbnail.png"
 files:
   html: "/theme-files/startup-pitch-deck/index.html"

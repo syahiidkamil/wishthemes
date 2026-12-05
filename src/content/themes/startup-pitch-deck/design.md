@@ -303,7 +303,7 @@ All financial figures derive from `DECK_DATA` in `index.html`:
 
 - **Traction (Slide 5):** 12 monthly records from Jan 2026 (`16` nodes, `2` utilities, `$4,800` MRR, `$57,600` ARR) to Dec 2026 (`208` nodes, `14` utilities, `$62,400` MRR, `$748,800` ARR). Every month's MRR equals `units x $300` and ARR equals `mrr x 12`.
 - **Market (Slide 6):** Pure recurring SaaS ARR at `$3,600/yr` per transformer: TAM `1,650,000 x $3,600 = $5.94B`, SAM `229,400 x $3,600 = $825.8M` (`74%` of `310,000` NA substation units), SOM `9,200 x $3,600 = $33.1M` (`4.0%` of SAM).
-- **Unit Economics (Slide 7):** Year-1 blended GM `(720 + 3,204) / 5,400 = 72.7%`; steady-state software GM `89.0%`; current avg utility ARR `$748,800 / 14 = $53,486`; CAC payback `8.5 mo` on initial 8-unit contract and `6.0 mo` at current avg utility ARR; 5-year LTV:CAC `9.9x`.
+- **Unit Economics (Slide 7):** Year-1 blended GM `(720 + 3,204) / 5,400 = 72.7%`; steady-state software GM `89.0%`; current avg utility ARR `$748,800 / 14 = $53,486`; CAC payback `8.5 mo` on initial 8-unit contract and `6.1 mo` at current avg utility ARR (24,000 / (53,486 x 0.89 / 12) = 6.05, rounded once); 5-year LTV:CAC `9.9x`.
 - **The Ask (Slide 11):** `$3,200,000` Seed allocated `45%` (`$1,440,000`) Engineering, `30%` (`$960,000`) Utility Sales, `15%` (`$480,000`) Tooling & Inventory, `10%` (`$320,000`) Compliance & Reserve (sum `100%`, `$3,200,000`). Runway `$3,200,000 / $155,000 = 20.6 months`. Series A target `950 nodes x $3,600/yr = $3.42M ARR`.
 
 ## Components
