@@ -17,7 +17,7 @@ export const WISH_URL = `${GITHUB_URL}/issues/new?template=theme-wish.yml`;
  * the "For your AI agent" block, theme and asset pages, the docs page, and
  * /llms.txt.
  */
-export const CLI_PUBLISHED = false;
+export const CLI_PUBLISHED = true;
 
 /** The npm package name and the command it installs. One name, no alias. */
 export const CLI_NAME = "wishthemes";
