@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown editor · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-main > label { display: block; margin-bottom: calc(var(--wt-space) * 2); font-weight: 600; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-short { --wt-md-height: 14rem; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-md {
+    container: wt-md / inline-size;
+    --wt-md-height: 24rem;
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    overflow: hidden;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .wt-md *, .wt-md *::before, .wt-md *::after { box-sizing: border-box; }
+  .wt-md [hidden] { display: none !important; }
+  .wt-md :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+
+  /* Write and Preview tabs: shown when the editor is too narrow for two panes. */
+  .wt-md__tabs { display: flex; border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); }
+  .wt-md__tab { min-height: 40px; padding: 0 calc(var(--wt-space) * 4); border: 0; background: transparent; color: var(--wt-muted); font: inherit; cursor: pointer; }
+  .wt-md__tab[aria-selected="true"] { color: var(--wt-text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--wt-accent); }
+  .wt-md__tab:focus-visible { outline-offset: -2px; }
+
+  .wt-md__panes { display: grid; grid-template-columns: minmax(0, 1fr); height: var(--wt-md-height); }
+  .wt-md[data-layout="split"] .wt-md__panes { grid-template-columns: minmax(0, var(--wt-md-split, 50%)) 9px minmax(0, 1fr); }
+  .wt-md__write, .wt-md__preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+  .wt-md__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 2); border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); }
+  .wt-md__tool { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-text); cursor: pointer; transition: background-color var(--wt-duration); }
+  .wt-md__tool:hover { background: var(--wt-surface-2); }
+  .wt-md__tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-md__gap { width: 1px; height: 20px; margin: 0 calc(var(--wt-space) * 1.5); background: var(--wt-border-strong); }
+
+  .wt-md__input { flex: 1; min-height: 0; width: 100%; margin: 0; padding: calc(var(--wt-space) * 3); border: 0; border-radius: 0; background: var(--wt-bg); color: var(--wt-text); font: 14px/20px var(--wt-font-mono); tab-size: 2; resize: none; }
+  .wt-md__input::placeholder { color: var(--wt-muted); }
+  .wt-md__input:focus-visible { outline-offset: -2px; }
+  .wt-md__input[readonly] { background: var(--wt-surface); }
+
+  .wt-md__sep { position: relative; border-left: 1px solid var(--wt-border); border-right: 1px solid var(--wt-border); background: var(--wt-surface); cursor: col-resize; touch-action: none; }
+  .wt-md__sep::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 28px; transform: translate(-50%, -50%); border-radius: 2px; background: var(--wt-muted); }
+  .wt-md__sep:focus-visible { outline-offset: -2px; }
+
+  .wt-md__phead { display: flex; align-items: center; min-height: 45px; padding: 0 calc(var(--wt-space) * 3); border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); color: var(--wt-muted); font-weight: 600; }
+  .wt-md__out { flex: 1; min-height: 0; overflow: auto; padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); overflow-wrap: anywhere; }
+  .wt-md__out:focus-visible { outline-offset: -2px; }
+  .wt-md__out > :first-child { margin-top: 0; }
+  .wt-md__out > :last-child { margin-bottom: 0; }
+  .wt-md__out :is(h2, h3, h4, h5, h6) { margin: calc(var(--wt-space) * 5) 0 calc(var(--wt-space) * 2); font-weight: 600; }
+  .wt-md__out h2 { font-size: 18px; line-height: 26px; }
+  .wt-md__out h3 { font-size: 16px; line-height: 24px; }
+  .wt-md__out :is(h4, h5, h6) { font-size: 14px; line-height: 20px; }
+  .wt-md__out p, .wt-md__out ul, .wt-md__out ol, .wt-md__out blockquote, .wt-md__out pre { margin: 0 0 calc(var(--wt-space) * 3); }
+  .wt-md__out :is(ul, ol) { padding-left: calc(var(--wt-space) * 6); }
+  .wt-md__out li + li { margin-top: var(--wt-space); }
+  .wt-md__out blockquote { padding-left: calc(var(--wt-space) * 3); border-left: 3px solid var(--wt-border-strong); color: var(--wt-muted); }
+  .wt-md__out :is(code, pre) { font-family: var(--wt-font-mono); font-size: 13px; }
+  .wt-md__out code { padding: 0 var(--wt-space); border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); }
+  .wt-md__out pre { padding: calc(var(--wt-space) * 3); overflow: auto; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); }
+  .wt-md__out pre code { padding: 0; background: none; }
+  .wt-md__out hr { margin: calc(var(--wt-space) * 4) 0; border: 0; border-top: 1px solid var(--wt-border); }
+  .wt-md__out a { color: var(--wt-accent); text-underline-offset: 2px; }
+  .wt-md__none { color: var(--wt-muted); }
+
+  .wt-md__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--wt-space) calc(var(--wt-space) * 4); margin: 0; padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 3); border-top: 1px solid var(--wt-border); background: var(--wt-surface); color: var(--wt-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  @container wt-md (max-width: 479px) {
+    .wt-md__tab { min-height: 44px; }
+    .wt-md__tool { width: 44px; height: 44px; }
+    .wt-md__gap { display: none; }
+    .wt-md__input { font-size: 16px; line-height: 24px; }
+    .wt-md__hint { display: none; }
+  }
+  @media (forced-colors: active) {
+    .wt-md__tab[aria-selected="true"] { border-bottom: 2px solid Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Markdown editor</h1>
+      <p>A plain textarea with a toolbar, shortcuts and list continuation, and a live preview that is built from text only: no raw HTML, no images, and only web, mail and in-page links. Two panes with a resizable divider when there is room, Write and Preview tabs when there is not.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="spec-main">
+      <label id="main-label">Volunteer notice</label>
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <div class="wt-md" id="md-main" data-wt-md data-source="#md-main-src" data-label="Volunteer notice, Markdown" data-name="notice"></div>
+      <script type="text/markdown" id="md-main-src">
+        ## Thursday rota
+
+        Volunteers **meet at the shed** at 9:30. Bring gloves and a *water bottle*; tools are provided.
+
+        ### Jobs this week
+
+        - Weed the north beds
+        - Move the compost (two people, please)
+        - Label the seedlings
+
+        1. Sign in at the shed
+        2. Pick a job from the list
+        3. Sign out when you leave
+
+        > If it rains, we meet in the hall instead.
+
+        Questions go to [the organisers](mailto:rota@ashby-garden.example). The full plan is at https://ashby-garden.example/rota.
+
+        The sign-in sheet has three columns:
+
+        ```
+        name | arrived | left
+        ```
+      </script>
+      <!-- component: end -->
+    </div>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each editor is its own instance; they share nothing.</p>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty</h3>
+        <p>A placeholder in the box and a note in the preview.</p>
+        <div class="spec-short"><div class="wt-md" id="md-empty" data-wt-md data-label="Empty example, Markdown" data-placeholder="Write something. Markdown is supported."></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-ro">
+        <h3 id="st-ro">Read only</h3>
+        <p>The toolbar goes away and the box cannot be edited; the preview still follows <code>setValue</code>.</p>
+        <div class="spec-short"><div class="wt-md" id="md-readonly" data-wt-md data-source="#md-ro-src" data-label="Read only example, Markdown" data-readonly></div></div>
+        <script type="text/markdown" id="md-ro-src">
+          ## Archived notice
+
+          This one was **sent on 2 December** and can no longer be changed.
+        </script>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-hostile">
+        <h3 id="st-hostile">Hostile input</h3>
+        <p>Raw HTML, a script tag, a <code>javascript:</code> link, a <code>data:</code> link and an image address, all typed into the box. The preview shows them as text or drops the link; nothing runs and nothing is fetched.</p>
+        <div class="spec-short"><div class="wt-md" id="md-hostile" data-wt-md data-label="Hostile input example, Markdown"></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>Write and Preview tabs, 44px controls and a 16px box.</p>
+        <div class="spec-narrow"><div class="wt-md" id="md-narrow" data-wt-md data-source="#md-main-src" data-label="Narrow example, Markdown"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const SPLIT_MIN_PX = 640;
+    const SPLIT_LIMITS = [20, 80];
+    const MOD = /Mac|iP(hone|ad)/.test(navigator.platform) ? "Cmd" : "Ctrl";
+    const ICONS = {
+      bold: ["M7 5h6a3.5 3.5 0 0 1 0 7h-6z", "M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7"],
+      italic: ["M11 5l6 0", "M7 19l6 0", "M14 5l-4 14"],
+      heading: ["M7 12h10", "M7 5v14", "M17 5v14", "M15 19h4", "M15 5h4", "M5 19h4", "M5 5h4"],
+      link: ["M9 15l6 -6", "M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464", "M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"],
+      quote: ["M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5", "M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5"],
+      code: ["M7 8l-4 4l4 4", "M17 8l4 4l-4 4", "M14 4l-4 16"],
+      ul: ["M9 6l11 0", "M9 12l11 0", "M9 18l11 0", "M5 6l0 .01", "M5 12l0 .01", "M5 18l0 .01"],
+      ol: ["M11 6h9", "M11 12h9", "M12 18h8", "M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4", "M6 10v-6l-2 2"],
+    };
+    // Order and grouping of the toolbar; a null is a divider.
+    const TOOLS = [["bold", "Bold", "B"], ["italic", "Italic", "I"], ["heading", "Heading"], null, ["link", "Link", "K"], ["quote", "Quote"], ["code", "Code"], null, ["ul", "Bulleted list"], ["ol", "Numbered list"]];
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (paths) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      paths.forEach((d) => {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      });
+      return svg;
+    };
+    const dedent = (text) => {
+      const lines = text.replace(/^\n+|\s+$/g, "").split("\n");
+      const indents = lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length);
+      const cut = indents.length ? Math.min(...indents) : 0;
+      return lines.map((l) => l.slice(cut)).join("\n");
+    };
+
+    // ---------- Markdown to DOM: text nodes and a fixed set of elements, never HTML strings ----------
+    const BLOCK = {
+      fence: /^ {0,3}```/,
+      heading: /^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$/,
+      hr: /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/,
+      quote: /^ {0,3}>/,
+      ul: /^ {0,3}[-*+][ \t]+(.*)$/,
+      ol: /^ {0,3}(\d{1,9})[.)][ \t]+(.*)$/,
+    };
+    const SAFE_LINK = /^(?:https?:\/\/[^\s]+|mailto:[^\s]+|#[\w-]*)$/i;
+    const startsBlock = (line) => BLOCK.fence.test(line) || BLOCK.heading.test(line) || BLOCK.hr.test(line) || BLOCK.quote.test(line) || BLOCK.ul.test(line) || BLOCK.ol.test(line);
+
+    /** The index of the marker that closes emphasis opened at `from`, or -1. */
+    function findClose(text, mark, from, ch) {
+      if (!text[from] || /\s/.test(text[from])) return -1;
+      for (let j = text.indexOf(mark, from + 1); j > -1; j = text.indexOf(mark, j + 1)) {
+        if (/\s/.test(text[j - 1])) continue;
+        if (mark.length === 1 && text[j + 1] === ch) continue;
+        if (ch === "_" && /[A-Za-z0-9]/.test(text[j + 1] || " ")) continue;
+        return j;
+      }
+      return -1;
+    }
+    /** `[label](url)` starting at `start`: its parts and where it ends, or null. */
+    function matchLink(text, start) {
+      let depth = 0;
+      let close = -1;
+      for (let j = start; j < text.length && close < 0; j++) {
+        if (text[j] === "\\") j++;
+        else if (text[j] === "[") depth++;
+        else if (text[j] === "]" && --depth === 0) close = j;
+      }
+      if (close < 0 || text[close + 1] !== "(") return null;
+      // The address may hold balanced parentheses, as in https://x.example/a_(b).
+      let end = -1;
+      for (let j = close + 2, depth = 1; j < text.length && end < 0; j++) {
+        if (text[j] === "(") depth++;
+        else if (text[j] === ")" && --depth === 0) end = j;
+      }
+      if (end < 0) return null;
+      return { label: text.slice(start + 1, close), url: text.slice(close + 2, end).trim().split(/\s+/)[0] || "", end: end + 1 };
+    }
+    function addLink(parent, url, build) {
+      const a = make("a");
+      a.href = url;
+      if (/^https?:/i.test(url)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      build(a);
+      parent.append(a);
+    }
+
+    function parseInline(text, parent, allowLinks = true) {
+      let buf = "";
+      const flush = () => { if (buf) { parent.append(document.createTextNode(buf)); buf = ""; } };
+      let i = 0;
+      while (i < text.length) {
+        const ch = text[i];
+        if (ch === "\\" && /[\\`*_{}[\]()#+\-.!<>~|]/.test(text[i + 1] || "")) { buf += text[i + 1]; i += 2; continue; }
+        if (ch === "`") {
+          let n = 1;
+          while (text[i + n] === "`") n++;
+          const fence = "`".repeat(n);
+          const close = text.indexOf(fence, i + n);
+          if (close > i + n) { flush(); parent.append(make("code", "", text.slice(i + n, close).replace(/^ (.*) $/, "$1"))); i = close + n; continue; }
+          buf += fence; i += n; continue;
+        }
+        if (ch === "*" || ch === "_") {
+          const double = text[i + 1] === ch;
+          const mark = double ? ch + ch : ch;
+          const close = ch === "_" && /[A-Za-z0-9]/.test(text[i - 1] || " ") ? -1 : findClose(text, mark, i + mark.length, ch);
+          if (close > -1) {
+            flush();
+            const el = make(double ? "strong" : "em");
+            parseInline(text.slice(i + mark.length, close), el, allowLinks);
+            parent.append(el);
+            i = close + mark.length;
+            continue;
+          }
+          buf += ch; i++; continue;
+        }
+        if (ch === "[" || (ch === "!" && text[i + 1] === "[")) {
+          const image = ch === "!";
+          const found = matchLink(text, image ? i + 1 : i);
+          if (found && image) { buf += text.slice(i, found.end); i = found.end; continue; }
+          if (found) {
+            flush();
+            if (allowLinks && SAFE_LINK.test(found.url)) addLink(parent, found.url, (a) => parseInline(found.label, a, false));
+            else parseInline(found.label, parent, allowLinks);
+            i = found.end; continue;
+          }
+        }
+        if (allowLinks && (ch === "h" || ch === "H") && !/\w/.test(text[i - 1] || " ")) {
+          const bare = /^https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/i.exec(text.slice(i));
+          if (bare) { flush(); addLink(parent, bare[0], (a) => { a.textContent = bare[0]; }); i += bare[0].length; continue; }
+        }
+        buf += ch; i++;
+      }
+      flush();
+    }
+
+    function parseList(lines, from, ordered, parent) {
+      const pattern = ordered ? BLOCK.ol : BLOCK.ul;
+      const list = make(ordered ? "ol" : "ul");
+      let i = from;
+      let first = true;
+      while (i < lines.length) {
+        const m = pattern.exec(lines[i]);
+        if (!m || BLOCK.hr.test(lines[i])) break;
+        if (first && ordered && Number(m[1]) !== 1) list.start = Number(m[1]);
+        first = false;
+        let text = ordered ? m[2] : m[1];
+        i++;
+        while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !BLOCK.ul.test(lines[i]) && !BLOCK.ol.test(lines[i])) text += " " + lines[i++].trim();
+        parseInline(text, list.appendChild(make("li")));
+        if (i + 1 < lines.length && !lines[i].trim() && pattern.test(lines[i + 1])) i++;
+      }
+      parent.append(list);
+      return i;
+    }
+
+    function parseBlocks(lines, parent) {
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        let m;
+        if (!line.trim()) { i++; continue; }
+        if (BLOCK.fence.test(line)) {
+          const code = [];
+          i++;
+          while (i < lines.length && !/^ {0,3}```\s*$/.test(lines[i])) code.push(lines[i++]);
+          i++;
+          const pre = make("pre");
+          pre.append(make("code", "", code.join("\n")));
+          parent.append(pre);
+        } else if ((m = BLOCK.heading.exec(line))) {
+          parseInline(m[2], parent.appendChild(make("h" + Math.min(6, m[1].length + 1))));
+          i++;
+        } else if (BLOCK.hr.test(line)) {
+          parent.append(make("hr"));
+          i++;
+        } else if (BLOCK.quote.test(line)) {
+          const inner = [];
+          while (i < lines.length && BLOCK.quote.test(lines[i])) inner.push(lines[i++].replace(/^ {0,3}> ?/, ""));
+          parseBlocks(inner, parent.appendChild(make("blockquote")));
+        } else if (BLOCK.ul.test(line)) {
+          i = parseList(lines, i, false, parent);
+        } else if (BLOCK.ol.test(line)) {
+          i = parseList(lines, i, true, parent);
+        } else {
+          const para = [];
+          while (i < lines.length && lines[i].trim() && (!para.length || !startsBlock(lines[i]))) para.push(lines[i++].trim());
+          parseInline(para.join(" "), parent.appendChild(make("p")));
+        }
+      }
+    }
+
+    /** Markdown text to a DocumentFragment. Headings are demoted one level so the page keeps its own h1. */
+    function renderMarkdown(source) {
+      const fragment = document.createDocumentFragment();
+      parseBlocks(source.replace(/\r\n?/g, "\n").split("\n"), fragment);
+      return fragment;
+    }
+
+    // ---------- The editor ----------
+    class MarkdownEditor {
+      constructor(root) {
+        this.root = root;
+        this.uid = "wt-md-" + ++instanceCount;
+        this.readonly = "readonly" in root.dataset;
+        this.selected = "write";
+        this.layout = "split";
+        this.dirty = true;
+        this.frame = 0;
+        this.build();
+        const source = root.dataset.source && document.querySelector(root.dataset.source);
+        this.input.value = source ? dedent(source.textContent) : "";
+        this.input.addEventListener("input", () => this.onInput());
+        this.input.addEventListener("keydown", (event) => this.onKey(event));
+        this.toolbar.addEventListener("click", (event) => {
+          const b = event.target.closest("[data-cmd]");
+          if (!b) return;
+          this.toolbar.querySelectorAll("[data-cmd]").forEach((other) => { other.tabIndex = other === b ? 0 : -1; });
+          this.run(b.dataset.cmd);
+        });
+        this.toolbar.addEventListener("mousedown", (event) => { if (event.target.closest("[data-cmd]")) event.preventDefault(); });
+        this.toolbar.addEventListener("keydown", (event) => this.onToolbarKey(event));
+        this.tabs.addEventListener("keydown", (event) => this.onTabKey(event));
+        this.tabs.addEventListener("click", (event) => { const t = event.target.closest('[role="tab"]'); if (t) this.select(t.dataset.view); });
+        this.sep.addEventListener("keydown", (event) => this.onSepKey(event));
+        this.sep.addEventListener("pointerdown", (event) => this.dragStart(event));
+        new ResizeObserver(() => this.applyLayout(root.clientWidth >= SPLIT_MIN_PX ? "split" : "tabs")).observe(root);
+        this.applyLayout(root.clientWidth >= SPLIT_MIN_PX ? "split" : "tabs");
+        this.update();
+        root.wtMarkdown = this;
+      }
+
+      build() {
+        const { root, uid } = this;
+        const label = root.dataset.label || "Markdown";
+        const tabs = make("div", "wt-md__tabs");
+        tabs.setAttribute("role", "tablist");
+        tabs.setAttribute("aria-label", "Editor view");
+        this.tabButtons = [["write", "Write"], ["preview", "Preview"]].map(([view, text]) => {
+          const tab = make("button", "wt-md__tab", text);
+          tab.type = "button";
+          tab.id = uid + "-tab-" + view;
+          tab.dataset.view = view;
+          tab.setAttribute("role", "tab");
+          tabs.append(tab);
+          return tab;
+        });
+        this.tabs = tabs;
+
+        const toolbar = make("div", "wt-md__toolbar");
+        toolbar.setAttribute("role", "toolbar");
+        toolbar.setAttribute("aria-label", "Formatting");
+        toolbar.setAttribute("aria-controls", uid + "-input");
+        TOOLS.forEach((tool, i) => {
+          if (!tool) { const gap = make("span", "wt-md__gap"); gap.setAttribute("aria-hidden", "true"); toolbar.append(gap); return; }
+          const [cmd, name, key] = tool;
+          const button = make("button", "wt-md__tool");
+          button.type = "button";
+          button.dataset.cmd = cmd;
+          button.tabIndex = i === 0 ? 0 : -1;
+          button.setAttribute("aria-label", name + (key ? " (" + MOD + "+" + key + ")" : ""));
+          button.title = name + (key ? " (" + MOD + "+" + key + ")" : "");
+          button.append(icon(ICONS[cmd]));
+          toolbar.append(button);
+        });
+        toolbar.hidden = this.readonly;
+        this.toolbar = toolbar;
+
+        const input = make("textarea", "wt-md__input");
+        input.id = uid + "-input";
+        input.setAttribute("aria-label", label);
+        input.spellcheck = true;
+        input.placeholder = root.dataset.placeholder || "";
+        if (root.dataset.name) input.name = root.dataset.name;
+        input.readOnly = this.readonly;
+        this.input = input;
+        this.write = make("div", "wt-md__write");
+        this.write.id = uid + "-write";
+        this.write.append(toolbar, input);
+
+        this.sep = make("div", "wt-md__sep");
+        this.sep.tabIndex = 0;
+        this.sep.setAttribute("role", "separator");
+        this.sep.setAttribute("aria-orientation", "vertical");
+        this.sep.setAttribute("aria-label", "Resize the editor and the preview");
+        this.sep.setAttribute("aria-controls", this.write.id);
+        this.sep.setAttribute("aria-valuemin", String(SPLIT_LIMITS[0]));
+        this.sep.setAttribute("aria-valuemax", String(SPLIT_LIMITS[1]));
+        this.setSplit(50);
+
+        this.phead = make("div", "wt-md__phead", "Preview");
+        this.out = make("div", "wt-md__out");
+        this.out.id = uid + "-out";
+        this.out.tabIndex = 0;
+        this.preview = make("div", "wt-md__preview");
+        this.preview.append(this.phead, this.out);
+        this.tabButtons[0].setAttribute("aria-controls", this.write.id);
+        this.tabButtons[1].setAttribute("aria-controls", this.out.id);
+
+        const panes = make("div", "wt-md__panes");
+        panes.append(this.write, this.sep, this.preview);
+        this.panes = panes;
+        this.counts = make("span");
+        const hint = make("span", "wt-md__hint", "Markdown: **bold**, *italic*, [link](url), lists, quotes, code");
+        const foot = make("p", "wt-md__foot");
+        foot.append(this.counts, hint);
+        root.replaceChildren(tabs, panes, foot);
+      }
+
+      // ---- Layout: two panes with a divider, or two tabs ----
+      applyLayout(layout) {
+        this.layout = layout;
+        this.root.dataset.layout = layout;
+        const split = layout === "split";
+        this.tabs.hidden = split;
+        this.sep.hidden = !split;
+        this.phead.hidden = !split;
+        this.write.hidden = !split && this.selected !== "write";
+        this.preview.hidden = !split && this.selected !== "preview";
+        // One name per role: tab panels in tabs, plain groups when both panes show.
+        if (split) {
+          this.write.removeAttribute("role"); this.write.removeAttribute("aria-labelledby");
+          this.out.setAttribute("role", "region"); this.out.setAttribute("aria-label", "Preview"); this.out.removeAttribute("aria-labelledby");
+        } else {
+          this.write.setAttribute("role", "tabpanel"); this.write.setAttribute("aria-labelledby", this.tabButtons[0].id);
+          this.out.setAttribute("role", "tabpanel"); this.out.setAttribute("aria-labelledby", this.tabButtons[1].id); this.out.removeAttribute("aria-label");
+        }
+        this.tabButtons.forEach((tab) => { const on = tab.dataset.view === this.selected; tab.setAttribute("aria-selected", String(on)); tab.tabIndex = on ? 0 : -1; });
+        if (this.dirty && this.isPreviewShown()) this.renderPreview();
+      }
+
+      select(view, focusTab) {
+        this.selected = view;
+        this.applyLayout(this.layout);
+        if (focusTab) this.tabButtons.find((t) => t.dataset.view === view).focus();
+      }
+
+      onTabKey(event) {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        const to = event.key === "Home" ? 0 : event.key === "End" ? 1 : step === undefined ? -1 : (this.tabButtons.findIndex((t) => t.dataset.view === this.selected) + step + 2) % 2;
+        if (to < 0) return;
+        event.preventDefault();
+        this.select(this.tabButtons[to].dataset.view, true);
+      }
+
+      // ---- Divider ----
+      setSplit(percent) {
+        const value = Math.min(SPLIT_LIMITS[1], Math.max(SPLIT_LIMITS[0], Math.round(percent)));
+        this.root.style.setProperty("--wt-md-split", value + "%");
+        this.sep.setAttribute("aria-valuenow", String(value));
+        this.sep.setAttribute("aria-valuetext", value + "% editor, " + (100 - value) + "% preview");
+        this.split = value;
+      }
+      onSepKey(event) {
+        const step = event.shiftKey ? 10 : 2;
+        const next = { ArrowLeft: this.split - step, ArrowRight: this.split + step, Home: SPLIT_LIMITS[0], End: SPLIT_LIMITS[1] }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        this.setSplit(next);
+      }
+      dragStart(event) {
+        event.preventDefault();
+        this.sep.setPointerCapture(event.pointerId);
+        const box = this.panes.getBoundingClientRect();
+        const move = (e) => this.setSplit(((e.clientX - box.left) / box.width) * 100);
+        const stop = () => { this.sep.removeEventListener("pointermove", move); this.sep.removeEventListener("pointerup", stop); this.sep.removeEventListener("pointercancel", stop); };
+        this.sep.addEventListener("pointermove", move);
+        this.sep.addEventListener("pointerup", stop);
+        this.sep.addEventListener("pointercancel", stop);
+        this.sep.focus();
+      }
+
+      // ---- Preview and counts ----
+      isPreviewShown() { return !this.preview.hidden; }
+      onInput() {
+        this.dirty = true;
+        this.update();
+        this.root.dispatchEvent(new CustomEvent("wt-md:change", { bubbles: true, detail: { value: this.input.value } }));
+      }
+      update() {
+        const value = this.input.value;
+        const words = value.trim() ? value.trim().split(/\s+/).length : 0;
+        const nf = new Intl.NumberFormat(this.root.dataset.locale || "en-GB");
+        this.counts.textContent = nf.format(words) + (words === 1 ? " word" : " words") + ", " + nf.format(value.length) + (value.length === 1 ? " character" : " characters");
+        cancelAnimationFrame(this.frame);
+        if (this.isPreviewShown()) this.frame = requestAnimationFrame(() => this.renderPreview());
+      }
+      renderPreview() {
+        this.dirty = false;
+        const value = this.input.value;
+        if (!value.trim()) { this.out.replaceChildren(make("p", "wt-md__none", "Nothing to preview yet.")); return; }
+        this.out.replaceChildren(renderMarkdown(value));
+      }
+
+      // ---- Editing. Edits go through execCommand so the browser's own undo keeps working. ----
+      replace(start, end, text, selStart, selEnd) {
+        const ta = this.input;
+        ta.focus();
+        ta.setSelectionRange(start, end);
+        if (!document.execCommand("insertText", false, text)) {
+          ta.setRangeText(text, start, end, "end");
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        ta.setSelectionRange(selStart, selEnd);
+      }
+
+      run(cmd) {
+        if (this.readonly) return;
+        if (this.layout === "tabs" && this.selected !== "write") this.select("write");
+        ({ bold: () => this.wrap("**", "**", "bold text"), italic: () => this.wrap("*", "*", "italic text"), code: () => this.code(), link: () => this.link(), heading: () => this.heading(), quote: () => this.lines("quote"), ul: () => this.lines("ul"), ol: () => this.lines("ol") })[cmd]();
+      }
+
+      /** Wrap the selection, or take the wrapping off if it is already there. */
+      wrap(before, after, placeholder) {
+        const { value, selectionStart: s, selectionEnd: e } = this.input;
+        const text = value.slice(s, e);
+        const single = before.length === 1;
+        const around = value.slice(s - before.length, s) === before && value.slice(e, e + after.length) === after && !(single && value[s - 2] === before);
+        if (around) return this.replace(s - before.length, e + after.length, text, s - before.length, s - before.length + text.length);
+        if (text.length > before.length + after.length && text.startsWith(before) && text.endsWith(after) && !(single && text[1] === before)) {
+          const inner = text.slice(before.length, text.length - after.length);
+          return this.replace(s, e, inner, s, s + inner.length);
+        }
+        const body = text || placeholder;
+        this.replace(s, e, before + body + after, s + before.length, s + before.length + body.length);
+      }
+
+      code() {
+        const { value, selectionStart: s, selectionEnd: e } = this.input;
+        const text = value.slice(s, e);
+        if (!text.includes("\n")) return this.wrap("`", "`", "code");
+        this.replace(s, e, "```\n" + text + "\n```", s + 4, s + 4 + text.length);
+      }
+
+      link() {
+        const { value, selectionStart: s, selectionEnd: e } = this.input;
+        const text = value.slice(s, e);
+        if (/^https?:\/\/\S+$/.test(text)) return this.replace(s, e, "[link](" + text + ")", s + 1, s + 5);
+        const label = text || "link text";
+        const urlAt = s + label.length + 3;
+        this.replace(s, e, "[" + label + "](https://)", urlAt, urlAt + 8);
+      }
+
+      /** Cycle the caret's line: plain, level 2, level 3, plain. */
+      heading() {
+        const { value, selectionStart: s } = this.input;
+        const start = value.lastIndexOf("\n", s - 1) + 1;
+        let end = value.indexOf("\n", s);
+        if (end < 0) end = value.length;
+        const line = value.slice(start, end);
+        const level = (/^(#{1,6})\s/.exec(line) || [, ""])[1].length;
+        const mark = level === 2 ? "### " : level === 3 ? "" : "## ";
+        const out = mark + line.replace(/^#{1,6}\s+/, "");
+        this.replace(start, end, out, start + out.length, start + out.length);
+      }
+
+      /** Quote or list every line the selection touches; applying it again to lines that all have it removes it. */
+      lines(kind) {
+        const { value, selectionStart: s, selectionEnd: e } = this.input;
+        const start = value.lastIndexOf("\n", s - 1) + 1;
+        let end = e > s && value[e - 1] === "\n" ? e - 1 : value.indexOf("\n", e);
+        if (end < 0) end = value.length;
+        const rows = value.slice(start, end).split("\n");
+        const marker = { quote: /^>\s?/, ul: /^[-*+]\s+/, ol: /^\d+[.)]\s+/ }[kind];
+        const all = rows.every((row) => marker.test(row));
+        const bare = (row) => row.replace(/^(?:[-*+]|\d+[.)])\s+/, "");
+        const next = rows.map((row, i) => all ? row.replace(marker, "") : kind === "quote" ? "> " + row : (kind === "ul" ? "- " : i + 1 + ". ") + bare(row)).join("\n");
+        this.replace(start, end, next, start, start + next.length);
+      }
+
+      onKey(event) {
+        const { key } = event;
+        if (event.isComposing || this.readonly) return;
+        const mod = event.ctrlKey || event.metaKey;
+        if (mod && !event.altKey && !event.shiftKey && ["b", "i", "k"].includes(key.toLowerCase())) {
+          event.preventDefault();
+          this.run({ b: "bold", i: "italic", k: "link" }[key.toLowerCase()]);
+          return;
+        }
+        if (key === "Enter" && !mod && !event.shiftKey && !event.altKey) this.continueList(event);
+      }
+
+      /** Enter at the end of a list or quote line starts the next item; on an empty item it ends the list. */
+      continueList(event) {
+        const { value, selectionStart: s, selectionEnd: e } = this.input;
+        if (s !== e || (value[s] && value[s] !== "\n")) return;
+        const start = value.lastIndexOf("\n", s - 1) + 1;
+        const line = value.slice(start, s);
+        const m = /^(\s*)(?:([-*+])|(\d+)([.)])|>)[ \t]+(.*)$/.exec(line);
+        if (!m) return;
+        event.preventDefault();
+        if (m[5] === "") return this.replace(start, s, "", start, start);
+        const marker = m[2] ? m[2] + " " : m[3] ? Number(m[3]) + 1 + m[4] + " " : "> ";
+        const add = "\n" + m[1] + marker;
+        this.replace(s, s, add, s + add.length, s + add.length);
+      }
+
+      onToolbarKey(event) {
+        const buttons = [...this.toolbar.querySelectorAll("[data-cmd]")];
+        const at = buttons.indexOf(document.activeElement);
+        if (at < 0) return;
+        const to = { ArrowRight: (at + 1) % buttons.length, ArrowLeft: (at - 1 + buttons.length) % buttons.length, Home: 0, End: buttons.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        buttons.forEach((b, i) => { b.tabIndex = i === to ? 0 : -1; });
+        buttons[to].focus();
+      }
+
+      // ---- Methods for the page ----
+      getValue() { return this.input.value; }
+      setValue(value) { this.input.value = value; this.dirty = true; this.update(); }
+      focus() { this.input.focus(); }
+    }
+
+    document.querySelectorAll("[data-wt-md]").forEach((root) => new MarkdownEditor(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, and the hostile example.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    const tag = (name) => "<" + name + ">";
+    document.getElementById("md-hostile").wtMarkdown.setValue([
+      "# Hello <img src=x onerror=alert(1)>",
+      "",
+      tag("script") + "alert(2)</" + "script>",
+      "",
+      "[click me](javascript:alert(3)) and [data](data:text/html,x) and [fine](https://ashby-garden.example/rota)",
+      "",
+      "![pixel](https://tracker.example/pixel.gif)",
+      "",
+      "**bold <b>inner</b>** and `<i>code</i>`",
+    ].join("\n"));
+  })();
+</script>
+</body>
+</html>
