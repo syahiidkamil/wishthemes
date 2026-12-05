@@ -721,3 +721,281 @@ test("the tip checks catch a missing page, a bad twin and a wrong llms.txt line"
     rmSync(dist, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------------------
+// What's inside and typefaces (docs/design/agent-surface.md, section 6).
+// A theme's `inside` block is written by hand, so these compare it with the
+// theme's own index.html: a renamed or removed part, or a dark mode that is
+// claimed but absent, fails here. They are tripwires, not proof: a part name
+// can be in the file and still open a stub, which only a look at the page
+// catches. The typeface on a catalog card must be one the page itself loads.
+
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", "#x27": "'", apos: "'", nbsp: " " };
+const decodeEntities = (s) => s.replace(/&(amp|lt|gt|quot|#39|#x27|apos|nbsp);/g, (_, e) => ENTITIES[e]);
+const INSIDE_CARD_MAX_BYTES = 900; // INSIDE_CARD_MAX_BYTES in src/lib/themeInside.ts
+const SUITS_MAX = 200; // INSIDE_LIMITS.suits in src/lib/themeInside.ts
+const FONT_BADGE_CHARS = 30; // FONT_BADGE_CHARS in src/lib/designTokens.ts
+const SYSTEM_UI = "System UI";
+
+/** The "What's inside" section of a built theme page: unit, scheme, part names and lede; undefined when absent. */
+export function readInside(pageHtml) {
+  const open = pageHtml.match(/<section\b[^>]*\bdata-inside-unit="([^"]+)"[^>]*\bdata-inside-scheme="([^"]+)"[^>]*>/);
+  if (!open) return undefined;
+  const body = pageHtml.slice(open.index, pageHtml.indexOf("</section>", open.index));
+  const names = [...body.matchAll(/<li class="dp-part">\s*<span class="dp-part-name">([^<]*)<\/span>/g)].map((m) =>
+    decodeEntities(m[1]).trim()
+  );
+  const lede = body.match(/<p class="dp-lede"[^>]*>([^<]*)<\/p>/)?.[1];
+  return { unit: open[1], scheme: open[2], names, lede: lede === undefined ? undefined : decodeEntities(lede).trim() };
+}
+
+/** Problems with one theme's `inside`, as its page shows it, against the theme's index.html. */
+export function insideProblems(slug, inside, themeHtml) {
+  const problems = [];
+  const text = decodeEntities(themeHtml).toLowerCase();
+  if (inside.names.length === 0) problems.push(`${slug}: What's inside lists no parts`);
+  for (const name of inside.names) {
+    if (!text.includes(name.toLowerCase())) problems.push(`${slug}: part "${name}" does not occur in its index.html`);
+  }
+  if (inside.scheme === "both" && !/prefers-color-scheme:\s*dark|data-theme/.test(themeHtml)) {
+    problems.push(`${slug}: scheme is both, but index.html has no prefers-color-scheme: dark or data-theme`);
+  }
+  if (!inside.lede) problems.push(`${slug}: index.md has no who-it-suits paragraph before its first heading`);
+  else {
+    if (!inside.lede.startsWith("For ")) problems.push(`${slug}: the who-it-suits paragraph does not start with "For "`);
+    if (inside.lede.length > SUITS_MAX) {
+      problems.push(`${slug}: the who-it-suits paragraph is ${inside.lede.length} characters, over ${SUITS_MAX}`);
+    }
+  }
+  return problems;
+}
+
+/** The card's "## What is inside" section, up to the next heading; undefined when absent. */
+const cardInside = (card) => card.match(/^## What is inside\n[\s\S]*?(?=^## )/m)?.[0];
+
+test("every What's inside names parts its index.html has, and its card says the same within budget", (t) => {
+  const r = readJson("registry.json");
+  const problems = [];
+  let written = 0;
+  for (const theme of r.themes) {
+    const inside = readInside(readFileSync(join(DIST, "themes", theme.slug, "index.html"), "utf8"));
+    const card = readFileSync(distPathFor(theme.markdown), "utf8");
+    const section = cardInside(card);
+    if (!inside) {
+      if (section) problems.push(`${theme.slug}: the card has What is inside, the page does not`);
+      continue;
+    }
+    written++;
+    const html = readFileSync(join(DIST, "theme-files", theme.slug, "index.html"), "utf8");
+    problems.push(...insideProblems(theme.slug, inside, html));
+    if (!section) problems.push(`${theme.slug}: the page has What's inside, the card does not`);
+    else {
+      const bytes = Buffer.byteLength(section);
+      if (bytes > INSIDE_CARD_MAX_BYTES) problems.push(`${theme.slug}: the card's What is inside is ${bytes} bytes, over ${INSIDE_CARD_MAX_BYTES}`);
+      const unit = inside.unit.charAt(0).toUpperCase() + inside.unit.slice(1);
+      const line = `- ${unit} (${inside.names.length}): ${inside.names.join(", ")}`;
+      if (!section.includes(`${line}\n`)) problems.push(`${theme.slug}: the card does not list the page's parts as "${line}"`);
+    }
+  }
+  t.diagnostic(`${written} of ${r.themes.length} themes have What's inside`);
+  assert.ok(written > 0, "no theme page has a What's inside section");
+  assert.deepEqual(problems, [], "What's inside problems");
+});
+
+test("the What's inside check catches a missing part, a false dark mode and a bad lede", () => {
+  const page = `<section class="dp-section" aria-labelledby="inside-h" data-inside-unit="views" data-inside-scheme="both">
+    <p class="dp-lede">A board for deals.</p><ul class="dp-parts">
+    <li class="dp-part"> <span class="dp-part-name">Deals</span> <p>Board.</p></li>
+    <li class="dp-part"> <span class="dp-part-name">Pay runs &amp; Ledger</span> <p>Runs.</p></li>
+    <li class="dp-part is-absent"> <span class="dp-part-name">Not included</span> <p>Sign-in.</p></li></ul></section>`;
+  const inside = readInside(page);
+  assert.deepEqual(inside, { unit: "views", scheme: "both", names: ["Deals", "Pay runs & Ledger"], lede: "A board for deals." });
+  assert.equal(readInside("<section class=\"dp-section\"><h2>Files</h2></section>"), undefined);
+  assert.deepEqual(insideProblems("fixture", inside, "<nav>DEALS</nav><h2>Pay runs &amp; ledger</h2>"), [
+    "fixture: scheme is both, but index.html has no prefers-color-scheme: dark or data-theme",
+    'fixture: the who-it-suits paragraph does not start with "For "',
+  ]);
+  assert.deepEqual(
+    insideProblems("fixture", { ...inside, lede: `For ${"x".repeat(SUITS_MAX)}` }, '<html data-theme="light">Deals'),
+    [
+      'fixture: part "Pay runs & Ledger" does not occur in its index.html',
+      `fixture: the who-it-suits paragraph is ${SUITS_MAX + 4} characters, over ${SUITS_MAX}`,
+    ]
+  );
+  assert.deepEqual(insideProblems("fixture", { ...inside, names: [], lede: undefined, scheme: "dark" }, ""), [
+    "fixture: What's inside lists no parts",
+    "fixture: index.md has no who-it-suits paragraph before its first heading",
+  ]);
+  assert.equal(cardInside("# T\n\n## What is inside\n\nFor x.\n\n- Views (1): A\n\n## Files\n"), "## What is inside\n\nFor x.\n\n- Views (1): A\n\n");
+});
+
+// Same pattern as readFontStylesheets in src/lib/designTokens.ts.
+const FONT_SHEET = /(?:href=["']|@import\s+url\(["']?)(https:\/\/(?:fonts\.googleapis\.com|api\.fontshare\.com)\/[^"')\s]+)/gi;
+/** A stylesheet URL as comparable text: `family=Public+Sans` and `f[]=general-sans` read as "public sans", "general sans". */
+function fontSheetText(url) {
+  let text = url.replaceAll("&amp;", "&");
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // A stray % leaves the URL as it is.
+  }
+  return text.toLowerCase().replace(/[+_-]+/g, " ");
+}
+
+/** Theme cards in the built catalog, by slug: every derived family, and the typeface badges shown. */
+export function readThemeCards(catalogHtml) {
+  return new Map(
+    [...catalogHtml.matchAll(/<a class="theme-card"[^>]*\bdata-slug="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, slug, body]) => {
+      const fonts = body.match(/\bdata-fonts="([^"]*)"/)?.[1];
+      const badge = (attr) =>
+        [...body.matchAll(new RegExp(`<span class="badge"${attr}[^>]*>([^<]*)</span>`, "g"))].map((m) => decodeEntities(m[1]).trim());
+      return [slug, { fonts: fonts ? decodeEntities(fonts).split("|") : [], fontBadges: badge(" data-font"), badges: badge("") }];
+    })
+  );
+}
+
+/** Problems with one theme card's typefaces, against the stylesheets its index.html loads. */
+export function fontProblems(slug, card, themeHtml) {
+  const problems = [];
+  if (!card.fonts.length) return [`${slug}: design.md gives no readable typeface, so the card shows none`];
+  const sheets = [...themeHtml.matchAll(FONT_SHEET)].map((m) => fontSheetText(m[1]));
+  for (const font of card.fonts) {
+    if (font !== SYSTEM_UI && !sheets.some((sheet) => sheet.includes(font.toLowerCase()))) {
+      problems.push(`${slug}: ${font} is named in design.md but no font stylesheet in index.html loads it`);
+    }
+  }
+  const [first, second, ...rest] = card.fontBadges;
+  if (first !== card.fonts[0]) problems.push(`${slug}: the first typeface badge is not the heading family ${card.fonts[0]}`);
+  if (rest.length) problems.push(`${slug}: ${card.fontBadges.length} typeface badges, at most 2`);
+  if (second && first.length + second.length > FONT_BADGE_CHARS) {
+    problems.push(`${slug}: "${first}" and "${second}" are over ${FONT_BADGE_CHARS} characters together, so the row would wrap`);
+  }
+  return problems;
+}
+
+// Expected outputs of the rule (gitignored/wave5/gaps-advice.md, gap 1):
+// a pair, platform stacks, and a mono family that must not win.
+const EXPECTED_FONTS = {
+  "crm-dashboard": ["Public Sans"],
+  "restaurant-booking-site": ["Fraunces", "Albert Sans"],
+  "apparel-store": ["Newsreader", "Hanken Grotesk"],
+  "social-reels-template": ["Spectral", "Outfit"],
+  "fitness-tracker-mobile-app": [SYSTEM_UI],
+  "food-delivery-mobile-app": [SYSTEM_UI],
+  "accounting-dashboard": ["Chivo"],
+  "game-landing-page": ["Sofia Sans Extra Condensed", "Atkinson Hyperlegible Next"],
+};
+
+test("every theme card names a typeface its page loads, on one row, and no HTML badge", () => {
+  const r = readJson("registry.json");
+  const cards = readThemeCards(readFileSync(join(DIST, "catalog", "index.html"), "utf8"));
+  const problems = [];
+  for (const theme of r.themes) {
+    const card = cards.get(theme.slug);
+    if (!card) {
+      problems.push(`${theme.slug}: no card in the catalog`);
+      continue;
+    }
+    problems.push(...fontProblems(theme.slug, card, readFileSync(join(DIST, "theme-files", theme.slug, "index.html"), "utf8")));
+    const htmlOnly = theme.frameworks.length === 1 && theme.frameworks[0] === "HTML";
+    if (card.fonts.length && htmlOnly && card.badges.includes("HTML")) problems.push(`${theme.slug}: the card still shows the HTML badge`);
+    const expected = EXPECTED_FONTS[theme.slug];
+    if (expected && card.fonts.join("|") !== expected.join("|")) {
+      problems.push(`${theme.slug}: typefaces are ${card.fonts.join(", ")}, expected ${expected.join(", ")}`);
+    }
+  }
+  assert.deepEqual(problems, [], "typeface problems");
+  // Sofia Sans Extra Condensed and Atkinson Hyperlegible Next are 52 characters: the heading shows alone.
+  if (cards.has("game-landing-page")) assert.deepEqual(cards.get("game-landing-page").fontBadges, ["Sofia Sans Extra Condensed"]);
+});
+
+test("the typeface check catches a family the page does not load, a wrapping row and a missing family", () => {
+  const html = `<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+    <style>@import url('https://api.fontshare.com/v2/css?f[]=general-sans@400&display=swap');</style>`;
+  const ok = { fonts: ["Public Sans", "General Sans"], fontBadges: ["Public Sans", "General Sans"], badges: [] };
+  assert.deepEqual(fontProblems("fixture", ok, html), []);
+  assert.deepEqual(fontProblems("fixture", { ...ok, fonts: [SYSTEM_UI], fontBadges: [SYSTEM_UI] }, ""), []);
+  assert.deepEqual(
+    fontProblems("fixture", { fonts: ["Fraunces", "Public Sans"], fontBadges: ["Public Sans", "Sofia Sans Extra Condensed", "X"], badges: [] }, html),
+    [
+      "fixture: Fraunces is named in design.md but no font stylesheet in index.html loads it",
+      "fixture: the first typeface badge is not the heading family Fraunces",
+      "fixture: 3 typeface badges, at most 2",
+      `fixture: "Public Sans" and "Sofia Sans Extra Condensed" are over ${FONT_BADGE_CHARS} characters together, so the row would wrap`,
+    ]
+  );
+  assert.deepEqual(fontProblems("fixture", { fonts: [], fontBadges: [], badges: ["HTML"] }, html), [
+    "fixture: design.md gives no readable typeface, so the card shows none",
+  ]);
+  const cards = readThemeCards(
+    '<a class="theme-card" href="/x" data-slug="x" data-astro-cid-1><div class="framework-badges" data-fonts="A &amp; B|C" data-astro-cid-1>' +
+      '<span class="badge" data-font data-astro-cid-1>A &amp; B</span><span class="badge" data-astro-cid-1>Vue</span></div></a>'
+  );
+  assert.deepEqual(cards.get("x"), { fonts: ["A & B", "C"], fontBadges: ["A & B"], badges: ["A & B", "Vue"] });
+});
+
+// The derivation rules themselves, on front matter no published theme has
+// yet (hr-saas-landing writes `{fonts.font-display}` references). These load
+// the TypeScript sources directly, which needs Node's type stripping (22.18+).
+const canStripTypes = Boolean(process.features?.typescript);
+const NO_TS = !canStripTypes && "this Node cannot import .ts files (needs 22.18 or later)";
+
+test("themeFonts resolves references, drops monospace, skips string entries", { skip: NO_TS }, async () => {
+  const { themeFonts, fontBadges } = await import("../src/lib/designTokens.ts");
+  const hr = {
+    fonts: {
+      "font-display": '"Radio Canada Big", ui-sans-serif, system-ui, sans-serif',
+      "font-sans": '"Radio Canada", ui-sans-serif, system-ui, sans-serif',
+    },
+    fontSizes: { "text-h1": "64px", "text-body": "17px", "text-sm": "14px" },
+    typography: {
+      "font-sans": '"Mona Sans", sans-serif',
+      h1: { fontFamily: "{fonts.font-display}", fontSize: "{fontSizes.text-h1}" },
+      // Unquoted in YAML, a reference arrives as a one-key mapping.
+      body: { fontFamily: { "fonts.font-sans": null }, fontSize: { "fontSizes.text-body": null } },
+      small: { fontFamily: "{fonts.font-sans}", fontSize: "{fontSizes.text-sm}" },
+      figure: { fontFamily: "Chivo Mono, ui-monospace, monospace", fontSize: "5rem" },
+    },
+  };
+  assert.deepEqual(themeFonts(hr), ["Radio Canada Big", "Radio Canada"]);
+  assert.deepEqual(fontBadges(themeFonts(hr)), ["Radio Canada Big", "Radio Canada"]);
+  // clamp() reads its floor (52px beats 3rem = 48px); with no body* style the smallest is the body.
+  const display = {
+    display: { fontFamily: "Fraunces, Georgia, serif", fontSize: "clamp(52px, 6vw, 88px)" },
+    label: { fontFamily: "'Albert Sans', sans-serif", fontSize: "3rem" },
+    caption: { fontFamily: "Albert Sans", fontSize: "12px" },
+  };
+  assert.deepEqual(themeFonts({ typography: display }), ["Fraunces", "Albert Sans"]);
+  const platform = { title: { fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Roboto, sans-serif", fontSize: "28px" } };
+  assert.deepEqual(themeFonts({ typography: platform }), ["System UI"]);
+  assert.deepEqual(themeFonts({ typography: { "font-sans": "Inter" } }), []);
+  assert.deepEqual(themeFonts(undefined), []);
+  assert.deepEqual(fontBadges(["Sofia Sans Extra Condensed", "Atkinson Hyperlegible Next"]), ["Sofia Sans Extra Condensed"]);
+});
+
+test("the card's What is inside fits its budget at every limit, and the rules pointer reads right", { skip: NO_TS }, async () => {
+  const { INSIDE_LIMITS, INSIDE_CARD_MAX_BYTES: max, insideCardSection, rulesPointer, whoItSuits } = await import(
+    "../src/lib/themeInside.ts"
+  );
+  assert.equal(max, INSIDE_CARD_MAX_BYTES, "the check's budget is the source's");
+  const fill = (n) => "x".repeat(n);
+  const widest = {
+    unit: "sections",
+    scheme: "both",
+    parts: Array.from({ length: INSIDE_LIMITS.maxParts }, () => ({ name: fill(INSIDE_LIMITS.name), what: fill(INSIDE_LIMITS.what) })),
+    notIncluded: fill(INSIDE_LIMITS.notIncluded),
+  };
+  const bytes = Buffer.byteLength(insideCardSection(widest, fill(INSIDE_LIMITS.suits)));
+  assert.ok(bytes <= max, `What is inside at every limit is ${bytes} bytes, over ${max}`);
+  assert.equal(insideCardSection(undefined, "For anyone."), "");
+
+  assert.equal(rulesPointer([]), "");
+  assert.equal(rulesPointer(["Do and don't"]), ' design.md has a "Do and don\'t" list: treat it as a constraint of the design, not a suggestion.');
+  assert.equal(rulesPointer(["Adaptation boundaries"]), ' design.md has an "Adaptation boundaries" section: treat it as a constraint of the design, not a suggestion.');
+  assert.equal(
+    rulesPointer(["Do's and Don'ts", "Adaptation boundaries"]),
+    ' design.md has a "Do\'s and Don\'ts" list and "Adaptation boundaries": treat them as constraints of the design, not suggestions.'
+  );
+  assert.equal(whoItSuits("\nFor a CRM.\n\n## Files\n"), "For a CRM.");
+  assert.equal(whoItSuits("## Files\n\n- a"), undefined);
+});
