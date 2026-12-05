@@ -1,0 +1,4335 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custode: A chat for museum websites that shows its source</title>
+<meta name="description" content="Custode is a chat for museum and visitor-attraction websites. It answers practical questions from your own pages, quotes the line it used, and hands the rest to staff with a summary.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316181D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='4' fill='%23FFFFFF'/%3E%3Ccircle cx='12' cy='10.2' r='2.2'/%3E%3Cpath d='M10.7 12.1L10 16.5h4l-.7-4.4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600;700&family=Funnel+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Icons: Lucide (https://lucide.dev), copyright (c) Lucide Contributors, ISC licence. -->
+<!-- Photographs: public domain and CC0 1.0 (see PHOTOS.md). Photographs carry their own licences and are not covered by the MIT licence. -->
+<style>
+:root {
+  /* Palette */
+  --ground: #FFFFFF;
+  --on-ground: #16181D;
+  --ground-2: #F6F4F5;
+  --on-ground-2: #16181D;
+
+  --ink: #16181D;
+  --ink-hover: #2A2E38;
+  --on-ink: #FFFFFF;
+  --ink-2: #444A55;
+  --ink-3: #5C6370;
+
+  --rose: #C2255C;
+
+  --accent: #C2255C; /* alias of --rose, so catalog tools that look for an accent token find it */
+  --rose-hover: #A91E4F;
+  --on-rose: #FFFFFF;
+  --rose-tint: #FBE9F0;
+  --on-rose-tint: #16181D;
+
+  --bot: #F4F2F3;
+  --on-bot: #16181D;
+
+  --line: #E4E1E3;
+  --line-strong: #7F848E;
+  --error: #B3261E;
+  --bar-passed: #B9BDC6;
+  --photo-bg: #EBE8E9;
+
+  /* Typography */
+  --font-display: "Funnel Display", "Funnel Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Funnel Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale */
+  --text-h1: clamp(32px, 3.7vw, 52px);
+  --text-h2: clamp(28px, 3vw, 40px);
+  --text-h3: 20px;
+  --text-wordmark: 20px;
+  --text-lead: 18px;
+  --text-body: 17px;
+  --text-chat: 16px;
+  --text-ui: 15px;
+  --text-sm: 14px;
+  --text-small: 13.5px;
+  --text-xs: 13px;
+  --text-meta: 12.5px;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-3-5: 14px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-26: 104px;
+
+  /* Layout */
+  --container-max: 1120px;
+  --gutter: 32px;
+  --section-pad: 104px;
+  --header-h: 64px;
+  --chat-max: 640px;
+  --border-w: 1px;
+  --focus-w: 2px;
+  --focus-offset: 2px;
+  --control-h: 48px;
+  --control-h-md: 44px;
+  --control-h-sm: 36px;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-chat: 16px;
+  --radius-pill: 999px;
+
+  /* Shadow (chat card only) */
+  --shadow-chat: 0 1px 2px rgba(22, 24, 29, 0.06), 0 14px 36px rgba(22, 24, 29, 0.10);
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --ease: ease-out;
+
+  /* Photography treatment */
+  --photo-filter: saturate(0.92);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gutter: 20px;
+    --section-pad: 64px;
+    --text-lead: 16px;
+    --text-body: 16px;
+  }
+}
+
+/* ---------- Base reset ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + var(--space-5));
+  background: var(--ground);
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 400;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--rose);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--rose-hover);
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1, h2, h3, h4, p, dl, dt, dd, figure, blockquote {
+  margin: 0;
+}
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.num {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: var(--focus-w) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -80px;
+  z-index: 200;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+  color: var(--on-ink);
+}
+
+/* ---------- Typography helpers ---------- */
+.h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* ---------- Layout ---------- */
+.container {
+  width: min(100% - 2 * var(--gutter), var(--container-max));
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: var(--section-pad);
+  background: var(--ground);
+}
+
+.section-alt {
+  background: var(--ground-2);
+  border-top: var(--border-w) solid var(--line);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.section-rule {
+  border-top: var(--border-w) solid var(--line);
+}
+
+.section-intro {
+  max-width: 58ch;
+  margin-bottom: var(--space-10);
+}
+
+.section-intro p {
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+}
+
+.grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--gutter);
+  align-items: start;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  border: var(--border-w) solid transparent;
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.btn-sm {
+  height: 40px;
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+}
+
+.btn-md {
+  height: var(--control-h-md);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.btn-rose {
+  background: var(--rose);
+  color: var(--on-rose);
+  border-color: var(--rose);
+}
+
+.btn-rose:hover {
+  background: var(--rose-hover);
+  border-color: var(--rose-hover);
+  color: var(--on-rose);
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+
+.btn-ink:hover {
+  background: var(--ink-hover);
+  border-color: var(--ink-hover);
+  color: var(--on-ink);
+}
+
+.btn-outline-ink {
+  background: var(--ground);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn-outline-ink:hover {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+
+/* ---------- Scroll reveal (armed on first scroll only) ---------- */
+.js-reveal .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 420ms var(--ease), transform 420ms var(--ease);
+}
+
+.js-reveal .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- 1. Header ---------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: var(--header-h);
+  background: var(--ground);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.header-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  color: var(--ink);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.brand:hover {
+  color: var(--ink);
+}
+
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  display: block;
+  flex-shrink: 0;
+  /* The one place rose marks the brand itself rather than a source: the logo, so a thumbnail has a hue to remember. */
+  color: var(--rose);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-wordmark);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.site-nav a {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  padding: var(--space-2) 0;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.site-nav a:hover {
+  color: var(--ink);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
+.nav-signin {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  padding: var(--space-2);
+}
+
+.nav-signin:hover {
+  color: var(--ink);
+}
+
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.menu-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mobile-sheet {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  z-index: 55;
+  background: var(--ground);
+  border-bottom: var(--border-w) solid var(--line);
+  padding: var(--space-4) var(--gutter) var(--space-6);
+  box-shadow: 0 12px 28px rgba(22, 24, 29, 0.08);
+}
+
+.mobile-sheet-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mobile-sheet-nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h-md);
+  padding: var(--space-2) var(--space-1);
+  color: var(--ink);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.mobile-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.mobile-sheet-actions .btn {
+  width: 100%;
+  height: var(--control-h-md);
+}
+
+@media (max-width: 900px) {
+  .site-nav,
+  .header-actions {
+    display: none;
+  }
+  .menu-btn {
+    display: inline-flex;
+  }
+}
+
+/* ---------- 2. Hero (centred, counted first-view budget) ---------- */
+.hero {
+  background: var(--ground);
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-14);
+}
+
+.hero-head {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero-eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  line-height: 1.33;
+  color: var(--ink-3);
+  margin-bottom: var(--space-1-5);
+}
+
+.hero-title {
+  max-width: 17em;
+  margin-inline: auto;
+  margin-bottom: var(--space-2-5);
+}
+
+.hero-lead {
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  color: var(--ink-2);
+  max-width: 44em;
+  margin-inline: auto;
+  margin-bottom: var(--space-5);
+}
+
+/* Short-screen degradation: eyebrow -> paragraph -> H1 step-down */
+@media (max-height: 760px) and (min-width: 641px) {
+  .hero {
+    padding-top: var(--space-4);
+  }
+  .hero-eyebrow,
+  .hero-lead {
+    display: none;
+  }
+  .hero-title {
+    font-size: clamp(32px, 3.2vw, 38px);
+    margin-bottom: var(--space-4);
+  }
+}
+
+@media (max-height: 680px) and (min-width: 641px) {
+  .hero-title {
+    font-size: 32px;
+  }
+}
+
+/* ---------- Chat Card (the hero object) ---------- */
+.chat-shell {
+  width: 100%;
+  max-width: var(--chat-max);
+  margin-inline: auto;
+}
+
+.chat-card {
+  width: 100%;
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-chat);
+  box-shadow: var(--shadow-chat);
+  overflow: hidden;
+  text-align: left;
+}
+
+.chat-header {
+  min-height: var(--space-14);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
+  border-bottom: var(--border-w) solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--ground);
+}
+
+.chat-museum {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.chat-monogram {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--on-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.chat-museum-meta {
+  min-width: 0;
+}
+
+.chat-museum-name {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ink);
+}
+
+.chat-museum-status {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  color: var(--ink-3);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-reset {
+  min-height: var(--control-h-md);
+  padding: 0 var(--space-2-5);
+  border: var(--border-w) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.chat-reset:hover {
+  background: var(--ground-2);
+  color: var(--ink);
+}
+
+.chat-transcript {
+  position: relative;
+  height: clamp(260px, calc(100svh - 576px), 336px);
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3-5);
+  background: var(--ground);
+}
+
+.msg-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.msg-visitor {
+  align-items: flex-end;
+}
+
+.msg-bot,
+.msg-handoff,
+.msg-status {
+  align-items: flex-start;
+}
+
+.bubble-visitor {
+  max-width: 80%;
+  padding: var(--space-2-5) var(--space-3-5);
+  background: var(--ink);
+  color: var(--on-ink);
+  border-radius: var(--radius-chat) var(--radius-chat) var(--space-1) var(--radius-chat);
+  font-size: var(--text-ui);
+  line-height: 1.45;
+}
+
+.bubble-bot {
+  max-width: 88%;
+  padding: 11px var(--space-3-5);
+  background: var(--bot);
+  color: var(--on-bot);
+  border-radius: var(--radius-chat) var(--radius-chat) var(--radius-chat) var(--space-1);
+  font-size: var(--text-chat);
+  line-height: 1.48;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--ground-2);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-status-line svg {
+  width: 14px;
+  height: 14px;
+  color: var(--rose);
+  flex-shrink: 0;
+}
+
+.answer-meta {
+  margin-top: var(--space-1-5);
+  font-size: var(--text-xs);
+  line-height: 1.38;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.cite-block {
+  width: 100%;
+  margin-top: var(--space-2);
+  transition: opacity var(--dur) var(--ease);
+}
+
+.cite-block.is-entering {
+  opacity: 0;
+}
+
+.cite-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.cite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: 30px;
+  padding: 0 var(--space-2-5);
+  border-radius: var(--radius-pill);
+  border: var(--border-w) solid var(--rose);
+  background: var(--rose-tint);
+  color: var(--rose);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.cite-chip:hover {
+  border-color: var(--rose-hover);
+  color: var(--rose-hover);
+}
+
+.cite-chip[aria-expanded="true"] {
+  font-weight: 600;
+}
+
+.cite-chip svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.quote-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Collapse via CSS Grid (0fr -> 1fr) without display:none so quote text stays inspectable in DOM */
+.quote-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  pointer-events: none;
+  transition: grid-template-rows var(--dur) var(--ease), opacity var(--dur-fast) var(--ease), margin-top var(--dur) var(--ease);
+}
+
+.quote-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: var(--space-2);
+  pointer-events: auto;
+}
+
+.quote-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.quote-box {
+  padding: var(--space-2-5) var(--space-3);
+  background: var(--rose-tint);
+  border-left: 3px solid var(--rose);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.quote-text {
+  font-size: var(--text-ui);
+  line-height: 1.4;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-source {
+  margin-top: var(--space-1);
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.new-mark {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-1-5);
+  border-radius: 4px;
+  border: var(--border-w) solid var(--rose);
+  background: var(--ground);
+  color: var(--rose);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Ticket working table inside chat */
+.working-table-wrap {
+  margin-top: var(--space-2-5);
+  width: min(100%, 440px);
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.working-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.working-table caption {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--ink-3);
+  border-bottom: var(--border-w) solid var(--line);
+  background: var(--ground-2);
+}
+
+.working-table th,
+.working-table td {
+  padding: var(--space-1-5) var(--space-3);
+  border-bottom: var(--border-w) solid var(--line);
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.working-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.working-table td.working-calc {
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.working-table tr:last-child th,
+.working-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.working-table tr.is-summary th,
+.working-table tr.is-summary td {
+  background: var(--ground-2);
+  font-weight: 600;
+}
+
+/* Hand-off card inside transcript */
+.handoff-card {
+  margin-top: var(--space-2-5);
+  width: min(100%, 92%);
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.handoff-card-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: var(--space-2-5);
+}
+
+.handoff-dl {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: var(--space-1-5) var(--space-3);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.handoff-dl dt {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.handoff-dl dd {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.handoff-form {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.handoff-form label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.handoff-form-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.handoff-form-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.handoff-form-row input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.handoff-form-row .btn {
+  height: 40px;
+  padding: 0 var(--space-3-5);
+  font-size: var(--text-xs);
+  border-radius: var(--radius-sm);
+}
+
+.handoff-hours-note {
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.handoff-confirmed {
+  margin-top: var(--space-3);
+  padding: var(--space-2-5) var(--space-3);
+  background: var(--ground-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Suggested questions row */
+.chat-suggestions {
+  padding: var(--space-2) var(--space-5);
+  border-top: var(--border-w) solid var(--line);
+  background: var(--ground);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+}
+
+.suggest-label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+  margin-right: var(--space-1);
+}
+
+.suggest-empty {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  padding: var(--space-1-5) 0;
+}
+
+.suggest-chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h-sm);
+  padding: 0 var(--space-3-5);
+  border-radius: var(--radius-pill);
+  border: var(--border-w) solid var(--line-strong);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.suggest-chip:hover {
+  border-color: var(--rose);
+  color: var(--rose);
+}
+
+/* Input row */
+.chat-input-wrap {
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-w) solid var(--line);
+  background: var(--ground);
+}
+
+.chat-form {
+  display: flex;
+  gap: var(--space-2-5);
+  align-items: center;
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 var(--space-3-5);
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-ui);
+}
+
+.chat-input::placeholder {
+  color: var(--ink-3);
+}
+
+.chat-send {
+  flex-shrink: 0;
+  min-width: 84px;
+}
+
+/* ---------- 3. How it answers (anatomy figure + wide hall photo) ---------- */
+.anatomy-legend-col {
+  grid-column: 1 / span 5;
+}
+
+.anatomy-figure-col {
+  grid-column: 6 / span 7;
+}
+
+.anatomy-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.anatomy-legend-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: var(--space-3-5);
+  align-items: start;
+  padding-bottom: var(--space-5);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.anatomy-legend-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.anatomy-legend-item dt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.anatomy-legend-item dd {
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--ink);
+  padding-top: 2px;
+}
+
+.anatomy-meta-c {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+}
+
+.callout-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--rose);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.anatomy-panel {
+  background: var(--ground-2);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-7);
+}
+
+.anatomy-stage {
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+}
+
+.anatomy-answer {
+  padding: var(--space-4) var(--space-5);
+  background: var(--bot);
+  color: var(--on-bot);
+  border-radius: var(--radius-chat) var(--radius-chat) var(--radius-chat) var(--space-1);
+  font-size: 19px;
+  line-height: 1.48;
+  font-variant-numeric: tabular-nums;
+}
+
+.anatomy-meta-row {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.anatomy-meta-override {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.anatomy-cite-row {
+  margin-top: var(--space-3-5);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.anatomy-cite-static {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: var(--border-w) solid var(--rose);
+  background: var(--rose-tint);
+  color: var(--rose);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.anatomy-cite-static svg {
+  width: 14px;
+  height: 14px;
+}
+
+.anatomy-quote-box {
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  background: var(--rose-tint);
+  border-left: 3px solid var(--rose);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+
+.anatomy-callout-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.anatomy-quote-text {
+  font-size: 18px;
+  line-height: 1.42;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.anatomy-quote-meta {
+  font-size: var(--text-small);
+  line-height: 1.4;
+  color: var(--ink-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.anatomy-fallback {
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border: var(--border-w) dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--ground);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.anatomy-fallback-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+
+.anatomy-fallback-text {
+  font-size: var(--text-ui);
+  line-height: 1.48;
+  color: var(--ink);
+}
+
+.anatomy-fallback-label {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.anatomy-mock-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: var(--space-2) var(--space-3-5);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/* Media figures */
+.band-figure {
+  margin-top: var(--space-12);
+}
+
+.photo-frame {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--photo-bg);
+}
+
+.photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: var(--photo-filter);
+}
+
+.photo-hall {
+  aspect-ratio: 1920 / 900;
+}
+
+.photo-case {
+  aspect-ratio: 4 / 3;
+}
+
+.photo-lobby {
+  aspect-ratio: 3 / 1;
+}
+
+.photo-lobby img {
+  object-position: 50% 86%;
+}
+
+.handoff-band {
+  grid-column: 1 / -1;
+  margin-top: var(--space-4);
+}
+
+.photo-loggia {
+  aspect-ratio: 1024 / 674;
+}
+
+.media-caption {
+  margin-top: var(--space-2-5);
+  font-size: var(--text-small);
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+
+/* ---------- 4. What it has read ---------- */
+.read-list-col {
+  grid-column: 1 / span 7;
+}
+
+.read-media-col {
+  grid-column: 8 / span 5;
+}
+
+.sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.source-card {
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.source-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 68px;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.source-summary::-webkit-details-marker {
+  display: none;
+}
+
+.source-summary:hover {
+  background: var(--ground-2);
+}
+
+.source-head-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.source-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.source-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-chat);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.source-gloss {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.source-dates {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.source-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+.source-count {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.disclosure-chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--ink-2);
+  flex-shrink: 0;
+  transition: transform var(--dur) var(--ease);
+}
+
+details[open] > summary .disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+.source-lines {
+  border-top: var(--border-w) solid var(--line);
+  padding: var(--space-2) 0;
+}
+
+.source-line-item {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2-5) var(--space-5);
+  border-bottom: var(--border-w) solid var(--line);
+  align-items: baseline;
+}
+
+.source-line-item:last-child {
+  border-bottom: 0;
+}
+
+.source-line-item.is-new {
+  background: var(--rose-tint);
+  border-left: 3px solid var(--rose);
+  padding-left: calc(var(--space-5) - 3px);
+}
+
+.source-line-id {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.source-line-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.source-line-text {
+  font-size: var(--text-ui);
+  line-height: 1.45;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.source-line-tag-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.read-footnote {
+  margin-top: var(--space-4);
+  font-size: var(--text-ui);
+  color: var(--ink-2);
+}
+
+/* ---------- 5. Hand-off section ---------- */
+.handoff-copy-col {
+  grid-column: 1 / span 5;
+}
+
+.handoff-stage-col {
+  grid-column: 6 / span 7;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.handoff-copy-col p {
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+}
+
+.handoff-copy-col .btn {
+  margin-top: var(--space-6);
+}
+
+.staff-card {
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+.staff-card-head {
+  padding-bottom: var(--space-4);
+  border-bottom: var(--border-w) solid var(--line);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.staff-card-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-chat);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.staff-card-tag {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.staff-dl {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) 0;
+  font-size: var(--text-ui);
+  line-height: 1.45;
+}
+
+.staff-dl dt {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.staff-dl dd {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-card-foot {
+  padding-top: var(--space-3-5);
+  border-top: var(--border-w) solid var(--line);
+  font-size: var(--text-small);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 6. A month of questions ---------- */
+.month-sub {
+  margin-top: var(--space-2-5);
+  font-size: var(--text-ui);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.month-table-col {
+  grid-column: 1 / span 8;
+}
+
+.month-quote-col {
+  grid-column: 9 / span 4;
+}
+
+.month-card {
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.month-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.month-table thead th {
+  padding: var(--space-3-5) var(--space-4);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  text-align: left;
+  border-bottom: var(--border-w) solid var(--line);
+  background: var(--ground);
+}
+
+.month-table thead th.col-num,
+.month-table tbody td.col-num,
+.month-table tfoot td.col-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.month-table tbody th,
+.month-table tbody td {
+  padding: var(--space-3-5) var(--space-4);
+  border-bottom: var(--border-w) solid var(--line);
+  font-weight: 400;
+  color: var(--ink);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.month-table tbody th {
+  font-weight: 500;
+}
+
+.month-table tfoot th,
+.month-table tfoot td {
+  padding: var(--space-4);
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  background: var(--ground-2);
+  vertical-align: middle;
+}
+
+.share-bar {
+  display: flex;
+  width: 124px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--bar-passed);
+}
+
+.share-bar-answered {
+  background: var(--ink);
+  height: 100%;
+}
+
+.share-bar-passed {
+  background: var(--bar-passed);
+  height: 100%;
+}
+
+.month-total-share {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.month-legend {
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-w) solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  background: var(--ground);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  display: inline-block;
+}
+
+.swatch-answered {
+  background: var(--ink);
+}
+
+.swatch-passed {
+  background: var(--bar-passed);
+}
+
+.editorial-quote {
+  padding-left: var(--space-5);
+  border-left: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.editorial-quote blockquote {
+  font-size: 19px;
+  line-height: 1.48;
+  color: var(--ink);
+}
+
+.quote-attribution {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.quote-initials {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--line-strong);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quote-person-name {
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.quote-person-role {
+  font-size: var(--text-small);
+  color: var(--ink-3);
+  line-height: 1.35;
+}
+
+/* ---------- 7. Pricing & Calculator ---------- */
+.pricing-copy-col {
+  grid-column: 1 / span 5;
+}
+
+.pricing-calc-col {
+  grid-column: 6 / span 7;
+}
+
+.pricing-copy-col .pricing-lead {
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pricing-notes {
+  margin-top: var(--space-6);
+  border-top: var(--border-w) solid var(--line);
+}
+
+.pricing-notes li {
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-w) solid var(--line);
+  font-size: var(--text-ui);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-card {
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+.calc-presets-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-bottom: var(--space-2);
+}
+
+.calc-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.preset-btn {
+  min-height: 40px;
+  padding: 0 var(--space-3-5);
+  border-radius: var(--radius-sm);
+  border: var(--border-w) solid var(--line-strong);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.preset-btn:hover {
+  background: var(--ground-2);
+}
+
+.preset-btn[aria-checked="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+
+.calc-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.field-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.field-input {
+  width: 100%;
+  height: var(--control-h-md);
+  padding: 0 var(--space-3-5);
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: var(--text-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.field-input::placeholder {
+  color: var(--ink-3);
+}
+
+.field-input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.calc-clamp-note {
+  min-height: 20px;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-breakdown {
+  border-top: var(--border-w) solid var(--line);
+  padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--text-ui);
+}
+
+.calc-row-label {
+  color: var(--ink-2);
+}
+
+.calc-row-sub {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.calc-row-val {
+  color: var(--ink);
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.calc-divider {
+  border: 0;
+  border-top: var(--border-w) solid var(--line);
+  margin: var(--space-1) 0;
+}
+
+.calc-row-total {
+  padding-top: var(--space-1);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.calc-row-total .calc-row-label,
+.calc-row-total .calc-row-val {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.calc-foot {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3-5);
+  border-top: var(--border-w) solid var(--line);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+/* ---------- 8. FAQ ---------- */
+.faq-head-col {
+  grid-column: 1 / span 4;
+}
+
+.faq-list-col {
+  grid-column: 5 / span 8;
+}
+
+.faq-head-col p {
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+}
+
+.faq-list {
+  border-top: var(--border-w) solid var(--line);
+}
+
+.faq-item {
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.faq-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: var(--space-5) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-summary:hover {
+  color: var(--rose);
+}
+
+.faq-body {
+  padding-bottom: var(--space-5);
+  max-width: 62ch;
+}
+
+.faq-body p {
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 9. Point it at a website (demo form + loggia photo) ---------- */
+.demo-form-col {
+  grid-column: 1 / span 7;
+}
+
+.demo-media-col {
+  grid-column: 8 / span 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.demo-card {
+  background: var(--ground);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-7);
+}
+
+.demo-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.demo-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  font-size: var(--text-small);
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.field-error svg {
+  width: 16px;
+  height: 16px;
+  color: var(--error);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.pages-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.pages-fieldset legend {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: var(--space-2-5);
+  padding: 0;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.check-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-w) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.check-option:hover {
+  background: var(--ground-2);
+}
+
+.check-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.pages-fieldset.has-error .check-option {
+  border-color: var(--error);
+}
+
+.demo-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.demo-submit-note {
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+}
+
+.demo-confirmed {
+  padding: var(--space-2) 0;
+}
+
+.demo-confirmed h3 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: var(--space-3);
+}
+
+.demo-confirmed p {
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.demo-confirmed .demo-confirmed-site {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.demo-contact-note {
+  padding-top: var(--space-4);
+  border-top: var(--border-w) solid var(--line);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* ---------- 10. Footer ---------- */
+.site-footer {
+  background: var(--ground);
+  border-top: var(--border-w) solid var(--line);
+  padding: var(--space-14) 0 var(--space-10);
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  padding-bottom: var(--space-10);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.footer-brand-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  align-items: flex-start;
+}
+
+.footer-company {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.footer-email {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.footer-col-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  margin-bottom: var(--space-3);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.footer-links a {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--rose);
+}
+
+.footer-bottom {
+  padding-top: var(--space-6);
+  font-size: var(--text-xs);
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+/* ---------- Responsive (tablet & phone, 360px to 1440px) ---------- */
+@media (max-width: 640px) {
+  .photo-lobby { aspect-ratio: 4 / 3; }
+  .photo-lobby img { object-position: 50% 62%; }
+}
+
+@media (max-width: 960px) {
+  .anatomy-legend-col,
+  .anatomy-figure-col,
+  .read-list-col,
+  .read-media-col,
+  .handoff-copy-col,
+  .handoff-stage-col,
+  .month-table-col,
+  .month-quote-col,
+  .pricing-copy-col,
+  .pricing-calc-col,
+  .faq-head-col,
+  .faq-list-col,
+  .demo-form-col,
+  .demo-media-col {
+    grid-column: 1 / -1;
+  }
+
+  /* Brief section 7.3: on a phone the anatomy figure comes first and the legend below it */
+  .anatomy-figure-col {
+    order: -1;
+  }
+
+  .editorial-quote {
+    margin-top: var(--space-2);
+  }
+
+  .footer-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  /* Stacked rows for month table so 360px never overflows horizontally */
+  .month-table,
+  .month-table thead,
+  .month-table tbody,
+  .month-table tfoot,
+  .month-table tr,
+  .month-table th,
+  .month-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .month-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .month-table tbody tr,
+  .month-table tfoot tr {
+    padding: var(--space-3-5) var(--space-4);
+    border-bottom: var(--border-w) solid var(--line);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .month-table tfoot tr {
+    border-bottom: 0;
+    background: var(--ground-2);
+  }
+
+  .month-table tbody th,
+  .month-table tfoot th {
+    grid-column: 1 / -1;
+    padding: 0 0 var(--space-1);
+    border: 0;
+    font-size: var(--text-ui);
+    font-weight: 600;
+  }
+
+  .month-table tbody td,
+  .month-table tfoot td {
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+    font-size: var(--text-sm);
+  }
+
+  .month-table tbody td.col-num::before,
+  .month-table tfoot td.col-num::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink-3);
+    margin-bottom: 2px;
+  }
+
+  .month-table tbody td.col-bar,
+  .month-table tfoot td.col-bar {
+    grid-column: 1 / -1;
+    padding-top: var(--space-1);
+  }
+
+  .share-bar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-10);
+  }
+
+  .hero-lead {
+    margin-bottom: var(--space-4);
+  }
+
+  .chat-header {
+    padding: var(--space-2-5) var(--space-3-5);
+  }
+
+  .chat-transcript {
+    height: 520px;
+    padding: var(--space-3) var(--space-3-5);
+  }
+
+  .bubble-visitor {
+    max-width: 88%;
+  }
+
+  .bubble-bot {
+    max-width: 94%;
+  }
+
+  .cite-chip {
+    min-height: var(--control-h-md);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .chat-suggestions {
+    padding: var(--space-2-5) var(--space-3-5);
+  }
+
+  .suggest-label {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .suggest-chip {
+    height: var(--control-h-md);
+    padding: 0 var(--space-3-5);
+  }
+
+  .chat-input-wrap {
+    padding: var(--space-3) var(--space-3-5);
+  }
+
+  .handoff-dl,
+  .staff-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .handoff-dl dd,
+  .staff-dl dd {
+    margin-bottom: var(--space-2);
+  }
+
+  .handoff-form-row {
+    flex-direction: column;
+  }
+
+  .handoff-form-row input,
+  .handoff-form-row .btn {
+    height: var(--control-h-md);
+    width: 100%;
+  }
+
+  .anatomy-panel {
+    padding: var(--space-4);
+  }
+
+  .anatomy-stage {
+    padding: var(--space-4);
+  }
+
+  .anatomy-answer {
+    font-size: var(--text-chat);
+    padding: var(--space-3-5);
+  }
+
+  .anatomy-quote-text {
+    font-size: var(--text-ui);
+  }
+
+  .source-summary {
+    padding: var(--space-3-5) var(--space-4);
+  }
+
+  .source-line-item {
+    padding: var(--space-2-5) var(--space-4);
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: var(--space-2-5);
+  }
+
+  .source-line-item.is-new {
+    padding-left: calc(var(--space-4) - 3px);
+  }
+
+  .calc-card,
+  .demo-card,
+  .staff-card {
+    padding: var(--space-4);
+  }
+
+  .preset-btn {
+    min-height: var(--control-h-md);
+    flex: 1 1 auto;
+  }
+
+  .calc-inputs,
+  .demo-form-grid,
+  .check-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .check-option {
+    min-height: var(--control-h-md);
+  }
+
+  .demo-submit-row .btn {
+    width: 100%;
+  }
+
+  .footer-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .js-reveal .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<!-- Inline SVG symbol definitions (Lucide icons, ISC licence, plus Custode keyhole mark) -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+  <defs>
+    <!-- Custode keyhole mark: rounded square with custodian's keyhole notch, 2px strokes in the current colour (rose, set on .brand-mark), no fill -->
+    <symbol id="mark-custode" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+      <circle cx="12" cy="10.2" r="2.2"></circle>
+      <path d="M10.7 12.1L10 16.5h4l-.7-4.4"></path>
+    </symbol>
+    <!-- Lucide: file-text -->
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+      <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+      <path d="M10 9H8"></path>
+      <path d="M16 13H8"></path>
+      <path d="M16 17H8"></path>
+    </symbol>
+    <!-- Lucide: chevron-down -->
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6"></path>
+    </symbol>
+    <!-- Lucide: menu -->
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" x2="20" y1="6" y2="6"></line>
+      <line x1="4" x2="20" y1="12" y2="12"></line>
+      <line x1="4" x2="20" y1="18" y2="18"></line>
+    </symbol>
+    <!-- Lucide: x -->
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 6 6 18"></path>
+      <path d="m6 6 12 12"></path>
+    </symbol>
+    <!-- Lucide: circle-alert -->
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" x2="12" y1="8" y2="12"></line>
+      <line x1="12" x2="12.01" y1="16" y2="16"></line>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- 1. Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="Custode home">
+      <svg class="brand-mark" aria-hidden="true"><use href="#mark-custode"></use></svg>
+      <span class="wordmark">Custode</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#how">How it answers</a>
+      <a href="#read">What it has read</a>
+      <a href="#handoff">Hand-off</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="nav-signin" href="#demo">Sign in</a>
+      <a class="btn btn-ink btn-sm" href="#demo">Book a demo</a>
+    </div>
+
+    <button class="menu-btn" id="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+      <svg aria-hidden="true"><use href="#i-menu"></use></svg>
+    </button>
+  </div>
+
+  <div class="mobile-sheet" id="mobile-nav" hidden>
+    <nav class="mobile-sheet-nav" aria-label="Mobile navigation">
+      <a href="#how">How it answers</a>
+      <a href="#read">What it has read</a>
+      <a href="#handoff">Hand-off</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="mobile-sheet-actions">
+      <a class="btn btn-outline-ink btn-md" href="#demo">Sign in</a>
+      <a class="btn btn-ink btn-md" href="#demo">Book a demo</a>
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+  <!-- 2. Hero, centred -->
+  <section id="top" class="hero" aria-labelledby="hero-heading">
+    <div class="container">
+      <div class="hero-head">
+        <p class="hero-eyebrow">For museums and visitor attractions</p>
+        <h1 id="hero-heading" class="h1 hero-title">Answer every visitor question, and show the page behind it.</h1>
+        <p class="hero-lead">Custode is a chat for your museum's website. It answers from the pages you already publish, quotes the line it used, and passes anything else to your staff with a summary.</p>
+      </div>
+
+      <div class="chat-shell">
+        <section class="chat-card" aria-label="Live Custode museum chat">
+          <div class="chat-header">
+            <div class="chat-museum">
+              <div class="chat-monogram" aria-hidden="true">V</div>
+              <div class="chat-museum-meta">
+                <p class="chat-museum-name" id="chat-museum-name">Museo Civico di Valdoria</p>
+                <p class="chat-museum-status" id="chat-museum-status">Closed now. Opens tomorrow, Monday 7 December, at 10:00.</p>
+              </div>
+            </div>
+            <button type="button" class="chat-reset" id="chat-reset" data-inv="start-over">Start over</button>
+          </div>
+
+          <div class="chat-transcript" id="chat-transcript" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation transcript"></div>
+
+          <div class="chat-suggestions" id="chat-suggestions" aria-label="Suggested questions"></div>
+
+          <div class="chat-input-wrap">
+            <form class="chat-form" id="chat-form" novalidate>
+              <label class="sr-only" for="chat-input">Ask about your visit</label>
+              <input class="chat-input" id="chat-input" data-inv="input" type="text" placeholder="Ask about your visit" autocomplete="off">
+              <button class="btn btn-rose chat-send" type="submit">Send</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. How it answers -->
+  <section id="how" class="section section-rule" aria-labelledby="how-heading">
+    <div class="container">
+      <div class="section-intro reveal">
+        <h2 id="how-heading" class="h2">Every answer shows the line it came from.</h2>
+        <p>The chat above runs on four sample pages from an invented museum. Nothing you type leaves your browser.</p>
+      </div>
+
+      <div class="grid-12 reveal">
+        <div class="anatomy-legend-col">
+          <dl class="anatomy-legend">
+            <div class="anatomy-legend-item">
+              <dt><span class="callout-badge" aria-label="Callout A">A</span></dt>
+              <dd>The quoted line, word for word. Nothing is rewritten.</dd>
+            </div>
+            <div class="anatomy-legend-item">
+              <dt><span class="callout-badge" aria-label="Callout B">B</span></dt>
+              <dd>The page it came from, in the museum's own title, and the day it last changed.</dd>
+            </div>
+            <div class="anatomy-legend-item">
+              <dt><span class="callout-badge" aria-label="Callout C">C</span></dt>
+              <dd>When two lines disagree, the one that changed later is used, and the answer says so.</dd>
+            </div>
+            <div class="anatomy-legend-item">
+              <dt><span class="callout-badge" aria-label="Callout D">D</span></dt>
+              <dd>With no line to quote, Custode stops and offers to pass the question to your staff.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="anatomy-figure-col">
+          <div class="anatomy-panel" id="anatomy-figure" aria-label="Annotated anatomy of a Custode answer"></div>
+        </div>
+      </div>
+
+      <figure class="band-figure reveal">
+        <div class="photo-frame photo-hall">
+          <img src="photo-hall.webp" width="1920" height="900" loading="lazy" alt="A quiet gallery room with wooden floors, track lights, a skylight wall, a bench and small framed pictures, with no people.">
+        </div>
+        <figcaption class="media-caption">A gallery room with framed pictures, track lighting and a bench.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 4. What it has read -->
+  <section id="read" class="section section-alt" aria-labelledby="read-heading">
+    <div class="container">
+      <div class="section-intro reveal">
+        <h2 id="read-heading" class="h2">What it has read, and when.</h2>
+        <p>Custode reads the pages you already publish every night and records when each line changed, so visitors and staff can verify what it is quoting.</p>
+      </div>
+
+      <div class="grid-12 reveal">
+        <div class="read-list-col">
+          <div class="sources-list" id="sources-list"></div>
+          <p class="read-footnote">When two lines disagree, Custode uses the one that changed later, and says so.</p>
+        </div>
+
+        <div class="read-media-col">
+          <figure class="media-figure">
+            <div class="photo-frame photo-case">
+              <img src="photo-case.webp" width="1024" height="768" loading="lazy" alt="A glass display case holding ceramic vessels and small metal objects beside two printed label cards.">
+            </div>
+            <figcaption class="media-caption">A glass display case of pottery and small metal objects with two printed label cards.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Hand-off -->
+  <section id="handoff" class="section" aria-labelledby="handoff-heading">
+    <div class="container">
+      <div class="grid-12 reveal">
+        <div class="handoff-copy-col">
+          <h2 id="handoff-heading" class="h2">When no line answers, it stops.</h2>
+          <p>Most museum websites publish opening times, tickets, access and directions, and leave private tours, school groups and press enquiries to visitor services. A chat that guesses on those creates work for the desk instead of saving it.</p>
+          <p>When no line in your pages covers a question, Custode reports how many pages it checked, shows the visitor the exact summary your staff will receive, and asks for an email address. Nothing is sent unseen.</p>
+          <button type="button" class="btn btn-outline-ink btn-md" id="try-group-btn">Try the group question</button>
+        </div>
+
+        <div class="handoff-stage-col">
+          <div class="staff-card" id="staff-handoff-card" aria-label="Visitor services summary card"></div>
+        </div>
+        <figure class="media-figure handoff-band">
+          <div class="photo-frame photo-lobby">
+            <img src="photo-lobby.webp" width="2240" height="1903" loading="lazy" alt="A museum lobby with a wide staircase, tall glass doors onto trees, an information desk and three visitors in silhouette.">
+          </div>
+          <figcaption class="media-caption">A museum lobby with a wide staircase, an information desk and three visitors in silhouette.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. A month of questions -->
+  <section id="month" class="section section-alt" aria-labelledby="month-heading">
+    <div class="container">
+      <div class="section-intro reveal">
+        <h2 id="month-heading" class="h2">One month at the Valdoria Civic Museum.</h2>
+        <p class="month-sub" id="month-sub"></p>
+      </div>
+
+      <div class="grid-12 reveal">
+        <div class="month-table-col">
+          <div class="month-card">
+            <table class="month-table" aria-describedby="month-sub">
+              <thead>
+                <tr>
+                  <th scope="col">Topic</th>
+                  <th scope="col" class="col-num">Conversations</th>
+                  <th scope="col" class="col-num">Answered</th>
+                  <th scope="col" class="col-num">Passed to staff</th>
+                  <th scope="col">Share</th>
+                </tr>
+              </thead>
+              <tbody id="month-tbody"></tbody>
+              <tfoot id="month-tfoot"></tfoot>
+            </table>
+            <div class="month-legend" aria-hidden="true">
+              <span class="legend-item"><span class="legend-swatch swatch-answered"></span>Answered from a cited line</span>
+              <span class="legend-item"><span class="legend-swatch swatch-passed"></span>Passed to staff</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="month-quote-col">
+          <figure class="editorial-quote" id="month-quote"></figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Pricing -->
+  <section id="pricing" class="section" aria-labelledby="pricing-heading">
+    <div class="container">
+      <div class="grid-12 reveal">
+        <div class="pricing-copy-col">
+          <h2 id="pricing-heading" class="h2">One price, worked out in front of you.</h2>
+          <p class="pricing-lead" id="pricing-lead"></p>
+          <ul class="pricing-notes" id="pricing-notes"></ul>
+        </div>
+
+        <div class="pricing-calc-col">
+          <div class="calc-card" aria-label="Monthly price calculator">
+            <p class="calc-presets-label" id="calc-presets-label">Example volumes</p>
+            <div class="calc-presets" id="calc-presets" role="radiogroup" aria-labelledby="calc-presets-label"></div>
+
+            <div class="calc-inputs">
+              <div class="field-group">
+                <label class="field-label" for="calc-conv">Conversations a month</label>
+                <input class="field-input" id="calc-conv" type="number" min="0" max="50000" step="100" inputmode="numeric">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="calc-passed">Passed to staff</label>
+                <input class="field-input" id="calc-passed" type="number" min="0" max="50000" step="10" inputmode="numeric">
+              </div>
+            </div>
+
+            <p class="calc-clamp-note" id="calc-clamp" aria-live="polite"></p>
+
+            <div class="calc-breakdown" id="calc-breakdown"></div>
+
+            <p class="calc-foot">A conversation passed to staff is never charged, so a quiet month costs less.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. FAQ -->
+  <section id="faq" class="section section-rule" aria-labelledby="faq-heading">
+    <div class="container">
+      <div class="grid-12 reveal">
+        <div class="faq-head-col">
+          <h2 id="faq-heading" class="h2">Questions museum teams ask.</h2>
+          <p>Plain answers on source updates, languages, pricing units and visitor data.</p>
+        </div>
+
+        <div class="faq-list-col">
+          <div class="faq-list" id="faq-list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Point it at a website -->
+  <section id="demo" class="section section-alt" aria-labelledby="demo-heading">
+    <div class="container">
+      <div class="section-intro reveal">
+        <h2 id="demo-heading" class="h2">Tell us which website to read.</h2>
+        <p>Give us your address and we will read your visitor pages before our call, so you can test Custode against your own hours, prices and access notes.</p>
+      </div>
+
+      <div class="grid-12 reveal">
+        <div class="demo-form-col">
+          <div class="demo-card">
+            <form class="demo-form" id="demo-form" novalidate>
+              <div class="demo-form-grid">
+                <div class="field-group field-full">
+                  <label class="field-label" for="f-site">Website address</label>
+                  <input class="field-input" id="f-site" name="site" type="url" placeholder="https://yourmuseum.example" autocomplete="url" aria-describedby="err-site">
+                  <div class="field-error" id="err-site" hidden></div>
+                </div>
+
+                <div class="field-group field-full">
+                  <label class="field-label" for="f-museum">Museum or attraction</label>
+                  <input class="field-input" id="f-museum" name="museum" type="text" placeholder="Name of your museum or attraction" autocomplete="organization" aria-describedby="err-museum">
+                  <div class="field-error" id="err-museum" hidden></div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="f-name">Full name</label>
+                  <input class="field-input" id="f-name" name="name" type="text" placeholder="Your full name" autocomplete="name" aria-describedby="err-name">
+                  <div class="field-error" id="err-name" hidden></div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="f-email">Work email</label>
+                  <input class="field-input" id="f-email" name="email" type="email" placeholder="you@yourmuseum.example" autocomplete="email" aria-describedby="err-email">
+                  <div class="field-error" id="err-email" hidden></div>
+                </div>
+
+                <fieldset class="pages-fieldset field-full" id="f-pages-group" aria-describedby="err-pages">
+                  <legend>Which pages answer most of your visitors' questions?</legend>
+                  <div class="check-grid">
+                    <label class="check-option"><input type="checkbox" name="pages" value="Hours and closures"><span>Hours and closures</span></label>
+                    <label class="check-option"><input type="checkbox" name="pages" value="Tickets and prices"><span>Tickets and prices</span></label>
+                    <label class="check-option"><input type="checkbox" name="pages" value="Access"><span>Access</span></label>
+                    <label class="check-option"><input type="checkbox" name="pages" value="Getting here"><span>Getting here</span></label>
+                    <label class="check-option"><input type="checkbox" name="pages" value="Groups and tours"><span>Groups and tours</span></label>
+                    <label class="check-option"><input type="checkbox" name="pages" value="Something else"><span>Something else</span></label>
+                  </div>
+                  <div class="field-error" id="err-pages" style="margin-top:8px" hidden></div>
+                </fieldset>
+              </div>
+
+              <div class="demo-submit-row">
+                <button type="submit" class="btn btn-rose">Ask for a call</button>
+                <p class="demo-submit-note">We reply within one working day from Bologna.</p>
+              </div>
+            </form>
+
+            <div class="demo-confirmed" id="demo-confirmed" tabindex="-1" hidden></div>
+          </div>
+        </div>
+
+        <div class="demo-media-col">
+          <figure class="media-figure">
+            <div class="photo-frame photo-loggia">
+              <img src="photo-loggia.webp" width="1024" height="674" loading="lazy" alt="A covered stone loggia with a row of columns, a tiled floor, a wooden bench and a doorway at the far end.">
+            </div>
+            <figcaption class="media-caption">A stone loggia with columns, a tiled floor and a bench.</figcaption>
+          </figure>
+          <p class="demo-contact-note">Prefer to write directly? Send your site address to <a id="demo-direct-email" href="mailto:demo@custode.example">demo@custode.example</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 10. Footer -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand-col">
+        <a class="brand" href="#top" aria-label="Custode home">
+          <svg class="brand-mark" aria-hidden="true"><use href="#mark-custode"></use></svg>
+          <span class="wordmark">Custode</span>
+        </a>
+        <p class="footer-company" id="footer-company"></p>
+        <a class="footer-email" id="footer-email" href="mailto:demo@custode.example"></a>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title">Product</h3>
+        <ul class="footer-links">
+          <li><a href="#how">How it answers</a></li>
+          <li><a href="#read">What it has read</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title">Company</h3>
+        <ul class="footer-links">
+          <li><a href="#demo">Contact</a></li>
+          <li><a href="#demo">Careers</a></li>
+          <li><a href="#demo">Press</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title">Legal</h3>
+        <ul class="footer-links">
+          <li><a href="#faq">Privacy</a></li>
+          <li><a href="#faq">Terms</a></li>
+          <li><a href="#faq">Cookies</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>Sample data on this page belongs to an invented museum (Museo Civico di Valdoria, museovaldoria.example). Photographs are public domain or CC0 and are not of the Valdoria museum.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* DATA:start */
+const DATA = {
+  brand: {
+    name: "Custode",
+    domain: "custode.example",
+    company: "Custode S.r.l., Bologna, Italy",
+    email: "demo@custode.example",
+  },
+
+  // The moment the page is set in: Sunday evening before the long weekend. A visitor is planning Monday.
+  now: { iso: "2026-12-06", day: "Sunday 6 December 2026", clock: "20:41" },
+
+  // The demo installation. Invented museum, invented town, no real collection or artwork named.
+  museum: {
+    name: "Museo Civico di Valdoria",
+    english: "Valdoria Civic Museum",
+    site: "museovaldoria.example",
+    town: "Valdoria",
+    street: "Via dei Tintori",
+    visitorsPerYear: 240000,
+    // Shown under the museum name in the chat header, the way museum sites say "Open today, last entry 19:00".
+    statusNow: "Closed now. Opens tomorrow, Monday 7 December, at 10:00.",
+  },
+
+  // The knowledge base. Source titles stay in Italian, as the museum wrote them. Lines are what the museum's
+  // page says word for word. `since` is the day the line last changed; a page's `updated` is its newest line.
+  // `lastRead` is when Custode last read the page (every night at 03:00).
+  sources: [
+    {
+      id: "hours", title: "Orari e chiusure", gloss: "Hours and closures", path: "/orari", updated: "2026-12-01", lastRead: "2026-12-06T03:00",
+      lines: [
+        { id: "h1", since: "2026-03-28", text: "Open Tuesday to Sunday, 10:00 to 18:00. Last entry 17:15." },
+        { id: "h2", since: "2026-03-28", text: "Closed on Mondays." },
+        { id: "h3", since: "2026-12-01", text: "Monday 7 December 2026: open 10:00 to 18:00. Last entry 17:15." },
+        { id: "h4", since: "2026-03-28", text: "Closed 25 December and 1 January. On 24 and 31 December the museum closes at 14:00." },
+      ],
+    },
+    {
+      id: "tickets", title: "Biglietti e tariffe", gloss: "Tickets and prices", path: "/biglietti", updated: "2026-10-27", lastRead: "2026-12-06T03:00",
+      lines: [
+        { id: "t1", since: "2026-10-27", text: "Full price: €9." },
+        { id: "t2", since: "2026-10-27", text: "Reduced price: €6, for ages 6 to 25, students with a card, and over 65s." },
+        { id: "t3", since: "2026-03-28", text: "Free: under 6, one companion for each visitor with a disability, and members." },
+        { id: "t4", since: "2026-10-27", text: "Family ticket: €22 for 2 adults and up to 3 children aged 6 to 17." },
+        { id: "t5", since: "2026-03-28", text: "Tickets are sold at the door and online. Entry is not timed." },
+      ],
+    },
+    {
+      id: "access", title: "Accessibilità", gloss: "Access", path: "/accessibilita", updated: "2026-09-14", lastRead: "2026-12-06T03:00",
+      lines: [
+        { id: "a1", since: "2026-09-14", text: "The entrance in Via dei Tintori has a ramp and a door 120 cm wide. Lifts reach all three floors." },
+        { id: "a2", since: "2026-09-14", text: "Wheelchairs and folding stools can be borrowed at the cloakroom, free of charge." },
+        { id: "a3", since: "2026-03-28", text: "Pushchairs are welcome in all rooms. Large rucksacks and umbrellas go in the cloakroom." },
+        { id: "a4", since: "2026-03-28", text: "Guide dogs and assistance dogs are welcome." },
+        { id: "a5", since: "2026-09-14", text: "Rooms 5 and 6 are in the tower and are reached by stairs only, 38 steps." },
+      ],
+    },
+    {
+      id: "getting", title: "Come arrivare", gloss: "Getting here", path: "/come-arrivare", updated: "2026-11-03", lastRead: "2026-12-06T03:00",
+      lines: [
+        { id: "g1", since: "2026-11-03", text: "From Valdoria station it is a 12 minute walk along Via dei Tintori." },
+        { id: "g2", since: "2026-11-03", text: "Bus 4 runs from the station to Piazza Lunga every 20 minutes, from 08:40 to 18:40. The ride takes 6 minutes." },
+        { id: "g3", since: "2026-03-28", text: "The municipal car park in Piazza Lunga costs €3 an hour and is 400 m from the entrance." },
+        { id: "g4", since: "2026-03-28", text: "Coaches may stop in Via dei Tintori for 10 minutes to set visitors down." },
+      ],
+    },
+  ],
+
+  // Prices in euro cents. The ticket source lines above must agree with these.
+  prices: { full: 900, reduced: 600, family: 2200, familyAdults: 2, familyChildrenMax: 3, reducedFromAge: 6, reducedToAge: 25, familyChildMaxAge: 17, freeUnderAge: 6 },
+
+  // The scripted chat. `chip` is the full question as the visitor's bubble shows it; `label` is the short text on the
+  // suggested-question button (24 characters at most). An intent with no `chip` is only reached by typing.
+  //
+  // CHIPS dispatch by intent id and never go through `route`. TYPED text goes through `route`, which ranks only the
+  // intents that are not marked `typed: false`. The scenario answers (tickets, access, getting) answer only their own
+  // chip; a typed question on those topics gets the topic's general intent (tickets-general, access-general,
+  // getting-general), which cites every line of the topic, so a question about dogs, students or coaches finds the line it
+  // asks about and never the chip's scripted answer.
+  //
+  // `keywords` count 1 and `strong` words count 2 when routing; a tie goes to the intent listed first.
+  // An answer's `cites` point at lines that exist; the quote shown is looked up from the source, never typed.
+  intents: [
+    {
+      id: "hours", chip: "Are you open on Monday 7 December?", label: "Open Monday 7 December?",
+      keywords: ["monday", "mondays", "7 december", "tomorrow", "mon"], strong: [],
+      kwIt: ["lunedì", "lunedi", "7 dicembre", "domani"], strongIt: [],
+      answer: "Yes. The museum is usually closed on Mondays, but this Monday, 7 December, it is open from 10:00 to 18:00. Last entry is at 17:15.",
+      cites: [{ source: "hours", line: "h3", role: "overrides" }, { source: "hours", line: "h2", role: "usual" }],
+      // Joined to the "Read 4 pages" meta line under the answer.
+      note: "Used the newer line, not the usual Monday closure.",
+    },
+    {
+      id: "regular-hours", chip: null, label: null,
+      keywords: ["open", "time", "when", "today", "weekend", "saturday", "sunday", "tuesday", "wednesday", "thursday", "friday", "holiday", "christmas", "new year", "late", "early"],
+      strong: ["hours", "opening", "closing", "close", "closes", "last entry"],
+      kwIt: ["aperto", "aperti", "apre", "chiuso", "chiusi", "chiude", "festivo", "domenica", "sabato", "martedì", "martedi", "mercoledì", "mercoledi", "giovedì", "giovedi", "venerdì", "venerdi", "natale", "capodanno", "oggi", "quando"],
+      strongIt: ["orari", "orario", "apertura", "chiusura", "chiudete", "aprite", "ultimo ingresso"],
+      answer: "The usual hours are Tuesday to Sunday, 10:00 to 18:00, with last entry at 17:15. The museum is closed on Mondays, except Monday 7 December 2026. It is also closed on 25 December and 1 January, and closes at 14:00 on 24 and 31 December.",
+      cites: [{ source: "hours", line: "h1" }, { source: "hours", line: "h2" }, { source: "hours", line: "h3" }, { source: "hours", line: "h4" }],
+    },
+    {
+      id: "tickets", chip: "Two adults and a child of 9: how much?", label: "Tickets for 3", typed: false,
+      keywords: [], strong: [],
+      scenario: { adults: 2, children: [9] },
+      cites: [{ source: "tickets", line: "t1" }, { source: "tickets", line: "t2" }, { source: "tickets", line: "t4" }],
+      // answer is built from DATA.calc.ticketAnswer(DATA.prices, scenario)
+    },
+    {
+      id: "tickets-general", chip: null, label: null,
+      keywords: ["adults", "adult", "child", "children", "kids", "kid", "free", "discount", "cost", "student", "students", "senior", "seniors", "online", "member", "members"],
+      strong: ["ticket", "tickets", "price", "prices", "family", "reduced", "admission"],
+      kwIt: ["bambini", "bambino", "gratis", "gratuito", "studenti", "studente", "costo", "costa", "soci", "anziani", "sconto", "adulti"],
+      strongIt: ["biglietto", "biglietti", "prezzo", "prezzi", "tariffe", "tariffa", "ridotto", "famiglia", "ingresso"],
+      answer: "Full price is €9. Reduced price is €6, for ages 6 to 25, students with a card, and over 65s. Free: under 6, one companion for each visitor with a disability, and members. The family ticket is €22 for 2 adults and up to 3 children aged 6 to 17. Tickets are sold at the door and online. Entry is not timed.",
+      cites: [{ source: "tickets", line: "t1" }, { source: "tickets", line: "t2" }, { source: "tickets", line: "t3" }, { source: "tickets", line: "t4" }, { source: "tickets", line: "t5" }],
+    },
+    {
+      id: "access", chip: "Can I bring a pushchair or a wheelchair?", label: "Pushchair, wheelchair", typed: false,
+      keywords: [], strong: [],
+      answer: "Yes to both. Pushchairs are welcome in all rooms, and you can borrow a wheelchair at the cloakroom for free. Lifts reach all three floors, but rooms 5 and 6 in the tower are stairs only, 38 steps.",
+      cites: [{ source: "access", line: "a3" }, { source: "access", line: "a2" }, { source: "access", line: "a1" }, { source: "access", line: "a5" }],
+    },
+    {
+      // One line only: the pages mention guide dogs and assistance dogs and say nothing about other dogs.
+      id: "pets", chip: null, label: null,
+      keywords: [], strong: ["dog", "dogs", "pet", "pets", "puppy"],
+      kwIt: [], strongIt: ["cane", "cani", "animali", "animale"],
+      answer: "Guide dogs and assistance dogs are welcome. The museum's pages say nothing about other dogs, so I will not guess.",
+      cites: [{ source: "access", line: "a4" }],
+    },
+    {
+      id: "access-general", chip: null, label: null,
+      keywords: ["access", "accessible", "accessibility", "stairs", "steps", "disability", "disabled", "cloakroom", "rucksack", "umbrella", "ramp", "door", "tower", "floors"],
+      strong: ["wheelchair", "wheelchairs", "pushchair", "pushchairs", "stroller", "pram", "lift", "lifts", "elevator"],
+      kwIt: ["accessibile", "accessibilità", "accessibilita", "gradini", "disabili", "disabilità", "guardaroba", "zaino", "ombrello", "rampa", "torre", "piani"],
+      strongIt: ["passeggino", "passeggini", "ascensore", "carrozzina", "sedia a rotelle", "sedie a rotelle"],
+      answer: "The entrance in Via dei Tintori has a ramp and a door 120 cm wide, and lifts reach all three floors. Wheelchairs and folding stools can be borrowed at the cloakroom, free of charge. Pushchairs are welcome in all rooms. Large rucksacks and umbrellas go in the cloakroom. Guide dogs and assistance dogs are welcome. Rooms 5 and 6 are in the tower and are reached by stairs only, 38 steps.",
+      cites: [{ source: "access", line: "a1" }, { source: "access", line: "a2" }, { source: "access", line: "a3" }, { source: "access", line: "a4" }, { source: "access", line: "a5" }],
+    },
+    {
+      id: "getting", chip: "How do I get there from the station?", label: "From the station", typed: false,
+      keywords: [], strong: [],
+      answer: "It is a 12 minute walk along Via dei Tintori. Bus 4 also goes to Piazza Lunga every 20 minutes and the ride takes 6 minutes. If you drive, the car park in Piazza Lunga costs €3 an hour and is 400 m from the entrance.",
+      cites: [{ source: "getting", line: "g1" }, { source: "getting", line: "g2" }, { source: "getting", line: "g3" }],
+    },
+    {
+      // One line only: the car park. Directions on foot and by bus are the getting-general intent.
+      id: "parking", chip: null, label: null,
+      keywords: [], strong: ["park", "parking", "car park", "carpark"],
+      kwIt: [], strongIt: ["parcheggio", "parcheggiare", "posteggio"],
+      answer: "The municipal car park in Piazza Lunga costs €3 an hour and is 400 m from the entrance.",
+      cites: [{ source: "getting", line: "g3" }],
+    },
+    {
+      id: "getting-general", chip: null, label: null,
+      keywords: ["walk", "get there", "getting", "arrive", "directions", "car", "drive", "driving", "taxi", "train", "minutes", "far"],
+      strong: ["station", "bus", "buses", "coach", "coaches"],
+      kwIt: ["arrivare", "raggiungere", "direzioni", "macchina", "treno", "minuti", "lontano"],
+      strongIt: ["stazione", "autobus", "pullman"],
+      answer: "From Valdoria station it is a 12 minute walk along Via dei Tintori. Bus 4 runs from the station to Piazza Lunga every 20 minutes, from 08:40 to 18:40, and the ride takes 6 minutes. The municipal car park in Piazza Lunga costs €3 an hour and is 400 m from the entrance. Coaches may stop in Via dei Tintori for 10 minutes to set visitors down.",
+      cites: [{ source: "getting", line: "g1" }, { source: "getting", line: "g2" }, { source: "getting", line: "g3" }, { source: "getting", line: "g4" }],
+    },
+    {
+      id: "group", chip: "Can we have a private tour for 14 people on Tuesday?", label: "Tour for 14",
+      keywords: ["private", "guided", "school", "class", "book", "booking", "bookings"], strong: ["tour", "tours", "group", "groups"],
+      kwIt: ["privata", "privato", "guidata", "scuola", "scuole", "classe", "prenotare", "prenotazione", "prenotazioni"], strongIt: ["visita guidata", "visite guidate", "gruppo", "gruppi"],
+      // No line in any source covers this. The route is the hand-off, not an answer.
+      handoff: true,
+      question: "Private tour for 14 people on Tuesday 8 December",
+    },
+  ],
+
+  // A visitor who types Italian gets the English demo answer and this one line. Real Italian copy is not part of the demo.
+  chat: { italianNote: "This demo answers in English; on your site Custode replies in Italian." },
+
+  // Italian words outside the intents' lists that still mark a question as Italian. They only set the Language line and the note.
+  italianCues: ["quanto", "quando", "dove", "dov", "posso", "possiamo", "avete", "siete", "fate", "vorrei", "vorremmo", "buongiorno", "buonasera", "salve", "ciao", "grazie", "qual", "quale", "cosa", "sono", "abbiamo", "portare", "foto", "fotografare", "è", "può", "possibile"],
+
+  // The hand-off. Shown to the visitor before it is sent, and again as the staff see it. Two cases:
+  // the group question (which the visitor chose) and anything else no line covers (the typed text is the question).
+  handoff: {
+    groupText: "I could not find private tours or group bookings in the museum's pages, so I will not guess.",
+    generalText: "I could not find this in the museum's pages, so I will not guess.",
+    groupSearched: "nothing about tours or groups",
+    generalSearched: "nothing that answers it",
+    reply: { day: "Monday 7 December 2026", clock: "09:00" },
+    sentAt: "20:46",
+    language: "English",
+    languageItalian: "Italian",
+    sampleEmail: "visitor@mail.example",
+  },
+
+  // The proof: one month of one installation. Passed = handed to staff with a summary.
+  month: {
+    label: "November 2026",
+    rows: [
+      { topic: "Hours and closures", conversations: 1021, handedOff: 24 },
+      { topic: "Tickets and prices", conversations: 803, handedOff: 41 },
+      { topic: "Access", conversations: 412, handedOff: 18 },
+      { topic: "Getting here and parking", conversations: 398, handedOff: 15 },
+      { topic: "Groups and tours", conversations: 301, handedOff: 263 },
+      { topic: "Other", conversations: 477, handedOff: 211 },
+    ],
+    quote: {
+      text: "When we change a line on the hours page, the chat has it the next morning. Before, the desk found out from a visitor standing at a closed door.",
+      name: "Beatrice Ardizzone",
+      role: "Visitor services, Museo Civico di Valdoria",
+    },
+  },
+
+  // Pricing: one site. The unit is the answered conversation: a conversation that was not passed to staff.
+  // Passing a conversation to staff is not charged.
+  pricing: {
+    perMonth: 12000, includedConversations: 1000, perExtraConversation: 12, ivaPercent: 22, maxPages: 40,
+    presets: [
+      { id: "small", label: "A small museum", conversations: 800, handedOff: 150 },
+      { id: "valdoria", label: "Valdoria, November", conversations: 3412, handedOff: 572 },
+      { id: "large", label: "A large attraction", conversations: 12000, handedOff: 1900 },
+    ],
+    defaults: { conversations: 3412, handedOff: 572 },
+    limits: { conversationsMax: 50000 },
+  },
+
+  faq: [
+    { q: "What happens when two pages disagree?", a: "Custode uses the line that changed later and says so in the answer. The opening hours question above is that case: the line from 1 December wins over the usual Monday closure." },
+    { q: "What does it do when it does not know?", a: "It says no line in your pages covers the question, shows how many pages it searched, and offers to send the question to visitor services with a summary. It does not guess." },
+    { q: "Which languages can visitors write in?", a: "Their own. The answer comes back in the language they wrote, and the quoted line stays as your page wrote it, with its title." },
+    { q: "How does it read our pages?", a: "You give it up to 40 pages or PDFs by address. It reads them again every night at 03:00 and shows the date each page last changed." },
+    { q: "What counts as an answered conversation?", a: "A conversation in which Custode answered from a cited line and did not pass the visitor to your staff. A conversation passed to staff is never charged." },
+    { q: "What does it keep about visitors?", a: "Conversations for 30 days. An email address only when a visitor leaves one for a hand-off. Nothing else is collected." },
+    { q: "Can it sell tickets or take bookings?", a: "No. It tells visitors the prices and links to your ticket page. Selling and booking stay with the system you already use." },
+  ],
+
+  // Pure functions. The page calls these; the invariants script tests them.
+  calc: {
+    weekday(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    },
+    euro(cents) {
+      return "€" + (cents / 100).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+    euroShort(cents) {
+      return cents % 100 === 0 ? "€" + cents / 100 : DATA.calc.euro(cents);
+    },
+    // The sentence the chat gives for a ticket question, built from the same numbers as the working table.
+    ticketAnswer(prices, scenario) {
+      const q = DATA.calc.ticketQuote(prices, scenario), e = DATA.calc.euroShort;
+      const parts = q.lines.map((l) => `${l.qty} × ${e(l.each)} ${l.label.toLowerCase().includes("adult") ? "full price" : "reduced"}`);
+      const who = "Two adults and a child of " + scenario.children[0];
+      return `${who} pay ${e(q.separate)} with single tickets: ${parts.join(" and ")}. The family ticket is ${e(q.family)}, so it is ${e(q.saving)} cheaper.`;
+    },
+    // Single tickets against the family ticket, and the cheaper one.
+    ticketQuote(prices, scenario) {
+      const lines = [{ label: "Adult, full price", qty: scenario.adults, each: prices.full }];
+      const reduced = scenario.children.filter((a) => a >= prices.reducedFromAge && a <= prices.reducedToAge).length;
+      const free = scenario.children.filter((a) => a < prices.freeUnderAge).length;
+      if (reduced) lines.push({ label: "Child, reduced price", qty: reduced, each: prices.reduced });
+      const separate = lines.reduce((s, l) => s + l.qty * l.each, 0);
+      const familyOk = scenario.adults === prices.familyAdults
+        && scenario.children.length <= prices.familyChildrenMax
+        && scenario.children.every((a) => a >= prices.reducedFromAge && a <= prices.familyChildMaxAge);
+      const best = familyOk ? Math.min(separate, prices.family) : separate;
+      return { lines, free, separate, family: familyOk ? prices.family : null, best, saving: separate - best, useFamily: familyOk && prices.family < separate };
+    },
+    // Monthly price from conversations and hand-offs. Everything in cents; IVA rounded to the cent.
+    monthlyPrice(p, conversations, handedOff) {
+      const answered = conversations - handedOff;
+      const extra = Math.max(0, answered - p.includedConversations);
+      const extraCents = extra * p.perExtraConversation;
+      const net = p.perMonth + extraCents;
+      const iva = Math.round((net * p.ivaPercent) / 100);
+      return { answered, included: p.includedConversations, extra, extraCents, plan: p.perMonth, net, iva, total: net + iva };
+    },
+    // Which intent a TYPED question goes to (chips never come here). Returns an intent id, or "unmatched" when no word
+    // matches, which is the general hand-off. A date other than 7 December, or a named holiday, never reaches the Monday
+    // answer: it goes to the regular hours, which list the closures. Italian keywords count like English ones.
+    // Ties go to the intent listed first.
+    route(intents, text) {
+      const t = DATA.calc.normalise(text);
+      const has = (k) => t.includes(" " + k + " ");
+      const dm = t.match(/ (\d{1,2})(?:st|nd|rd|th)? (?:of )?(december|dec|january|jan|dicembre|gennaio) /);
+      const otherDate = (dm && !(dm[1] === "7" && /^(dic|dec)/.test(dm[2]))) || ["christmas", "new year", "boxing day", "natale", "capodanno"].some(has);
+      let best = null, bestScore = 0;
+      for (const it of intents) {
+        if (it.typed === false) continue;
+        let score = it.keywords.filter(has).length + 2 * it.strong.filter(has).length
+          + (it.kwIt || []).filter(has).length + 2 * (it.strongIt || []).filter(has).length;
+        if (it.id === "hours" && otherDate) score = 0;
+        if (it.id === "regular-hours" && otherDate) score += 1;
+        if (score > bestScore) { best = it; bestScore = score; }
+      }
+      return best ? best.id : "unmatched";
+    },
+    // Lower case, punctuation to spaces, one space between words, one space at each end.
+    normalise(text) {
+      return " " + text.toLowerCase().replace(/[^a-z0-9\u00e0-\u00f9 ]+/g, " ").replace(/\s+/g, " ") + " ";
+    },
+    // "Italian" when the text holds an Italian keyword or cue and no English one, else "English".
+    language(intents, text) {
+      const t = DATA.calc.normalise(text);
+      const has = (k) => t.includes(" " + k + " ");
+      const it = intents.flatMap((x) => [...(x.kwIt || []), ...(x.strongIt || [])]);
+      const en = intents.flatMap((x) => [...x.keywords, ...x.strong]);
+      const italian = [...it, ...DATA.italianCues].filter(has).length;
+      const english = en.filter(has).length;
+      return italian > 0 && italian >= english ? "Italian" : "English";
+    },
+  },
+};
+/* DATA:end */
+
+(() => {
+  "use strict";
+
+  const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const TOTAL_PAGES = DATA.sources.length;
+  const TOTAL_LINES = DATA.sources.reduce((sum, s) => sum + s.lines.length, 0);
+  const NEW_SINCE_ISO = DATA.sources
+    .flatMap((s) => s.lines.map((l) => l.since))
+    .sort()
+    .pop();
+
+  const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatInt(n) {
+    return Number(n).toLocaleString("en-GB");
+  }
+
+  function formatDateLong(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${d} ${MONTHS_LONG[m - 1]} ${y}`;
+  }
+
+  function formatDateShort(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
+  }
+
+  function formatDayMonthShort(iso) {
+    const [, m, d] = iso.split("-").map(Number);
+    return `${d} ${MONTHS_SHORT[m - 1]}`;
+  }
+
+  function formatReadStamp(isoDateTime) {
+    const [datePart, timePart] = isoDateTime.split("T");
+    return `${formatDayMonthShort(datePart)} ${timePart}`;
+  }
+
+  function stripYear(dayStr) {
+    return dayStr.replace(/\s+\d{4}$/, "");
+  }
+
+  function findSource(sourceId) {
+    return DATA.sources.find((s) => s.id === sourceId);
+  }
+
+  function findLineInfo(cite) {
+    const source = findSource(cite.source);
+    if (!source) return null;
+    const idx = source.lines.findIndex((l) => l.id === cite.line);
+    if (idx === -1) return null;
+    return {
+      source,
+      line: source.lines[idx],
+      lineNumber: idx + 1,
+    };
+  }
+
+  function isValidEmail(val) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val.trim());
+  }
+
+  function isValidSite(val) {
+    const trimmed = val.trim();
+    if (!trimmed) return false;
+    const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed;
+    try {
+      const u = new URL(candidate);
+      return u.hostname.includes(".") && u.hostname.length >= 4;
+    } catch {
+      return false;
+    }
+  }
+
+  function buildErrorHtml(message) {
+    return `<svg aria-hidden="true"><use href="#i-alert"></use></svg><span>${escapeHtml(message)}</span>`;
+  }
+
+  /* =========================================================
+     1. MOBILE NAVIGATION SHEET
+     ========================================================= */
+  const menuToggle = document.getElementById("menu-toggle");
+  const mobileNav = document.getElementById("mobile-nav");
+
+  function setMenuOpen(open, restoreFocus) {
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    menuToggle.querySelector("use").setAttribute("href", open ? "#i-x" : "#i-menu");
+    mobileNav.hidden = !open;
+    if (open) {
+      const firstLink = mobileNav.querySelector("a");
+      if (firstLink) firstLink.focus();
+    } else if (restoreFocus) {
+      menuToggle.focus();
+    }
+  }
+
+  menuToggle.addEventListener("click", () => {
+    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    setMenuOpen(!isOpen, false);
+  });
+
+  mobileNav.addEventListener("click", (e) => {
+    if (e.target.closest("a")) {
+      setMenuOpen(false, false);
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+      setMenuOpen(false, true);
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900 && menuToggle.getAttribute("aria-expanded") === "true") {
+      setMenuOpen(false, false);
+    }
+  });
+
+  /* =========================================================
+     2. THE CHAT (HERO)
+     ========================================================= */
+  const chatMuseumNameEl = document.getElementById("chat-museum-name");
+  const chatMuseumStatusEl = document.getElementById("chat-museum-status");
+  const chatTranscriptEl = document.getElementById("chat-transcript");
+  const chatSuggestionsEl = document.getElementById("chat-suggestions");
+  const chatFormEl = document.getElementById("chat-form");
+  const chatInputEl = document.getElementById("chat-input");
+  const chatResetEl = document.getElementById("chat-reset");
+
+  chatMuseumNameEl.textContent = DATA.museum.name;
+  chatMuseumStatusEl.textContent = DATA.museum.statusNow;
+
+  let askedIntents = new Set();
+  let chatRunToken = 0;
+  let idCounter = 0;
+  let lastGroupHandoffEl = null;
+
+  function nextId(prefix) {
+    idCounter += 1;
+    return `${prefix}-${idCounter}`;
+  }
+
+  function renderTicketWorkingHtml(scenario) {
+    const q = DATA.calc.ticketQuote(DATA.prices, scenario);
+    const e = DATA.calc.euro;
+    const rowsHtml = q.lines.map((l) => `
+      <tr>
+        <th scope="row">${escapeHtml(l.label)}</th>
+        <td class="working-calc">${l.qty} × ${escapeHtml(e(l.each))}</td>
+        <td>${escapeHtml(e(l.qty * l.each))}</td>
+      </tr>
+    `).join("");
+
+    const familyRows = q.family !== null ? `
+      <tr>
+        <th scope="row" colspan="2">Single tickets</th>
+        <td>${escapeHtml(e(q.separate))}</td>
+      </tr>
+      <tr>
+        <th scope="row" colspan="2">Family ticket</th>
+        <td>${escapeHtml(e(q.family))}</td>
+      </tr>
+      <tr class="is-summary">
+        <th scope="row" colspan="2">You save</th>
+        <td>${escapeHtml(e(q.saving))}</td>
+      </tr>
+    ` : `
+      <tr class="is-summary">
+        <th scope="row" colspan="2">Total</th>
+        <td>${escapeHtml(e(q.separate))}</td>
+      </tr>
+    `;
+
+    return `
+      <div class="working-table-wrap">
+        <table class="working-table">
+          <caption>Ticket working</caption>
+          <tbody>
+            ${rowsHtml}
+            ${familyRows}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  /** The one line under a reply to an Italian question: the demo's copy is English, a real install answers in Italian. */
+  function buildLanguageNote() {
+    const note = document.createElement("p");
+    note.className = "answer-meta";
+    note.setAttribute("data-inv", "lang-note");
+    note.textContent = DATA.chat.italianNote;
+    return note;
+  }
+
+  function buildAnswerElement(intent, openFirstQuote, delayCitations, language) {
+    const row = document.createElement("div");
+    row.className = "msg-row msg-bot";
+    row.setAttribute("data-inv", "answer");
+
+    const answerText = intent.id === "tickets"
+      ? DATA.calc.ticketAnswer(DATA.prices, intent.scenario)
+      : intent.answer;
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble-bot";
+    bubble.textContent = answerText;
+    row.appendChild(bubble);
+    if (language === "Italian") row.appendChild(buildLanguageNote());
+
+    if (intent.id === "tickets" && intent.scenario) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = renderTicketWorkingHtml(intent.scenario);
+      row.appendChild(wrap.firstElementChild);
+    }
+
+    const citeCount = intent.cites.length;
+    const lineWord = citeCount === 1 ? "line" : "lines";
+    const meta = document.createElement("p");
+    meta.className = "answer-meta";
+    meta.textContent = `Read ${TOTAL_PAGES} pages, ${TOTAL_LINES} lines. Quoted ${citeCount} ${lineWord}.${intent.note ? " " + intent.note : ""}`;
+    row.appendChild(meta);
+
+    const citeBlock = document.createElement("div");
+    citeBlock.className = delayCitations ? "cite-block is-entering" : "cite-block";
+
+    const citeList = document.createElement("div");
+    citeList.className = "cite-list";
+
+    const quoteStack = document.createElement("div");
+    quoteStack.className = "quote-stack";
+
+    intent.cites.forEach((cite, idx) => {
+      const info = findLineInfo(cite);
+      if (!info) return;
+      const quoteId = nextId("quote");
+      const isOpen = openFirstQuote && idx === 0;
+      const isNew = info.line.since === NEW_SINCE_ISO;
+
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "cite-chip";
+      chip.setAttribute("data-inv", "cite");
+      chip.dataset.source = cite.source;
+      chip.dataset.line = cite.line;
+      chip.setAttribute("aria-expanded", String(isOpen));
+      chip.setAttribute("aria-controls", quoteId);
+      chip.innerHTML = `<svg aria-hidden="true"><use href="#i-file"></use></svg><span>${escapeHtml(info.source.title)}, line ${info.lineNumber}</span>`;
+
+      const collapse = document.createElement("div");
+      collapse.id = quoteId;
+      collapse.className = isOpen ? "quote-collapse is-open" : "quote-collapse";
+      collapse.setAttribute("aria-hidden", String(!isOpen));
+
+      const newBadgeHtml = isNew ? `<span class="new-mark">New</span>` : "";
+      const sourceLine = `${info.source.title}, ${DATA.museum.site}${info.source.path}, changed ${formatDateLong(info.line.since)}`;
+
+      collapse.innerHTML = `
+        <div class="quote-collapse-inner">
+          <div class="quote-box" data-inv="quote">
+            <p class="quote-text">${escapeHtml(info.line.text)}</p>
+            <p class="quote-source">${newBadgeHtml}<span>${escapeHtml(sourceLine)}</span></p>
+          </div>
+        </div>
+      `;
+
+      chip.addEventListener("click", () => {
+        const nextOpen = chip.getAttribute("aria-expanded") !== "true";
+        chip.setAttribute("aria-expanded", String(nextOpen));
+        collapse.classList.toggle("is-open", nextOpen);
+        collapse.setAttribute("aria-hidden", String(!nextOpen));
+      });
+
+      citeList.appendChild(chip);
+      quoteStack.appendChild(collapse);
+    });
+
+    citeBlock.appendChild(citeList);
+    citeBlock.appendChild(quoteStack);
+    row.appendChild(citeBlock);
+
+    return { row, citeBlock };
+  }
+
+  /**
+   * The hand-off bubble and card. `question` is what the staff will read: the chip's scripted question for the group
+   * chip, the visitor's own words for anything typed. `language` is read from the visitor's text, not fixed.
+   */
+  function buildHandoffElement(isGroup, question, language) {
+    const row = document.createElement("div");
+    row.className = "msg-row msg-handoff";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble-bot";
+    bubble.textContent = isGroup ? DATA.handoff.groupText : DATA.handoff.generalText;
+    row.appendChild(bubble);
+    if (language === "Italian") row.appendChild(buildLanguageNote());
+
+    const card = document.createElement("div");
+    card.className = "handoff-card";
+    card.setAttribute("data-inv", "handoff");
+
+    const trimmedQuestion = question.trim().slice(0, 140);
+    const languageLabel = language === "Italian" ? DATA.handoff.languageItalian : DATA.handoff.language;
+    const searchedText = `${TOTAL_PAGES} pages, ${TOTAL_LINES} lines, ${isGroup ? DATA.handoff.groupSearched : DATA.handoff.generalSearched}`;
+    const replyDay = stripYear(DATA.handoff.reply.day);
+
+    const emailId = nextId("ho-email");
+    const errId = nextId("ho-err");
+
+    card.innerHTML = `
+      <p class="handoff-card-title">Passing this to visitor services</p>
+      <dl class="handoff-dl">
+        <dt>Your question</dt>
+        <dd>${escapeHtml(trimmedQuestion)}</dd>
+        <dt>Searched</dt>
+        <dd>${escapeHtml(searchedText)}</dd>
+        <dt>Language</dt>
+        <dd>${escapeHtml(languageLabel)}</dd>
+      </dl>
+      <form class="handoff-form" novalidate>
+        <label for="${emailId}">Your email</label>
+        <div class="handoff-form-row">
+          <input id="${emailId}" type="email" placeholder="${escapeHtml(DATA.handoff.sampleEmail)}" autocomplete="email" aria-describedby="${errId}">
+          <button type="submit" class="btn btn-ink">Send to visitor services</button>
+        </div>
+        <div class="field-error" id="${errId}" hidden></div>
+        <p class="handoff-hours-note">They read these from ${escapeHtml(DATA.handoff.reply.clock)} on ${escapeHtml(replyDay)}.</p>
+      </form>
+    `;
+
+    const form = card.querySelector(".handoff-form");
+    const emailInput = card.querySelector(`#${emailId}`);
+    const errBox = card.querySelector(`#${errId}`);
+
+    function validateHandoffEmail() {
+      const val = emailInput.value.trim();
+      let msg = "";
+      if (!val) {
+        msg = "Enter your email address so visitor services can reply.";
+      } else if (!isValidEmail(val)) {
+        msg = "Enter a valid email address, such as visitor@mail.example.";
+      }
+      if (msg) {
+        emailInput.setAttribute("aria-invalid", "true");
+        errBox.innerHTML = buildErrorHtml(msg);
+        errBox.hidden = false;
+        return false;
+      }
+      emailInput.setAttribute("aria-invalid", "false");
+      errBox.innerHTML = "";
+      errBox.hidden = true;
+      return true;
+    }
+
+    emailInput.addEventListener("input", () => {
+      if (emailInput.getAttribute("aria-invalid") === "true") {
+        validateHandoffEmail();
+      }
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!validateHandoffEmail()) {
+        emailInput.focus();
+        return;
+      }
+      const submittedEmail = emailInput.value.trim();
+      const confirmed = document.createElement("div");
+      confirmed.className = "handoff-confirmed";
+      confirmed.setAttribute("tabindex", "-1");
+      confirmed.textContent = `Sent at ${DATA.handoff.sentAt}. A person at the museum will write to ${submittedEmail}.`;
+      form.replaceWith(confirmed);
+      confirmed.focus();
+    });
+
+    row.appendChild(card);
+    if (isGroup) {
+      lastGroupHandoffEl = card;
+    }
+    return row;
+  }
+
+  function renderSuggestions() {
+    const remaining = DATA.intents.filter((it) => it.chip && !askedIntents.has(it.id));
+    chatSuggestionsEl.innerHTML = "";
+
+    if (remaining.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "suggest-empty";
+      empty.textContent = "Type your own question below.";
+      chatSuggestionsEl.appendChild(empty);
+      return;
+    }
+
+    const label = document.createElement("span");
+    label.className = "suggest-label";
+    label.textContent = "Ask next";
+    chatSuggestionsEl.appendChild(label);
+
+    remaining.forEach((it) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "suggest-chip";
+      btn.setAttribute("data-inv", "chip");
+      btn.dataset.intent = it.id;
+      btn.textContent = it.label;
+      btn.addEventListener("click", () => {
+        sendExchange({ intentId: it.id, visitorText: it.chip, fromChip: true });
+      });
+      chatSuggestionsEl.appendChild(btn);
+    });
+  }
+
+  function scrollTranscriptToElement(el) {
+    if (!el) return;
+    const targetTop = Math.max(0, el.offsetTop - 12);
+    chatTranscriptEl.scrollTo({
+      top: targetTop,
+      behavior: reduceMotionQuery.matches ? "auto" : "smooth",
+    });
+  }
+
+  function sendExchange({ intentId, visitorText, fromChip }) {
+    const token = ++chatRunToken;
+    chatTranscriptEl.querySelectorAll(".msg-status").forEach((el) => el.remove());
+
+    if (fromChip) {
+      askedIntents.add(intentId);
+      renderSuggestions();
+    } else if (intentId === "hours" || intentId === "group") {
+      askedIntents.add(intentId);
+      renderSuggestions();
+    }
+
+    const visitorRow = document.createElement("div");
+    visitorRow.className = "msg-row msg-visitor";
+    const visitorBubble = document.createElement("div");
+    visitorBubble.className = "bubble-visitor";
+    visitorBubble.setAttribute("data-inv", "question");
+    visitorBubble.textContent = visitorText;
+    visitorRow.appendChild(visitorBubble);
+    chatTranscriptEl.appendChild(visitorRow);
+    scrollTranscriptToElement(visitorRow);
+
+    const intent = intentId === "unmatched"
+      ? null
+      : DATA.intents.find((i) => i.id === intentId);
+    const isHandoff = !intent || Boolean(intent.handoff);
+    // The chips are English. Typed text is read for Italian words, which sets the Language line and the one-line note.
+    const language = fromChip ? "English" : DATA.calc.language(DATA.intents, visitorText);
+
+    const appendResponse = (delayCitations) => {
+      if (token !== chatRunToken) return;
+      if (isHandoff) {
+        const isGroup = Boolean(intent && intent.id === "group");
+        const question = fromChip && isGroup ? intent.question : visitorText;
+        const handoffRow = buildHandoffElement(isGroup, question, language);
+        chatTranscriptEl.appendChild(handoffRow);
+      } else {
+        const { row, citeBlock } = buildAnswerElement(intent, false, delayCitations, language);
+        chatTranscriptEl.appendChild(row);
+        if (delayCitations) {
+          window.setTimeout(() => {
+            if (token !== chatRunToken) return;
+            citeBlock.classList.remove("is-entering");
+          }, 220);
+        }
+      }
+      scrollTranscriptToElement(visitorRow);
+      if (document.activeElement === document.body || fromChip) {
+        chatInputEl.focus({ preventScroll: true });
+      }
+    };
+
+    if (reduceMotionQuery.matches) {
+      appendResponse(false);
+      return;
+    }
+
+    const statusRow = document.createElement("div");
+    statusRow.className = "msg-row msg-status";
+    const statusPill = document.createElement("div");
+    statusPill.className = "chat-status-line";
+    statusPill.innerHTML = `<svg aria-hidden="true"><use href="#i-file"></use></svg><span>Reading ${TOTAL_PAGES} pages</span>`;
+    statusRow.appendChild(statusPill);
+    chatTranscriptEl.appendChild(statusRow);
+
+    window.setTimeout(() => {
+      if (token !== chatRunToken) return;
+      const span = statusPill.querySelector("span");
+      if (!span) return;
+      if (isHandoff) {
+        span.textContent = `Searched ${TOTAL_PAGES} pages, ${TOTAL_LINES} lines`;
+      } else {
+        const n = intent.cites.length;
+        span.textContent = `Found it in ${n} ${n === 1 ? "line" : "lines"}`;
+      }
+    }, 300);
+
+    window.setTimeout(() => {
+      if (token !== chatRunToken) return;
+      statusRow.remove();
+      appendResponse(true);
+    }, 500);
+  }
+
+  function resetChat() {
+    chatRunToken += 1;
+    lastGroupHandoffEl = null;
+    askedIntents = new Set(["hours"]);
+    chatTranscriptEl.innerHTML = "";
+
+    const hoursIntent = DATA.intents.find((i) => i.id === "hours");
+    const visitorRow = document.createElement("div");
+    visitorRow.className = "msg-row msg-visitor";
+    const visitorBubble = document.createElement("div");
+    visitorBubble.className = "bubble-visitor";
+    visitorBubble.setAttribute("data-inv", "question");
+    visitorBubble.textContent = hoursIntent.chip;
+    visitorRow.appendChild(visitorBubble);
+    chatTranscriptEl.appendChild(visitorRow);
+
+    const { row } = buildAnswerElement(hoursIntent, true, false);
+    chatTranscriptEl.appendChild(row);
+
+    renderSuggestions();
+    chatTranscriptEl.scrollTop = 0;
+  }
+
+  chatFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const raw = chatInputEl.value.trim();
+    if (!raw) {
+      chatInputEl.focus();
+      return;
+    }
+    chatInputEl.value = "";
+    const routedId = DATA.calc.route(DATA.intents, raw);
+    sendExchange({ intentId: routedId, visitorText: raw, fromChip: false });
+    chatInputEl.focus();
+  });
+
+  chatResetEl.addEventListener("click", () => {
+    resetChat();
+    chatInputEl.focus();
+  });
+
+  resetChat();
+
+  /* =========================================================
+     3. ANATOMY FIGURE (SECTION 3, STATIC, NO data-inv)
+     ========================================================= */
+  const anatomyFigureEl = document.getElementById("anatomy-figure");
+  const hoursIntent = DATA.intents.find((i) => i.id === "hours");
+  const overrideCite = hoursIntent.cites[0];
+  const overrideInfo = findLineInfo(overrideCite);
+
+  anatomyFigureEl.innerHTML = `
+    <div class="anatomy-stage">
+      <div class="anatomy-answer">${escapeHtml(hoursIntent.answer)}</div>
+      <div class="anatomy-meta-row">
+        <span>Read ${TOTAL_PAGES} pages, ${TOTAL_LINES} lines. Quoted ${hoursIntent.cites.length} lines.</span>
+        <span class="anatomy-meta-c"><span class="anatomy-meta-override">${escapeHtml(hoursIntent.note)}</span><span class="callout-badge" aria-label="Callout C">C</span></span>
+      </div>
+      <div class="anatomy-cite-row">
+        <span class="anatomy-cite-static">
+          <svg aria-hidden="true"><use href="#i-file"></use></svg>
+          <span>${escapeHtml(overrideInfo.source.title)}, line ${overrideInfo.lineNumber}</span>
+        </span>
+      </div>
+      <div class="anatomy-quote-box">
+        <div class="anatomy-callout-line">
+          <p class="anatomy-quote-text">${escapeHtml(overrideInfo.line.text)}</p>
+          <span class="callout-badge" aria-label="Callout A">A</span>
+        </div>
+        <div class="anatomy-callout-line">
+          <p class="anatomy-quote-meta">
+            <span class="new-mark">New</span>
+            <span>${escapeHtml(overrideInfo.source.title)}, ${escapeHtml(DATA.museum.site + overrideInfo.source.path)}, changed ${escapeHtml(formatDateLong(overrideInfo.line.since))}</span>
+          </p>
+          <span class="callout-badge" aria-label="Callout B">B</span>
+        </div>
+      </div>
+      <div class="anatomy-fallback">
+        <div class="anatomy-fallback-copy">
+          <p class="anatomy-fallback-text">
+            <span class="anatomy-fallback-label">If no line answers: </span>${escapeHtml(DATA.handoff.generalText)}
+          </p>
+          <span class="anatomy-mock-btn" aria-hidden="true">Pass it to visitor services</span>
+        </div>
+        <span class="callout-badge" aria-label="Callout D">D</span>
+      </div>
+    </div>
+  `;
+
+  /* =========================================================
+     4. WHAT IT HAS READ (SECTION 4)
+     ========================================================= */
+  const sourcesListEl = document.getElementById("sources-list");
+  sourcesListEl.innerHTML = DATA.sources.map((src, index) => {
+    const linesHtml = src.lines.map((line) => {
+      const isNew = line.since === NEW_SINCE_ISO;
+      const newBadge = isNew
+        ? `<div class="source-line-tag-row"><span class="new-mark">New on ${escapeHtml(formatDateLong(line.since).replace(/\s+\d{4}$/, ""))}</span></div>`
+        : "";
+      return `
+        <li class="source-line-item${isNew ? " is-new" : ""}">
+          <span class="source-line-id">${escapeHtml(line.id)}</span>
+          <div class="source-line-body">
+            <p class="source-line-text">${escapeHtml(line.text)}</p>
+            ${newBadge}
+          </div>
+        </li>
+      `;
+    }).join("");
+
+    return `
+      <details class="source-card"${index === 0 ? " open" : ""}>
+        <summary class="source-summary">
+          <div class="source-head-main">
+            <div class="source-title-row">
+              <span class="source-title">${escapeHtml(src.title)}</span>
+              <span class="source-gloss">${escapeHtml(src.gloss)}</span>
+            </div>
+            <span class="source-dates">Changed ${escapeHtml(formatDateShort(src.updated))}, read ${escapeHtml(formatReadStamp(src.lastRead))}</span>
+          </div>
+          <div class="source-head-right">
+            <span class="source-count">${src.lines.length} ${src.lines.length === 1 ? "line" : "lines"}</span>
+            <svg class="disclosure-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+          </div>
+        </summary>
+        <ul class="source-lines">${linesHtml}</ul>
+      </details>
+    `;
+  }).join("");
+
+  /* =========================================================
+     5. HAND-OFF SECTION (STAFF VIEW + TRY GROUP BUTTON)
+     ========================================================= */
+  const staffCardEl = document.getElementById("staff-handoff-card");
+  const groupIntent = DATA.intents.find((i) => i.id === "group");
+  const receivedDay = stripYear(DATA.now.day);
+  const replyDayShort = stripYear(DATA.handoff.reply.day);
+
+  staffCardEl.innerHTML = `
+    <div class="staff-card-head">
+      <p class="staff-card-title">Question from the website</p>
+      <span class="staff-card-tag">Staff summary</span>
+    </div>
+    <dl class="staff-dl">
+      <dt>Question</dt>
+      <dd>${escapeHtml(groupIntent.question)}</dd>
+      <dt>Searched</dt>
+      <dd>${TOTAL_PAGES} pages, ${TOTAL_LINES} lines, ${escapeHtml(DATA.handoff.groupSearched)}</dd>
+      <dt>Language</dt>
+      <dd>${escapeHtml(DATA.handoff.language)}</dd>
+      <dt>Received</dt>
+      <dd>${escapeHtml(receivedDay)}, ${escapeHtml(DATA.handoff.sentAt)}</dd>
+      <dt>Reply to</dt>
+      <dd>${escapeHtml(DATA.handoff.sampleEmail)}</dd>
+    </dl>
+    <p class="staff-card-foot">Visitor services reads these from ${escapeHtml(DATA.handoff.reply.clock)} on ${escapeHtml(replyDayShort)}.</p>
+  `;
+
+  const tryGroupBtn = document.getElementById("try-group-btn");
+  tryGroupBtn.addEventListener("click", () => {
+    const heroTop = document.getElementById("top");
+    heroTop.scrollIntoView({ behavior: reduceMotionQuery.matches ? "auto" : "smooth", block: "start" });
+
+    if (askedIntents.has("group") && lastGroupHandoffEl && chatTranscriptEl.contains(lastGroupHandoffEl)) {
+      const targetRow = lastGroupHandoffEl.closest(".msg-row") || lastGroupHandoffEl;
+      scrollTranscriptToElement(targetRow);
+      const emailField = lastGroupHandoffEl.querySelector("input");
+      if (emailField) {
+        window.setTimeout(() => emailField.focus({ preventScroll: true }), 260);
+      }
+      return;
+    }
+
+    sendExchange({ intentId: "group", visitorText: groupIntent.chip, fromChip: true });
+  });
+
+  /* =========================================================
+     6. A MONTH OF QUESTIONS
+     ========================================================= */
+  const monthSubEl = document.getElementById("month-sub");
+  const monthTbodyEl = document.getElementById("month-tbody");
+  const monthTfootEl = document.getElementById("month-tfoot");
+  const monthQuoteEl = document.getElementById("month-quote");
+
+  monthSubEl.textContent = `A city museum with about ${formatInt(DATA.museum.visitorsPerYear)} visitors a year. ${DATA.month.label}.`;
+
+  let totalConv = 0;
+  let totalPassed = 0;
+
+  monthTbodyEl.innerHTML = DATA.month.rows.map((row) => {
+    const answered = row.conversations - row.handedOff;
+    totalConv += row.conversations;
+    totalPassed += row.handedOff;
+    const answeredPct = (answered / row.conversations) * 100;
+    const passedPct = 100 - answeredPct;
+
+    return `
+      <tr data-inv="month-row" data-conv="${row.conversations}" data-passed="${row.handedOff}">
+        <th scope="row">${escapeHtml(row.topic)}</th>
+        <td class="col-num" data-label="Conversations">${escapeHtml(formatInt(row.conversations))}</td>
+        <td class="col-num" data-label="Answered">${escapeHtml(formatInt(answered))}</td>
+        <td class="col-num" data-label="Passed to staff">${escapeHtml(formatInt(row.handedOff))}</td>
+        <td class="col-bar">
+          <div class="share-bar" role="img" aria-label="${formatInt(answered)} answered, ${formatInt(row.handedOff)} passed to staff">
+            <span class="share-bar-answered" style="width:${answeredPct.toFixed(1)}%"></span>
+            <span class="share-bar-passed" style="width:${passedPct.toFixed(1)}%"></span>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  const totalAnswered = totalConv - totalPassed;
+  const passedSharePct = ((totalPassed / totalConv) * 100).toFixed(1);
+
+  monthTfootEl.innerHTML = `
+    <tr data-inv="month-total">
+      <th scope="row">Total</th>
+      <td class="col-num" data-label="Conversations">${escapeHtml(formatInt(totalConv))}</td>
+      <td class="col-num" data-label="Answered">${escapeHtml(formatInt(totalAnswered))}</td>
+      <td class="col-num" data-label="Passed to staff">${escapeHtml(formatInt(totalPassed))}</td>
+      <td class="col-bar"><span class="month-total-share">${passedSharePct}% passed to staff</span></td>
+    </tr>
+  `;
+
+  const initials = DATA.month.quote.name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  monthQuoteEl.innerHTML = `
+    <blockquote>&ldquo;${escapeHtml(DATA.month.quote.text)}&rdquo;</blockquote>
+    <figcaption class="quote-attribution">
+      <span class="quote-initials" aria-hidden="true">${escapeHtml(initials)}</span>
+      <div>
+        <p class="quote-person-name">${escapeHtml(DATA.month.quote.name)}</p>
+        <p class="quote-person-role">${escapeHtml(DATA.month.quote.role)}</p>
+      </div>
+    </figcaption>
+  `;
+
+  /* =========================================================
+     7. PRICING & CALCULATOR
+     ========================================================= */
+  const P = DATA.pricing;
+  const pricingLeadEl = document.getElementById("pricing-lead");
+  const pricingNotesEl = document.getElementById("pricing-notes");
+  const calcPresetsEl = document.getElementById("calc-presets");
+  const calcConvEl = document.getElementById("calc-conv");
+  const calcPassedEl = document.getElementById("calc-passed");
+  const calcClampEl = document.getElementById("calc-clamp");
+  const calcBreakdownEl = document.getElementById("calc-breakdown");
+
+  pricingLeadEl.textContent = `${DATA.calc.euro(P.perMonth)} a month for one site and up to ${P.maxPages} pages, with ${formatInt(P.includedConversations)} answered conversations included. After that ${DATA.calc.euro(P.perExtraConversation)} for each answered conversation. A conversation passed to staff is never charged.`;
+
+  pricingNotesEl.innerHTML = `
+    <li>Reads up to ${P.maxPages} pages or PDFs, checked every night at 03:00.</li>
+    <li>Visitors write in their own language; quoted lines stay as your site wrote them.</li>
+    <li>Monthly invoice in euro with ${P.ivaPercent}% IVA shown line by line.</li>
+  `;
+
+  let currentConv = P.defaults.conversations;
+  let currentPassed = P.defaults.handedOff;
+
+  function renderPresets() {
+    calcPresetsEl.innerHTML = P.presets.map((preset) => {
+      const isMatch = currentConv === preset.conversations && currentPassed === preset.handedOff;
+      return `
+        <button type="button" class="preset-btn" role="radio" aria-checked="${isMatch}" tabindex="${isMatch ? "0" : "-1"}" data-preset="${escapeHtml(preset.id)}">${escapeHtml(preset.label)}</button>
+      `;
+    }).join("");
+
+    // Ensure at least one radio in the radiogroup is tabbable when custom numbers are typed
+    if (!calcPresetsEl.querySelector('[tabindex="0"]')) {
+      const first = calcPresetsEl.querySelector(".preset-btn");
+      if (first) first.setAttribute("tabindex", "0");
+    }
+  }
+
+  function renderCalculator(clampMessage) {
+    const q = DATA.calc.monthlyPrice(P, currentConv, currentPassed);
+    calcConvEl.value = String(currentConv);
+    calcPassedEl.max = String(currentConv);
+    calcPassedEl.value = String(currentPassed);
+    calcClampEl.textContent = clampMessage || "";
+
+    renderPresets();
+
+    calcBreakdownEl.innerHTML = `
+      <div class="calc-row">
+        <span class="calc-row-label">
+          Answered conversations
+          <span class="calc-row-sub">${escapeHtml(formatInt(currentConv))} less ${escapeHtml(formatInt(currentPassed))} passed to staff</span>
+        </span>
+        <span class="calc-row-val">${escapeHtml(formatInt(q.answered))}</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-row-label">Included</span>
+        <span class="calc-row-val">${escapeHtml(formatInt(q.included))}</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-row-label">Extra answered conversations</span>
+        <span class="calc-row-val">${escapeHtml(formatInt(q.extra))} × ${escapeHtml(DATA.calc.euro(P.perExtraConversation))} = ${escapeHtml(DATA.calc.euro(q.extraCents))}</span>
+      </div>
+      <hr class="calc-divider">
+      <div class="calc-row">
+        <span class="calc-row-label">Plan</span>
+        <span class="calc-row-val">${escapeHtml(DATA.calc.euro(q.plan))}</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-row-label">Net</span>
+        <span class="calc-row-val">${escapeHtml(DATA.calc.euro(q.net))}</span>
+      </div>
+      <div class="calc-row">
+        <span class="calc-row-label">IVA ${P.ivaPercent}%</span>
+        <span class="calc-row-val">${escapeHtml(DATA.calc.euro(q.iva))}</span>
+      </div>
+      <hr class="calc-divider">
+      <div class="calc-row calc-row-total">
+        <span class="calc-row-label">Total</span>
+        <span class="calc-row-val" data-inv="price-total" aria-live="polite">${escapeHtml(DATA.calc.euro(q.total))}</span>
+      </div>
+    `;
+  }
+
+  let lastClampNote = "";
+
+  function syncCalculatorFromInputs(clampNow) {
+    let rawConv = parseInt(calcConvEl.value, 10);
+    let rawPassed = parseInt(calcPassedEl.value, 10);
+    let note = "";
+
+    if (Number.isNaN(rawConv)) {
+      if (!clampNow) return;
+      rawConv = 0;
+    }
+    if (Number.isNaN(rawPassed)) {
+      if (!clampNow) return;
+      rawPassed = 0;
+    }
+
+    if (rawConv < 0) {
+      rawConv = 0;
+      note = "Conversations a month cannot be below 0.";
+    } else if (rawConv > P.limits.conversationsMax) {
+      rawConv = P.limits.conversationsMax;
+      note = `Capped at ${formatInt(P.limits.conversationsMax)} conversations a month in this estimate.`;
+    }
+
+    if (rawPassed < 0) {
+      rawPassed = 0;
+      note = "Passed to staff cannot be below 0.";
+    } else if (rawPassed > rawConv) {
+      rawPassed = rawConv;
+      note = `Passed to staff cannot exceed conversations a month, so it was clamped to ${formatInt(rawConv)}.`;
+    }
+
+    // A blur re-reads fields that were already clamped while typing; keep the explanation until the next edit.
+    if (note) lastClampNote = note;
+    else if (clampNow) note = lastClampNote;
+    else lastClampNote = "";
+
+    currentConv = rawConv;
+    currentPassed = rawPassed;
+    renderCalculator(note);
+  }
+
+  calcConvEl.addEventListener("input", () => syncCalculatorFromInputs(false));
+  calcPassedEl.addEventListener("input", () => syncCalculatorFromInputs(false));
+  calcConvEl.addEventListener("blur", () => syncCalculatorFromInputs(true));
+  calcPassedEl.addEventListener("blur", () => syncCalculatorFromInputs(true));
+
+  calcPresetsEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".preset-btn");
+    if (!btn) return;
+    const preset = P.presets.find((p) => p.id === btn.dataset.preset);
+    if (!preset) return;
+    currentConv = preset.conversations;
+    currentPassed = preset.handedOff;
+    lastClampNote = "";
+    renderCalculator("");
+    const active = calcPresetsEl.querySelector(`[data-preset="${preset.id}"]`);
+    if (active) active.focus();
+  });
+
+  calcPresetsEl.addEventListener("keydown", (e) => {
+    const buttons = Array.from(calcPresetsEl.querySelectorAll(".preset-btn"));
+    const idx = buttons.indexOf(document.activeElement);
+    if (idx === -1) return;
+    let nextIdx = idx;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextIdx = (idx + 1) % buttons.length;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextIdx = (idx - 1 + buttons.length) % buttons.length;
+    } else {
+      return;
+    }
+    e.preventDefault();
+    const preset = P.presets[nextIdx];
+    currentConv = preset.conversations;
+    currentPassed = preset.handedOff;
+    lastClampNote = "";
+    renderCalculator("");
+    const nextBtn = calcPresetsEl.querySelector(`[data-preset="${preset.id}"]`);
+    if (nextBtn) nextBtn.focus();
+  });
+
+  renderCalculator("");
+
+  /* =========================================================
+     8. FAQ (NATIVE DETAILS)
+     ========================================================= */
+  const faqListEl = document.getElementById("faq-list");
+  faqListEl.innerHTML = DATA.faq.map((item) => `
+    <details class="faq-item">
+      <summary class="faq-summary">
+        <span>${escapeHtml(item.q)}</span>
+        <svg class="disclosure-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+      </summary>
+      <div class="faq-body">
+        <p>${escapeHtml(item.a)}</p>
+      </div>
+    </details>
+  `).join("");
+
+  /* =========================================================
+     9. DEMO FORM (BLUR + SUBMIT VALIDATION)
+     ========================================================= */
+  const demoFormEl = document.getElementById("demo-form");
+  const demoConfirmedEl = document.getElementById("demo-confirmed");
+  const pagesGroupEl = document.getElementById("f-pages-group");
+  const pagesErrEl = document.getElementById("err-pages");
+  const pageCheckboxes = Array.from(demoFormEl.querySelectorAll('input[name="pages"]'));
+
+  const textFields = [
+    {
+      el: document.getElementById("f-site"),
+      err: document.getElementById("err-site"),
+      validate(v) {
+        if (!v.trim()) return "Enter your museum's website address.";
+        if (!isValidSite(v)) return "Enter a valid website address, such as museovaldoria.example.";
+        return "";
+      },
+    },
+    {
+      el: document.getElementById("f-museum"),
+      err: document.getElementById("err-museum"),
+      validate(v) {
+        return v.trim() ? "" : "Enter the name of your museum or attraction.";
+      },
+    },
+    {
+      el: document.getElementById("f-name"),
+      err: document.getElementById("err-name"),
+      validate(v) {
+        return v.trim() ? "" : "Enter your full name.";
+      },
+    },
+    {
+      el: document.getElementById("f-email"),
+      err: document.getElementById("err-email"),
+      validate(v) {
+        if (!v.trim()) return "Enter your work email address.";
+        if (!isValidEmail(v)) return "Enter a valid email address, such as lorenzo@museovaldoria.example.";
+        return "";
+      },
+    },
+  ];
+
+  function validateTextField(field) {
+    const msg = field.validate(field.el.value);
+    if (msg) {
+      field.el.setAttribute("aria-invalid", "true");
+      field.err.innerHTML = buildErrorHtml(msg);
+      field.err.hidden = false;
+      return false;
+    }
+    field.el.setAttribute("aria-invalid", "false");
+    field.err.innerHTML = "";
+    field.err.hidden = true;
+    return true;
+  }
+
+  function validatePagesGroup() {
+    const anyChecked = pageCheckboxes.some((cb) => cb.checked);
+    if (!anyChecked) {
+      pagesGroupEl.classList.add("has-error");
+      pagesErrEl.innerHTML = buildErrorHtml("Choose at least one kind of page.");
+      pagesErrEl.hidden = false;
+      return false;
+    }
+    pagesGroupEl.classList.remove("has-error");
+    pagesErrEl.innerHTML = "";
+    pagesErrEl.hidden = true;
+    return true;
+  }
+
+  textFields.forEach((f) => {
+    f.el.addEventListener("blur", () => validateTextField(f));
+    f.el.addEventListener("input", () => {
+      if (f.el.getAttribute("aria-invalid") === "true") {
+        validateTextField(f);
+      }
+    });
+  });
+
+  pageCheckboxes.forEach((cb) => {
+    cb.addEventListener("change", () => {
+      if (pagesGroupEl.classList.contains("has-error")) {
+        validatePagesGroup();
+      }
+    });
+  });
+
+  demoFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    let firstInvalid = null;
+
+    textFields.forEach((f) => {
+      const ok = validateTextField(f);
+      if (!ok && !firstInvalid) firstInvalid = f.el;
+    });
+
+    const pagesOk = validatePagesGroup();
+    if (!pagesOk && !firstInvalid) {
+      firstInvalid = pageCheckboxes[0];
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return;
+    }
+
+    const fullName = document.getElementById("f-name").value.trim();
+    const firstName = fullName.split(/\s+/)[0];
+    const email = document.getElementById("f-email").value.trim();
+    const site = document.getElementById("f-site").value.trim();
+
+    demoFormEl.hidden = true;
+    demoConfirmedEl.hidden = false;
+    demoConfirmedEl.innerHTML = `
+      <h3>Call requested</h3>
+      <p>Thanks, ${escapeHtml(firstName)}. We will write to ${escapeHtml(email)} within one working day with two times for a 30 minute call.</p>
+      <p class="demo-confirmed-site">Website to read before we speak: ${escapeHtml(site)}</p>
+    `;
+    demoConfirmedEl.focus();
+  });
+
+  /* =========================================================
+     10. BRAND & FOOTER DETAILS FROM DATA
+     ========================================================= */
+  document.getElementById("footer-company").textContent = DATA.brand.company;
+  const footerEmailEl = document.getElementById("footer-email");
+  footerEmailEl.textContent = DATA.brand.email;
+  footerEmailEl.href = `mailto:${DATA.brand.email}`;
+  const demoDirectEmailEl = document.getElementById("demo-direct-email");
+  demoDirectEmailEl.textContent = DATA.brand.email;
+  demoDirectEmailEl.href = `mailto:${DATA.brand.email}`;
+
+  /* =========================================================
+     11. SCROLL REVEALS (.js-reveal .reveal)
+     Armed on first scroll so initial load and captures never
+     hide content; disabled under prefers-reduced-motion.
+     ========================================================= */
+  if (!reduceMotionQuery.matches && "IntersectionObserver" in window) {
+    const revealEls = Array.from(document.querySelectorAll(".reveal"));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+
+    const armReveals = () => {
+      window.removeEventListener("scroll", armReveals);
+      revealEls.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= window.innerHeight * 0.96) {
+          el.classList.add("is-visible");
+        } else {
+          io.observe(el);
+        }
+      });
+      document.documentElement.classList.add("js-reveal");
+    };
+
+    window.addEventListener("scroll", armReveals, { passive: true });
+  }
+})();
+</script>
+</body>
+</html>
