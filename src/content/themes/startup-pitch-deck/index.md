@@ -12,7 +12,7 @@ tags:
   - print-to-pdf
 frameworks:
   - HTML
-description: "A twelve-slide seed round deck for an invented substation monitoring startup, on warm paper with one Prussian blue accent. Keyboard and swipe navigation, an overview grid, a presenter view with notes and a timer, and a print stylesheet that gives one slide per PDF page. Every chart and table reads one data object, so ARR, market size and use of funds add up; the slide headlines are typed and quote the same figures."
+description: "A twelve-slide seed round deck for an invented substation monitoring startup, on warm paper with one Prussian blue accent. Keyboard and swipe navigation, an overview grid, a presenter view with notes and a timer, and a print stylesheet that gives one slide per PDF page. Every chart and table reads one data object, so ARR, market size and use of funds add up; headline percentages and the speaker notes read it too, and the dollar headlines are typed."
 thumbnail: "/theme-files/startup-pitch-deck/thumbnail.png"
 files:
   html: "/theme-files/startup-pitch-deck/index.html"
@@ -54,7 +54,7 @@ inside:
       what: "Raise, pre-money and runway, the funds split four ways in a bar and a list, and an 18-month milestone timeline."
     - name: "Contact"
       what: "Dark closing slide with the round, three proof points and contacts for the CEO, the data room and the office."
-  notIncluded: "A slide editor and PowerPoint or Keynote export: you edit the HTML, and PDF comes from the browser's print. Charts and bound figures read DECK_DATA; headline numbers are typed text."
+  notIncluded: "A slide editor and PowerPoint or Keynote export: you edit the HTML, and PDF comes from the browser's print. Charts, percentages and notes read DECK_DATA; headline dollar figures are typed."
 ---
 
 For a founder who needs an investor deck that opens in any browser, presents from a laptop and prints to PDF, with its charts drawn from one data object.
