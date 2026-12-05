@@ -198,9 +198,10 @@ the project's MIT licence.
     content units only (views, screens, sections, slides, scenes). App-wide controls such as an
     overview, presenter view, full screen, print, theme switch or command palette go in the lede
     or the description, never in `parts`. The name is the theme's own label for that part, as it
-    appears in `index.html` (a nav item, tab or heading; for an unlabelled hero, the page's `<h1>`),
-    never a generic word like "Hero". The `what` says what you can see or do there with testable
-    verbs: no praise, no em dashes.
+    appears in `index.html`: the nav label first, else the section's eyebrow or heading when it fits
+    in 24 characters; for an unlabelled hero, the brand name. Never a generic word like "Hero" or
+    "Features". The `what` says what you can see or do there with testable verbs: no praise, no
+    em dashes.
   - `notIncluded` (200 at most): what the page fakes or leaves out (backend, sign-in, export,
     placeholder links), so nobody is surprised later.
   `npm run check` fails when a part name is missing from `index.html`, when `scheme: both` has no
