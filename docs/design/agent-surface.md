@@ -52,7 +52,7 @@ flowchart TD
 | Surface | Source | Size (51 items) | Job |
 |---|---|---|---|
 | `/llms.txt` | `src/pages/llms.txt.ts` | 20 KB, limit 30 KB | The index. What the catalog is, how to use the file, which tools are live, then one line per published item linking its card |
-| `/themes/<slug>.md`, `/components/<slug>.md`, `/assets/<slug>.md` | `src/lib/itemCard.ts` | 1.9 to 7.5 KB each (theme cards 2.7 to 5.0 KB with 3 of 26 carrying What is inside; re-measure after the backfill) | The card. One item: its files in reading order with size and token estimate, photographs and their licence, how to get the files, how to use them |
+| `/themes/<slug>.md`, `/components/<slug>.md`, `/assets/<slug>.md` | `src/lib/itemCard.ts` | 1.9 to 7.5 KB each (theme cards 3.1 to 5.5 KB; their What is inside sections run 400 to 545 bytes, median 475) | The card. One item: its files in reading order with size and token estimate, photographs and their licence, how to get the files, how to use them |
 | `/registry.json` 1.4 | `src/pages/registry.json.ts` | 147 KB | Every published item with absolute URLs, `bytes` per file and `markdown` (the card) |
 | `/planned.md` | `src/pages/planned.md.ts` | 13 KB | Every planned item, one line, for an agent that cannot run the CLI |
 | `/backlog.json` | `src/pages/backlog.json.ts` | 57 KB | The planned items as JSON, read by the CLI |
