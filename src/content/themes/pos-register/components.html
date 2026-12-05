@@ -1,0 +1,4317 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components: Tillroll register</title>
+  <meta name="description" content="The parts of the Tillroll register at Saga Seed Flowers, each in the state it is used in: the big button, tiles, ticket, keypad, payment, receipt, dialogs, cash count and the phone layout.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700&family=Overpass+Mono:wght@400;600&display=swap">
+  <style>
+/* The register's own stylesheet, copied from index.html so every specimen below renders exactly as it does there. */
+
+    /* ==========================================================================
+       1. Design Tokens
+       ========================================================================== */
+    :root {
+      /* Palette */
+      --ground: #F5F5F2;
+      --on-ground: #14170F;
+      --surface: #FFFFFF;
+      --on-surface: #14170F;
+      --surface-2: #ECECE6;
+      --on-surface-2: #14170F;
+      --ink: #14170F;
+      --ink-2: #474B41;
+      --ink-3: #62665B;
+      --ink-hover: #2A2E24; /* ink variant of the big button under the pointer; white on it is 13.9:1 */
+      --on-ink: #FFFFFF;
+      --line: #DCDCD5;
+      --line-strong: #7D8176;
+      --accent: #C8E03A;
+      --accent-press: #B4CC2B;
+      --on-accent: #14170F;
+      --positive: #1A6B39;
+      --positive-tint: #E3F0E6;
+      --on-positive-tint: #1A6B39;
+      --negative: #B3261E;
+      --negative-tint: #FBE9E7;
+      --on-negative-tint: #B3261E;
+      --warning: #835000;
+      --warning-tint: #FAEFDA;
+      --on-warning-tint: #835000;
+
+      /* Typography */
+      --font-sans: 'Overpass', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'Overpass Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+      /* Radii */
+      --radius-receipt: 2px;
+      --radius-control: 8px;
+      --radius-tile: 10px;
+      --radius-dialog: 14px;
+      --radius-chip: 999px;
+
+      /* Space (8px grid) */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --grid-gap: 12px;
+      --pane-pad: 20px;
+      --pane-pad-mobile: 12px;
+
+      /* Layout dimensions */
+      --status-h: 56px;
+      --ticket-w: 420px;
+      --ticket-w-compact: 380px;
+      --orders-preview-w: 400px;
+      --touch-min: 48px;
+      --key-h: 52px;
+      --charge-h: 60px;
+      --receipt-w: 320px;
+
+      /* Shadows (receipt slip and dialogs only) */
+      --shadow-paper: 0 1px 2px rgba(20, 23, 15, 0.06), 0 12px 32px -12px rgba(20, 23, 15, 0.22);
+      --shadow-dialog: 0 2px 6px rgba(20, 23, 15, 0.08), 0 24px 48px -16px rgba(20, 23, 15, 0.28);
+
+      /* Motion */
+      --dur-press: 80ms;
+      --dur-pane: 160ms;
+      --dur-flash: 400ms;
+      --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      /* Focus */
+      --focus-width: 2px;
+      --focus-offset: 2px;
+    }
+
+    /* ==========================================================================
+       2. Reset & Base
+       ========================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow: hidden;
+    }
+
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    h1, h2, h3, p, ul, ol, dl, dd, dt {
+      margin: 0;
+    }
+
+    ul, ol {
+      list-style: none;
+      padding: 0;
+    }
+
+    :focus-visible {
+      outline: var(--focus-width) solid var(--ink);
+      outline-offset: var(--focus-offset);
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mid-dot {
+      display: inline-block;
+      padding: 0 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 200;
+      padding: 10px 16px;
+      border-radius: var(--radius-control);
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transform: translateY(-200%);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       3. App Shell & Status Bar
+       ========================================================================== */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--ground);
+    }
+
+    .status-bar {
+      flex: 0 0 var(--status-h);
+      height: var(--status-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 0 var(--pane-pad);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-4);
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 20;
+    }
+
+    .status-bar__left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .brand__mark {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand__name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1;
+    }
+
+    .status-bar__sep {
+      width: 1px;
+      height: 18px;
+      background: var(--line);
+      flex-shrink: 0;
+    }
+
+    .status-bar__shop {
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .screen-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 0 2px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      height: 44px;
+    }
+
+    .screen-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--touch-min);
+      padding: 0 16px;
+      border: 6px solid transparent;
+      background-clip: padding-box;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: background-color var(--dur-pane) var(--ease-out), color var(--dur-pane) var(--ease-out);
+    }
+
+    .screen-tab:hover:not([aria-selected="true"]) {
+      color: var(--ink);
+    }
+
+    .screen-tab[aria-selected="true"] {
+      background-color: var(--ink);
+      color: var(--on-ink);
+    }
+
+    .screen-tab:focus-visible {
+      outline-offset: -3px;
+    }
+
+    .status-bar__right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .status-bar__cashier {
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: var(--radius-chip);
+      background: var(--positive-tint);
+      color: var(--on-positive-tint);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+
+    .online-pill__dot {
+      width: 7px;
+      height: 7px;
+      border-radius: var(--radius-chip);
+      background: var(--positive);
+      flex-shrink: 0;
+    }
+
+    .status-bar__clock {
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Main workspace */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen {
+      height: 100%;
+      width: 100%;
+      animation: pane-in var(--dur-pane) var(--ease-out);
+    }
+
+    .screen[hidden] {
+      display: none;
+    }
+
+    @keyframes pane-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ==========================================================================
+       4. Register Screen (Left Catalog + Right Ticket)
+       ========================================================================== */
+    .register-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--ticket-w);
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Left pane: Catalog */
+    .catalog-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--ground);
+      padding: var(--space-4) var(--pane-pad) 0;
+    }
+
+    .catalog-toolbar {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: var(--space-3);
+    }
+
+    .search-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .search-field__icon {
+      position: absolute;
+      left: 14px;
+      width: 18px;
+      height: 18px;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .search-field__input {
+      width: 100%;
+      height: var(--touch-min);
+      padding: 0 48px 0 42px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .search-field__input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .search-field__input:hover {
+      border-color: var(--ink);
+    }
+
+    .search-field__clear {
+      position: absolute;
+      right: 0;
+      width: var(--touch-min);
+      height: var(--touch-min);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-2);
+      border-radius: var(--radius-control);
+    }
+
+    .search-field__clear:hover {
+      color: var(--ink);
+    }
+
+    .search-field__clear[hidden] {
+      display: none;
+    }
+
+    .chip-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: var(--touch-min);
+      padding: 0 16px;
+      border: 4px solid transparent;
+      background-clip: padding-box;
+      border-radius: var(--radius-chip);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      background-color: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+      transition: background-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out);
+    }
+
+    .chip:hover:not([aria-pressed="true"]) {
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    .chip[aria-pressed="true"] {
+      background-color: var(--ink);
+      color: var(--on-ink);
+      box-shadow: none;
+      font-weight: 600;
+    }
+
+    .chip:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .chip__count {
+      font-size: 12px;
+      opacity: 0.78;
+    }
+
+    .catalog-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 2px var(--space-5);
+      margin: 0 -2px;
+    }
+
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--grid-gap);
+      align-items: stretch;
+    }
+
+    .tile-section-label {
+      margin: var(--space-4) 0 var(--space-2);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+
+    .tile-grid--sundries {
+      align-items: stretch;
+    }
+
+    /* Product, shortcut and sundry tiles */
+    .tile {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-tile);
+      text-align: left;
+      overflow: hidden;
+      transition: transform var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out);
+    }
+
+    .tile:hover {
+      border-color: var(--ink);
+    }
+
+    .tile:active {
+      transform: scale(0.98);
+    }
+
+    .tile__media {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+      border-radius: calc(var(--radius-tile) - 1px) calc(var(--radius-tile) - 1px) 0 0;
+    }
+
+    .tile__img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: var(--surface-2);
+    }
+
+    .tile__shortcut-media {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-2);
+      border-radius: calc(var(--radius-tile) - 1px) calc(var(--radius-tile) - 1px) 0 0;
+    }
+
+    .tile__shortcut-media svg {
+      width: 40px;
+      height: 40px;
+    }
+
+    .tile__body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 9px 10px 10px;
+    }
+
+    .tile--sundry .tile__body {
+      padding: 10px;
+      gap: 8px;
+    }
+
+    .tile__swatch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 28px;
+    }
+
+    .tile__swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid rgba(20, 23, 15, 0.18);
+      flex-shrink: 0;
+    }
+
+    .tile__name {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.6em;
+    }
+
+    .tile__foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 22px;
+    }
+
+    .tile__price {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .tile__price-unit {
+      font-weight: 400;
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+
+    .tile__price--open {
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    .tile__badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: var(--radius-chip);
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .tile__badge[hidden] {
+      display: none;
+    }
+
+    .catalog-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-3);
+      padding: 64px var(--space-5);
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-tile);
+    }
+
+    .catalog-empty__text {
+      font-size: 15px;
+      color: var(--ink-2);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      min-height: var(--touch-min);
+      padding: 0 16px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--ink);
+      background: var(--ground);
+    }
+
+    .btn-ink {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      min-height: var(--touch-min);
+      padding: 0 20px;
+      background: var(--ink);
+      color: var(--on-ink);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .btn-ink:disabled {
+      background: var(--surface-2);
+      color: var(--ink-3);
+    }
+
+    /* ==========================================================================
+       5. Ticket Panel (Right Pane)
+       ========================================================================== */
+    .ticket-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--line);
+    }
+
+    .ticket-header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding: 0 var(--space-4);
+      height: 52px;
+      min-height: 52px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ticket-header__title {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+
+    .ticket-header__no {
+      white-space: nowrap;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .ticket-header__count {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    .icon-btn {
+      width: var(--touch-min);
+      height: var(--touch-min);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-control);
+      color: var(--ink-2);
+      margin-right: -8px;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .ticket-slot {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
+      padding: 0 var(--space-4);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ticket-pane--readonly .ticket-slot {
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    .ticket-pane--readonly #ticket-more-btn {
+      pointer-events: none;
+      opacity: 0.45;
+    }
+
+    .slot-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: var(--touch-min);
+      min-height: var(--touch-min);
+      padding: 0 10px;
+      border: 4px solid transparent;
+      background-clip: padding-box;
+      border-radius: 12px;
+      background-color: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .slot-btn:hover {
+      box-shadow: inset 0 0 0 1px var(--ink);
+      background-color: var(--ground);
+    }
+
+    .slot-btn:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .slot-btn svg {
+      width: 15px;
+      height: 15px;
+      color: var(--ink-2);
+      flex-shrink: 0;
+    }
+
+    /* Ticket lines list */
+    .ticket-lines {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 0 12px;
+      scroll-padding-bottom: 12px;
+    }
+
+    .ticket-lines--overflow {
+      box-shadow: inset 0 1px 0 var(--line), inset 0 -1px 0 var(--line);
+    }
+
+    .ticket-line {
+      position: relative;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ticket-line:last-child {
+      border-bottom: none;
+    }
+
+    .ticket-line__btn {
+      width: 100%;
+      min-height: var(--touch-min);
+      display: block;
+      text-align: left;
+      padding: 7px var(--space-4);
+      background: var(--surface);
+      transition: background-color var(--dur-press) var(--ease-out);
+    }
+
+    .ticket-line__btn:hover {
+      background: var(--ground);
+    }
+
+    .ticket-line--selected .ticket-line__btn {
+      background: var(--surface-2);
+      box-shadow: inset 3px 0 0 var(--ink);
+    }
+
+    .ticket-pane--readonly .ticket-line__btn {
+      cursor: default;
+      padding-bottom: 7px;
+    }
+
+    .ticket-pane--readonly .ticket-line__btn:hover {
+      background: var(--surface);
+    }
+
+    .ticket-pane--readonly .ticket-line--selected .ticket-line__btn {
+      background: var(--surface);
+      box-shadow: none;
+      padding-bottom: 7px;
+    }
+
+    .ticket-line--flash .ticket-line__btn {
+      animation: line-flash var(--dur-flash) var(--ease-out);
+    }
+
+    @keyframes line-flash {
+      0% { background-color: var(--line); }
+      100% { background-color: var(--surface-2); }
+    }
+
+    .ticket-line__top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+
+    .ticket-line__name {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.33;
+    }
+
+    .ticket-line__total {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ticket-line__meta {
+      margin-top: 1px;
+      font-size: 13px;
+      color: var(--ink-3);
+      line-height: 1.35;
+    }
+
+    .ticket-line__price-changed {
+      margin-top: 1px;
+      font-size: 13px;
+      color: var(--ink-3);
+      line-height: 1.35;
+    }
+
+    .ticket-line__disc {
+      margin-top: 1px;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.35;
+    }
+
+    .ticket-line__note {
+      margin-top: 3px;
+      font-size: 13px;
+      font-style: italic;
+      color: var(--ink-2);
+      line-height: 1.35;
+    }
+
+    /* "Add note" sits in the selected line's bottom right corner, under the price, so the 48px
+       finger target costs the list no height: at 1024 x 768 three full lines still show */
+    .ticket-line__note-bar {
+      position: absolute;
+      right: 8px;
+      bottom: 0;
+    }
+
+    .ticket-line--selected .ticket-line__meta,
+    .ticket-line--selected .ticket-line__price-changed,
+    .ticket-line--selected .ticket-line__disc,
+    .ticket-line--selected .ticket-line__note,
+    .ticket-line--selected .ticket-line__warn {
+      padding-right: 84px;
+    }
+
+    .ticket-line__note-trigger {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: flex-end;
+      min-height: var(--touch-min); /* a finger target on the tablet, though it reads as a text link */
+      padding: 0 8px 8px;
+      line-height: 17px;
+      text-decoration: underline;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 3px;
+    }
+
+    .ticket-line__note-trigger:hover {
+      color: var(--ink);
+      text-decoration-color: currentColor;
+    }
+
+    .ticket-line__note-trigger:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .ticket-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: var(--space-6);
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 14px;
+    }
+
+    /* Ticket totals */
+    .ticket-totals {
+      flex: 0 0 auto;
+      padding: 6px var(--space-4);
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .total-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      min-height: 24px;
+      font-size: 15px;
+      color: var(--ink-2);
+      line-height: 1.25;
+    }
+
+    .total-row--main {
+      margin-top: 2px;
+      padding-top: 2px;
+      min-height: 36px;
+      border-top: 1px solid var(--line);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+    }
+
+    .total-row--gst {
+      min-height: 18px;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .ticket-error {
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--negative);
+      line-height: 1.3;
+    }
+
+    /* Keypad */
+    .keypad {
+      flex: 0 0 auto;
+      padding: 8px var(--space-4) 6px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .keypad[hidden] {
+      display: none;
+    }
+
+    .key {
+      height: var(--key-h);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-control);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1;
+      transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-press) var(--ease-out);
+    }
+
+    .key:hover {
+      border-color: var(--line-strong);
+    }
+
+    .key:active {
+      transform: scale(0.98);
+    }
+
+    .key--mode {
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+    }
+
+    .key--mode[aria-pressed="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--on-ink);
+    }
+
+    .key--action {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    /* Charge CTA (the only chartreuse element in the app) */
+    .ticket-charge-wrap {
+      flex: 0 0 auto;
+      padding: 2px var(--space-4) 10px;
+    }
+
+    .charge-btn {
+      width: 100%;
+      height: var(--charge-h);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-control);
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      transition: background-color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out);
+    }
+
+    /* Accent hover and press apply only to the accent variant, never to the ink "New sale" state:
+       the ink variant keeps white text, which would be 1.48:1 on chartreuse. */
+    .charge-btn:not(.charge-btn--ink):hover:not(:disabled):not([aria-disabled="true"]) {
+      background: var(--accent-press);
+    }
+
+    .charge-btn:not(.charge-btn--ink):active:not(:disabled):not([aria-disabled="true"]) {
+      background: var(--accent-press);
+      transform: scale(0.99);
+    }
+
+    .charge-btn:disabled,
+    .charge-btn[aria-disabled="true"] {
+      background: var(--surface-2);
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .charge-btn--ink {
+      background: var(--ink);
+      color: var(--on-ink);
+    }
+
+    .charge-btn--ink:hover:not(:disabled) {
+      background: var(--ink-hover);
+    }
+
+    .charge-btn--ink:active:not(:disabled) {
+      background: var(--ink);
+      transform: scale(0.99);
+    }
+
+    /* ==========================================================================
+       5b. Payment & Post-Payment Receipt Views (Left Pane of Register)
+       ========================================================================== */
+    .catalog-pane[hidden],
+    .payment-pane[hidden],
+    .receipt-complete-pane[hidden] {
+      display: none;
+    }
+
+    .payment-pane,
+    .receipt-complete-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      overflow-y: auto;
+      background: var(--ground);
+      padding: var(--space-4) var(--pane-pad) var(--space-5);
+      animation: pane-in var(--dur-pane) var(--ease-out);
+    }
+
+    .payment-inner {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    /* the script's part of the pane joins the column as if it were written inline */
+    .payment-body {
+      display: contents;
+    }
+
+    .payment-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .tender-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    .tender-radio {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 56px;
+      padding: 0 16px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out);
+    }
+
+    .tender-radio svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .tender-radio:hover:not([aria-checked="true"]) {
+      border-color: var(--ink);
+    }
+
+    .tender-radio[aria-checked="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--on-ink);
+    }
+
+    .payment-amounts {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-tile);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .payment-amounts__row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      font-size: 15px;
+      color: var(--ink-2);
+    }
+
+    .payment-amounts__due {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .payment-figure {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .payment-cash-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-tile);
+      padding: 16px 18px;
+    }
+
+    .payment-cash-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 264px;
+      gap: var(--space-5);
+      align-items: start;
+    }
+
+    .payment-cash-left {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+
+    .money-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .money-input-prefix {
+      position: absolute;
+      left: 14px;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .cash-input {
+      width: 100%;
+      height: 52px;
+      padding: 0 14px 0 32px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .cash-input:hover {
+      border-color: var(--ink);
+    }
+
+    .quick-cash-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+
+    .quick-cash-btn {
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out);
+    }
+
+    .quick-cash-btn:hover {
+      border-color: var(--ink);
+      background: var(--ground);
+    }
+
+    .quick-cash-btn--active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--on-ink);
+    }
+
+    .quick-cash-btn--active:hover {
+      background: var(--ink);
+    }
+
+    .payment-result {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 12px 14px;
+      border-radius: var(--radius-control);
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .payment-result--positive {
+      background: var(--positive-tint);
+      color: var(--positive);
+    }
+
+    .payment-result--negative {
+      background: var(--negative-tint);
+      color: var(--negative);
+    }
+
+    .payment-result--neutral {
+      background: var(--ground);
+      color: var(--ink-2);
+    }
+
+    .mini-keypad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mini-keypad .key {
+      height: var(--key-h);
+      min-height: var(--touch-min);
+    }
+
+    .mini-keypad .key--span-row {
+      grid-row: span 2;
+      height: auto;
+    }
+
+    .mini-keypad .key--span-col {
+      grid-column: span 2;
+    }
+
+    .payment-confirm-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-tile);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .payment-confirm-card__msg {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .switch-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      width: 100%;
+      min-height: 56px;
+      padding: 0 16px;
+      background: var(--ground);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: left;
+      transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out);
+    }
+
+    .switch-control:hover {
+      border-color: var(--ink);
+    }
+
+    .switch-control[aria-checked="true"] {
+      background: var(--positive-tint);
+      border-color: var(--positive);
+      color: var(--ink);
+    }
+
+    .switch-track {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: var(--radius-chip);
+      background: var(--line-strong);
+      flex-shrink: 0;
+      transition: background-color var(--dur-pane) var(--ease-out);
+    }
+
+    .switch-control[aria-checked="true"] .switch-track {
+      background: var(--ink);
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: var(--radius-chip);
+      background: var(--surface);
+      transition: transform var(--dur-pane) var(--ease-out);
+    }
+
+    .switch-control[aria-checked="true"] .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Post-payment receipt pane */
+    .receipt-complete-inner {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .receipt-banner {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 12px 16px;
+      background: var(--positive-tint);
+      color: var(--on-positive-tint);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .receipt-banner__sub {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .receipt-post-actions {
+      width: 100%;
+      max-width: var(--receipt-w);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .receipt-print-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .receipt-print-row .btn-secondary {
+      flex: 0 0 auto;
+    }
+
+    .receipt-status-msg {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--positive);
+    }
+
+    .email-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .email-form__row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .email-form__input {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: var(--touch-min);
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .email-form__input:hover {
+      border-color: var(--ink);
+    }
+
+    .email-form__input[aria-invalid="true"] {
+      border-color: var(--negative);
+    }
+
+    .field-error {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--negative);
+    }
+
+    .field-error[hidden] {
+      display: none;
+    }
+
+    .field-success {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--positive);
+    }
+
+    .field-success[hidden] {
+      display: none;
+    }
+
+    /* ==========================================================================
+       5c. Modal Dialog & Undo Toast
+       ========================================================================== */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(20, 23, 15, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+    }
+
+    .dialog {
+      width: min(440px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: var(--radius-dialog);
+      box-shadow: var(--shadow-dialog);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dialog__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 12px var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog__title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .dialog__body {
+      padding: var(--space-4) var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .dialog-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .dialog-input {
+      width: 100%;
+      height: var(--touch-min);
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .dialog-input:hover {
+      border-color: var(--ink);
+    }
+
+    .dialog-input[aria-invalid="true"] {
+      border-color: var(--negative);
+    }
+
+    .dialog-input--money {
+      padding-left: 30px;
+      font-size: 18px;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .dialog__foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      padding: 12px var(--space-5);
+      border-top: 1px solid var(--line);
+    }
+
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    .toast-wrap[hidden] {
+      display: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: 0 8px 0 16px;
+      min-height: var(--touch-min);
+      background: var(--ink);
+      color: var(--on-ink);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-dialog);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .toast__undo {
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--on-ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .toast__undo:focus-visible {
+      outline-color: var(--on-ink);
+    }
+
+    /* ==========================================================================
+       6. Orders Screen
+       ========================================================================== */
+    .orders-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--orders-preview-w);
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .orders-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      padding: var(--pane-pad);
+      gap: var(--space-3);
+      background: var(--ground);
+    }
+
+    .screen-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .screen-head__title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .screen-head__sub {
+      font-size: 13px;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+
+    .orders-controls {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .orders-search {
+      width: 260px;
+      max-width: 100%;
+    }
+
+    .orders-table-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-tile);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .data-table th.is-right,
+    .data-table td.is-right {
+      text-align: right;
+    }
+
+    .order-row {
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      transition: background-color var(--dur-press) var(--ease-out);
+    }
+
+    .order-row:last-child {
+      border-bottom: none;
+    }
+
+    .order-row:hover {
+      background: var(--ground);
+    }
+
+    .order-row[aria-selected="true"] {
+      background: var(--surface-2);
+    }
+
+    .order-row[aria-selected="true"] td:first-child {
+      box-shadow: inset 3px 0 0 var(--ink);
+    }
+
+    .order-row:focus-visible {
+      outline: var(--focus-width) solid var(--ink);
+      outline-offset: -2px;
+    }
+
+    .order-row td {
+      padding: 12px 14px;
+      vertical-align: middle;
+    }
+
+    .order-no {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .order-refund-tag {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--negative);
+    }
+
+    .order-customer {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .order-customer--walkin {
+      color: var(--ink-3);
+      font-weight: 400;
+    }
+
+    .order-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .order-items {
+      max-width: 240px;
+      color: var(--ink-2);
+    }
+
+    .order-items__names {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tender-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-chip);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .tender-badge svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .order-total {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .order-total--negative {
+      color: var(--negative);
+    }
+
+    /* Receipt preview pane */
+    .receipt-pane {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: var(--pane-pad);
+      gap: var(--space-4);
+      background: var(--ground);
+      border-left: 1px solid var(--line);
+    }
+
+    .receipt-pane__head {
+      width: 100%;
+      max-width: var(--receipt-w);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+
+    .receipt-slip {
+      width: 100%;
+      max-width: var(--receipt-w);
+      background: var(--surface);
+      border-radius: var(--radius-receipt);
+      box-shadow: var(--shadow-paper);
+      padding: 22px 18px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .receipt-slip__shop {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .receipt-slip__shop-name {
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .receipt-slip__row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .receipt-slip__sub {
+      padding-left: 12px;
+      color: var(--ink-2);
+    }
+
+    .receipt-slip__rule {
+      border: none;
+      border-top: 1px dashed var(--line-strong);
+      margin: 10px 0;
+    }
+
+    .receipt-slip__total {
+      font-weight: 600;
+    }
+
+    .receipt-slip__refund {
+      color: var(--negative);
+      font-weight: 600;
+    }
+
+    .receipt-slip__footer {
+      text-align: center;
+      color: var(--ink-2);
+      margin-top: 4px;
+    }
+
+    .receipt-slip__domain {
+      margin-top: 6px;
+      color: var(--ink-3);
+    }
+
+    .receipt-actions {
+      width: 100%;
+      max-width: var(--receipt-w);
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    .receipt-actions .btn-secondary {
+      flex: 1 1 auto;
+    }
+
+    /* ==========================================================================
+       7. Shift Screen
+       ========================================================================== */
+    .shift-layout {
+      height: 100%;
+      width: 100%;
+      overflow-y: auto;
+      padding: var(--pane-pad);
+      background: var(--ground);
+    }
+
+    .shift-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .shift-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--radius-chip);
+      background: var(--positive-tint);
+      color: var(--on-positive-tint);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .shift-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      gap: var(--space-5);
+      align-items: start;
+    }
+
+    .shift-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      min-width: 0;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-tile);
+      padding: 18px 20px;
+    }
+
+    .panel-card__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+
+    .panel-card__title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .panel-card__meta {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    /* Summary list */
+    .summary-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .summary-row:first-child {
+      padding-top: 0;
+    }
+
+    .summary-row__label {
+      color: var(--ink-2);
+    }
+
+    .summary-row__val {
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .summary-row--strong .summary-row__label {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .summary-row--strong .summary-row__val {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .summary-row__val--negative {
+      color: var(--negative);
+    }
+
+    .summary-row__hint {
+      font-weight: 400;
+      color: var(--ink-3);
+      font-size: 13px;
+      margin-right: 6px;
+    }
+
+    /* Category bars */
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cat-row__top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+
+    .cat-row__name {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .cat-row__nums {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .cat-row__pct {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .cat-row__amt {
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 72px;
+      text-align: right;
+    }
+
+    .cat-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .cat-bar__fill {
+      height: 100%;
+      background: var(--ink);
+      border-radius: 3px;
+    }
+
+    /* Closing table */
+    .closing-table-wrap {
+      overflow-x: auto;
+    }
+
+    .closing-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+
+    .closing-table th {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-3);
+      padding: 0 10px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .closing-table th:first-child,
+    .closing-table td:first-child {
+      padding-left: 0;
+    }
+
+    .closing-table th:last-child,
+    .closing-table td:last-child {
+      padding-right: 0;
+    }
+
+    .closing-table th.is-right,
+    .closing-table td.is-right {
+      text-align: right;
+    }
+
+    .closing-table td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    .closing-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .closing-method-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--ink);
+      min-height: var(--touch-min);
+      padding: 4px 6px 4px 0;
+      border-radius: 6px;
+    }
+
+    .closing-method-btn svg {
+      width: 16px;
+      height: 16px;
+      color: var(--ink-2);
+    }
+
+    .closing-chevron {
+      transition: transform var(--dur-pane) var(--ease-out);
+    }
+
+    .closing-method-btn[aria-expanded="false"] .closing-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .closing-method {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .closing-method svg {
+      width: 16px;
+      height: 16px;
+      color: var(--ink-2);
+    }
+
+    .closing-subrow td {
+      padding: 6px 10px;
+      font-size: 14px;
+      color: var(--ink-2);
+      border-bottom: none;
+      background: var(--ground);
+    }
+
+    .closing-subrow--first td {
+      padding-top: 10px;
+    }
+
+    .closing-subrow--last td {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .closing-subrow__indent {
+      display: inline-flex;
+      align-items: center;
+      padding-left: 16px;
+      margin-left: 8px;
+      border-left: 2px solid var(--line-strong);
+    }
+
+    .closing-muted {
+      color: var(--ink-3);
+      font-size: 14px;
+    }
+
+    /* Cash denomination count */
+    .denom-section {
+      margin-top: var(--space-4);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--line);
+    }
+
+    .denom-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+
+    .denom-head__title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .denom-head__hint {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .denom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      justify-content: start;
+      gap: 8px 36px;
+    }
+
+    .denom-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .denom-row {
+      display: grid;
+      grid-template-columns: 44px 96px 76px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .denom-row__label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .denom-row__input {
+      height: var(--touch-min);
+      width: 96px;
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      text-align: right;
+      color: var(--ink);
+    }
+
+    .denom-row__input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .denom-row__input:hover {
+      border-color: var(--ink);
+    }
+
+    .denom-row__amt {
+      font-size: 14px;
+      color: var(--ink-3);
+      text-align: right;
+    }
+
+    .closing-footer {
+      margin-top: var(--space-4);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .closing-totals {
+      display: flex;
+      align-items: center;
+      gap: var(--space-5);
+      flex-wrap: wrap;
+    }
+
+    .closing-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .closing-metric__label {
+      font-size: 12px;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+
+    .closing-metric__value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .diff-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-chip);
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+
+    .diff-chip--positive {
+      background: var(--positive-tint);
+      color: var(--on-positive-tint);
+    }
+
+    .diff-chip--negative {
+      background: var(--negative-tint);
+      color: var(--on-negative-tint);
+    }
+
+    .diff-chip--warning {
+      background: var(--warning-tint);
+      color: var(--on-warning-tint);
+    }
+
+    .denom-row__input:disabled {
+      background: var(--surface-2);
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .shift-status-pill--closed {
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+
+    .shift-closed-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+      padding: 10px 10px 10px var(--space-4);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-tile);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .shift-closed-banner[hidden] {
+      display: none;
+    }
+
+    /* A closed shift locks the register: the layout underneath goes inert and dims, and this
+       notice sits over it with the way back. The card is sticky so a phone, where the page
+       scrolls, still sees it. */
+    #panel-register {
+      position: relative;
+    }
+
+    .register-lock {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: min(160px, 18vh) var(--space-4) var(--space-4);
+      background: rgba(245, 245, 242, 0.72);
+    }
+
+    .register-lock[hidden] {
+      display: none;
+    }
+
+    .register-lock__card {
+      position: sticky;
+      top: 88px;
+      width: min(100%, 380px);
+      padding: var(--space-6);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-tile);
+      box-shadow: var(--shadow-dialog);
+      color: var(--ink);
+    }
+
+    .register-lock__title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .register-lock__text {
+      margin: 0 0 var(--space-4);
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-2);
+    }
+
+    .register-layout.is-locked {
+      filter: grayscale(0.6);
+    }
+
+    .online-pill.is-closed {
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+
+    .online-pill.is-closed .online-pill__dot {
+      background: var(--ink-3);
+    }
+
+    .shift-who {
+      display: none;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    /* ==========================================================================
+       7b. Round 3: ticket menu, parked tickets, line notes, customer and
+           delivery slot, charge reason, delivery and customer dialogs
+       ========================================================================== */
+    .ticket-header__actions {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .parked-btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      border: 4px solid transparent;
+      background-clip: padding-box;
+      border-radius: var(--radius-chip);
+      background-color: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .parked-btn:hover {
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    .parked-btn[hidden],
+    .sheet-close[hidden] {
+      display: none;
+    }
+
+    .menu {
+      position: absolute;
+      top: calc(100% + 2px);
+      right: -8px;
+      z-index: 30;
+      min-width: 200px;
+      padding: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-dialog);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .menu[hidden] {
+      display: none;
+    }
+
+    .menu__item {
+      display: flex;
+      align-items: center;
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 500;
+      text-align: left;
+      color: var(--ink);
+    }
+
+    .menu__item:hover:not([aria-disabled="true"]),
+    .menu__item:focus-visible {
+      background: var(--surface-2);
+    }
+
+    .menu__item:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .menu__item[aria-disabled="true"] {
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .menu__item--danger:not([aria-disabled="true"]) {
+      color: var(--negative);
+    }
+
+    .ticket-line__warn {
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--warning);
+      line-height: 1.35;
+    }
+
+    .note-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 4px var(--space-4) 10px;
+      background: var(--surface-2);
+      box-shadow: inset 3px 0 0 var(--ink);
+    }
+
+    .note-form__row {
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    .note-form__row .dialog-input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .note-form__row .btn-secondary,
+    .note-form__row .btn-ink {
+      flex: 0 0 auto;
+      padding: 0 14px;
+    }
+
+    .slot-filled {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      min-height: var(--touch-min);
+      grid-column: 1 / -1;
+    }
+
+    .slot-filled__text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink-2);
+    }
+
+    .slot-filled__main {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .slot-filled__sub {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-filled + .slot-filled {
+      border-top: 1px solid var(--line);
+    }
+
+    .text-btn {
+      flex: 0 0 auto;
+      min-height: var(--touch-min);
+      min-width: var(--touch-min);
+      padding: 0 10px;
+      border-radius: var(--radius-control);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .text-btn:hover {
+      color: var(--ink);
+      background: var(--surface-2);
+    }
+
+    .charge-reason {
+      margin: 6px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--warning);
+      text-align: center;
+    }
+
+    .charge-reason[hidden] {
+      display: none;
+    }
+
+    select.dialog-input {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 40px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23474B41' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      font: inherit;
+      font-size: 15px;
+    }
+
+    .dialog-fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dialog-fieldset legend {
+      padding: 0;
+      margin-bottom: 4px;
+    }
+
+    .slot-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-2);
+    }
+
+    .slot-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .slot-option:has(input:checked) {
+      border-color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    .slot-option:has(input:disabled) {
+      color: var(--ink-3);
+      background: var(--surface-2);
+      cursor: not-allowed;
+    }
+
+    .slot-option input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .dialog-hint {
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.4;
+    }
+
+    .customer-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      overflow: hidden;
+    }
+
+    .customer-option {
+      width: 100%;
+      min-height: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 1px;
+      padding: 8px 14px;
+      text-align: left;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .customer-list > li:last-child .customer-option {
+      border-bottom: none;
+    }
+
+    .customer-option:hover {
+      background: var(--ground);
+    }
+
+    .customer-option:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .customer-option__name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .customer-option__meta {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .customer-empty {
+      padding: 14px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    .dialog--wide {
+      width: min(520px, 100%);
+    }
+
+    .dialog__foot--split {
+      justify-content: space-between;
+    }
+
+    .confirm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .confirm-table th,
+    .confirm-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+    }
+
+    .confirm-table th:first-child,
+    .confirm-table td:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+
+    .confirm-table th:last-child,
+    .confirm-table td:last-child {
+      padding-right: 0;
+    }
+
+    .confirm-table thead th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+
+    .confirm-table .is-negative {
+      color: var(--negative);
+      font-weight: 600;
+    }
+
+    .confirm-table .is-warning {
+      color: var(--warning);
+      font-weight: 600;
+    }
+
+    .dialog .receipt-slip {
+      margin: 0 auto;
+      box-shadow: none;
+      border: 1px solid var(--line);
+    }
+
+    .btn-danger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--touch-min);
+      padding: 0 20px;
+      background: var(--negative);
+      color: var(--on-ink);
+      border-radius: var(--radius-control);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .btn-ink[hidden],
+    .btn-danger[hidden] {
+      display: none;
+    }
+
+    .btn-secondary svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .slot-btn--wide {
+      grid-column: 1 / -1;
+    }
+
+    .ticket-slot:empty {
+      display: none;
+    }
+
+    /* Phone bottom bar (hidden on wide screens) */
+    .phone-bar,
+    .phone-bar[hidden] {
+      display: none;
+    }
+
+    /* ==========================================================================
+       8. Responsive Breakpoints (1024px & below 900px overflow safety)
+       ========================================================================== */
+    @media (max-width: 1199px) {
+      :root {
+        --ticket-w: var(--ticket-w-compact);
+        --orders-preview-w: 360px;
+        --pane-pad: 16px;
+      }
+
+      .status-bar {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: var(--space-3);
+      }
+
+      .tile-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .shift-grid {
+        grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+        gap: var(--space-4);
+      }
+    }
+
+    @media (max-width: 959px) {
+      .status-bar__cashier {
+        display: none;
+      }
+    }
+
+    @media (max-height: 820px) {
+      :root {
+        --key-h: 48px;
+        --charge-h: 56px;
+      }
+
+      .ticket-totals {
+        padding: 4px var(--space-4) 5px;
+      }
+
+      .keypad {
+        padding: 6px var(--space-4) 6px;
+      }
+
+      .ticket-charge-wrap {
+        padding: 2px var(--space-4) 8px;
+      }
+    }
+
+    @media (max-width: 899px) {
+      /* the document scrolls, not body: with body as its own 100% scroller the page
+         cannot be measured, captured whole, or let a phone's address bar collapse */
+      html,
+      body {
+        height: auto;
+        overflow: visible;
+      }
+
+      .app {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+      }
+
+      .workspace,
+      .screen {
+        height: auto;
+        overflow: visible;
+      }
+
+      .status-bar {
+        padding: 0 var(--pane-pad-mobile);
+        grid-template-columns: auto 1fr auto;
+        gap: var(--space-2);
+      }
+
+      .status-bar__sep,
+      .status-bar__shop,
+      .online-pill {
+        display: none;
+      }
+
+      .register-layout,
+      .orders-layout,
+      .shift-grid {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        overflow: visible;
+      }
+
+      .catalog-pane,
+      .orders-pane,
+      .shift-layout {
+        padding: var(--pane-pad-mobile);
+      }
+
+      .tile-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .ticket-pane {
+        border-left: none;
+        border-top: 1px solid var(--line);
+        height: auto;
+      }
+
+      .receipt-pane {
+        border-left: none;
+        border-top: 1px solid var(--line);
+      }
+
+      .denom-grid {
+        grid-template-columns: auto;
+      }
+
+      .payment-cash-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .payment-pane,
+      .receipt-complete-pane {
+        padding: var(--pane-pad-mobile);
+      }
+
+      /* The ticket leaves the side: a bottom bar, and a full-height sheet on demand */
+      .ticket-pane {
+        display: none;
+      }
+
+      .ticket-pane.ticket-pane--sheet {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        height: 100dvh;
+        border: 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        animation: sheet-in var(--dur-pane) var(--ease-out);
+      }
+
+      @keyframes sheet-in {
+        from { transform: translateY(24px); opacity: 0; }
+        to { transform: none; opacity: 1; }
+      }
+
+      html.is-sheet-open,
+      html.is-sheet-open body {
+        overflow: hidden;
+      }
+
+      .app--with-bar {
+        padding-bottom: calc(72px + env(safe-area-inset-bottom));
+      }
+
+      .phone-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 72px;
+        padding: 8px var(--pane-pad-mobile) calc(8px + env(safe-area-inset-bottom));
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+      }
+
+      .phone-bar[hidden] {
+        display: none;
+      }
+
+      .phone-bar__ticket {
+        flex: 0 1 auto;
+        min-width: 0;
+        min-height: 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1px;
+        padding: 0 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        text-align: left;
+      }
+
+      .phone-bar__ticket:hover {
+        border-color: var(--ink);
+      }
+
+      .phone-bar__label {
+        font-size: 13px;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+
+      .phone-bar__total {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+
+      .phone-bar__total--reason {
+        font-size: 13px;
+        color: var(--warning);
+        white-space: normal;
+        line-height: 1.25;
+      }
+
+      .charge-btn--bar {
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+        height: 56px;
+        padding: 0 10px;
+        font-size: 16px;
+        line-height: 1.15;
+        white-space: normal;
+        text-align: center;
+      }
+
+      .toast-wrap {
+        bottom: calc(84px + env(safe-area-inset-bottom));
+      }
+
+      .shift-who {
+        display: inline-flex;
+      }
+
+      .shift-who .online-pill {
+        display: inline-flex;
+      }
+
+      /* Orders: a list of cards; the slip opens in a sheet on tap */
+      .orders-layout .receipt-pane {
+        display: none;
+      }
+
+      .orders-table-wrap {
+        overflow: visible;
+        background: transparent;
+        border: 0;
+      }
+
+      .data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+
+      .data-table,
+      .data-table tbody {
+        display: block;
+      }
+
+      .data-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+
+      .order-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+          "no time total"
+          "cust cust tender"
+          "items items items";
+        gap: 4px var(--space-3);
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-tile);
+      }
+
+      .order-row:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+
+      .order-row[aria-selected="true"] {
+        background: var(--surface);
+      }
+
+      .order-row[aria-selected="true"] td:first-child {
+        box-shadow: none;
+      }
+
+      .order-row td {
+        display: block;
+        padding: 0;
+        min-width: 0;
+      }
+
+      .oc-no { grid-area: no; }
+      .oc-time { grid-area: time; color: var(--ink-3); align-self: baseline; }
+      .oc-total { grid-area: total; }
+      .oc-cust { grid-area: cust; }
+      .oc-tender { grid-area: tender; justify-self: end; }
+      .oc-items { grid-area: items; max-width: none; }
+
+      .oc-items .order-items__names {
+        white-space: normal;
+      }
+
+      .dialog--sheet {
+        align-self: flex-end;
+        width: 100%;
+        max-height: 92dvh;
+        border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+      }
+
+      .dialog-backdrop:has(.dialog--sheet) {
+        padding: 0;
+        align-items: flex-end;
+      }
+    }
+
+    @media (max-width: 599px) {
+      .tile-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .screen-tab {
+        padding: 0 10px;
+      }
+
+      /* Status bar: mark, segmented control, time. The word and the date stay for screen readers. */
+      .brand__name,
+      .status-bar__date {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+
+      /* Category chips scroll in one row instead of wrapping */
+      .catalog-toolbar .chip-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 0 calc(-1 * var(--pane-pad-mobile));
+        padding: 0 var(--pane-pad-mobile);
+        scrollbar-width: none;
+      }
+
+      .catalog-toolbar .chip-row::-webkit-scrollbar {
+        display: none;
+      }
+
+      .catalog-toolbar .chip {
+        flex: 0 0 auto;
+      }
+
+      /* Shift: the closing table becomes stacked rows; count rows run in one column */
+      .closing-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+
+      .closing-table,
+      .closing-table tbody {
+        display: block;
+      }
+
+      .closing-table tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px var(--space-2);
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .closing-table tr:last-child {
+        border-bottom: 0;
+      }
+
+      .closing-table td,
+      .closing-table td.is-right,
+      .closing-table td:first-child,
+      .closing-table td:last-child {
+        display: block;
+        padding: 0;
+        border: 0;
+        text-align: left;
+      }
+
+      .closing-table td:first-child {
+        grid-column: 1 / -1;
+      }
+
+      .closing-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--ink-3);
+      }
+
+      /* the breakdown reads as one tinted block: the row carries the fill, not each cell */
+      .closing-table tr.closing-subrow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-2);
+        padding: 5px 10px 5px 0;
+        border-bottom: 0;
+        background: var(--ground);
+      }
+
+      .closing-table tr.closing-subrow td {
+        background: transparent;
+      }
+
+      .closing-table tr.closing-subrow--first {
+        padding-top: 10px;
+        border-radius: 8px 8px 0 0;
+      }
+
+      .closing-table tr.closing-subrow--last {
+        padding-bottom: 10px;
+        border-radius: 0 0 8px 8px;
+        margin-bottom: var(--space-2);
+      }
+
+      .panel-card__head,
+      .denom-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+
+      .closing-table tr.closing-subrow td:first-child {
+        grid-column: auto;
+      }
+
+      .closing-table tr.closing-subrow td.is-right {
+        text-align: right;
+      }
+
+      .closing-table tr.closing-subrow td:empty {
+        display: none;
+      }
+
+      .denom-row {
+        grid-template-columns: 52px minmax(0, 1fr) 84px;
+      }
+
+      .denom-row__input {
+        width: 100%;
+      }
+
+      .closing-footer .btn-ink {
+        width: 100%;
+      }
+
+      .slot-options {
+        grid-template-columns: 1fr;
+      }
+
+      .orders-search {
+        width: 100%;
+      }
+
+      .tender-group {
+        gap: 6px;
+      }
+
+      .tender-radio {
+        padding: 0 8px;
+        gap: 6px;
+        font-size: 14px;
+      }
+
+      .email-form__row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  
+  </style>
+  <style>
+    /* The sheet itself: the register locks to the window, a reference page scrolls */
+    html, body { height: auto; overflow: visible; }
+    body { background: var(--ground); }
+    .c-top { position: sticky; top: 0; z-index: 50; height: var(--status-h); display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--pane-pad); background: var(--surface); border-bottom: 1px solid var(--line); }
+    .c-top__name { font-weight: 700; font-size: 15px; }
+    .c-top__sub { color: var(--ink-3); font-size: 13px; }
+    .c-top a { margin-left: auto; display: inline-flex; align-items: center; min-height: var(--touch-min); padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+    .c-top a:hover { background: var(--surface-2); }
+    .c-main { max-width: 1280px; margin: 0 auto; padding: 32px var(--pane-pad) 96px; }
+    .c-intro h1 { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+    .c-intro p { margin-top: 8px; max-width: 70ch; color: var(--ink-2); line-height: 1.55; }
+    .c-toc { margin-top: 20px; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .c-toc a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-chip); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
+    .c-toc a:hover { background: var(--surface-2); }
+    .c-sec { margin-top: 56px; scroll-margin-top: calc(var(--status-h) + 16px); }
+    .c-sec h2 { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.015em; }
+    .c-what { margin-top: 6px; max-width: 75ch; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+    .c-row { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+    .c-spec { margin: 0; min-width: 0; max-width: 100%; }
+    .c-cap { margin-bottom: 8px; color: var(--ink-3); font-size: 12px; font-weight: 600; }
+    .c-board { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); }
+    .c-intro a { color: var(--ink); text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+    .c-narrow, .c-lines, .c-menu-stage { width: 420px; max-width: 100%; }
+    .c-btn { width: 380px; max-width: 100%; }
+    .c-btn > .ticket-charge-wrap { padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); }
+    .c-narrow > .ticket-charge-wrap, .c-narrow > .ticket-slot, .c-narrow > .ticket-header { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); }
+    .c-wide { flex: 1 1 560px; }
+    .c-sw-list { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .c-sw { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: auto auto auto; column-gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); }
+    .c-sw__chip { grid-row: 1 / 4; width: 44px; height: 44px; border-radius: var(--radius-control); border: 1px solid var(--line); }
+    .c-sw__name { font-size: 14px; font-weight: 600; }
+    .c-sw__hex { font-family: var(--font-mono); font-size: 13px; color: var(--ink-2); }
+    .c-sw__use { font-size: 13px; color: var(--ink-3); line-height: 1.4; }
+    .c-type { margin-top: 16px; display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); }
+    .c-type__row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 14px 20px; border-top: 1px solid var(--line); }
+    .c-type__row:first-child { border-top: 0; }
+    .c-type__k { color: var(--ink-3); font-size: 12px; font-weight: 600; }
+    .c-tiles { display: grid; grid-template-columns: repeat(5, 160px); gap: var(--grid-gap); align-items: start; }
+    .c-stage-ticket { width: min(420px, 100%); height: 900px; display: flex; border: 1px solid var(--line); border-radius: var(--radius-tile); overflow: hidden; }
+    .c-stage-ticket .ticket-pane { display: flex; flex: 1 1 auto; width: 100%; height: 100%; border: 0; }
+    .c-lines { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); overflow: hidden; }
+    .c-menu-stage { height: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); }
+    .c-menu-stage .ticket-header { border-radius: var(--radius-tile) var(--radius-tile) 0 0; }
+    .c-pay { background: var(--ground); border: 1px solid var(--line); border-radius: var(--radius-tile); overflow: hidden; }
+    .c-pay .payment-pane { display: block; height: auto; overflow: visible; }
+    .c-dialog { display: flex; justify-content: center; padding: 28px 16px; background: rgba(20, 23, 15, 0.42); border-radius: var(--radius-tile); }
+    .c-dialog .dialog { margin: 0; max-height: none; animation: none; }
+    .c-shift { flex: 1 1 640px; }
+    .c-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .c-phone { width: min(362px, 100%); height: 782px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); }
+    .charge-btn.is-hover:not(.charge-btn--ink):not(:disabled):not([aria-disabled="true"]) { background: var(--accent-press); }
+    .charge-btn--ink.is-hover { background: var(--ink-hover); }
+    @media (max-width: 899px) {
+      .c-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .c-type__row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .c-stage-ticket { height: 820px; }
+    }
+    /* the parked header in a phone-width column: the ticket number stays on one line and the empty count gives way */
+    .c-parked .ticket-header__no { white-space: nowrap; }
+    @media (max-width: 399px) {
+      .c-parked .ticket-header__count { display: none; }
+    }
+    .c-lock .register-lock__card { position: static; }
+  </style>
+</head>
+<body>
+  <header class="c-top">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9h6M9 13h6"/></svg>
+    <span class="c-top__name">Tillroll</span>
+    <span class="c-top__sub">Components</span>
+    <a href="index.html">Open the register</a>
+  </header>
+  <main class="c-main" id="main">
+    <div class="c-intro">
+      <h1>The register's parts, in the states they are used in</h1>
+      <p>Every specimen is the register's own markup, taken from <a href="index.html">the working page</a> at Saga Seed Flowers on Saturday 12 December at 11:42, ticket #1049. The specimens hold still; the register itself, and the phone frame at the end, are the ones to press.</p>
+      <nav class="c-toc" aria-label="Parts on this page"><a href="#c-colour">Colour</a><a href="#c-type">Type</a><a href="#c-big">Big button</a><a href="#c-tiles">Tiles</a><a href="#c-ticket">Ticket</a><a href="#c-lines">Lines and slot</a><a href="#c-menu">More menu</a><a href="#c-payment">Payment</a><a href="#c-receipt">Receipt</a><a href="#c-dialogs">Dialogs</a><a href="#c-shift">Cash count</a><a href="#c-phone">Phone</a></nav>
+    </div>
+    
+  <section class="c-sec" id="c-colour" aria-labelledby="c-colour-h">
+    <h2 id="c-colour-h">Colour</h2>
+    <p class="c-what">Warm neutrals and one chartreuse that means money moves. Chartreuse is only ever a fill behind ink text, never text, an edge or a focus ring: on white it measures 1.48:1.</p>
+    <ul class="c-sw-list"><li class="c-sw"><span class="c-sw__chip" style="background:var(--ground)"></span><span class="c-sw__name">--ground</span><span class="c-sw__hex num">#F5F5F2</span><span class="c-sw__use">Page ground behind the catalog and Shift</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--surface)"></span><span class="c-sw__name">--surface</span><span class="c-sw__hex num">#FFFFFF</span><span class="c-sw__use">Tiles, ticket, status bar, slip</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--surface-2)"></span><span class="c-sw__name">--surface-2</span><span class="c-sw__hex num">#ECECE6</span><span class="c-sw__use">Keys, selected line, action tile art</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--ink)"></span><span class="c-sw__name">--ink</span><span class="c-sw__hex num">#14170F</span><span class="c-sw__use">Text, current tab, mode, New sale</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--ink-hover)"></span><span class="c-sw__name">--ink-hover</span><span class="c-sw__hex num">#2A2E24</span><span class="c-sw__use">New sale under the pointer</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--ink-2)"></span><span class="c-sw__name">--ink-2</span><span class="c-sw__hex num">#474B41</span><span class="c-sw__use">Secondary text, tile icons</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--ink-3)"></span><span class="c-sw__name">--ink-3</span><span class="c-sw__hex num">#62665B</span><span class="c-sw__use">Captions, disabled text</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--line)"></span><span class="c-sw__name">--line</span><span class="c-sw__hex num">#DCDCD5</span><span class="c-sw__use">Hairlines that only divide</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--line-strong)"></span><span class="c-sw__name">--line-strong</span><span class="c-sw__hex num">#7D8176</span><span class="c-sw__use">Edges of tiles, inputs, chips</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--accent)"></span><span class="c-sw__name">--accent</span><span class="c-sw__hex num">#C8E03A</span><span class="c-sw__use">Fill of the one button that takes money</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--accent-press)"></span><span class="c-sw__name">--accent-press</span><span class="c-sw__hex num">#B4CC2B</span><span class="c-sw__use">That button under the pointer and pressed</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--positive)"></span><span class="c-sw__name">--positive</span><span class="c-sw__hex num">#1A6B39</span><span class="c-sw__use">Change due, Balanced, Online</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--negative)"></span><span class="c-sw__name">--negative</span><span class="c-sw__hex num">#B3261E</span><span class="c-sw__use">Refunds, Short, Clear ticket</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--warning)"></span><span class="c-sw__name">--warning</span><span class="c-sw__hex num">#835000</span><span class="c-sw__use">Over, Delivery details needed</span></li></ul>
+  </section>
+    
+  <section class="c-sec" id="c-type" aria-labelledby="c-type-h">
+    <h2 id="c-type-h">Type</h2>
+    <p class="c-what">Overpass for the register, Overpass Mono only on the printed slip. Every figure sets tabular numerals so cents line up down a column.</p>
+    <div class="c-type">
+      <div class="c-type__row"><span class="c-type__k">payment-figure 28/34 700</span><span class="num" style="font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.02em">$118.20</span></div>
+      <div class="c-type__row"><span class="c-type__k">ticket-total 22/28 700</span><span class="num" style="font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.015em">Total $118.22</span></div>
+      <div class="c-type__row"><span class="c-type__k">charge-label 20/24 700</span><span class="num" style="font-size:20px;line-height:24px;font-weight:700;letter-spacing:-0.01em">Charge $118.22</span></div>
+      <div class="c-type__row"><span class="c-type__k">line-name 15/20 500</span><span style="font-size:15px;line-height:20px;font-weight:500">Baby's breath, bunch</span></div>
+      <div class="c-type__row"><span class="c-type__k">line-detail 13/18 400</span><span class="num" style="font-size:13px;line-height:18px;color:var(--ink-3)">6 x $6.80 / stem</span></div>
+      <div class="c-type__row"><span class="c-type__k">receipt 13/20 mono</span><span class="num" style="font-family:var(--font-mono);font-size:13px;line-height:20px">TOTAL (SGD)        118.22</span></div>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-big" aria-labelledby="c-big-h">
+    <h2 id="c-big-h">The big button</h2>
+    <p class="c-what">One button at the foot of the ticket changes job with the sale. Chartreuse while it takes money, ink once the money is in. When it cannot go, it says why underneath.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">Charge, resting</figcaption><div class="c-btn"><div class="ticket-charge-wrap">
+              <button type="button" class="charge-btn num" id="charge-btn-c9" aria-describedby="charge-reason-c9" aria-disabled="false">Charge $118.22</button>
+              <p class="charge-reason" id="charge-reason-c9" hidden=""></p>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Charge, under the pointer</figcaption><div class="c-btn"><div class="ticket-charge-wrap">
+              <button type="button" class="is-hover charge-btn num" id="charge-btn-c9-hover" aria-describedby="charge-reason-c9-hover" aria-disabled="false">Charge $118.22</button>
+              <p class="charge-reason" id="charge-reason-c9-hover" hidden=""></p>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Blocked, with the reason</figcaption><div class="c-btn"><div class="ticket-charge-wrap">
+              <button type="button" class="charge-btn num" id="charge-btn-c14" aria-describedby="charge-reason-c14" aria-disabled="true" disabled="">Charge $133.22</button>
+              <p class="charge-reason" id="charge-reason-c14">Delivery details needed</p>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Complete, after $150.00 received</figcaption><div class="c-btn"><div class="ticket-charge-wrap">
+              <button type="button" class="charge-btn num" id="charge-btn-c18" aria-describedby="charge-reason-c18" aria-disabled="false">Complete cash sale $133.20</button>
+              <p class="charge-reason" id="charge-reason-c18" hidden=""></p>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">New sale, resting</figcaption><div class="c-btn"><div class="ticket-charge-wrap">
+              <button type="button" class="charge-btn num charge-btn--ink" id="charge-btn-c20" aria-describedby="charge-reason-c20" aria-disabled="false">New sale</button>
+              <p class="charge-reason" id="charge-reason-c20" hidden=""></p>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">New sale, under the pointer</figcaption><div class="c-btn"><div class="ticket-charge-wrap">
+              <button type="button" class="is-hover charge-btn num charge-btn--ink" id="charge-btn-c20-hover" aria-describedby="charge-reason-c20-hover" aria-disabled="false">New sale</button>
+              <p class="charge-reason" id="charge-reason-c20-hover" hidden=""></p>
+            </div></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-tiles" aria-labelledby="c-tiles-h">
+    <h2 id="c-tiles-h">Tiles</h2>
+    <p class="c-what">Action tiles first, with a stone fill and a line icon; then a photograph per flower; sundries are text tiles with a colour chip. A count badge shows what is already on the ticket.</p>
+    <div class="c-row"><div class="c-tiles"><button type="button" class="tile tile--shortcut" data-tile-id="custom" data-shortcut="custom" aria-label="Custom bouquet">
+          <span class="tile__shortcut-media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>
+          <span class="tile__body">
+            <span class="tile__name">Custom bouquet</span>
+            <span class="tile__foot"><span class="tile__price tile__price--open">Any price</span><span class="tile__badge num" data-badge-for="custom" hidden="">0</span></span>
+          </span>
+        </button><button type="button" class="tile tile--shortcut" data-tile-id="delivery" data-shortcut="delivery" aria-label="Delivery, island-wide">
+          <span class="tile__shortcut-media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg></span>
+          <span class="tile__body">
+            <span class="tile__name">Delivery, island-wide</span>
+            <span class="tile__foot"><span class="tile__price num">$15.00</span><span class="tile__badge num" data-badge-for="delivery" hidden="">0</span></span>
+          </span>
+        </button><button type="button" class="tile tile--photo" data-tile-id="s-rose" aria-label="Red rose">
+          <span class="tile__media">
+            <img class="tile__img" src="photo-red-rose.webp" width="600" height="600" alt="Red rose">
+          </span>
+          <span class="tile__body">
+            <span class="tile__name">Red rose</span>
+            <span class="tile__foot">
+              <span class="tile__price num">$6.80 <span class="tile__price-unit">/ stem</span></span>
+              <span class="tile__badge num" data-badge-for="s-rose">6</span>
+            </span>
+          </span>
+        </button><button type="button" class="tile tile--photo" data-tile-id="b-pastel" aria-label="Pastel garden bouquet">
+          <span class="tile__media">
+            <img class="tile__img" src="photo-pastel.webp" width="600" height="600" alt="Pastel garden bouquet">
+          </span>
+          <span class="tile__body">
+            <span class="tile__name">Pastel garden bouquet</span>
+            <span class="tile__foot">
+              <span class="tile__price num">$68.00</span>
+              <span class="tile__badge num" data-badge-for="b-pastel">1</span>
+            </span>
+          </span>
+        </button><button type="button" class="tile tile--sundry" data-tile-id="x-card" aria-label="Message card">
+        <span class="tile__body">
+          <span class="tile__swatch-row">
+            <span class="tile__swatch" style="background-color: #E9E4D4" aria-hidden="true"></span>
+            <span class="tile__badge num" data-badge-for="x-card">1</span>
+          </span>
+          <span class="tile__name">Message card</span>
+          <span class="tile__foot">
+            <span class="tile__price num">$1.50</span>
+          </span>
+        </span>
+      </button></div></div>
+  </section>
+    
+  <section class="c-sec" id="c-ticket" aria-labelledby="c-ticket-h">
+    <h2 id="c-ticket-h">Ticket</h2>
+    <p class="c-what">The right-hand pane: header with the More menu, customer and delivery slot, lines, totals with GST included, the keypad (Qty is the current mode) and the big button.</p>
+    <div class="c-row"><div class="c-stage-ticket"><aside class="ticket-pane" id="ticket-pane-c7" aria-label="Current ticket">
+            <div class="ticket-header">
+              <div class="ticket-header__title">
+                <h2 class="ticket-header__no num" id="ticket-heading-c7">Ticket #1049</h2>
+                <span class="ticket-header__count num" id="ticket-item-count-c7">9 items</span>
+              </div>
+              <div class="ticket-header__actions">
+                <button type="button" class="parked-btn num" id="parked-btn-c7" hidden="" aria-label="Parked">Parked (0)</button>
+                <button type="button" class="icon-btn" id="ticket-more-btn-c7" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="ticket-menu-c7">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="19" cy="12" r="1"></circle>
+                    <circle cx="5" cy="12" r="1"></circle>
+                  </svg>
+                </button>
+                <div class="menu" id="ticket-menu-c7" role="menu" aria-label="Ticket actions" hidden="">
+                  <button type="button" class="menu__item" role="menuitem" tabindex="-1" data-menu="park">Park ticket</button>
+                  <button type="button" class="menu__item menu__item--danger" role="menuitem" tabindex="-1" data-menu="clear">Clear ticket</button>
+                </div>
+                <button type="button" class="icon-btn sheet-close" id="ticket-sheet-close-c7" aria-label="Close" hidden="">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Customer and delivery: add buttons, or the saved details (rendered by renderTicketSlot) -->
+            <div class="ticket-slot" id="ticket-slot-c7"><button type="button" class="slot-btn" id="btn-add-customer-c7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span>Add customer</span></button><button type="button" class="slot-btn" id="btn-delivery-slot-c7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg><span>Delivery</span></button></div>
+
+            <div class="ticket-lines" id="ticket-lines-c7" role="region" aria-label="Ticket lines">
+            <div class="ticket-line" data-line-row="0">
+              <button type="button" class="ticket-line__btn" data-select-line="0" aria-pressed="false">
+                <div class="ticket-line__top">
+                  <span class="ticket-line__name">Pastel garden bouquet</span>
+                  <span class="ticket-line__total num">$68.00</span>
+                </div>
+                <div class="ticket-line__meta num">1 x $68.00</div>
+                
+                
+                
+                
+              </button>
+              
+            </div>
+            <div class="ticket-line ticket-line--selected" data-line-row="1">
+              <button type="button" class="ticket-line__btn" data-select-line="1" aria-pressed="true">
+                <div class="ticket-line__top">
+                  <span class="ticket-line__name">Red rose</span>
+                  <span class="ticket-line__total num">$36.72</span>
+                </div>
+                <div class="ticket-line__meta num">6 x $6.80 / stem</div>
+                
+                <div class="ticket-line__disc num">10% off, -$4.08</div>
+                
+                
+              </button>
+              <div class="ticket-line__note-bar"><button type="button" class="ticket-line__note-trigger" data-line-note="1">Add note</button></div>
+            </div>
+            <div class="ticket-line" data-line-row="2">
+              <button type="button" class="ticket-line__btn" data-select-line="2" aria-pressed="false">
+                <div class="ticket-line__top">
+                  <span class="ticket-line__name">Baby's breath, bunch</span>
+                  <span class="ticket-line__total num">$12.00</span>
+                </div>
+                <div class="ticket-line__meta num">1 x $12.00</div>
+                
+                
+                
+                
+              </button>
+              
+            </div>
+            <div class="ticket-line" data-line-row="3">
+              <button type="button" class="ticket-line__btn" data-select-line="3" aria-pressed="false">
+                <div class="ticket-line__top">
+                  <span class="ticket-line__name">Message card</span>
+                  <span class="ticket-line__total num">$1.50</span>
+                </div>
+                <div class="ticket-line__meta num">1 x $1.50</div>
+                
+                
+                <div class="ticket-line__note">“Happy birthday, Mak. Love, Farah”</div>
+                
+              </button>
+              
+            </div></div>
+
+            <div class="ticket-totals" id="ticket-totals-c7">
+      <div class="total-row"><span>Subtotal</span> <span class="num">$122.30</span></div>
+      <div class="total-row"><span>Discounts</span> <span class="num">-$4.08</span></div>
+      <div class="total-row total-row--main"><span>Total</span> <span class="num">$118.22</span></div>
+      <div class="total-row total-row--gst"><span>Includes GST 9%</span> <span class="num">$9.76</span></div>
+      </div>
+
+            <div class="keypad" id="ticket-keypad-c7" role="group" aria-label="Line entry keypad">
+              <button type="button" class="key num" data-key="1">1</button>
+              <button type="button" class="key num" data-key="2">2</button>
+              <button type="button" class="key num" data-key="3">3</button>
+              <button type="button" class="key key--mode" data-mode="qty" aria-pressed="true">Qty</button>
+
+              <button type="button" class="key num" data-key="4">4</button>
+              <button type="button" class="key num" data-key="5">5</button>
+              <button type="button" class="key num" data-key="6">6</button>
+              <button type="button" class="key key--mode" data-mode="disc" aria-pressed="false">% Disc</button>
+
+              <button type="button" class="key num" data-key="7">7</button>
+              <button type="button" class="key num" data-key="8">8</button>
+              <button type="button" class="key num" data-key="9">9</button>
+              <button type="button" class="key key--mode" data-mode="price" aria-pressed="false">Price</button>
+
+              <button type="button" class="key key--action" data-key="clear" aria-label="Clear">C</button>
+              <button type="button" class="key num" data-key="0">0</button>
+              <button type="button" class="key num" data-key=".">.</button>
+              <button type="button" class="key key--action" data-key="backspace" aria-label="Backspace">Del</button>
+            </div>
+
+            <div class="ticket-charge-wrap">
+              <button type="button" class="charge-btn num" id="charge-btn-c7" aria-describedby="charge-reason-c7" aria-disabled="false">Charge $118.22</button>
+              <p class="charge-reason" id="charge-reason-c7" hidden=""></p>
+            </div>
+          </aside></div></div>
+  </section>
+    
+  <section class="c-sec" id="c-lines" aria-labelledby="c-lines-h">
+    <h2 id="c-lines-h">Lines and the customer slot</h2>
+    <p class="c-what">The slot before and after a customer and a delivery are set; a line taking a note; a delivery line whose details are not saved yet.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">Slot, empty</figcaption><div class="c-narrow"><div class="ticket-slot" id="ticket-slot-c8"><button type="button" class="slot-btn" id="btn-add-customer-c8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span>Add customer</span></button><button type="button" class="slot-btn" id="btn-delivery-slot-c8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg><span>Delivery</span></button></div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Slot, customer and delivery set</figcaption><div class="c-narrow"><div class="ticket-slot" id="ticket-slot-c16">
+        <div class="slot-filled">
+          <span class="slot-filled__text">
+            <span class="slot-filled__main">Priya Nair</span>
+            <span class="slot-filled__sub">Customer</span>
+          </span>
+          <button type="button" class="text-btn" id="btn-remove-customer-c16" aria-label="Remove customer Priya Nair">Remove</button>
+        </div>
+        <div class="slot-filled">
+          <span class="slot-filled__text">
+            <span class="slot-filled__main num">Deliver Sun 13 Dec, 1 to 6 pm</span>
+            <span class="slot-filled__sub">Mdm Rosnah, Blk 12 Lengkok Melur, #03-15</span>
+          </span>
+          <button type="button" class="text-btn" id="btn-edit-delivery-c16" aria-label="Edit delivery">Edit</button>
+        </div></div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Adding a note</figcaption><div class="c-lines"><div class="ticket-line ticket-line--selected" data-line-row="2">
+              <button type="button" class="ticket-line__btn" data-select-line="2" aria-pressed="true">
+                <div class="ticket-line__top">
+                  <span class="ticket-line__name">Baby's breath, bunch</span>
+                  <span class="ticket-line__total num">$12.00</span>
+                </div>
+                <div class="ticket-line__meta num">1 x $12.00</div>
+                
+                
+                
+                
+              </button>
+              
+              <form class="note-form" data-note-form="2" novalidate="">
+                <label class="field-label" for="line-note-input-c10">Note</label>
+                <div class="note-form__row">
+                  <input class="dialog-input" id="line-note-input-c10" type="text" maxlength="80" autocomplete="off" placeholder="Card message or florist note" value="">
+                  <button type="button" class="btn-secondary" data-note-cancel="">Cancel</button>
+                  <button type="submit" class="btn-ink">Save</button>
+                </div>
+              </form>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Delivery details needed</figcaption><div class="c-lines"><div class="ticket-line ticket-line--selected" data-line-row="4">
+              <button type="button" class="ticket-line__btn" data-select-line="4" aria-pressed="true">
+                <div class="ticket-line__top">
+                  <span class="ticket-line__name">Delivery, island-wide</span>
+                  <span class="ticket-line__total num">$15.00</span>
+                </div>
+                <div class="ticket-line__meta num">1 x $15.00</div>
+                
+                
+                
+                <div class="ticket-line__warn">Delivery details needed</div>
+              </button>
+              <div class="ticket-line__note-bar"><button type="button" class="ticket-line__note-trigger" data-line-note="4">Add note</button></div>
+            </div></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-menu" aria-labelledby="c-menu-h">
+    <h2 id="c-menu-h">More menu and parking</h2>
+    <p class="c-what">Park ticket and Clear ticket live behind More. A parked ticket waits in the header until it is called back.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">More, open</figcaption><div class="c-menu-stage"><div class="ticket-header">
+              <div class="ticket-header__title">
+                <h2 class="ticket-header__no num" id="ticket-heading-c11">Ticket #1049</h2>
+                <span class="ticket-header__count num" id="ticket-item-count-c11">9 items</span>
+              </div>
+              <div class="ticket-header__actions">
+                <button type="button" class="parked-btn num" id="parked-btn-c11" hidden="" aria-label="Parked">Parked (0)</button>
+                <button type="button" class="icon-btn" id="ticket-more-btn-c11" aria-label="More" aria-haspopup="menu" aria-expanded="true" aria-controls="ticket-menu-c11">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="19" cy="12" r="1"></circle>
+                    <circle cx="5" cy="12" r="1"></circle>
+                  </svg>
+                </button>
+                <div class="menu" id="ticket-menu-c11" role="menu" aria-label="Ticket actions">
+                  <button type="button" class="menu__item" role="menuitem" tabindex="-1" data-menu="park" aria-disabled="false">Park ticket</button>
+                  <button type="button" class="menu__item menu__item--danger" role="menuitem" tabindex="-1" data-menu="clear" aria-disabled="false">Clear ticket</button>
+                </div>
+                <button type="button" class="icon-btn sheet-close" id="ticket-sheet-close-c11" aria-label="Close" hidden="">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">One ticket parked</figcaption><div class="c-narrow c-parked"><div class="ticket-header">
+              <div class="ticket-header__title">
+                <h2 class="ticket-header__no num" id="ticket-heading-c22">Ticket #1051</h2>
+                <span class="ticket-header__count num" id="ticket-item-count-c22">0 items</span>
+              </div>
+              <div class="ticket-header__actions">
+                <button type="button" class="parked-btn num" id="parked-btn-c22" aria-label="Parked (1), restore ticket #1050">Parked (1)</button>
+                <button type="button" class="icon-btn" id="ticket-more-btn-c22" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="ticket-menu-c22">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="19" cy="12" r="1"></circle>
+                    <circle cx="5" cy="12" r="1"></circle>
+                  </svg>
+                </button>
+                <div class="menu" id="ticket-menu-c22" role="menu" aria-label="Ticket actions" hidden="">
+                  <button type="button" class="menu__item" role="menuitem" tabindex="-1" data-menu="park" aria-disabled="false">Park ticket</button>
+                  <button type="button" class="menu__item menu__item--danger" role="menuitem" tabindex="-1" data-menu="clear" aria-disabled="false">Clear ticket</button>
+                </div>
+                <button type="button" class="icon-btn sheet-close" id="ticket-sheet-close-c22" aria-label="Close" hidden="">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                  </svg>
+                </button>
+              </div>
+            </div></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-payment" aria-labelledby="c-payment-h">
+    <h2 id="c-payment-h">Payment</h2>
+    <p class="c-what">Cash, Card or QR. Cash rounds to five cents with its own line; Card and QR are charged to the cent. Change shows the moment enough is received.</p>
+    <div class="c-row"><div class="c-wide c-pay"><div class="payment-pane" id="payment-pane-c17" aria-labelledby="payment-heading-c17">
+            <div class="payment-inner">
+              <div class="payment-head">
+                <button type="button" class="btn-secondary" id="back-to-ticket-btn-c17"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg><span>Back to ticket</span></button>
+                <h2 class="screen-head__title num" id="payment-heading-c17">Payment<span class="pay-ticket" id="payment-ticket-no-c17">, ticket #1049</span></h2>
+              </div>
+              <!-- the script writes the tenders, amounts and cash entry here, and only the ticket number above -->
+              <div class="payment-body" id="payment-body-c17">
+        <div class="tender-group" role="radiogroup" aria-label="Payment method">
+          
+          <button type="button" class="tender-radio" role="radio" data-tender="cash" aria-checked="true" tabindex="0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+            <span>Cash</span>
+          </button>
+          <button type="button" class="tender-radio" role="radio" data-tender="card" aria-checked="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>
+            <span>Card</span>
+          </button>
+          <button type="button" class="tender-radio" role="radio" data-tender="qr" aria-checked="false" tabindex="-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg>
+            <span>QR</span>
+          </button>
+        </div>
+
+        <div class="payment-amounts">
+          <div class="payment-amounts__row"><span>Total</span> <span class="num">$133.22</span></div>
+          <div class="payment-amounts__row"><span>Cash rounding</span> <span class="num">-$0.02</span></div>
+          <div class="payment-amounts__due"><span>Due</span> <span class="payment-figure num">$133.20</span></div>
+        </div>
+
+        
+        <div class="payment-cash-card">
+          <div class="payment-cash-grid">
+            <div class="payment-cash-left">
+              <div>
+                <label class="field-label" for="cash-received-input-c17">Cash received</label>
+                <div class="money-input-wrap">
+                  <span class="money-input-prefix" aria-hidden="true">$</span>
+                  <input class="cash-input num" id="cash-received-input-c17" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="150.00">
+                </div>
+              </div>
+              <div class="quick-cash-grid" role="group" aria-label="Quick cash amounts">
+                <button type="button" class="quick-cash-btn num" data-quick-cash="13320">$133.20</button><button type="button" class="quick-cash-btn num" data-quick-cash="14000">$140.00</button><button type="button" class="quick-cash-btn num quick-cash-btn--active" data-quick-cash="15000">$150.00</button><button type="button" class="quick-cash-btn num" data-quick-cash="20000">$200.00</button>
+              </div>
+              <div id="payment-cash-result-c17">
+        <div class="payment-result payment-result--positive">
+          <span>Change</span>
+          <span class="payment-figure num">$16.80</span>
+        </div></div>
+            </div>
+            <div class="mini-keypad" id="payment-cash-keypad-c17" role="group" aria-label="Cash received keypad">
+              <button type="button" class="key num" data-cash-key="1">1</button>
+              <button type="button" class="key num" data-cash-key="2">2</button>
+              <button type="button" class="key num" data-cash-key="3">3</button>
+              <button type="button" class="key key--action key--span-row" data-cash-key="backspace" aria-label="Backspace">Del</button>
+              <button type="button" class="key num" data-cash-key="4">4</button>
+              <button type="button" class="key num" data-cash-key="5">5</button>
+              <button type="button" class="key num" data-cash-key="6">6</button>
+              <button type="button" class="key num" data-cash-key="7">7</button>
+              <button type="button" class="key num" data-cash-key="8">8</button>
+              <button type="button" class="key num" data-cash-key="9">9</button>
+              <button type="button" class="key key--action key--span-row" data-cash-key="clear" aria-label="Clear">C</button>
+              <button type="button" class="key num key--span-col" data-cash-key="0">0</button>
+              <button type="button" class="key num" data-cash-key=".">.</button>
+            </div>
+          </div>
+        </div></div>
+            </div>
+          </div></div></div>
+  </section>
+    
+  <section class="c-sec" id="c-receipt" aria-labelledby="c-receipt-h">
+    <h2 id="c-receipt-h">Receipt</h2>
+    <p class="c-what">The one piece of paper: an 80 mm slip in Overpass Mono. GST is included and printed as a line, the cash rounding and the total paid are printed, and nothing carries a registration number or a payment brand.</p>
+    <div class="c-row"><figure class="c-spec "><figcaption class="c-cap">Receipt #1049 with delivery and customer</figcaption><div class="receipt-slip">
+        <div class="receipt-slip__shop">
+          <div class="receipt-slip__shop-name">Saga Seed Flowers</div>
+          <div>Tiong Bahru, Singapore</div>
+          <div>sagaseedflowers.example</div>
+        </div>
+        <div class="receipt-slip__row">
+          <span>Receipt #1049</span>
+          <span>Register 1</span>
+        </div>
+        <div class="receipt-slip__row">
+          <span>Sat 12 Dec 2026 11:42</span>
+          <span>Nurul A.</span>
+        </div>
+        <div class="receipt-slip__row"><span>Customer</span><span>Priya Nair</span></div><div class="receipt-slip__row"><span>Deliver Sun 13 Dec, 1 to 6 pm</span><span></span></div><div class="receipt-slip__sub">Mdm Rosnah</div><div class="receipt-slip__sub">Blk 12 Lengkok Melur, #03-15</div>
+        <hr class="receipt-slip__rule">
+        
+          <div class="receipt-slip__row">
+            <span>Pastel garden bouquet</span>
+            <span>68.00</span>
+          </div>
+          
+          
+          <div class="receipt-slip__row">
+            <span>Red rose</span>
+            <span>36.72</span>
+          </div>
+          <div class="receipt-slip__sub">6 x 6.80, 10% off -4.08</div>
+          
+          <div class="receipt-slip__row">
+            <span>Baby's breath, bunch</span>
+            <span>12.00</span>
+          </div>
+          
+          
+          <div class="receipt-slip__row">
+            <span>Message card</span>
+            <span>1.50</span>
+          </div>
+          
+          <div class="receipt-slip__sub">“Happy birthday, Mak. Love, Farah”</div>
+          <div class="receipt-slip__row">
+            <span>Delivery, island-wide</span>
+            <span>15.00</span>
+          </div>
+          
+          
+        <hr class="receipt-slip__rule">
+        <div class="receipt-slip__row receipt-slip__total">
+          <span>TOTAL (SGD)</span>
+          <span>133.22</span>
+        </div>
+        <div class="receipt-slip__row receipt-slip__sub">
+          <span>Includes GST 9%</span>
+          <span>11.00</span>
+        </div>
+        <div class="receipt-slip__row"><span>Cash rounding</span> <span>-0.02</span></div><div class="receipt-slip__row receipt-slip__total"><span>Total paid</span> <span>133.20</span></div><div class="receipt-slip__row"><span>Cash</span> <span>150.00</span></div><div class="receipt-slip__row"><span>Change</span> <span>16.80</span></div>
+        <hr class="receipt-slip__rule">
+        <div class="receipt-slip__footer">
+          <div>Exchanges within 2 days with</div>
+          <div>this receipt. Thank you.</div>
+          <div class="receipt-slip__domain">tillroll.example</div>
+        </div>
+      </div></figure></div>
+  </section>
+    
+  <section class="c-sec" id="c-dialogs" aria-labelledby="c-dialogs-h">
+    <h2 id="c-dialogs-h">Dialogs</h2>
+    <p class="c-what">Modal, with a focus trap, Escape and focus returned to whatever opened them. Errors sit under their field.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">Delivery</figcaption><div class="c-dialog"><div class="dialog" role="dialog" aria-labelledby="delivery-dialog-title-c12">
+        
+      <div class="dialog__head">
+        <h2 class="dialog__title num" id="delivery-dialog-title-c12">Delivery</h2>
+        <button type="button" class="icon-btn" data-dialog-close="" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+        <form id="delivery-form-c12" novalidate="">
+          <div class="dialog__body">
+            <div class="dialog-field">
+              <label class="field-label" for="delivery-recipient-c12">Recipient</label>
+              <input class="dialog-input" id="delivery-recipient-c12" type="text" autocomplete="off" value="" aria-invalid="false" aria-describedby="delivery-recipient-error-c12">
+              <p class="field-error" id="delivery-recipient-error-c12" hidden=""></p>
+            </div>
+            <div class="dialog-field">
+              <label class="field-label" for="delivery-address-c12">Address</label>
+              <input class="dialog-input" id="delivery-address-c12" type="text" autocomplete="off" placeholder="Blk, street, #unit" value="" aria-invalid="false" aria-describedby="delivery-address-error-c12">
+              <p class="field-error" id="delivery-address-error-c12" hidden=""></p>
+            </div>
+            <div class="dialog-field">
+              <label class="field-label" for="delivery-date-c12">Date</label>
+              <select class="dialog-input" id="delivery-date-c12"><option value="2026-12-12">Sat 12 Dec, today</option><option value="2026-12-13" selected="">Sun 13 Dec, tomorrow</option><option value="2026-12-14">Mon 14 Dec</option><option value="2026-12-15">Tue 15 Dec</option><option value="2026-12-16">Wed 16 Dec</option><option value="2026-12-17">Thu 17 Dec</option><option value="2026-12-18">Fri 18 Dec</option></select>
+            </div>
+            <fieldset class="dialog-fieldset" aria-describedby="delivery-slot-hint-c12">
+              <legend class="field-label">Slot</legend>
+              <div class="slot-options" id="delivery-slot-options-c12"><label class="slot-option"><input type="radio" name="delivery-slot" value="am"><span>9 am to 1 pm</span></label><label class="slot-option"><input type="radio" name="delivery-slot" value="pm" checked=""><span>1 to 6 pm</span></label></div>
+              <p class="dialog-hint" id="delivery-slot-hint-c12" hidden=""></p>
+            </fieldset>
+            <p class="dialog-hint num">Delivery, island-wide ($15.00) is on the ticket.</p>
+          </div>
+          <div class="dialog__foot">
+            <button type="button" class="btn-secondary" data-dialog-close="">Cancel</button>
+            <button type="submit" class="btn-ink">Save delivery</button>
+          </div>
+        </form>
+      </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Add customer</figcaption><div class="c-dialog"><div class="dialog" role="dialog" aria-labelledby="customer-dialog-title-c15">
+        
+      <div class="dialog__head">
+        <h2 class="dialog__title num" id="customer-dialog-title-c15">Add customer</h2>
+        <button type="button" class="icon-btn" data-dialog-close="" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+        <div class="dialog__body">
+          <div class="dialog-field">
+            <label class="field-label" for="customer-search-c15">Search customers</label>
+            <input class="dialog-input" id="customer-search-c15" type="search" autocomplete="off" placeholder="Name or phone" value="">
+          </div>
+          <ul class="customer-list" id="customer-list-c15" aria-label="Customers">
+        <li>
+          <button type="button" class="customer-option" data-customer="Daniel Koh">
+            <span class="customer-option__name">Daniel Koh</span>
+            <span class="customer-option__meta num">Last visit today 10:15, 1 receipt, $98.50</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="customer-option" data-customer="Priya Nair">
+            <span class="customer-option__name">Priya Nair</span>
+            <span class="customer-option__meta num">Last visit today 11:03, 1 receipt, $135.00</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="customer-option" data-customer="Tan Mei Hua">
+            <span class="customer-option__name">Tan Mei Hua</span>
+            <span class="customer-option__meta num">Last visit today 11:33, 1 receipt, $150.72</span>
+          </button>
+        </li></ul>
+          <p class="sr-only" id="customer-count-c15" aria-live="polite"></p>
+        </div>
+        <div class="dialog__foot dialog__foot--split">
+          <button type="button" class="btn-secondary" id="new-customer-btn-c15"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span>New customer</span></button>
+          <button type="button" class="btn-secondary" data-dialog-close="">Cancel</button>
+        </div>
+      </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Clear ticket</figcaption><div class="c-dialog"><div class="dialog" role="dialog" aria-labelledby="clear-dialog-title-c21" aria-describedby="clear-dialog-desc-c21">
+        
+      <div class="dialog__head">
+        <h2 class="dialog__title num" id="clear-dialog-title-c21">Clear ticket #1050?</h2>
+        <button type="button" class="icon-btn" data-dialog-close="" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+        <div class="dialog__body">
+          <p class="dialog-hint num" id="clear-dialog-desc-c21">Removes 1 line worth $6.80. This cannot be undone.</p>
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn-secondary" data-dialog-close="">Keep</button>
+          <button type="button" class="btn-danger" id="confirm-clear-btn-c21">Clear ticket</button>
+        </div>
+      </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Close shift</figcaption><div class="c-dialog"><div class="dialog dialog--wide" role="dialog" aria-labelledby="close-shift-title-c24" aria-describedby="close-shift-desc-c24">
+        
+      <div class="dialog__head">
+        <h2 class="dialog__title num" id="close-shift-title-c24">Close shift</h2>
+        <button type="button" class="icon-btn" data-dialog-close="" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+        <div class="dialog__body">
+          <p class="dialog-hint num" id="close-shift-desc-c24">Nurul Aisyah, Register 1, since 09:00. Cash is short $0.10.</p>
+          <table class="confirm-table num">
+            <thead><tr><th scope="col">Tender</th><th scope="col">Expected</th><th scope="col">Counted</th><th scope="col">Difference</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Cash</th><td>$458.80</td><td>$458.70</td><td class="is-negative">-$0.10</td></tr>
+              <tr><th scope="row">Card</th><td>$509.72</td><td>$509.72</td><td>$0.00</td></tr>
+              <tr><th scope="row">QR</th><td>$193.00</td><td>$193.00</td><td>$0.00</td></tr>
+            </tbody>
+          </table>
+          <p class="dialog-hint">Closing locks the register until the next shift opens.</p>
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn-secondary" data-dialog-close="">Cancel</button>
+          <button type="button" class="btn-ink" id="confirm-close-shift-btn-c24">Close shift</button>
+        </div>
+      </div></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-shift" aria-labelledby="c-shift-h">
+    <h2 id="c-shift-h">Cash count and closing</h2>
+    <p class="c-what">Expected cash is the float plus cash sales less cash refunds. The count by denomination gives the difference, and the chip names it.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">Difference chips</figcaption><div class="c-chips"><span class="diff-chip">Awaiting count</span><span class="diff-chip diff-chip--positive">Balanced</span><span class="diff-chip diff-chip--negative">Short $0.10</span><span class="diff-chip diff-chip--warning">Over $0.50</span></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Shift closed</figcaption><div class="c-narrow"><div class="shift-closed-banner" id="shift-closed-banner-c25">
+              <span class="num" id="shift-closed-text-c25">Shift closed at 11:42</span>
+              <button type="button" class="btn-secondary" id="reopen-shift-btn-c25">Reopen shift (demo)</button>
+            </div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Register, locked after closing</figcaption><div class="c-narrow c-lock"><div class="register-lock__card">
+            <h2 class="register-lock__title num" id="register-lock-title-c26">Shift closed at 11:42</h2>
+            <p class="register-lock__text">The register is locked until the next shift opens. The ticket keeps its lines for the next cashier.</p>
+            <button type="button" class="btn-secondary" id="register-reopen-btn-c26">Reopen shift (demo)</button>
+          </div></div></figure>
+    </div>
+    <div class="c-row"><figure class="c-spec c-shift"><figcaption class="c-cap">Counted, ten cents short</figcaption><section class="panel-card" aria-labelledby="shift-closing-title-c23">
+                  <div class="panel-card__head">
+                    <h3 class="panel-card__title" id="shift-closing-title-c23">Closing control</h3>
+                    <span class="panel-card__meta">Count cash drawer before closing</span>
+                  </div>
+                  <div class="closing-table-wrap" id="shift-closing-table-c23">
+      <table class="closing-table">
+        <thead>
+          <tr>
+            <th scope="col">Payment method</th>
+            <th scope="col" class="is-right">Expected</th>
+            <th scope="col" class="is-right">Counted</th>
+            <th scope="col" class="is-right">Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <button type="button" class="closing-method-btn" id="toggle-cash-breakdown-c23" aria-expanded="true">
+                <svg class="closing-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
+                <span>Cash</span>
+              </button>
+            </td>
+            <td class="is-right num" data-label="Expected"><strong>$458.80</strong></td>
+            <td class="is-right num" id="cash-counted-cell-c23" data-label="Counted">$458.70</td>
+            <td class="is-right num" id="cash-diff-cell-c23" data-label="Difference"><span class="diff-chip diff-chip--negative">Short $0.10</span></td>
+          </tr>
+          
+        <tr class="closing-subrow closing-subrow--first">
+          <td><span class="closing-subrow__indent">Opening float</span></td>
+          <td class="is-right num">$150.00</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="closing-subrow">
+          <td><span class="closing-subrow__indent">+ Cash sales</span></td>
+          <td class="is-right num">$327.80</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="closing-subrow">
+          <td><span class="closing-subrow__indent">- Cash refunds</span></td>
+          <td class="is-right num">$19.00</td>
+          <td></td>
+          <td></td>
+        </tr>
+        <tr class="closing-subrow closing-subrow--last">
+          <td><span class="closing-subrow__indent">= Expected cash</span></td>
+          <td class="is-right num">$458.80</td>
+          <td></td>
+          <td></td>
+        </tr>
+          <tr>
+            <td><span class="closing-method"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Card</span></span></td>
+            <td class="is-right num" data-label="Expected">$509.72</td>
+            <td class="is-right closing-muted" data-label="Counted">From terminal</td>
+            <td class="is-right num" data-label="Difference">$0.00</td>
+          </tr>
+          <tr>
+            <td><span class="closing-method"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="3" rx="1"></rect><rect width="7" height="7" x="14" y="14" rx="1"></rect><rect width="7" height="7" x="3" y="14" rx="1"></rect></svg><span>QR</span></span></td>
+            <td class="is-right num" data-label="Expected">$193.00</td>
+            <td class="is-right closing-muted" data-label="Counted">From terminal</td>
+            <td class="is-right num" data-label="Difference">$0.00</td>
+          </tr>
+        </tbody>
+      </table></div>
+
+                  <div class="denom-section">
+                    <div class="denom-head">
+                      <h4 class="denom-head__title">Cash count by denomination</h4>
+                      <span class="denom-head__hint">Singapore notes and coins</span>
+                    </div>
+                    <div class="denom-grid" id="shift-denom-grid-c23"><div class="denom-col">
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-10000-c23">$100</label>
+              <input class="denom-row__input num" id="denom-10000-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="10000" aria-label="$100 count" value="4">
+              <span class="denom-row__amt num" data-denom-amt="10000">$400.00</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-5000-c23">$50</label>
+              <input class="denom-row__input num" id="denom-5000-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="5000" aria-label="$50 count" value="">
+              <span class="denom-row__amt num" data-denom-amt="5000">$0.00</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-1000-c23">$10</label>
+              <input class="denom-row__input num" id="denom-1000-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="1000" aria-label="$10 count" value="5">
+              <span class="denom-row__amt num" data-denom-amt="1000">$50.00</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-500-c23">$5</label>
+              <input class="denom-row__input num" id="denom-500-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="500" aria-label="$5 count" value="1">
+              <span class="denom-row__amt num" data-denom-amt="500">$5.00</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-200-c23">$2</label>
+              <input class="denom-row__input num" id="denom-200-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="200" aria-label="$2 count" value="1">
+              <span class="denom-row__amt num" data-denom-amt="200">$2.00</span>
+            </div></div><div class="denom-col">
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-100-c23">$1</label>
+              <input class="denom-row__input num" id="denom-100-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="100" aria-label="$1 count" value="1">
+              <span class="denom-row__amt num" data-denom-amt="100">$1.00</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-50-c23">50c</label>
+              <input class="denom-row__input num" id="denom-50-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="50" aria-label="50c count" value="1">
+              <span class="denom-row__amt num" data-denom-amt="50">$0.50</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-20-c23">20c</label>
+              <input class="denom-row__input num" id="denom-20-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="20" aria-label="20c count" value="1">
+              <span class="denom-row__amt num" data-denom-amt="20">$0.20</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-10-c23">10c</label>
+              <input class="denom-row__input num" id="denom-10-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="10" aria-label="10c count" value="">
+              <span class="denom-row__amt num" data-denom-amt="10">$0.00</span>
+            </div>
+            <div class="denom-row">
+              <label class="denom-row__label num" for="denom-5-c23">5c</label>
+              <input class="denom-row__input num" id="denom-5-c23" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" data-denom="5" aria-label="5c count" value="">
+              <span class="denom-row__amt num" data-denom-amt="5">$0.00</span>
+            </div></div></div>
+                  </div>
+
+                  <div class="closing-footer">
+                    <div class="closing-totals" id="shift-closing-totals-c23">
+      <div class="closing-metric">
+        <span class="closing-metric__label">Expected cash</span>
+        <span class="closing-metric__value num">$458.80</span>
+      </div>
+      <div class="closing-metric">
+        <span class="closing-metric__label">Counted total</span>
+        <span class="closing-metric__value num" id="counted-total-c23">$458.70</span>
+      </div>
+      <span class="diff-chip diff-chip--negative" id="diff-chip-c23">Short $0.10</span></div>
+                    <button type="button" class="btn-ink" id="close-shift-btn-c23">Close shift</button>
+                  </div>
+                </section></figure></div>
+  </section>
+    
+  <section class="c-sec" id="c-phone" aria-labelledby="c-phone-h">
+    <h2 id="c-phone-h">Phone</h2>
+    <p class="c-what">Below 900 px the ticket becomes a bottom bar with the big button, and opens as a full-height sheet. This frame is the working register at 360 px.</p>
+    <div class="c-row"><iframe class="c-phone" src="index.html" title="The register at 360 pixels wide" loading="lazy"></iframe></div>
+  </section>
+  </main>
+</body>
+</html>
