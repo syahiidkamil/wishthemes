@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slider and range input · Plain Stock component</title>
+<meta name="description" content="Single and dual-handle sliders with ticks, labelled steps and tooltips. Keyboard, pointer and touch, thumbs that cannot cross, and every state shown.">
+<style>
+/* component: start (tokens, then the slider) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-slider {
+  --wt-slider-thumb: 20px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-slider *,
+.wt-slider *::before,
+.wt-slider *::after { box-sizing: border-box; }
+
+.wt-slider__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 3);
+}
+.wt-slider__label { font-weight: 600; }
+.wt-slider__out {
+  min-width: 0;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* The control is padded by half a thumb so a thumb at either end stays inside the box. */
+.wt-slider__control {
+  position: relative;
+  padding: 0 calc(var(--wt-slider-thumb) / 2);
+  touch-action: pan-y; /* horizontal drags belong to the slider, vertical ones still scroll the page */
+}
+.wt-slider:not([data-tooltip="off"]) .wt-slider__control { margin-top: 24px; }
+.wt-slider__rail { position: relative; height: 36px; }
+.wt-slider__track {
+  position: absolute;
+  top: 50%;
+  inset-inline: 0;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--wt-border-strong);
+  border-radius: 2px;
+}
+.wt-slider__range {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: calc(var(--from, 0) * 1%);
+  inset-inline-end: calc((100 - var(--to, 0)) * 1%);
+  background: var(--wt-accent);
+  border-radius: 2px;
+}
+.wt-slider__ticks i {
+  position: absolute;
+  top: calc(50% + 8px);
+  inset-inline-start: calc(var(--pos) * 1%);
+  width: 2px;
+  height: 6px;
+  margin-inline-start: -1px;
+  background: var(--wt-border-strong);
+}
+
+.wt-slider__thumb {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(var(--pos, 0) * 1%);
+  z-index: 1;
+  width: var(--wt-slider-thumb);
+  height: var(--wt-slider-thumb);
+  margin-top: calc(var(--wt-slider-thumb) / -2);
+  margin-inline-start: calc(var(--wt-slider-thumb) / -2);
+  background: var(--wt-bg);
+  border: 2px solid var(--wt-accent);
+  border-radius: 50%;
+  cursor: grab;
+  outline: none;
+  transition: box-shadow var(--wt-duration) ease;
+}
+/* A 44px target. The inset counts from inside the 2px border, so the box is the thumb minus 4px plus twice the inset:
+   16px + 28px on desktop, 20px + 24px on touch. */
+.wt-slider__thumb::after {
+  position: absolute;
+  inset: -14px;
+  content: "";
+}
+.wt-slider__thumb.is-top { z-index: 2; }
+.wt-slider__thumb:hover,
+.wt-slider__thumb.is-dragging {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--wt-accent) 20%, transparent);
+}
+.wt-slider__thumb.is-dragging { cursor: grabbing; }
+.wt-slider__thumb:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+
+.wt-slider__tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  padding: 2px calc(var(--wt-space) * 2);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-bg);
+  white-space: nowrap;
+  background: var(--wt-text);
+  border-radius: var(--wt-radius-sm);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--wt-text) 18%, transparent);
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity var(--wt-duration) ease;
+}
+.wt-slider[data-tooltip="always"] .wt-slider__tip,
+.wt-slider[data-tooltip="active"] .wt-slider__thumb:hover .wt-slider__tip,
+.wt-slider[data-tooltip="active"] .wt-slider__thumb:focus-visible .wt-slider__tip,
+.wt-slider[data-tooltip="active"] .wt-slider__thumb.is-dragging .wt-slider__tip { opacity: 1; }
+.wt-slider[data-tooltip="off"] .wt-slider__tip { display: none; }
+
+.wt-slider__scale { position: relative; height: 20px; margin-top: -2px; }
+.wt-slider__scale span {
+  position: absolute;
+  top: 0;
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--wt-muted);
+  white-space: nowrap;
+}
+
+/* Disabled: the thumbs stay visible but take no focus or pointer. */
+.wt-slider.is-disabled .wt-slider__label { color: var(--wt-muted); }
+.wt-slider.is-disabled .wt-slider__track { background: var(--wt-border); }
+.wt-slider.is-disabled .wt-slider__range { background: var(--wt-border-strong); }
+.wt-slider.is-disabled .wt-slider__thumb {
+  background: var(--wt-surface);
+  border-color: var(--wt-border-strong);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.wt-slider.is-disabled .wt-slider__tip { display: none; }
+
+.wt-slider__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (pointer: coarse) {
+  .wt-slider { --wt-slider-thumb: 24px; }
+  .wt-slider__thumb::after { inset: -12px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 440px; }
+.sp-form .wt-slider { margin-bottom: calc(var(--wt-space) * 8); }
+.sp-result { margin: 0; padding-top: calc(var(--wt-space) * 4); border-top: 1px solid var(--wt-border); }
+.sp-result strong { font-variant-numeric: tabular-nums; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 10) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .wt-slider { width: 240px; }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Slider and range input</h1>
+      <p>One thumb or two, with ticks, labelled steps and a tooltip that follows the thumb. Drag, click the track, or use the keyboard. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-slider__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start -->
+        <div class="wt-slider" data-wt-slider data-min="40" data-max="600" data-step="10" data-values="120,380" data-min-gap="30" data-currency="USD" data-tick-step="140" data-tick-labels data-tooltip="active" data-name="rate">
+          <div class="wt-slider__head">
+            <span class="wt-slider__label" id="rate-label">Nightly rate</span>
+            <span class="wt-slider__out" aria-hidden="true"></span>
+          </div>
+          <div class="wt-slider__control" role="group" aria-labelledby="rate-label">
+            <div class="wt-slider__rail">
+              <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+              <div class="wt-slider__ticks" aria-hidden="true"></div>
+              <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Minimum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Maximum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+            </div>
+            <div class="wt-slider__scale" aria-hidden="true"></div>
+          </div>
+          <div class="wt-slider__values-out" hidden></div>
+        </div>
+        <!-- component: end -->
+
+        <div class="wt-slider" data-wt-slider data-min="1" data-max="8" data-step="1" data-values="2" data-noun="guest" data-noun-plural="guests" data-tick-step="1" data-tick-labels data-tooltip="active" data-name="guests">
+          <div class="wt-slider__head">
+            <span class="wt-slider__label" id="guests-label">Guests</span>
+            <span class="wt-slider__out" aria-hidden="true"></span>
+          </div>
+          <div class="wt-slider__control">
+            <div class="wt-slider__rail">
+              <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+              <div class="wt-slider__ticks" aria-hidden="true"></div>
+              <div class="wt-slider__thumb" role="slider" tabindex="0" aria-labelledby="guests-label"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+            </div>
+            <div class="wt-slider__scale" aria-hidden="true"></div>
+          </div>
+          <div class="wt-slider__values-out" hidden></div>
+        </div>
+
+        <p class="sp-result" id="sp-result" role="status"></p>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and pointer</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>→</kbd> <kbd>↑</kbd></th><td>Increase by one step (reversed in right-to-left)</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>↓</kbd></th><td>Decrease by one step</td></tr>
+            <tr><th scope="row"><kbd>Page Up</kbd> <kbd>Page Down</kbd></th><td>Move by a larger step, a tenth of the range</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>Go to the lowest or highest value this thumb may take</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Next thumb, then on</td></tr>
+            <tr><th scope="row">Drag</th><td>Move the thumb; it snaps to steps</td></tr>
+            <tr><th scope="row">Click the track</th><td>Moves the nearest thumb there</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Single</strong> <span>One thumb, no ticks. The tooltip shows on hover, focus and drag.</span></figcaption>
+          <div class="wt-slider" data-wt-slider data-min="0" data-max="100" data-step="1" data-values="35" data-unit="percent" data-tooltip="active">
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="vol-label">Volume</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-labelledby="vol-label"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Labelled steps</strong> <span>Four named stops. The label is the value, so it is also what a screen reader says.</span></figcaption>
+          <div class="wt-slider" data-wt-slider data-labels="Draft,Standard,High,Best" data-values="2" data-tick-labels data-tooltip="off">
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="quality-label">Print quality</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-labelledby="quality-label"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Ticks, long scale</strong> <span>Fourteen ticks. Labels thin out to the ones that fit.</span></figcaption>
+          <div class="wt-slider" data-wt-slider data-min="1" data-max="14" data-step="1" data-values="5" data-unit="day" data-unit-display="long" data-tick-step="1" data-tick-labels data-tooltip="active">
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="lead-label">Deliver within</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-labelledby="lead-label"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Dual with a minimum gap</strong> <span>The thumbs stay at least three days apart, and each one's limits follow the other.</span></figcaption>
+          <div class="wt-slider" data-wt-slider data-min="1" data-max="30" data-step="1" data-values="5,14" data-min-gap="3" data-unit="day" data-unit-display="long" data-tooltip="active">
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="window-label">Delivery window</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control" role="group" aria-labelledby="window-label">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Earliest delivery"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Latest delivery"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Thumbs together</strong> <span>Both on 500. Drag right and the upper thumb leaves; drag left and the lower one does.</span></figcaption>
+          <div class="wt-slider" data-wt-slider data-min="0" data-max="1000" data-step="10" data-values="500,500" data-unit="kilogram" data-tooltip="active">
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="tie-label">Weight limit, kg</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control" role="group" aria-labelledby="tie-label">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Minimum weight"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Maximum weight"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Tooltip always on</strong> <span>For a value people need to read at a glance, such as a budget.</span></figcaption>
+          <div class="wt-slider" data-wt-slider data-min="0" data-max="2000" data-step="50" data-values="850" data-currency="USD" data-tooltip="always">
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="budget-label">Monthly budget</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-labelledby="budget-label"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Greyed, out of the tab order, not draggable. The value is still readable.</span></figcaption>
+          <div class="wt-slider" data-wt-slider data-min="40" data-max="600" data-step="10" data-values="120,380" data-currency="USD" data-tooltip="off" data-disabled>
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="dis-label">Nightly rate</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control" role="group" aria-labelledby="dis-label">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Minimum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Maximum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Right to left</strong> <span>The track runs from the right and the arrow keys follow it. Set with <code>dir="rtl"</code>.</span></figcaption>
+          <div dir="rtl">
+          <div class="wt-slider" data-wt-slider data-min="40" data-max="600" data-step="10" data-values="120,380" data-currency="USD" data-tick-step="140" data-tick-labels data-tooltip="active">
+            <div class="wt-slider__head">
+              <span class="wt-slider__label" id="rtl-label">Nightly rate</span>
+              <span class="wt-slider__out" aria-hidden="true"></span>
+            </div>
+            <div class="wt-slider__control" role="group" aria-labelledby="rtl-label">
+              <div class="wt-slider__rail">
+                <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                <div class="wt-slider__ticks" aria-hidden="true"></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Minimum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+                <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Maximum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+              </div>
+              <div class="wt-slider__scale" aria-hidden="true"></div>
+            </div>
+          </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. Scale labels thin out and stay inside the box.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-slider" data-wt-slider data-min="40" data-max="600" data-step="10" data-values="120,380" data-min-gap="30" data-currency="USD" data-tick-step="40" data-tick-labels data-tooltip="active">
+              <div class="wt-slider__head">
+                <span class="wt-slider__label" id="nar-label">Nightly rate</span>
+                <span class="wt-slider__out" aria-hidden="true"></span>
+              </div>
+              <div class="wt-slider__control" role="group" aria-labelledby="nar-label">
+                <div class="wt-slider__rail">
+                  <div class="wt-slider__track"><div class="wt-slider__range"></div></div>
+                  <div class="wt-slider__ticks" aria-hidden="true"></div>
+                  <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Minimum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+                  <div class="wt-slider__thumb" role="slider" tabindex="0" aria-label="Maximum nightly rate"><span class="wt-slider__tip" aria-hidden="true"></span></div>
+                </div>
+                <div class="wt-slider__scale" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  const num = (v, fallback) => (v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : fallback);
+  const decimalsOf = (n) => (String(n).split(".")[1] || "").length;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  class Slider {
+    constructor(root) {
+      this.root = root;
+      this.control = root.querySelector(".wt-slider__control");
+      this.rail = root.querySelector(".wt-slider__rail");
+      this.rangeEl = root.querySelector(".wt-slider__range");
+      this.tickBox = root.querySelector(".wt-slider__ticks");
+      this.scale = root.querySelector(".wt-slider__scale");
+      this.out = root.querySelector(".wt-slider__out");
+      this.valuesOut = root.querySelector(".wt-slider__values-out");
+      this.thumbs = Array.from(root.querySelectorAll("[role='slider']"));
+      this.dual = this.thumbs.length === 2;
+
+      const d = root.dataset;
+      this.labels = d.labels ? d.labels.split(",").map((s) => s.trim()) : null;
+      this.min = this.labels ? 0 : num(d.min, 0);
+      this.max = this.labels ? this.labels.length - 1 : num(d.max, 100);
+      this.step = this.labels ? 1 : num(d.step, 1);
+      this.gap = this.dual ? num(d.minGap, 0) : 0;
+      this.page = num(d.page, Math.max(this.step, Math.round((this.max - this.min) / 10 / this.step) * this.step));
+      this.decimals = decimalsOf(this.step);
+      this.name = d.name || "";
+      this.noun = d.noun || "";
+      this.nounPlural = d.nounPlural || this.noun + "s";
+      this.rtl = getComputedStyle(root).direction === "rtl";
+      this.disabled = "disabled" in d;
+      this.drag = null;
+      this.changedSinceDown = false;
+
+      const given = (d.values || "").split(",").map(Number).filter(Number.isFinite);
+      const start = this.dual ? [this.min, this.max] : [this.min];
+      this.values = start.map((fallback, i) => this.snap(given.length > i ? given[i] : fallback));
+      if (this.dual && this.values[0] > this.values[1]) this.values.reverse();
+
+      this.buildFormat(d);
+      this.buildTicks(d);
+      this.root.classList.toggle("is-disabled", this.disabled);
+      for (const t of this.thumbs) {
+        t.tabIndex = this.disabled ? -1 : 0;
+        if (this.disabled) t.setAttribute("aria-disabled", "true");
+      }
+      this.bind();
+      this.render();
+      root.wtSlider = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- public API ---------- */
+
+    setValues(values) {
+      this.values = values.slice(0, this.thumbs.length).map((v) => this.snap(v));
+      if (this.dual) this.values.sort((a, b) => a - b);
+      this.render();
+    }
+
+    /* ---------- formatting ---------- */
+
+    buildFormat(d) {
+      const locale = d.locale || "en-US";
+      const base = { minimumFractionDigits: 0, maximumFractionDigits: this.decimals };
+      let opts = base;
+      if (d.currency) opts = { ...base, style: "currency", currency: d.currency };
+      else if (d.unit) opts = { ...base, style: "unit", unit: d.unit, unitDisplay: d.unitDisplay || "short" };
+      this.nf = new Intl.NumberFormat(locale, opts);
+      this.bare = new Intl.NumberFormat(locale, base);
+      this.tickLabels = "tickLabels" in d;
+    }
+
+    /** The value with its unit: "$120", "3 days", "2 guests", or a named step. */
+    format(v) {
+      if (this.labels) return this.labels[v];
+      if (this.noun) return `${this.bare.format(v)} ${v === 1 ? this.noun : this.nounPlural}`;
+      return this.nf.format(v);
+    }
+
+    /** Scale labels drop the unit when it is stated elsewhere. */
+    formatTick(v) {
+      if (this.labels) return this.labels[v];
+      return this.noun || this.root.dataset.unit ? this.bare.format(v) : this.nf.format(v);
+    }
+
+    /** "$120 to $380", with each value isolated so right-to-left text does not shuffle the pieces. */
+    summary() {
+      const [a, b] = this.values;
+      const part = (text) => {
+        const bdi = document.createElement("bdi");
+        bdi.textContent = text;
+        return bdi;
+      };
+      if (!this.dual || a === b) return [part(this.format(a))];
+      const hasUnit = this.noun || this.root.dataset.unit;
+      return [part(hasUnit ? this.bare.format(a) : this.format(a)), " to ", part(this.format(b))];
+    }
+
+    /* ---------- ticks and scale ---------- */
+
+    buildTicks(d) {
+      const stepBy = this.labels ? 1 : num(d.tickStep, 0);
+      this.ticks = [];
+      if (stepBy > 0) {
+        for (let v = this.min; v <= this.max + 1e-9; v += stepBy) this.ticks.push(Number(v.toFixed(6)));
+      }
+      this.tickBox.replaceChildren(
+        ...this.ticks.map((v) => {
+          const i = document.createElement("i");
+          i.style.setProperty("--pos", String(this.pct(v)));
+          return i;
+        })
+      );
+      this.scaleItems = [];
+      if (this.tickLabels) {
+        this.scaleItems = this.ticks.map((v) => {
+          const span = document.createElement("span");
+          span.textContent = this.formatTick(v);
+          return { v, el: span };
+        });
+        this.scale.replaceChildren(...this.scaleItems.map((s) => s.el));
+        new ResizeObserver(() => this.layoutScale()).observe(this.scale);
+      } else {
+        this.scale.hidden = true;
+      }
+    }
+
+    /** Places each label under its tick, hides some when they would touch, keeps all inside the box. */
+    layoutScale() {
+      const items = this.scaleItems;
+      const width = this.scale.clientWidth;
+      if (!items.length || !width) return;
+      for (const s of items) { s.el.hidden = false; s.el.style.left = "0px"; }
+      const widths = items.map((s) => s.el.offsetWidth);
+      const centres = items.map((s) => (this.rtl ? 1 - this.pct(s.v) / 100 : this.pct(s.v) / 100) * width);
+      const fits = (a, b) => Math.abs(centres[a] - centres[b]) >= (widths[a] + widths[b]) / 2 + 10;
+      let stride = 1;
+      const kept = (n) => items.map((_, i) => i).filter((i) => i % n === 0);
+      while (stride < items.length) {
+        const k = kept(stride);
+        if (k.every((idx, j) => j === 0 || fits(k[j - 1], idx))) break;
+        stride++;
+      }
+      // The first and last labels always stay; the ones between thin out, and any too close to the last give way.
+      const keep = new Set(kept(stride));
+      const last = items.length - 1;
+      for (const idx of keep) if (idx !== last && !fits(idx, last)) keep.delete(idx);
+      keep.add(last);
+      items.forEach((s, i) => {
+        s.el.hidden = !keep.has(i);
+        s.el.style.left = `${clamp(centres[i] - widths[i] / 2, 0, Math.max(0, width - widths[i]))}px`;
+      });
+    }
+
+    /* ---------- values ---------- */
+
+    pct(v) {
+      return this.max === this.min ? 0 : ((v - this.min) / (this.max - this.min)) * 100;
+    }
+
+    snap(v) {
+      const n = Math.round((v - this.min) / this.step) * this.step + this.min;
+      return clamp(Number(n.toFixed(this.decimals)), this.min, this.max);
+    }
+
+    /** The lowest and highest value thumb `i` may take: it cannot cross the other, or come closer than the gap. */
+    bounds(i) {
+      if (!this.dual) return [this.min, this.max];
+      return i === 0 ? [this.min, this.values[1] - this.gap] : [this.values[0] + this.gap, this.max];
+    }
+
+    setValue(i, v, { commit = false } = {}) {
+      const [lo, hi] = this.bounds(i);
+      const next = clamp(this.snap(v), lo, hi);
+      if (next === this.values[i]) return false;
+      this.values[i] = next;
+      this.changedSinceDown = true;
+      this.render();
+      this.emit("wt-input");
+      if (commit) this.emit("wt-change");
+      return true;
+    }
+
+    emit(name) {
+      this.root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: { values: this.values.slice() } }));
+    }
+
+    valueAt(clientX) {
+      const r = this.rail.getBoundingClientRect();
+      let f = r.width ? (clientX - r.left) / r.width : 0;
+      if (this.rtl) f = 1 - f;
+      return this.min + clamp(f, 0, 1) * (this.max - this.min);
+    }
+
+    centreX(i) {
+      const r = this.rail.getBoundingClientRect();
+      const f = this.pct(this.values[i]) / 100;
+      return r.left + (this.rtl ? 1 - f : f) * r.width;
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      this.thumbs.forEach((t, i) => {
+        t.addEventListener("keydown", (e) => this.onKey(e, i));
+        t.addEventListener("focus", () => this.raise(i));
+      });
+      if (this.disabled) return;
+      this.control.addEventListener("pointerdown", (e) => this.onDown(e));
+      this.control.addEventListener("pointermove", (e) => this.onMove(e));
+      this.control.addEventListener("pointerup", (e) => this.onUp(e));
+      this.control.addEventListener("pointercancel", (e) => this.onUp(e));
+    }
+
+    raise(i) {
+      this.thumbs.forEach((t, j) => t.classList.toggle("is-top", j === i));
+    }
+
+    onKey(e, i) {
+      if (this.disabled || e.altKey || e.ctrlKey || e.metaKey) return;
+      const dir = this.rtl ? -1 : 1;
+      const v = this.values[i];
+      const [lo, hi] = this.bounds(i);
+      const to = {
+        ArrowRight: v + dir * this.step,
+        ArrowUp: v + this.step,
+        ArrowLeft: v - dir * this.step,
+        ArrowDown: v - this.step,
+        PageUp: v + this.page,
+        PageDown: v - this.page,
+        Home: lo,
+        End: hi,
+      }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      this.setValue(i, to, { commit: true });
+    }
+
+    /** Which thumb a press at value `v` should take. -1 means "both are here: wait to see which way it moves". */
+    pick(v, hit) {
+      if (!this.dual) return 0;
+      const [a, b] = this.values;
+      if (a === b) {
+        if (a === this.min) return 1; // the lower one cannot go anywhere
+        if (a === this.max) return 0;
+        if (hit >= 0 || v === a) return -1;
+        return v < a ? 0 : 1;
+      }
+      if (hit >= 0) return hit;
+      return Math.abs(v - a) <= Math.abs(v - b) ? 0 : 1;
+    }
+
+    onDown(e) {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      const hitEl = e.target.closest("[role='slider']");
+      const hit = hitEl ? this.thumbs.indexOf(hitEl) : -1;
+      const v = this.valueAt(e.clientX);
+      const i = this.pick(v, hit);
+      this.drag = { id: e.pointerId, i, startX: e.clientX, delta: 0, grabbed: hit >= 0 };
+      this.changedSinceDown = false;
+      this.control.setPointerCapture(e.pointerId);
+      e.preventDefault(); // no text selection, no native drag image
+      if (i >= 0) this.beginDrag(i, e.clientX, hit >= 0);
+    }
+
+    beginDrag(i, x, grabbed) {
+      this.drag.i = i;
+      this.drag.delta = grabbed ? this.centreX(i) - x : 0; // grabbing a thumb must not make it jump
+      this.thumbs[i].focus({ preventScroll: true });
+      this.thumbs[i].classList.add("is-dragging");
+      if (!grabbed) this.setValue(i, this.valueAt(x));
+    }
+
+    onMove(e) {
+      const d = this.drag;
+      if (!d || d.id !== e.pointerId) return;
+      if (d.i < 0) {
+        const dx = (e.clientX - d.startX) * (this.rtl ? -1 : 1);
+        if (Math.abs(dx) < 2) return;
+        this.beginDrag(dx < 0 ? 0 : 1, d.startX, true);
+      }
+      this.setValue(d.i, this.valueAt(e.clientX + d.delta));
+    }
+
+    onUp(e) {
+      const d = this.drag;
+      if (!d || d.id !== e.pointerId) return;
+      if (d.i >= 0) this.thumbs[d.i].classList.remove("is-dragging");
+      this.drag = null;
+      if (this.control.hasPointerCapture(e.pointerId)) this.control.releasePointerCapture(e.pointerId);
+      if (this.changedSinceDown) this.emit("wt-change");
+    }
+
+    /* ---------- rendering ---------- */
+
+    render() {
+      this.thumbs.forEach((t, i) => {
+        const v = this.values[i];
+        const [lo, hi] = this.bounds(i);
+        t.style.setProperty("--pos", String(this.pct(v)));
+        t.setAttribute("aria-valuemin", String(lo));
+        t.setAttribute("aria-valuemax", String(hi));
+        t.setAttribute("aria-valuenow", String(v));
+        t.setAttribute("aria-valuetext", this.format(v));
+        t.querySelector(".wt-slider__tip").textContent = this.format(v);
+      });
+      const from = this.dual ? this.pct(this.values[0]) : 0;
+      const to = this.pct(this.values[this.values.length - 1]);
+      this.rangeEl.style.setProperty("--from", String(from));
+      this.rangeEl.style.setProperty("--to", String(to));
+      if (this.out) this.out.replaceChildren(...this.summary());
+      if (this.valuesOut && this.name) {
+        const make = (name, value) => {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = name;
+          input.value = String(value);
+          return input;
+        };
+        this.valuesOut.replaceChildren(
+          ...(this.dual ? [make(`${this.name}_min`, this.values[0]), make(`${this.name}_max`, this.values[1])] : [make(this.name, this.values[0])])
+        );
+      }
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-slider]").forEach((root) => {
+      if (!root.wtSlider && root.querySelector("[role='slider']")) new Slider(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and the demo results; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  // Thirty-six invented stays: a nightly rate and how many guests each sleeps.
+  const stays = Array.from({ length: 36 }, (_, i) => ({ rate: 45 + ((i * 97) % 540), sleeps: 1 + ((i * 5) % 8) }));
+  const form = document.getElementById("sp-form");
+  const result = document.getElementById("sp-result");
+  const [rate, guests] = form.querySelectorAll("[data-wt-slider]");
+  const update = () => {
+    const [lo, hi] = rate.wtSlider.values;
+    const n = guests.wtSlider.values[0];
+    const count = stays.filter((s) => s.rate >= lo && s.rate <= hi && s.sleeps >= n).length;
+    result.textContent = `${count} of ${stays.length} stays match.`;
+  };
+  // Updated, and so read out, only when a change is committed (release, or each key press), not on every drag frame.
+  form.addEventListener("wt-change", update);
+  // The component wires itself on DOMContentLoaded, so the first read waits for it too.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", update);
+  else update();
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

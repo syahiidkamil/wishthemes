@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password field with strength meter · Plain Stock component</title>
+<meta name="description" content="A password input with a show and hide button, a four step strength meter and a checklist of rules that updates as you type. Caps Lock warning, announcements and every state shown.">
+<style>
+/* component: start (tokens, then the password field) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-pw {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-pw *,
+.wt-pw *::before,
+.wt-pw *::after { box-sizing: border-box; }
+
+.wt-pw__sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wt-pw__icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wt-pw__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-pw__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+
+.wt-pw__field { position: relative; }
+.wt-pw__input {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 44px 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-pw__input:hover { border-color: var(--wt-text); }
+.wt-pw__input:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-pw__input::placeholder { color: var(--wt-muted); opacity: 1; }
+/* Seen plainly, a password reads better in a fixed-width face: l, 1, O and 0 differ. */
+.wt-pw.is-revealed .wt-pw__input { font-family: var(--wt-font-mono); font-size: 13px; }
+
+.wt-pw__toggle {
+  position: absolute;
+  top: 50%;
+  right: var(--wt-space);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-pw__toggle:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-pw__toggle:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 0; }
+.wt-pw__toggle[aria-pressed="true"] { color: var(--wt-text); }
+.wt-pw__toggle[aria-pressed="true"] .wt-pw__eye { display: none; }
+.wt-pw__toggle[aria-pressed="false"] .wt-pw__eye-off { display: none; }
+
+.wt-pw__caps {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 1.5) 0 0;
+  color: var(--wt-warning);
+}
+.wt-pw__caps[hidden] { display: none; }
+.wt-pw__caps .wt-pw__icon,
+.wt-pw__error .wt-pw__icon { margin-top: 2px; width: 14px; height: 14px; }
+
+/* Strength: four segments plus the word. The word carries the meaning, the colour only helps. */
+.wt-pw__meter {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 3);
+}
+.wt-pw__bar {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--wt-space);
+  min-width: 0;
+}
+.wt-pw__bar i {
+  height: 6px;
+  background: var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-pw[data-level="1"] .wt-pw__bar i:nth-child(-n+1) { background: var(--wt-danger); }
+.wt-pw[data-level="2"] .wt-pw__bar i:nth-child(-n+2) { background: var(--wt-warning); }
+.wt-pw[data-level="3"] .wt-pw__bar i:nth-child(-n+3) { background: var(--wt-success); }
+.wt-pw[data-level="4"] .wt-pw__bar i:nth-child(-n+4) { background: var(--wt-success); }
+.wt-pw__strength {
+  flex: none;
+  min-width: 11ch;
+  margin: 0;
+  color: var(--wt-muted);
+  text-align: right;
+}
+.wt-pw__strength strong { color: var(--wt-text); font-weight: 600; }
+.wt-pw[data-level="0"] .wt-pw__strength { visibility: hidden; }
+.wt-pw__feedback {
+  min-height: 20px;
+  margin: calc(var(--wt-space) * 1.5) 0 0;
+  color: var(--wt-muted);
+}
+
+.wt-pw__rules {
+  display: grid;
+  gap: var(--wt-space);
+  margin: calc(var(--wt-space) * 2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-pw__rule {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-pw__rule .wt-pw__icon { width: 14px; height: 14px; margin-top: 3px; }
+.wt-pw__rule[data-state="met"] { color: var(--wt-text); }
+.wt-pw__rule[data-state="met"] .wt-pw__icon { color: var(--wt-success); }
+.wt-pw__rule.is-error { color: var(--wt-danger); }
+
+.wt-pw__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 3) 0 0;
+  color: var(--wt-danger);
+}
+.wt-pw__error[hidden] { display: none; }
+.wt-pw.is-invalid .wt-pw__input { border-color: var(--wt-danger); }
+
+/* Disabled: quieter surface, no reveal button. */
+.wt-pw.is-disabled .wt-pw__label { color: var(--wt-muted); }
+.wt-pw.is-disabled .wt-pw__input {
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-pw.is-disabled .wt-pw__toggle { display: none; }
+
+.wt-pw__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-pw__input { min-height: 44px; padding-right: 52px; }
+  .wt-pw__toggle { width: 36px; height: 36px; margin-top: -18px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible,
+.sp-input:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 440px; }
+.sp-row { margin-bottom: calc(var(--wt-space) * 5); }
+.sp-row > label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.sp-input {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-form .wt-pw { margin-bottom: calc(var(--wt-space) * 6); }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 10) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .wt-pw { width: 240px; }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-input { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Password field with strength meter</h1>
+      <p>A password input with a show and hide button, a four step strength meter and a checklist of rules. Type in the live field to watch it change; every other state is laid out below.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-pw__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <div class="sp-row">
+          <label for="sp-email">Work email</label>
+          <input class="sp-input" id="sp-email" name="email" type="email" value="maren.holt@brindle.example" autocomplete="email">
+        </div>
+
+        <!-- component: start -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+        <svg class="wt-pw__sprite" width="0" height="0" aria-hidden="true" focusable="false">
+          <symbol id="wt-pw-i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></symbol>
+          <symbol id="wt-pw-i-eye-off" viewBox="0 0 24 24"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/></symbol>
+          <symbol id="wt-pw-i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+          <symbol id="wt-pw-i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+          <symbol id="wt-pw-i-circle" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></symbol>
+          <symbol id="wt-pw-i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></symbol>
+          <symbol id="wt-pw-i-caps" viewBox="0 0 24 24"><path d="M9 12h-3.586a1 1 0 0 1 -.707 -1.707l6.586 -6.586a1 1 0 0 1 1.414 0l6.586 6.586a1 1 0 0 1 -.707 1.707h-3.586v3h-6v-3z"/><path d="M9 21h6"/></symbol>
+        </svg>
+        <div class="wt-pw" data-wt-password data-min="12" data-context-from="#sp-email" data-level="0">
+          <label class="wt-pw__label" for="pw-main">Password</label>
+          <p class="wt-pw__hint" id="pw-main-hint">At least 12 characters. Three or four unrelated words work well.</p>
+          <div class="wt-pw__field">
+            <input class="wt-pw__input" id="pw-main" name="password" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="pw-main-hint">
+            <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-main">
+              <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+              <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+              <span class="wt-pw__sr">Show password</span>
+            </button>
+          </div>
+          <p class="wt-pw__caps" id="pw-main-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+          <div class="wt-pw__meter">
+            <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+          </div>
+          <p class="wt-pw__feedback"></p>
+          <ul class="wt-pw__rules" aria-label="Password requirements">
+            <li class="wt-pw__rule" data-rule="length" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">At least 12 characters</span><span class="wt-pw__sr">: not met</span></li>
+            <li class="wt-pw__rule" data-rule="common" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Not a common password</span><span class="wt-pw__sr">: not met</span></li>
+            <li class="wt-pw__rule" data-rule="context" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Does not contain your name or email</span><span class="wt-pw__sr">: not met</span></li>
+          </ul>
+          <p class="wt-pw__error" id="pw-main-error" hidden></p>
+          <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+        </div>
+        <!-- component: end -->
+
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Create account</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and behaviour</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Field, then the show and hide button, then on</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> or <kbd>Space</kbd></th><td>On the button: show or hide the password</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>In the field: submit the form</td></tr>
+            <tr><th scope="row">Type</th><td>Meter and checklist update on every key; strength is announced after a pause, and only when the word changes</td></tr>
+            <tr><th scope="row">Paste</th><td>Always allowed, so password managers work</td></tr>
+            <tr><th scope="row"><kbd>Caps Lock</kbd></th><td>A warning appears while it is on</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>Nothing typed. The checklist is neutral, not red.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-level="0">
+            <label class="wt-pw__label" for="pw-empty">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-empty" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-empty">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-empty-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <div class="wt-pw__meter">
+              <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+            </div>
+            <p class="wt-pw__feedback"></p>
+            <ul class="wt-pw__rules" aria-label="Password requirements">
+              <li class="wt-pw__rule" data-rule="length" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">At least 12 characters</span><span class="wt-pw__sr">: not met</span></li>
+              <li class="wt-pw__rule" data-rule="common" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Not a common password</span><span class="wt-pw__sr">: not met</span></li>
+            </ul>
+            <p class="wt-pw__error" id="pw-empty-error" hidden></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Too weak</strong> <span>A season and a year, with the usual swaps. Feedback says why, in one line.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-level="0">
+            <label class="wt-pw__label" for="pw-toowk">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-toowk" type="password" value="Summer2026!" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-toowk">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-toowk-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <div class="wt-pw__meter">
+              <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+            </div>
+            <p class="wt-pw__feedback"></p>
+            <ul class="wt-pw__rules" aria-label="Password requirements">
+              <li class="wt-pw__rule" data-rule="length" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">At least 12 characters</span><span class="wt-pw__sr">: not met</span></li>
+              <li class="wt-pw__rule" data-rule="common" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Not a common password</span><span class="wt-pw__sr">: not met</span></li>
+            </ul>
+            <p class="wt-pw__error" id="pw-toowk-error" hidden></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Weak but allowed</strong> <span>Every rule passes, yet the meter says Weak. Rules gate the form; the meter advises.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-level="0">
+            <label class="wt-pw__label" for="pw-weak">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-weak" type="password" value="kestrel-lamp" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-weak">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-weak-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <div class="wt-pw__meter">
+              <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+            </div>
+            <p class="wt-pw__feedback"></p>
+            <ul class="wt-pw__rules" aria-label="Password requirements">
+              <li class="wt-pw__rule" data-rule="length" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">At least 12 characters</span><span class="wt-pw__sr">: not met</span></li>
+              <li class="wt-pw__rule" data-rule="common" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Not a common password</span><span class="wt-pw__sr">: not met</span></li>
+            </ul>
+            <p class="wt-pw__error" id="pw-weak-error" hidden></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Strong, revealed</strong> <span>Shown as text in a fixed-width face, with the button pressed.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-revealed data-level="0">
+            <label class="wt-pw__label" for="pw-strong">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-strong" type="password" value="tin kettle mossy ladder 47" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-strong">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-strong-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <div class="wt-pw__meter">
+              <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+            </div>
+            <p class="wt-pw__feedback"></p>
+            <ul class="wt-pw__rules" aria-label="Password requirements">
+              <li class="wt-pw__rule" data-rule="length" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">At least 12 characters</span><span class="wt-pw__sr">: not met</span></li>
+              <li class="wt-pw__rule" data-rule="common" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Not a common password</span><span class="wt-pw__sr">: not met</span></li>
+            </ul>
+            <p class="wt-pw__error" id="pw-strong-error" hidden></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Caps Lock on</strong> <span>A warning while the key is on. Announced once, cleared on blur.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-demo-caps data-level="0">
+            <label class="wt-pw__label" for="pw-caps">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-caps" type="password" value="RIVER" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-caps">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-caps-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <div class="wt-pw__meter">
+              <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+            </div>
+            <p class="wt-pw__feedback"></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Error</strong> <span>Submitted with unmet rules. Failing rules turn red with a cross.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-demo-error data-level="0">
+            <label class="wt-pw__label" for="pw-error">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-error" type="password" value="Summer2026!" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-error">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-error-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <div class="wt-pw__meter">
+              <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+            </div>
+            <p class="wt-pw__feedback"></p>
+            <ul class="wt-pw__rules" aria-label="Password requirements">
+              <li class="wt-pw__rule" data-rule="length" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">At least 12 characters</span><span class="wt-pw__sr">: not met</span></li>
+              <li class="wt-pw__rule" data-rule="common" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Not a common password</span><span class="wt-pw__sr">: not met</span></li>
+            </ul>
+            <p class="wt-pw__error" id="pw-error-error" hidden></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Locked while the account is being created. No reveal button.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-level="0">
+            <label class="wt-pw__label" for="pw-disabled">Password</label>
+            <p class="wt-pw__hint" id="pw-disabled-hint">Managed by your identity provider.</p>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-disabled" type="password" value="locked-by-admin" autocomplete="new-password" aria-describedby="pw-disabled-hint" disabled>
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-disabled" hidden>
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Long content</strong> <span>A 67 character passphrase. The text scrolls inside the field, clear of the button.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-min="12" data-revealed data-level="0">
+            <label class="wt-pw__label" for="pw-long">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-long" type="password" value="a long walk to the quiet harbour before the ferry leaves on tuesday" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-long">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-long-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <div class="wt-pw__meter">
+              <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+            </div>
+            <p class="wt-pw__feedback"></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Sign in, no meter</strong> <span>The same field for an existing password: reveal button only, <code>current-password</code>, no rules.</span></figcaption>
+          <div class="wt-pw" data-wt-password data-level="0">
+            <label class="wt-pw__label" for="pw-signin">Password</label>
+            <div class="wt-pw__field">
+              <input class="wt-pw__input" id="pw-signin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+              <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-signin">
+                <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                <span class="wt-pw__sr">Show password</span>
+              </button>
+            </div>
+            <p class="wt-pw__caps" id="pw-signin-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+            <p class="wt-pw__error" id="pw-signin-error" hidden></p>
+            <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. The meter, word and checklist reflow; nothing overflows.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-pw" data-wt-password data-min="12" data-level="0">
+              <label class="wt-pw__label" for="pw-narrow">Password</label>
+              <div class="wt-pw__field">
+                <input class="wt-pw__input" id="pw-narrow" type="password" value="harbour-lantern" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+                <button class="wt-pw__toggle" type="button" aria-pressed="false" aria-controls="pw-narrow">
+                  <svg class="wt-pw__icon wt-pw__eye" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye"/></svg>
+                  <svg class="wt-pw__icon wt-pw__eye-off" aria-hidden="true" focusable="false"><use href="#wt-pw-i-eye-off"/></svg>
+                  <span class="wt-pw__sr">Show password</span>
+                </button>
+              </div>
+              <p class="wt-pw__caps" id="pw-narrow-caps" hidden><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-caps"/></svg><span>Caps Lock is on.</span></p>
+              <div class="wt-pw__meter">
+                <div class="wt-pw__bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <p class="wt-pw__strength">Strength: <strong class="wt-pw__word"></strong></p>
+              </div>
+              <p class="wt-pw__feedback"></p>
+              <ul class="wt-pw__rules" aria-label="Password requirements">
+                <li class="wt-pw__rule" data-rule="length" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">At least 12 characters</span><span class="wt-pw__sr">: not met</span></li>
+                <li class="wt-pw__rule" data-rule="common" data-state="pending"><svg class="wt-pw__icon" aria-hidden="true" focusable="false"><use href="#wt-pw-i-circle"/></svg><span class="wt-pw__rule-text">Not a common password</span><span class="wt-pw__sr">: not met</span></li>
+              </ul>
+              <p class="wt-pw__error" id="pw-narrow-error" hidden></p>
+              <div class="wt-pw__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  const ANNOUNCE_DELAY = 700; // ms of quiet before the strength word is read out
+  const LEVEL_WORDS = ["", "Too weak", "Weak", "Good", "Strong"];
+
+  // A tiny stand-in list. For real use, swap estimate() for zxcvbn-ts and add a breach check on the server.
+  const COMMON = new Set([
+    "password", "passw0rd", "qwerty", "qwertyuiop", "letmein", "welcome", "admin", "iloveyou", "monkey", "dragon",
+    "football", "baseball", "sunshine", "princess", "master", "login", "trustno", "shadow", "superman", "summer",
+    "winter", "spring", "autumn", "freedom", "whatever", "changeme", "secret", "hello", "computer", "internet",
+    "mustang", "access", "flower", "lovely", "123456", "1234567", "12345678", "123456789", "1234567890",
+    "111111", "000000", "121212", "654321", "abc123", "abcdef",
+  ]);
+  const WALKS = ["qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890", "abcdefghijklmnopqrstuvwxyz"];
+  const SEASON_YEAR = /(spring|summer|autumn|fall|winter)\W*(19|20)\d\d/i;
+  const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", "@": "a", "$": "s", "!": "i" };
+
+  const unleet = (s) => s.replace(/[013457@$!]/g, (c) => LEET[c]);
+
+  function isCommon(pw) {
+    const lower = pw.toLowerCase().replace(/\s+/g, "");
+    if (COMMON.has(lower)) return true;
+    const base = lower.replace(/[^a-z]+$/, ""); // "summer2026!" -> "summer"
+    return base.length >= 4 && (COMMON.has(base) || COMMON.has(unleet(base)));
+  }
+
+  function hasWalk(lower) {
+    for (let i = 0; i + 5 <= lower.length; i++) {
+      const chunk = lower.slice(i, i + 5);
+      const back = [...chunk].reverse().join("");
+      if (WALKS.some((row) => row.includes(chunk) || row.includes(back))) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Heuristic strength, 0 (empty) to 4. Length does most of the work, as current guidance says;
+   * variety adds a point; known bad habits take points away. Not a substitute for zxcvbn.
+   * @returns {{ level: number, feedback: string, common: boolean, context: boolean }}
+   */
+  function estimate(pw, contextTokens) {
+    if (!pw) return { level: 0, feedback: "", common: false, context: false };
+    const chars = [...pw];
+    const len = chars.length;
+    const lower = pw.toLowerCase();
+    const compact = lower.replace(/\s+/g, "");
+
+    let points = len < 8 ? 0 : len < 12 ? 1 : len < 16 ? 2 : len < 20 ? 3 : 4;
+    const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z\d]/].filter((re) => re.test(pw)).length;
+    if (classes >= 3 && len >= 10) points += 1;
+
+    const repeat = /(.)\1{2,}/u.test(pw) || /^(.{2,}?)\1+$/u.test(pw);
+    const walk = hasWalk(compact);
+    const seasonYear = SEASON_YEAR.test(pw);
+    const thin = len >= 8 && len < 20 && new Set(chars.map((c) => c.toLowerCase())).size / len < 0.45; // long passphrases repeat letters by nature
+    points -= [repeat, walk, seasonYear, thin].filter(Boolean).length;
+
+    const common = isCommon(pw);
+    const context = contextTokens.some((t) => compact.includes(t) || unleet(compact).includes(t));
+    if (common) points = Math.min(points, 1);
+    if (context) points = Math.min(points, 2);
+    const level = Math.max(1, Math.min(4, points));
+
+    let feedback = "";
+    if (common) feedback = "This one is very common. Pick something only you would think of.";
+    else if (context) feedback = "Leave your name and email out of it.";
+    else if (repeat) feedback = "Repeated characters are easy to guess.";
+    else if (walk) feedback = "Runs like 1234 or qwerty are easy to guess.";
+    else if (seasonYear) feedback = "A season and a year is easy to guess.";
+    else if (level < 3) feedback = len < 16 ? "A few more characters, or another word, will help." : "Mix in a word you would not expect.";
+    return { level, feedback, common, context };
+  }
+
+  class PasswordField {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-pw__input");
+      this.toggle = root.querySelector(".wt-pw__toggle");
+      this.bar = root.querySelector(".wt-pw__bar");
+      this.wordEl = root.querySelector(".wt-pw__word");
+      this.feedbackEl = root.querySelector(".wt-pw__feedback");
+      this.rules = Array.from(root.querySelectorAll(".wt-pw__rule"));
+      this.errorEl = root.querySelector(".wt-pw__error");
+      this.capsEl = root.querySelector(".wt-pw__caps");
+      this.live = root.querySelector(".wt-pw__sr[role='status']");
+
+      const d = root.dataset;
+      this.min = Number(d.min) > 0 ? Number(d.min) : 8;
+      this.staticContext = (d.context || "").split(",").map((s) => s.trim().toLowerCase()).filter((s) => s.length >= 3);
+      this.contextSource = d.contextFrom ? document.querySelector(d.contextFrom) : null;
+      this.disabled = this.input.disabled;
+      this.hasMeter = Boolean(this.bar);
+      this.showErrors = false;
+      this.revealed = false;
+      this.lastAnnounced = 0;
+      this.announceTimer = 0;
+      this.liveTimer = 0;
+      this.capsOn = false;
+      this.capsId = this.capsEl ? this.capsEl.id : "";
+      // The caps warning is only part of the description while it is showing, so it never reads "Caps Lock is on." when it is off.
+      this.describedBy = (this.input.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== this.capsId);
+
+      for (const li of this.rules) {
+        if (li.dataset.rule === "length") li.querySelector(".wt-pw__rule-text").textContent = `At least ${this.min} characters`;
+      }
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.syncDescribedBy();
+      this.update({ announce: false });
+      if ("revealed" in d) this.setRevealed(true);
+      if ("demoCaps" in d) this.setCaps(true, { announce: false });
+      if ("demoError" in d) this.validate();
+
+      root.wtPassword = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- public API ---------- */
+
+    get value() { return this.input.value; }
+    get strength() { const level = this.evaluate().level; return { level, word: LEVEL_WORDS[level] }; }
+
+    /** Switches the field between dots and text, keeping any selection or caret in it. */
+    reveal(show) {
+      if (this.disabled) return;
+      const { selectionStart: a, selectionEnd: b, selectionDirection: dir } = this.input;
+      this.setRevealed(show);
+      if (a === null) return;
+      const restore = () => this.input.setSelectionRange(a, b, dir || "none");
+      const active = document.activeElement;
+      // Changing the type clears the range, and Chromium only takes a new one at once when the field has focus.
+      // Clicking the button has already moved focus off the field, so the field gets it for a moment and the button
+      // gets it back. Touch screens skip that (it could flash the on-screen keyboard) and rely on the next frame.
+      if (active !== this.input && !window.matchMedia("(pointer: coarse)").matches) {
+        this.input.focus({ preventScroll: true });
+        restore();
+        if (active && active !== document.body && typeof active.focus === "function") active.focus({ preventScroll: true });
+        else this.input.blur();
+      } else {
+        restore();
+      }
+      requestAnimationFrame(() => { if (this.input.selectionStart !== a || this.input.selectionEnd !== b) restore(); });
+    }
+
+    /** Applies the shown or hidden state without touching the selection (first paint, form submit). */
+    setRevealed(show) {
+      this.revealed = show;
+      this.input.type = show ? "text" : "password";
+      this.toggle.setAttribute("aria-pressed", String(show));
+      this.root.classList.toggle("is-revealed", show);
+    }
+
+    /** True when every rule is met (and, if the input is required, something was typed). */
+    validate() {
+      const result = this.evaluate();
+      const messages = [];
+      if (!this.input.value) {
+        if (this.rules.length || this.input.required) messages.push("Enter a password.");
+      } else {
+        const text = { length: `Use at least ${this.min} characters.`, common: "Choose a password that is not on the common list.", context: "Leave your name and email out of the password." };
+        for (const li of this.rules) if (!result.met[li.dataset.rule]) messages.push(text[li.dataset.rule]);
+      }
+      if (messages.length) this.setError(messages.join(" "));
+      else this.clearError();
+      this.render(result);
+      return messages.length === 0;
+    }
+
+    setError(message) {
+      this.showErrors = true;
+      this.errorEl.replaceChildren(icon("alert"), textSpan(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.syncDescribedBy();
+    }
+
+    /** Error first, then the hint and rules, then the caps warning if it is showing. */
+    syncDescribedBy() {
+      const ids = [...(this.showErrors ? [this.errorEl.id] : []), ...this.describedBy, ...(this.capsOn && this.capsId ? [this.capsId] : [])];
+      if (ids.length) this.input.setAttribute("aria-describedby", ids.join(" "));
+      else this.input.removeAttribute("aria-describedby");
+    }
+
+    clearError() {
+      this.showErrors = false;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      this.syncDescribedBy();
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      this.input.addEventListener("input", () => this.update({ announce: true }));
+      this.input.addEventListener("keydown", (e) => this.onKey(e));
+      this.input.addEventListener("keyup", (e) => this.onKey(e));
+      this.input.addEventListener("blur", () => this.setCaps(false));
+      this.toggle.addEventListener("click", () => this.reveal(!this.revealed));
+      if (this.contextSource) this.contextSource.addEventListener("input", () => this.update({ announce: false }));
+      const form = this.root.closest("form");
+      if (form) form.addEventListener("submit", () => { if (!this.disabled) this.setRevealed(false); }); // hide it again once it is sent
+    }
+
+    onKey(e) {
+      if (typeof e.getModifierState !== "function") return;
+      this.setCaps(e.getModifierState("CapsLock"));
+    }
+
+    setCaps(on, { announce = true } = {}) {
+      if (!this.capsEl || on === this.capsOn) return;
+      this.capsOn = on;
+      this.capsEl.hidden = !on;
+      this.syncDescribedBy();
+      if (on && announce) this.say("Caps Lock is on.");
+    }
+
+    /* ---------- evaluation and rendering ---------- */
+
+    contextTokens() {
+      const tokens = [...this.staticContext];
+      if (this.contextSource) {
+        const local = this.contextSource.value.split("@")[0].toLowerCase();
+        tokens.push(...local.split(/[^a-z0-9]+/).filter((s) => s.length >= 3));
+      }
+      return tokens;
+    }
+
+    evaluate() {
+      const pw = this.input.value;
+      const e = estimate(pw, this.contextTokens());
+      const met = { length: [...pw].length >= this.min, common: pw.length > 0 && !e.common, context: pw.length > 0 && !e.context };
+      return { ...e, met, empty: pw.length === 0 };
+    }
+
+    update({ announce }) {
+      const result = this.evaluate();
+      if (this.showErrors) this.validate();
+      else this.render(result);
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { level: result.level, word: LEVEL_WORDS[result.level], valid: Object.values(result.met).every(Boolean) } }));
+      if (announce && this.hasMeter) this.scheduleAnnouncement(result.level);
+    }
+
+    render(result) {
+      this.root.dataset.level = String(result.level);
+      if (this.hasMeter) {
+        this.wordEl.textContent = LEVEL_WORDS[result.level];
+        this.feedbackEl.textContent = result.feedback;
+      }
+      for (const li of this.rules) {
+        const met = result.met[li.dataset.rule];
+        const state = met ? "met" : result.empty && !this.showErrors ? "pending" : "unmet";
+        li.dataset.state = state;
+        li.classList.toggle("is-error", state !== "met" && this.showErrors);
+        const symbol = state === "met" ? "check" : li.classList.contains("is-error") ? "x" : "circle";
+        li.querySelector("use").setAttribute("href", `#wt-pw-i-${symbol}`);
+        li.querySelector(".wt-pw__sr").textContent = met ? ": met" : ": not met";
+      }
+    }
+
+    /* ---------- announcements ---------- */
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // Emptying first makes screen readers repeat a message that has not changed.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+
+    scheduleAnnouncement(level) {
+      clearTimeout(this.announceTimer);
+      this.announceTimer = setTimeout(() => {
+        if (level === this.lastAnnounced) return;
+        this.lastAnnounced = level;
+        if (level) this.say(`Password strength: ${LEVEL_WORDS[level]}.`);
+      }, ANNOUNCE_DELAY);
+    }
+  }
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function icon(name) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "wt-pw__icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", `#wt-pw-i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+  function textSpan(text) {
+    const span = document.createElement("span");
+    span.textContent = text;
+    return span;
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-password]").forEach((root) => {
+      if (!root.wtPassword && root.querySelector(".wt-pw__input")) new PasswordField(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and the demo form; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const form = document.getElementById("sp-form");
+  const saved = document.getElementById("sp-saved");
+  const field = form.querySelector("[data-wt-password]");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    saved.textContent = "";
+    if (!field.wtPassword.validate()) {
+      field.querySelector(".wt-pw__input").focus();
+      return;
+    }
+    const email = new FormData(form).get("email");
+    saved.textContent = `Account ready for ${email}. Strength: ${field.wtPassword.strength.word}.`;
+  });
+  field.addEventListener("wt-change", () => { saved.textContent = ""; });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

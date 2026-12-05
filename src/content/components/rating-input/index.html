@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rating input · Plain Stock component</title>
+<meta name="description" content="Stars for giving a rating, built on native radio buttons: hover preview, half steps, clear, a read-only average with partial fill, and every state shown.">
+<style>
+/* component: start (tokens, then the rating) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-rate {
+  --wt-rate-size: 24px;
+  /* The size actually drawn: the natural one, unless the script has set a smaller --wt-rate-fit to make the row fit. */
+  --wt-rate-px: min(var(--wt-rate-size), var(--wt-rate-fit, var(--wt-rate-size)));
+  min-width: 0;
+  min-inline-size: 0; /* a fieldset would otherwise refuse to shrink below its content */
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  border: 0;
+}
+.wt-rate *,
+.wt-rate *::before,
+.wt-rate *::after { box-sizing: border-box; }
+.wt-rate--sm { --wt-rate-size: 16px; }
+.wt-rate--lg { --wt-rate-size: 32px; }
+
+.wt-rate__sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wt-rate__legend {
+  display: block;
+  float: left; /* lets the stars start on the next line without legend's special box */
+  width: 100%;
+  margin: 0 0 var(--wt-space);
+  padding: 0;
+  font-weight: 600;
+}
+.wt-rate__legend + * { clear: both; }
+.wt-rate__hint { margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+
+.wt-rate__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wt-space) calc(var(--wt-space) * 3);
+}
+
+/* The stars: an outline row underneath, a filled row on top cut off at the value, and the radios over both. */
+.wt-rate__stars {
+  position: relative;
+  flex: none;
+  width: calc(var(--max, 5) * var(--wt-rate-px));
+  height: var(--wt-rate-px);
+}
+.wt-rate__track,
+.wt-rate__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  display: flex;
+  pointer-events: none;
+}
+.wt-rate__fill {
+  width: calc(var(--v, 0) * var(--wt-rate-px));
+  overflow: hidden;
+  transition: width var(--wt-duration) ease;
+}
+.wt-rate__star {
+  flex: none;
+  width: var(--wt-rate-px);
+  height: var(--wt-rate-px);
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wt-rate__track .wt-rate__star { stroke: var(--wt-border-strong); }
+.wt-rate__fill .wt-rate__star { fill: var(--wt-accent); stroke: var(--wt-accent); }
+/* Resizing the stars to fit a container is not a change of rating, so the fill does not slide for it. */
+.wt-rate.is-fitting .wt-rate__fill { transition: none; }
+/* A value you are only hovering over is lighter than one you have chosen. */
+.wt-rate.is-previewing .wt-rate__fill .wt-rate__star { fill: color-mix(in srgb, var(--wt-accent) 40%, var(--wt-bg)); }
+
+.wt-rate__hits {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.wt-rate__hit {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  cursor: pointer;
+}
+.wt-rate__radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.wt-rate__stars:has(.wt-rate__radio:focus-visible) {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+  border-radius: var(--wt-radius-sm);
+}
+
+.wt-rate__value {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.wt-rate__value:empty { display: none; }
+.wt-rate__count { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+.wt-rate__clear {
+  padding: 0;
+  font: inherit;
+  color: var(--wt-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.wt-rate__clear[hidden] { display: none; }
+.wt-rate__clear:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+  border-radius: var(--wt-radius-sm);
+}
+
+.wt-rate__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 2) 0 0;
+  color: var(--wt-danger);
+}
+.wt-rate__error[hidden] { display: none; }
+.wt-rate__error svg { flex: none; width: 14px; height: 14px; margin-top: 3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wt-rate.is-invalid .wt-rate__track .wt-rate__star { stroke: var(--wt-danger); }
+
+/* Disabled: stars stay readable but no longer answer. */
+.wt-rate.is-disabled .wt-rate__legend { color: var(--wt-muted); }
+.wt-rate.is-disabled .wt-rate__hit { cursor: not-allowed; }
+.wt-rate.is-disabled .wt-rate__fill .wt-rate__star { fill: var(--wt-border-strong); stroke: var(--wt-border-strong); }
+
+/* The read-only average has no radios: one image with a text alternative. */
+.wt-rate--display { display: block; }
+
+.wt-rate__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch: bigger stars so a fingertip can pick one. Half steps stay a half star wide, which is the limit. */
+@media (pointer: coarse) {
+  .wt-rate { --wt-rate-size: 40px; }
+  .wt-rate--sm { --wt-rate-size: 26px; }
+  .wt-rate--display { --wt-rate-size: 24px; }
+  .wt-rate--display.wt-rate--sm { --wt-rate-size: 16px; }
+  .wt-rate__clear { min-height: 32px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible,
+.sp-text:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 420px; }
+.sp-form h2 { margin: 0 0 calc(var(--wt-space) * 1); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-form > p { margin: 0 0 calc(var(--wt-space) * 5); color: var(--wt-muted); }
+.sp-form .wt-rate { margin-bottom: calc(var(--wt-space) * 5); }
+.sp-field { margin-bottom: calc(var(--wt-space) * 5); }
+.sp-field label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.sp-text {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  resize: vertical;
+}
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 3); }
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-saved { margin: 0; color: var(--wt-success); }
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: calc(var(--wt-space) * 10) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: 220px;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Rating input</h1>
+      <p>Stars for giving a rating, built on native radio buttons. Hover to preview, click to choose, use the arrow keys, or clear it. The same stars also show an average, with partial fill. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <form class="sp-form" id="sp-form" novalidate>
+        <h2 id="sp-live-h">Smoked paprika and white bean stew</h2>
+        <!-- component: start -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+        <svg class="wt-rate__sprite" width="0" height="0" aria-hidden="true" focusable="false">
+          <symbol id="wt-rate-i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></symbol>
+        </svg>
+        <fieldset class="wt-rate" role="radiogroup" data-wt-rating data-max="5" data-required="Choose a rating before you send your review." data-clearable>
+          <legend class="wt-rate__legend">Your rating</legend>
+          <div class="wt-rate__line">
+            <span class="wt-rate__stars">
+              <span class="wt-rate__hits">
+                <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="rating" value="1"><span class="wt-rate__sr">1 star</span></label>
+                <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="rating" value="2"><span class="wt-rate__sr">2 stars</span></label>
+                <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="rating" value="3"><span class="wt-rate__sr">3 stars</span></label>
+                <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="rating" value="4"><span class="wt-rate__sr">4 stars</span></label>
+                <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="rating" value="5"><span class="wt-rate__sr">5 stars</span></label>
+              </span>
+            </span>
+            <span class="wt-rate__value" aria-hidden="true"></span>
+            <button class="wt-rate__clear" type="button" hidden>Clear</button>
+          </div>
+          <p class="wt-rate__error" id="rating-error" hidden></p>
+          <span class="wt-rate__sr" role="status" aria-live="polite" aria-atomic="true"></span>
+        </fieldset>
+        <!-- component: end -->
+        <div class="sp-field">
+          <label for="sp-review">Review</label>
+          <textarea class="sp-text" id="sp-review" name="review" placeholder="What did you change? How long did it take?"></textarea>
+        </div>
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Send review</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and pointer</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>One stop for the whole row, on the chosen star (or the first)</td></tr>
+            <tr><th scope="row"><kbd>→</kbd> <kbd>↓</kbd></th><td>Choose the next value, wrapping from the last to the first</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>↑</kbd></th><td>Choose the previous value, wrapping the other way</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd></th><td>Choose the focused value if it is not already</td></tr>
+            <tr><th scope="row">Hover</th><td>Previews the value in a lighter fill; leaving restores the chosen one</td></tr>
+            <tr><th scope="row">Click</th><td>Chooses the star; in a half-step control the left half of a star is the half value</td></tr>
+            <tr><th scope="row">Clear</th><td>A button that appears once there is a rating</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Rated</strong> <span>Four of five chosen. The number sits beside the stars.</span></figcaption>
+          <fieldset class="wt-rate" role="radiogroup" data-wt-rating data-max="5" data-clearable>
+            <legend class="wt-rate__legend">Taste</legend>
+            <div class="wt-rate__line">
+              <span class="wt-rate__stars">
+                <span class="wt-rate__hits">
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="taste" value="1"><span class="wt-rate__sr">1 star</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="taste" value="2"><span class="wt-rate__sr">2 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="taste" value="3"><span class="wt-rate__sr">3 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="taste" value="4" checked><span class="wt-rate__sr">4 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="taste" value="5"><span class="wt-rate__sr">5 stars</span></label>
+                </span>
+              </span>
+              <span class="wt-rate__value" aria-hidden="true"></span>
+              <button class="wt-rate__clear" type="button" hidden>Clear</button>
+            </div>
+            <p class="wt-rate__error" id="taste-error" hidden></p>
+            <span class="wt-rate__sr" role="status" aria-live="polite" aria-atomic="true"></span>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Half steps</strong> <span>Ten radios behind five stars. Arrow keys move by half a star.</span></figcaption>
+          <fieldset class="wt-rate" role="radiogroup" data-wt-rating data-max="5" data-clearable>
+            <legend class="wt-rate__legend">Difficulty</legend>
+            <div class="wt-rate__line">
+              <span class="wt-rate__stars">
+                <span class="wt-rate__hits">
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="0.5"><span class="wt-rate__sr">0.5 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="1"><span class="wt-rate__sr">1 star</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="1.5"><span class="wt-rate__sr">1.5 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="2"><span class="wt-rate__sr">2 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="2.5"><span class="wt-rate__sr">2.5 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="3"><span class="wt-rate__sr">3 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="3.5" checked><span class="wt-rate__sr">3.5 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="4"><span class="wt-rate__sr">4 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="4.5"><span class="wt-rate__sr">4.5 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="difficulty" value="5"><span class="wt-rate__sr">5 stars</span></label>
+                </span>
+              </span>
+              <span class="wt-rate__value" aria-hidden="true"></span>
+              <button class="wt-rate__clear" type="button" hidden>Clear</button>
+            </div>
+            <p class="wt-rate__error" id="difficulty-error" hidden></p>
+            <span class="wt-rate__sr" role="status" aria-live="polite" aria-atomic="true"></span>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Hover preview</strong> <span>The pointer is over the third star: a lighter fill, and the number follows. Nothing is chosen yet.</span></figcaption>
+          <fieldset class="wt-rate" role="radiogroup" data-wt-rating data-max="5" data-demo-preview="3">
+            <legend class="wt-rate__legend">Value for money</legend>
+            <div class="wt-rate__line">
+              <span class="wt-rate__stars">
+                <span class="wt-rate__hits">
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="value" value="1"><span class="wt-rate__sr">1 star</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="value" value="2"><span class="wt-rate__sr">2 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="value" value="3"><span class="wt-rate__sr">3 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="value" value="4"><span class="wt-rate__sr">4 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="value" value="5"><span class="wt-rate__sr">5 stars</span></label>
+                </span>
+              </span>
+              <span class="wt-rate__value" aria-hidden="true"></span>
+            </div>
+            <p class="wt-rate__error" id="value-error" hidden></p>
+            <span class="wt-rate__sr" role="status" aria-live="polite" aria-atomic="true"></span>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required, nothing chosen</strong> <span>Submitted empty. Outline turns red and the message sits under the stars.</span></figcaption>
+          <fieldset class="wt-rate" role="radiogroup" data-wt-rating data-max="5" data-required="Choose a rating before you send your review." data-error>
+            <legend class="wt-rate__legend">Your rating</legend>
+            <div class="wt-rate__line">
+              <span class="wt-rate__stars">
+                <span class="wt-rate__hits">
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="req" value="1"><span class="wt-rate__sr">1 star</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="req" value="2"><span class="wt-rate__sr">2 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="req" value="3"><span class="wt-rate__sr">3 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="req" value="4"><span class="wt-rate__sr">4 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="req" value="5"><span class="wt-rate__sr">5 stars</span></label>
+                </span>
+              </span>
+              <span class="wt-rate__value" aria-hidden="true"></span>
+            </div>
+            <p class="wt-rate__error" id="req-error" hidden></p>
+            <span class="wt-rate__sr" role="status" aria-live="polite" aria-atomic="true"></span>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Average, read only</strong> <span>4.3 from 218 reviews. The fifth star is filled to 30%. One image with a text alternative, not five controls.</span></figcaption>
+          <div class="wt-rate wt-rate--display" data-wt-rating data-max="5" data-value="4.3" data-count="218"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>No ratings yet</strong> <span>The same display with a count of zero.</span></figcaption>
+          <div class="wt-rate wt-rate--display" data-wt-rating data-max="5" data-value="0" data-count="0"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>The chosen value stays visible in grey. Not focusable.</span></figcaption>
+          <fieldset class="wt-rate" role="radiogroup" data-wt-rating data-max="5" disabled>
+            <legend class="wt-rate__legend">Taste</legend>
+            <div class="wt-rate__line">
+              <span class="wt-rate__stars">
+                <span class="wt-rate__hits">
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="dis" value="1"><span class="wt-rate__sr">1 star</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="dis" value="2"><span class="wt-rate__sr">2 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="dis" value="3" checked><span class="wt-rate__sr">3 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="dis" value="4"><span class="wt-rate__sr">4 stars</span></label>
+                  <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="dis" value="5"><span class="wt-rate__sr">5 stars</span></label>
+                </span>
+              </span>
+              <span class="wt-rate__value" aria-hidden="true"></span>
+            </div>
+            <p class="wt-rate__error" id="dis-error" hidden></p>
+            <span class="wt-rate__sr" role="status" aria-live="polite" aria-atomic="true"></span>
+          </fieldset>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Large and small</strong> <span>32px and 16px stars from one size variable.</span></figcaption>
+          <div class="wt-rate wt-rate--display wt-rate--lg" data-wt-rating data-max="5" data-value="4.5" data-count="12"></div>
+          <div class="wt-rate wt-rate--display wt-rate--sm" data-wt-rating data-max="5" data-value="3.7" data-count="41" style="margin-top: 12px"></div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Ten points, narrow container</strong> <span>Ten small stars in a 220px column. The number wraps below if it must.</span></figcaption>
+          <div class="sp-frame">
+            <fieldset class="wt-rate wt-rate--sm" role="radiogroup" data-wt-rating data-max="10">
+              <legend class="wt-rate__legend">Overall</legend>
+              <div class="wt-rate__line">
+                <span class="wt-rate__stars">
+                  <span class="wt-rate__hits">
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="1"><span class="wt-rate__sr">1 star</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="2"><span class="wt-rate__sr">2 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="3"><span class="wt-rate__sr">3 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="4"><span class="wt-rate__sr">4 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="5"><span class="wt-rate__sr">5 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="6"><span class="wt-rate__sr">6 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="7" checked><span class="wt-rate__sr">7 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="8"><span class="wt-rate__sr">8 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="9"><span class="wt-rate__sr">9 stars</span></label>
+                    <label class="wt-rate__hit"><input class="wt-rate__radio" type="radio" name="ten" value="10"><span class="wt-rate__sr">10 stars</span></label>
+                  </span>
+                </span>
+                <span class="wt-rate__value" aria-hidden="true"></span>
+              </div>
+              <p class="wt-rate__error" id="ten-error" hidden></p>
+              <span class="wt-rate__sr" role="status" aria-live="polite" aria-atomic="true"></span>
+            </fieldset>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MIN_STAR_PX = 12; // the smallest a star is shrunk to when its container is too narrow for the row
+
+  function starRow(max) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < max; i++) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("class", "wt-rate__star");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      const use = document.createElementNS(SVG_NS, "use");
+      use.setAttribute("href", "#wt-rate-i-star");
+      svg.append(use);
+      frag.append(svg);
+    }
+    return frag;
+  }
+
+  function alertIcon() {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"]) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    return svg; // Tabler "alert-triangle"
+  }
+
+  class Rating {
+    constructor(root) {
+      this.root = root;
+      const d = root.dataset;
+      this.max = Number(d.max) > 0 ? Number(d.max) : 5;
+      this.isDisplay = root.classList.contains("wt-rate--display");
+      this.requiredMessage = d.required || "";
+      this.clearable = "clearable" in d;
+      this.liveTimer = 0;
+
+      // Display mode builds its own markup: stars, the number, the count.
+      if (this.isDisplay) this.buildDisplay();
+      this.stars = root.querySelector(".wt-rate__stars");
+      this.stars.style.setProperty("--max", String(this.max));
+      this.stars.prepend(...this.decor());
+
+      this.valueEl = root.querySelector(".wt-rate__value");
+      this.clearButton = root.querySelector(".wt-rate__clear");
+      this.errorEl = root.querySelector(".wt-rate__error");
+      this.live = root.querySelector(".wt-rate__sr[role='status']");
+      this.radios = Array.from(root.querySelectorAll(".wt-rate__radio"));
+      this.disabled = root.matches(":disabled") || (this.radios.length > 0 && this.radios.every((r) => r.disabled));
+      root.classList.toggle("is-disabled", this.disabled);
+
+      if (!this.isDisplay) {
+        this.radios.forEach((r) => r.addEventListener("change", () => this.onChange()));
+        const hits = root.querySelector(".wt-rate__hits");
+        hits.addEventListener("pointerover", (e) => this.onHover(e));
+        hits.addEventListener("pointerleave", () => this.preview(null));
+        if (this.clearButton) this.clearButton.addEventListener("click", () => this.clear());
+      }
+      this.render();
+      // A row of `max` stars wider than its container would spill out; shrink the stars to fit instead.
+      this.fit();
+      new ResizeObserver(() => this.fit()).observe(root);
+      if (!this.isDisplay && "demoPreview" in d) this.preview(Number(d.demoPreview));
+      if (!this.isDisplay && "error" in d && this.requiredMessage) this.setError(this.requiredMessage);
+
+      root.wtRating = this; // a handle for the host page; not a global
+    }
+
+    /** Caps the star size so `max` stars fit the width available (the number wraps below instead). */
+    fit() {
+      const room = this.root.clientWidth;
+      const natural = parseFloat(getComputedStyle(this.root).getPropertyValue("--wt-rate-size"));
+      if (!room || !natural) return;
+      const size = natural * this.max <= room ? "" : `${Math.max(MIN_STAR_PX, Math.floor(room / this.max))}px`;
+      if (size === this.root.style.getPropertyValue("--wt-rate-fit")) return;
+      // A change of container is not a change of rating: the fill jumps to its new width instead of sliding there.
+      this.root.classList.add("is-fitting");
+      if (size) this.root.style.setProperty("--wt-rate-fit", size);
+      else this.root.style.removeProperty("--wt-rate-fit");
+      void this.root.offsetWidth;
+      this.root.classList.remove("is-fitting");
+    }
+
+    get value() {
+      if (this.isDisplay) return Number(this.root.dataset.value) || 0;
+      const checked = this.radios.find((r) => r.checked);
+      return checked ? Number(checked.value) : 0;
+    }
+
+    /** Choose a value from script (0 clears). It fires wt-change like a click would. */
+    set value(v) {
+      if (this.isDisplay) { this.root.dataset.value = String(v); this.render(); return; }
+      const target = this.radios.find((r) => Number(r.value) === v && !r.disabled);
+      this.radios.forEach((r) => { r.checked = r === target; });
+      this.onChange();
+    }
+
+    validate() {
+      if (this.requiredMessage && this.value === 0) {
+        this.setError(this.requiredMessage);
+        this.say(this.requiredMessage);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(alertIcon(), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.root.setAttribute("aria-invalid", "true");
+      this.root.setAttribute("aria-describedby", this.errorEl.id);
+    }
+
+    clearError() {
+      if (!this.errorEl) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.root.removeAttribute("aria-invalid");
+      this.root.removeAttribute("aria-describedby");
+    }
+
+    /* ---------- building ---------- */
+
+    decor() {
+      const track = document.createElement("span");
+      track.className = "wt-rate__track";
+      track.setAttribute("aria-hidden", "true");
+      track.append(starRow(this.max));
+      const fill = document.createElement("span");
+      fill.className = "wt-rate__fill";
+      fill.setAttribute("aria-hidden", "true");
+      fill.append(starRow(this.max));
+      return [track, fill];
+    }
+
+    buildDisplay() {
+      const v = Number(this.root.dataset.value) || 0;
+      const count = this.root.dataset.count !== undefined ? Number(this.root.dataset.count) : null;
+      const line = document.createElement("span");
+      line.className = "wt-rate__line";
+      line.append(document.createElement("span"));
+      line.firstChild.className = "wt-rate__stars";
+      const value = document.createElement("span");
+      value.className = "wt-rate__value";
+      value.setAttribute("aria-hidden", "true");
+      line.append(value);
+      if (count !== null) {
+        const c = document.createElement("span");
+        c.className = "wt-rate__count";
+        c.setAttribute("aria-hidden", "true");
+        c.textContent = count ? `(${count})` : "No ratings yet";
+        line.append(c);
+      }
+      this.root.replaceChildren(line);
+      this.root.setAttribute("role", "img");
+      this.root.setAttribute(
+        "aria-label",
+        v ? `Rated ${v} out of ${this.max}${count ? `, from ${count} ${count === 1 ? "review" : "reviews"}` : ""}` : "No ratings yet"
+      );
+    }
+
+    /* ---------- events ---------- */
+
+    onHover(e) {
+      if (this.disabled) return;
+      const hit = e.target.closest(".wt-rate__hit");
+      if (hit) this.preview(Number(hit.querySelector(".wt-rate__radio").value));
+    }
+
+    onChange() {
+      this.preview(null);
+      this.render();
+      if (this.root.classList.contains("is-invalid")) this.clearError();
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { value: this.value || null } }));
+    }
+
+    clear() {
+      this.radios.forEach((r) => { r.checked = false; });
+      this.onChange();
+      this.say("Rating cleared.");
+      this.radios.find((r) => !r.disabled).focus(); // the Clear button has just gone: focus must land somewhere
+    }
+
+    /* ---------- rendering ---------- */
+
+    /** Draws a value, chosen or only previewed. */
+    show(v, previewing) {
+      this.stars.style.setProperty("--v", String(v));
+      this.root.classList.toggle("is-previewing", previewing);
+      if (this.valueEl) this.valueEl.textContent = v ? String(v) : "";
+    }
+
+    preview(v) {
+      this.previewValue = v;
+      if (v === null || v === undefined) this.show(this.value, false);
+      else this.show(v, true);
+    }
+
+    render() {
+      this.show(this.value, false);
+      if (this.clearButton) this.clearButton.hidden = !(this.clearable && this.value && !this.disabled);
+    }
+
+    say(text) {
+      if (!this.live) return;
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // Emptying first makes screen readers repeat a message that has not changed.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-rating]").forEach((root) => {
+      if (!root.wtRating) new Rating(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and the demo form; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const form = document.getElementById("sp-form");
+  const saved = document.getElementById("sp-saved");
+  const field = form.querySelector("[data-wt-rating]");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    saved.textContent = "";
+    if (!field.wtRating.validate()) {
+      field.querySelector(".wt-rate__radio").focus();
+      return;
+    }
+    saved.textContent = `Thanks. Your ${field.wtRating.value} star review is in.`;
+  });
+  field.addEventListener("wt-change", () => { saved.textContent = ""; });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
