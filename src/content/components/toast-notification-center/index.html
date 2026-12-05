@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toast and notification center · Plain Stock component</title>
+<meta name="description" content="Stacked toasts that pause while you read them, announce themselves to screen readers and keep a history, plus a notification panel with unread and read states behind a bell.">
+<style>
+/* component: start (tokens, then the toasts and the notification center) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- toasts ---------------------------------------------------------------------------------- */
+/* The region is a manual popover, so it sits above a modal dialog that is open when a toast arrives. */
+.wt-toasts {
+  position: fixed;
+  z-index: 80;
+  inset: auto 16px 16px auto;
+  box-sizing: border-box;
+  display: block;
+  width: min(380px, calc(100vw - 32px));
+  height: auto;
+  max-height: calc(100vh - 32px);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+.wt-toasts, .wt-toast { --wt-toast-edge: var(--wt-border-strong); }
+.wt-toasts__list { display: flex; flex-direction: column; gap: calc(var(--wt-space) * 2); margin: 0; padding: 0; list-style: none; }
+.wt-toasts *, .wt-toasts *::before, .wt-toasts *::after { box-sizing: border-box; }
+/* display: flex above beats the browser's own "popover is closed, so display: none" rule; restore it */
+.wt-toasts[hidden], .wt-toasts[popover]:not(:popover-open) { display: none; }
+.wt-toasts:focus { outline: none; }
+.wt-toast {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: calc(var(--wt-space) * 1) calc(var(--wt-space) * 3);
+  align-items: start;
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 4);
+  overflow: hidden;
+  list-style: none;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+  pointer-events: auto;
+  animation: wt-toast-in calc(var(--wt-duration) * 1.5) ease-out;
+}
+.wt-toast.is-leaving { animation: wt-toast-out var(--wt-duration) ease-in forwards; pointer-events: none; }
+@keyframes wt-toast-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes wt-toast-out { to { opacity: 0; transform: translateY(4px); } }
+.wt-toast__icon { width: 20px; height: 20px; margin-top: 0; }
+.wt-toast[data-tone="info"] .wt-toast__icon { color: var(--wt-accent); }
+.wt-toast[data-tone="success"] .wt-toast__icon { color: var(--wt-success); }
+.wt-toast[data-tone="warning"] .wt-toast__icon { color: var(--wt-warning); }
+.wt-toast[data-tone="danger"] .wt-toast__icon { color: var(--wt-danger); }
+.wt-toast__spinner {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border: 2px solid var(--wt-border);
+  border-top-color: var(--wt-accent);
+  border-radius: 50%;
+  animation: wt-toast-spin 800ms linear infinite;
+}
+@keyframes wt-toast-spin { to { transform: rotate(360deg); } }
+.wt-toast__body { min-width: 0; }
+.wt-toast__title { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.wt-toast__text { margin: 0; color: var(--wt-muted); overflow-wrap: anywhere; }
+.wt-toast__actions { display: flex; gap: var(--wt-space); grid-column: 2 / 3; margin-top: calc(var(--wt-space) * 1.5); }
+.wt-toast__actions:empty { display: none; }
+.wt-toast__btn {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 2.5);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-toast-edge);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-toast__btn:hover { background: var(--wt-surface-2); }
+.wt-toast__close {
+  grid-column: 3;
+  grid-row: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-toast__close:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-toast__btn:focus-visible, .wt-toast__close:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-toast__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--wt-toast-edge); transform-origin: left center; }
+.wt-toast__bar[hidden] { display: none; }
+
+/* ---- the bell and the history panel ---------------------------------------------------------- */
+.wt-nc-wrap { position: relative; display: inline-block; font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); }
+.wt-nc-wrap *, .wt-nc-wrap *::before, .wt-nc-wrap *::after { box-sizing: border-box; }
+.wt-nc-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-nc-btn:hover, .wt-nc-btn[aria-expanded="true"] { background: var(--wt-surface-2); }
+.wt-nc-btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-nc-btn svg { width: 18px; height: 18px; }
+.wt-nc-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--wt-on-accent);
+  text-align: center;
+  background: var(--wt-accent);
+  border-radius: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.wt-nc-badge[hidden] { display: none; }
+
+.wt-nc {
+  position: fixed;
+  z-index: 70;
+  inset: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 16px));
+  max-height: min(560px, calc(100vh - 16px));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-nc *, .wt-nc *::before, .wt-nc *::after { box-sizing: border-box; }
+.wt-nc[hidden], .wt-nc[popover]:not(:popover-open) { display: none; }
+.wt-nc:focus { outline: none; }
+.wt-nc.is-open { animation: wt-toast-in var(--wt-duration) ease-out; }
+.wt-nc__head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4) calc(var(--wt-space) * 2); }
+.wt-nc__title { margin: 0 auto 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.wt-nc__bulk { display: flex; flex-wrap: wrap; gap: var(--wt-space); }
+.wt-nc__link {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 2);
+  font: inherit;
+  color: var(--wt-accent);
+  background: none;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.wt-nc__link[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; text-decoration: none; }
+.wt-nc__link:focus-visible, .wt-nc__tab:focus-visible, .wt-nc__act:focus-visible, .wt-nc__item:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-nc__tabs { display: flex; gap: var(--wt-space); padding: 0 calc(var(--wt-space) * 4) calc(var(--wt-space) * 2); border-bottom: 1px solid var(--wt-border); }
+.wt-nc__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  min-height: 32px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-nc__tab[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); border-color: var(--wt-border); font-weight: 600; }
+.wt-nc__tab span { color: var(--wt-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.wt-nc__list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.wt-nc__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 8px 20px minmax(0, 1fr) auto;
+  gap: calc(var(--wt-space) * 2);
+  align-items: start;
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3);
+  border-bottom: 1px solid var(--wt-border);
+}
+.wt-nc__item:last-child { border-bottom: 0; }
+.wt-nc__item[data-unread] { background: var(--wt-bg); }
+.wt-nc__dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.wt-nc__item[data-unread] .wt-nc__dot { background: var(--wt-accent); }
+.wt-nc__item .wt-toast__icon { margin-top: 0; }
+.wt-nc__item[data-tone="info"] .wt-toast__icon { color: var(--wt-accent); }
+.wt-nc__item[data-tone="success"] .wt-toast__icon { color: var(--wt-success); }
+.wt-nc__item[data-tone="warning"] .wt-toast__icon { color: var(--wt-warning); }
+.wt-nc__item[data-tone="danger"] .wt-toast__icon { color: var(--wt-danger); }
+.wt-nc__main { min-width: 0; }
+.wt-nc__item-title { margin: 0; overflow-wrap: anywhere; }
+.wt-nc__item[data-unread] .wt-nc__item-title { font-weight: 600; }
+.wt-nc__item-text { margin: 0; color: var(--wt-muted); overflow-wrap: anywhere; }
+.wt-nc__time { display: block; margin-top: 2px; color: var(--wt-muted); font-size: 12px; line-height: 16px; }
+.wt-nc__acts { display: flex; gap: 2px; margin: -4px -4px 0 0; }
+.wt-nc__act { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.wt-nc__act:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-nc__act svg { width: 16px; height: 16px; }
+.wt-nc__empty { margin: 0; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 4); color: var(--wt-muted); text-align: center; }
+.wt-nc__empty[hidden] { display: none; }
+.wt-nc__empty strong { display: block; color: var(--wt-text); font-weight: 600; }
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-toasts { inset: auto 8px 8px 8px; width: auto; }
+  .wt-toast__btn { min-height: 44px; }
+  .wt-toast__close { width: 44px; height: 44px; margin: -12px -10px 0 0; }
+  .wt-nc-btn { width: 44px; height: 44px; }
+  .wt-nc__tab, .wt-nc__link { min-height: 44px; }
+  .wt-nc__act { width: 44px; height: 44px; }
+  .wt-nc__acts { margin: -12px -10px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-toast, .wt-toast.is-leaving, .wt-nc.is-open { animation: none; }
+  .wt-toast__spinner { animation: none; border-right-color: var(--wt-accent); }
+  .wt-toast__bar { visibility: hidden; }
+}
+/* component: end */
+
+/* specimen: start (page chrome and demo content around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body { margin: 0; font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); background: var(--wt-bg); }
+.sp { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+.sp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); padding-bottom: calc(var(--wt-space) * 6); border-bottom: 1px solid var(--wt-border); }
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-scheme button { min-height: 28px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible, .sp-radio input:focus-visible + span, .sp-btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: calc(var(--wt-space) * 10); padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10); border-bottom: 1px solid var(--wt-border); min-height: 520px; }
+.sp-app { max-width: 620px; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-bar { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border-bottom: 1px solid var(--wt-border); }
+.sp-bar strong { margin-right: auto; font-weight: 600; }
+.sp-doc { padding: calc(var(--wt-space) * 4); }
+.sp-doc h2 { margin: 0 0 var(--wt-space); font-size: 14px; line-height: 20px; font-weight: 600; }
+.sp-doc p { margin: 0 0 calc(var(--wt-space) * 3); color: var(--wt-muted); }
+.sp-btns { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin: 0 0 calc(var(--wt-space) * 4); }
+.sp-btn { min-height: 36px; padding: 0 calc(var(--wt-space) * 3); font: inherit; font-weight: 600; color: var(--wt-text); background: var(--wt-bg); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); cursor: pointer; }
+.sp-btn:hover { background: var(--wt-surface-2); }
+.sp-opt { margin: 0 0 calc(var(--wt-space) * 4); padding: 0; border: 0; }
+.sp-opt legend { padding: 0; margin-bottom: var(--wt-space); color: var(--wt-muted); }
+.sp-radio-set { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-radio { position: relative; }
+.sp-radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sp-radio span { display: block; min-height: 28px; padding: 4px calc(var(--wt-space) * 3); color: var(--wt-muted); border-radius: var(--wt-radius-sm); }
+.sp-radio input:checked + span { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-keys h2, .sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th, .sp-keys td { padding: calc(var(--wt-space) * 1.5) 0; text-align: left; vertical-align: top; border-top: 1px solid var(--wt-border); }
+.sp-keys th { width: 38%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd { display: inline-block; min-width: 20px; padding: 0 calc(var(--wt-space) * 1.5); font-family: var(--wt-font-mono); font-size: 12px; line-height: 18px; text-align: center; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-sm); }
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage { display: flex; flex-direction: column; gap: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 4); background: var(--wt-bg); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); }
+.sp-stage .wt-toast { animation: none; }
+.sp-stage .wt-nc { position: relative; inset: auto; width: 100%; max-height: none; animation: none; }
+@media (max-width: 860px) { .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); } }
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-btn { min-height: 44px; }
+  .sp-radio span { min-height: 40px; padding-top: 10px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Toast and notification center</h1>
+      <p>Short messages that arrive in a corner, pause while you read them, announce themselves to screen readers and wait in a history. The bell opens that history, with unread and read states you can change.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <div>
+        <h2 id="sp-live-h" class="wt-sr">Live example</h2>
+        <div class="sp-app">
+          <div class="sp-bar">
+            <strong>Orders workspace</strong>
+            <!-- component: start (markup: the bell and its panel, wherever your header is; the toast region can sit anywhere in the body) -->
+            <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+            <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+              <symbol id="wt-i-bell" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></symbol>
+              <symbol id="wt-i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+              <symbol id="wt-i-info" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></symbol>
+              <symbol id="wt-i-success" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/></symbol>
+              <symbol id="wt-i-warning" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></symbol>
+              <symbol id="wt-i-danger" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+              <symbol id="wt-i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></symbol>
+              <symbol id="wt-i-eye-off" viewBox="0 0 24 24"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/></symbol>
+            </svg>
+            <div class="wt-nc-wrap" data-wt-nc data-wt-now="2026-12-05T10:30:00Z">
+              <button type="button" class="wt-nc-btn" id="nc-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="nc-panel" aria-label="Notifications"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-bell"/></svg><span class="wt-nc-badge" aria-hidden="true" hidden>0</span></button>
+              <div class="wt-nc" id="nc-panel" role="dialog" aria-labelledby="nc-title" popover="manual" tabindex="-1">
+                <div class="wt-nc__head">
+                  <h3 class="wt-nc__title" id="nc-title">Notifications</h3>
+                  <div class="wt-nc__bulk">
+                    <button type="button" class="wt-nc__link" data-nc-mark-all>Mark all as read</button>
+                    <button type="button" class="wt-nc__link" data-nc-clear>Clear all</button>
+                  </div>
+                </div>
+                <div class="wt-nc__tabs" role="group" aria-label="Show">
+                  <button type="button" class="wt-nc__tab" data-nc-filter="all" aria-pressed="true">All <span data-nc-count="all">0</span></button>
+                  <button type="button" class="wt-nc__tab" data-nc-filter="unread" aria-pressed="false">Unread <span data-nc-count="unread">0</span></button>
+                </div>
+                <ol class="wt-nc__list" aria-label="Notifications"></ol>
+                <p class="wt-nc__empty" hidden></p>
+                <div class="wt-sr" role="status" aria-live="polite" aria-atomic="true"></div>
+              </div>
+            </div>
+            <!-- component: end -->
+          </div>
+          <div class="sp-doc">
+            <h2>Send a notification</h2>
+            <p>Each button raises a toast and adds it to the history behind the bell.</p>
+            <fieldset class="sp-opt">
+              <legend>Toasts go away after</legend>
+              <div class="sp-radio-set" role="radiogroup" aria-label="Toasts go away after">
+                <label class="sp-radio"><input type="radio" name="dur" value="2500"><span>2.5 s</span></label>
+                <label class="sp-radio"><input type="radio" name="dur" value="5000" checked><span>5 s</span></label>
+                <label class="sp-radio"><input type="radio" name="dur" value="0"><span>Never</span></label>
+              </div>
+            </fieldset>
+            <div class="sp-btns">
+              <button type="button" class="sp-btn" data-demo="info">Info</button>
+              <button type="button" class="sp-btn" data-demo="undo">Success with Undo</button>
+              <button type="button" class="sp-btn" data-demo="warning">Warning</button>
+              <button type="button" class="sp-btn" data-demo="danger">Error</button>
+              <button type="button" class="sp-btn" data-demo="task">Run a task</button>
+              <button type="button" class="sp-btn" data-demo="fail">Run a failing task</button>
+              <button type="button" class="sp-btn" data-demo="burst">Send four</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and pointer</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>F8</kbd></th><td>Jump to the toasts, to the newest one's first button</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Move between a toast's buttons and the next toast</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>On a toast: dismiss it, focus moves to a neighbour. In the panel: close it</td></tr>
+            <tr><th scope="row">Hover or focus</th><td>Pauses the timer on that toast; moving away resumes it</td></tr>
+            <tr><th scope="row">Bell</th><td>Opens the history. The badge counts what is unread</td></tr>
+            <tr><th scope="row">Eye button</th><td>Mark one as read or unread</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <p style="margin: 0 0 24px; max-width: 70ch; color: var(--wt-muted);">Switched-off copies. The live toasts rise in the corner of the page; the history opens from the bell.</p>
+      <div class="sp-grid">
+        <figure class="sp-state">
+          <figcaption><strong>Four tones</strong> <span>Each has its own icon and a word for screen readers, so colour is never the only cue.</span></figcaption>
+          <div class="sp-stage" inert>
+            <div class="wt-toast" data-tone="info"><svg class="wt-toast__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-info"/></svg><div class="wt-toast__body"><p class="wt-toast__title"><span class="wt-sr">Information: </span>Piotr Lindqvist commented</p><p class="wt-toast__text">On Launch plan, line 14.</p></div><button type="button" class="wt-toast__close" aria-label="Dismiss"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-x"/></svg></button></div>
+            <div class="wt-toast" data-tone="success"><svg class="wt-toast__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-success"/></svg><div class="wt-toast__body"><p class="wt-toast__title"><span class="wt-sr">Success: </span>Invoice INV-2041 sent</p><p class="wt-toast__text">To Hollin &amp; Wray Studio, due Sun 3 Jan 2027.</p></div><button type="button" class="wt-toast__close" aria-label="Dismiss"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-x"/></svg></button></div>
+            <div class="wt-toast" data-tone="warning"><svg class="wt-toast__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-warning"/></svg><div class="wt-toast__body"><p class="wt-toast__title"><span class="wt-sr">Warning: </span>Storage is 91% full</p><p class="wt-toast__text">1.4 GB left of 15 GB.</p></div><button type="button" class="wt-toast__close" aria-label="Dismiss"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-x"/></svg></button></div>
+            <div class="wt-toast" data-tone="danger"><svg class="wt-toast__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-danger"/></svg><div class="wt-toast__body"><p class="wt-toast__title"><span class="wt-sr">Error: </span>Sync failed</p><p class="wt-toast__text">Support tickets could not be uploaded.</p></div><button type="button" class="wt-toast__close" aria-label="Dismiss"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-x"/></svg></button></div>
+          </div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>With an action, in progress, and a timer</strong> <span>An action keeps the toast on screen longer. The thin line is the time left; it stops while you hover or focus the toast. A task in progress has a spinner and stays until it finishes.</span></figcaption>
+          <div class="sp-stage" inert>
+            <div class="wt-toast" data-tone="success"><svg class="wt-toast__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-success"/></svg><div class="wt-toast__body"><p class="wt-toast__title"><span class="wt-sr">Success: </span>3 files moved to the bin</p><p class="wt-toast__text">You can restore them for 30 days.</p></div><button type="button" class="wt-toast__close" aria-label="Dismiss"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-x"/></svg></button><div class="wt-toast__actions"><button type="button" class="wt-toast__btn">Undo</button></div><span class="wt-toast__bar" aria-hidden="true" style="transform: scaleX(0.62)"></span></div>
+            <div class="wt-toast" data-tone="loading"><span class="wt-toast__icon"><span class="wt-toast__spinner"></span></span><div class="wt-toast__body"><p class="wt-toast__title"><span class="wt-sr">In progress: </span>Exporting Support tickets</p><p class="wt-toast__text">612 KB of 612 KB prepared.</p></div></div>
+          </div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>History</strong> <span>Unread items have a dot, bold text and a count on the bell. Each can be marked, or removed.</span></figcaption>
+          <div class="sp-stage" data-clone-panel="full" inert></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>History, caught up</strong> <span>The Unread view with nothing in it says so and shows no empty list.</span></figcaption>
+          <div class="sp-stage" data-clone-panel="caught-up" inert></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>History, empty</strong> <span>Before anything has happened. Both bulk actions are disabled.</span></figcaption>
+          <div class="sp-stage" data-clone-panel="empty" inert></div>
+        </figure>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- component: start (markup: the toast region; one per page, anywhere in the body) -->
+<!-- The two live regions sit outside the region on purpose: a live region that appears together with its text is often not announced, so these exist, empty, from page load. -->
+<div class="wt-sr" role="status" aria-live="polite" aria-atomic="true" data-wt-polite></div>
+<div class="wt-sr" role="alert" aria-live="assertive" aria-atomic="true" data-wt-assertive></div>
+<section class="wt-toasts" id="wt-toasts" role="region" aria-label="Notifications" aria-keyshortcuts="F8" popover="manual" tabindex="-1">
+  <ol class="wt-toasts__list"></ol>
+</section>
+<!-- component: end -->
+
+<script>
+/* component: start (behaviour; no globals; one notifier per page: toasts, history and the bell) */
+(() => {
+  "use strict";
+
+  const MAX_VISIBLE = 3; // older toasts beyond this go straight to the history
+  const MAX_HISTORY = 50;
+  const LEAVE_MS = 120;
+  const DURATION = { info: 5000, success: 5000, warning: 8000, danger: 0, loading: 0 }; // 0 = stays until dismissed
+  const ACTION_MIN = 10000; // a toast with a button stays at least this long
+  const TONE_WORD = { info: "Information", success: "Success", warning: "Warning", danger: "Error", loading: "In progress" };
+  const ICON = { info: "wt-i-info", success: "wt-i-success", warning: "wt-i-warning", danger: "wt-i-danger" };
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const hasPopover = typeof HTMLElement.prototype.showPopover === "function";
+  const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const region = document.getElementById("wt-toasts");
+  const list = region.querySelector(".wt-toasts__list");
+  const polite = document.querySelector("[data-wt-polite]");
+  const assertive = document.querySelector("[data-wt-assertive]");
+  const wrap = document.querySelector("[data-wt-nc]");
+  if (!hasPopover) { region.removeAttribute("popover"); region.hidden = true; }
+
+  /* ---------------------------------------------------------------- clock and formatting */
+  // data-wt-now on the bell's wrapper fixes "now" (the specimen uses 5 Dec 2026), then lets real time run.
+  const t0 = performance.now();
+  const base = wrap && wrap.dataset.wtNow ? Date.parse(wrap.dataset.wtNow) : Date.now();
+  const now = () => base + (performance.now() - t0);
+  const parts = (ms, opts) => Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...opts }).formatToParts(ms).map((p) => [p.type, p.value]));
+  function absolute(ms) {
+    const d = parts(ms, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    return `${d.weekday} ${d.day} ${d.month}, ${d.hour}:${d.minute}`;
+  }
+  function relative(ms) {
+    const m = Math.floor((now() - ms) / 60000);
+    if (m < 1) return "just now";
+    if (m < 60) return m + " min ago";
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + " h ago";
+    return absolute(ms);
+  }
+
+  function icon(id, size = 20) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", size);
+    svg.setAttribute("height", size);
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", "#" + id);
+    svg.append(use);
+    return svg;
+  }
+  function el(tag, props = {}, ...kids) {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    n.append(...kids);
+    return n;
+  }
+  /**
+   * Speaks through a live region. The text goes in a beat after the region is emptied so that repeating the same
+   * message is announced again; messages sent in the same beat are joined rather than losing all but the last.
+   */
+  function say(node, text) {
+    node._q = (node._q || []).concat(text);
+    clearTimeout(node._t);
+    clearTimeout(node._c);
+    node.textContent = "";
+    node._t = setTimeout(() => {
+      node.textContent = node._q.join(" ");
+      node._q = [];
+      node._c = setTimeout(() => { node.textContent = ""; }, 10000); // do not leave stale text for a screen reader to find later
+    }, 60);
+  }
+
+  /* ---------------------------------------------------------------- the store (history) */
+  const history = []; // newest first: { id, tone, title, text, at, read }
+  const listeners = new Set();
+  const emit = () => listeners.forEach((f) => f());
+  let seq = 0;
+
+  function record(n) {
+    const found = history.find((h) => h.id === n.id);
+    if (found) {
+      // A new outcome for the same id (a task that was running now failed or finished) is a new notification: it is
+      // unread again and dated when it happened, even if the person had already marked the running one read.
+      const changed = found.tone !== n.tone || found.title !== n.title || (found.text || "") !== (n.text || "");
+      Object.assign(found, n);
+      if (changed) { found.read = false; found.at = now(); history.sort((x, y) => y.at - x.at); }
+      return found;
+    }
+    const item = { read: false, at: now(), ...n };
+    history.unshift(item);
+    history.sort((a, b) => b.at - a.at); // newest first, whatever order they were added in
+    if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+    return item;
+  }
+
+  /* ---------------------------------------------------------------- toasts */
+  const toasts = new Map(); // id -> { li, timer, anim, opts }
+  let focusBefore = null;
+
+  /** Milliseconds until a toast goes away on its own; 0 means it waits to be dismissed. A button earns it more time. */
+  function durationFor(opts) {
+    const d = typeof opts.duration === "number" ? opts.duration : DURATION[opts.tone];
+    return opts.action && d > 0 ? Math.max(d, ACTION_MIN) : d;
+  }
+
+  function build(id, opts) {
+    const li = el("li", { className: "wt-toast" });
+    li.dataset.id = id;
+    li.dataset.tone = opts.tone;
+    const lead = opts.tone === "loading" ? el("span", {}, el("span", { className: "wt-toast__spinner" })) : icon(ICON[opts.tone]);
+    lead.classList.add("wt-toast__icon");
+    li.append(lead);
+    const body = el("div", { className: "wt-toast__body" });
+    body.append(el("p", { className: "wt-toast__title" }, el("span", { className: "wt-sr", textContent: TONE_WORD[opts.tone] + ": " }), opts.title));
+    if (opts.text) body.append(el("p", { className: "wt-toast__text", textContent: opts.text }));
+    li.append(body);
+    if (opts.tone !== "loading") {
+      const close = el("button", { type: "button", className: "wt-toast__close" });
+      close.setAttribute("aria-label", "Dismiss notification: " + opts.title);
+      close.append(icon("wt-i-x", 16));
+      li.append(close);
+    }
+    const actions = el("div", { className: "wt-toast__actions" });
+    if (opts.action) actions.append(el("button", { type: "button", className: "wt-toast__btn", textContent: opts.action.label }));
+    li.append(actions);
+    li.append(el("span", { className: "wt-toast__bar", hidden: true }));
+    return li;
+  }
+
+  function startTimer(id) {
+    const t = toasts.get(id);
+    if (!t) return;
+    t.anim && t.anim.cancel();
+    const ms = durationFor(t.opts);
+    const bar = t.li.querySelector(".wt-toast__bar");
+    if (!ms) { bar.hidden = true; t.anim = null; return; }
+    bar.hidden = false;
+    t.anim = bar.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: ms, easing: "linear", fill: "forwards" });
+    t.anim.onfinish = () => dismiss(id, "timeout");
+    if (t.paused) t.anim.pause();
+  }
+  const setPaused = (id, on) => {
+    const t = toasts.get(id);
+    if (!t) return;
+    t.paused = on;
+    if (t.anim) { if (on) t.anim.pause(); else if (t.anim.playState === "paused") t.anim.play(); }
+  };
+
+  /** Shows a toast (or updates the one with the same id) and returns a handle. */
+  function show(opts) {
+    const id = opts.id || "wt-n" + ++seq;
+    const o = { tone: "info", text: "", ...opts, id };
+    const existing = toasts.get(id);
+    record({ id, tone: o.tone === "loading" ? "info" : o.tone, title: o.title, text: o.text });
+    if (existing) {
+      const li = build(id, o);
+      const hadFocus = existing.li.contains(document.activeElement);
+      existing.li.replaceWith(li);
+      Object.assign(existing, { li, opts: o });
+      wire(id);
+      startTimer(id);
+      if (hadFocus) (li.querySelector("button") || region).focus();
+    } else {
+      const li = build(id, o);
+      list.append(li);
+      toasts.set(id, { li, opts: o, anim: null, paused: false });
+      wire(id);
+      startTimer(id);
+      while (toasts.size > MAX_VISIBLE) dismiss(toasts.keys().next().value, "overflow");
+      if (hasPopover) { if (!region.matches(":popover-open")) region.showPopover(); } else region.hidden = false;
+    }
+    announce(o);
+    emit();
+    return {
+      id,
+      // An update is a new message in the same place, so it gets its tone's own time unless the patch says otherwise
+      update: (patch) => show({ ...toasts.get(id)?.opts, duration: undefined, ...patch, id }),
+      dismiss: () => dismiss(id, "api"),
+    };
+  }
+
+  function wire(id) {
+    const { li, opts } = toasts.get(id);
+    li.addEventListener("pointerenter", () => setPaused(id, true));
+    li.addEventListener("pointerleave", () => { if (!li.contains(document.activeElement)) setPaused(id, false); });
+    li.addEventListener("focusin", () => setPaused(id, true));
+    li.addEventListener("focusout", (e) => { if (!li.contains(e.relatedTarget) && !li.matches(":hover")) setPaused(id, false); });
+    const close = li.querySelector(".wt-toast__close");
+    if (close) close.addEventListener("click", () => dismiss(id, "user"));
+    const act = li.querySelector(".wt-toast__btn");
+    if (act) act.addEventListener("click", () => { const h = opts.action.onClick; markRead(id, true); dismiss(id, "action"); if (h) h(); });
+  }
+
+  function announce(o) {
+    const text = `${TONE_WORD[o.tone]}: ${o.title}.${o.text ? " " + o.text : ""}`;
+    say(o.tone === "danger" ? assertive : polite, text);
+  }
+
+  /** Removes a toast. A person dismissing it counts as having read it; timing out does not. */
+  function dismiss(id, reason = "api") {
+    const t = toasts.get(id);
+    if (!t) return;
+    toasts.delete(id);
+    if (t.anim) t.anim.cancel();
+    if (reason === "user") markRead(id, true, true);
+    const { li } = t;
+    // Focus must not fall off the page: move it to a neighbour, or back to where it was before F8.
+    if (li.contains(document.activeElement)) {
+      const next = li.nextElementSibling || li.previousElementSibling;
+      const target = (next && next.querySelector("button")) || (focusBefore && focusBefore.isConnected ? focusBefore : null);
+      if (target) target.focus();
+    }
+    li.classList.add("is-leaving");
+    const done = () => {
+      li.remove();
+      if (toasts.size === 0 && hasPopover && region.matches(":popover-open")) region.hidePopover();
+      if (toasts.size === 0 && !hasPopover) region.hidden = true;
+    };
+    if (reduced()) done(); else setTimeout(done, LEAVE_MS);
+    emit();
+  }
+
+  function markRead(id, read, silent) {
+    const h = history.find((x) => x.id === id);
+    if (h && h.read !== read) { h.read = read; if (!silent) emit(); }
+  }
+
+  /** Runs a promise as a toast: in progress first, then success or error. */
+  function promise(p, msgs) {
+    const h = show({ tone: "loading", title: msgs.loading, text: msgs.loadingText || "" });
+    return Promise.resolve(p).then(
+      (v) => { h.update({ tone: "success", title: typeof msgs.success === "function" ? msgs.success(v) : msgs.success, text: msgs.successText || "" }); return v; },
+      (e) => { h.update({ tone: "danger", title: typeof msgs.error === "function" ? msgs.error(e) : msgs.error, text: msgs.errorText || "" }); throw e; }
+    );
+  }
+
+  // F8 jumps to the toasts; Esc dismisses the one that has focus
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "F8" && toasts.size) {
+      e.preventDefault();
+      if (!region.contains(document.activeElement)) focusBefore = document.activeElement;
+      const last = list.lastElementChild;
+      (last.querySelector(".wt-toast__btn") || last.querySelector(".wt-toast__close") || region).focus();
+    }
+  });
+  region.addEventListener("keydown", (e) => {
+    const li = e.target.closest && e.target.closest(".wt-toast");
+    if (e.key === "Escape" && li) { e.preventDefault(); e.stopPropagation(); dismiss(li.dataset.id, "user"); }
+  });
+  // Tabbing into a toast from the page (no F8) also remembers where to go back to
+  region.addEventListener("focusin", (e) => { if (e.relatedTarget && !region.contains(e.relatedTarget)) focusBefore = e.relatedTarget; });
+  // A hidden tab should not burn through the timers of toasts nobody is looking at; a visible one resumes only the toasts nobody is reading
+  document.addEventListener("visibilitychange", () => toasts.forEach(({ li }, id) => setPaused(id, document.hidden || li.matches(":hover") || li.contains(document.activeElement))));
+
+  /* ---------------------------------------------------------------- the bell and the panel */
+  if (wrap) {
+    const btn = wrap.querySelector(".wt-nc-btn");
+    const panel = wrap.querySelector(".wt-nc");
+    const badge = wrap.querySelector(".wt-nc-badge");
+    const ol = wrap.querySelector(".wt-nc__list");
+    const empty = wrap.querySelector(".wt-nc__empty");
+    const live = wrap.querySelector("[role='status']");
+    const markAll = wrap.querySelector("[data-nc-mark-all]");
+    const clearAll = wrap.querySelector("[data-nc-clear]");
+    let filter = "all";
+    if (!hasPopover) { panel.removeAttribute("popover"); panel.hidden = true; }
+
+    const unread = () => history.filter((h) => !h.read).length;
+    const setDisabled = (b, on) => { if (on) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); };
+
+    function row(n) {
+      const li = el("li", { className: "wt-nc__item" });
+      li.dataset.id = n.id;
+      li.dataset.tone = n.tone;
+      if (!n.read) li.setAttribute("data-unread", "");
+      const main = el("div", { className: "wt-nc__main" });
+      main.append(el("p", { className: "wt-nc__item-title" }, el("span", { className: "wt-sr", textContent: (n.read ? "" : "Unread. ") + TONE_WORD[n.tone] + ": " }), n.title));
+      if (n.text) main.append(el("p", { className: "wt-nc__item-text", textContent: n.text }));
+      const time = el("time", { className: "wt-nc__time", textContent: relative(n.at) });
+      time.dateTime = new Date(n.at).toISOString();
+      time.title = absolute(n.at) + " UTC";
+      main.append(time);
+      const toggle = el("button", { type: "button", className: "wt-nc__act" });
+      toggle.dataset.act = "toggle";
+      toggle.setAttribute("aria-label", (n.read ? "Mark as unread: " : "Mark as read: ") + n.title);
+      toggle.append(icon(n.read ? "wt-i-eye-off" : "wt-i-eye", 16));
+      const remove = el("button", { type: "button", className: "wt-nc__act" });
+      remove.dataset.act = "remove";
+      remove.setAttribute("aria-label", "Remove: " + n.title);
+      remove.append(icon("wt-i-x", 16));
+      const dot = el("span", { className: "wt-nc__dot" });
+      dot.setAttribute("aria-hidden", "true");
+      const ic = icon(ICON[n.tone]);
+      ic.classList.add("wt-toast__icon");
+      li.append(dot, ic, main, el("div", { className: "wt-nc__acts" }, toggle, remove));
+      return li;
+    }
+
+    function render() {
+      const n = unread();
+      badge.hidden = n === 0;
+      badge.textContent = n > 99 ? "99+" : String(n);
+      btn.setAttribute("aria-label", n ? `Notifications, ${n} unread` : "Notifications");
+      wrap.querySelector("[data-nc-count='all']").textContent = String(history.length);
+      wrap.querySelector("[data-nc-count='unread']").textContent = String(n);
+      const shown = history.filter((h) => filter === "all" || !h.read);
+      // The list is rebuilt, so a notification arriving while someone is reading it must not cost them their place
+      const held = ol.contains(document.activeElement) && document.activeElement.closest(".wt-nc__item");
+      const heldAct = held && document.activeElement.dataset.act;
+      const scrolled = ol.scrollTop;
+      ol.replaceChildren(...shown.map(row));
+      ol.scrollTop = scrolled;
+      if (held && heldAct) {
+        const again = ol.querySelector(`[data-id='${CSS.escape(held.dataset.id)}'] [data-act='${heldAct}']`);
+        if (again) again.focus({ preventScroll: true });
+      }
+      ol.hidden = shown.length === 0;
+      if (shown.length === 0) {
+        empty.hidden = false;
+        empty.replaceChildren(el("strong", { textContent: history.length === 0 ? "No notifications yet" : "You are all caught up" }), history.length === 0 ? "Things that happen in your workspace will show up here." : "Nothing unread. Switch to All to see earlier ones.");
+      } else empty.hidden = true;
+      setDisabled(markAll, n === 0);
+      setDisabled(clearAll, history.length === 0);
+    }
+    listeners.add(render);
+    render();
+    let ticker = 0; // "12 min ago" goes stale while the panel stays open
+
+    const place = () => {
+      const a = btn.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const vh = window.innerHeight;
+      panel.style.left = "0px";
+      panel.style.top = "0px";
+      const w = panel.offsetWidth;
+      const h = panel.offsetHeight;
+      let x = a.right - w;
+      let y = a.bottom + 8;
+      if (y + h > vh - 8 && a.top - 8 - h >= 8) y = a.top - 8 - h;
+      panel.style.left = Math.min(Math.max(x, 8), Math.max(8, vw - 8 - w)) + "px";
+      panel.style.top = Math.min(Math.max(y, 8), Math.max(8, vh - 8 - h)) + "px";
+    };
+    const isOpen = () => panel.classList.contains("is-open");
+    const outside = (e) => { if (!wrap.contains(e.target)) close(false); };
+    // The panel is fixed to the window, so follow the bell when the page scrolls (scrolling the list itself does not move it)
+    const follow = (e) => { if (!panel.contains(e.target)) place(); };
+    function open() {
+      if (isOpen()) return;
+      if (hasPopover) panel.showPopover(); else panel.hidden = false;
+      panel.classList.add("is-open");
+      render();
+      place();
+      btn.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", outside, true);
+      window.addEventListener("resize", place);
+      window.addEventListener("scroll", follow, true);
+      ticker = setInterval(render, 30000);
+      (panel.querySelector(".wt-nc__tab[aria-pressed='true']") || panel).focus({ preventScroll: true });
+    }
+    function close(returnFocus = true) {
+      if (!isOpen()) return;
+      panel.classList.remove("is-open");
+      if (hasPopover) panel.hidePopover(); else panel.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", outside, true);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", follow, true);
+      clearInterval(ticker);
+      if (returnFocus || panel.contains(document.activeElement)) btn.focus({ preventScroll: true });
+    }
+    btn.addEventListener("click", () => (isOpen() ? close(false) : open()));
+    panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); } });
+    wrap.addEventListener("focusout", (e) => { const to = e.relatedTarget; if (to && !wrap.contains(to) && !panel.contains(to)) close(false); });
+
+    panel.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-nc-filter]");
+      if (tab) {
+        filter = tab.dataset.ncFilter;
+        wrap.querySelectorAll("[data-nc-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === tab)));
+        render();
+        say(live, (filter === "all" ? "Showing all" : "Showing unread") + ", " + ol.children.length + (ol.children.length === 1 ? " notification." : " notifications."));
+        wrap.querySelector(`[data-nc-filter='${filter}']`).focus();
+        return;
+      }
+      const item = e.target.closest(".wt-nc__item");
+      const act = e.target.closest("[data-act]");
+      if (item && act) {
+        const id = item.dataset.id;
+        const h = history.find((x) => x.id === id);
+        // The list is rebuilt on every change, so remember the neighbour by id and find it again afterwards.
+        const neighbour = item.nextElementSibling || item.previousElementSibling;
+        const neighbourId = neighbour && neighbour.dataset.id;
+        const rowButton = (rid, which) => ol.querySelector(`[data-id='${CSS.escape(rid)}'] [data-act${which ? `='${which}'` : ""}]`);
+        if (act.dataset.act === "toggle") {
+          h.read = !h.read;
+          if (h.read && toasts.has(id)) dismiss(id, "api");
+          emit();
+          // Still listed (the All view): stay on the same row. Gone from the Unread view: go to its neighbour.
+          (rowButton(id, "toggle") || (neighbourId && rowButton(neighbourId)) || panel).focus();
+          say(live, h.read ? "Marked as read." : "Marked as unread.");
+        } else {
+          history.splice(history.indexOf(h), 1);
+          if (toasts.has(id)) dismiss(id, "api");
+          emit();
+          ((neighbourId && rowButton(neighbourId)) || panel).focus();
+          say(live, "Notification removed.");
+        }
+        return;
+      }
+      if (e.target.closest("[data-nc-mark-all]")) {
+        if (markAll.getAttribute("aria-disabled") === "true") return;
+        history.forEach((h) => { h.read = true; });
+        emit();
+        say(live, "All notifications marked as read.");
+      } else if (e.target.closest("[data-nc-clear]")) {
+        if (clearAll.getAttribute("aria-disabled") === "true") return;
+        history.length = 0;
+        [...toasts.keys()].forEach((id) => dismiss(id, "api"));
+        emit();
+        say(live, "All notifications cleared.");
+        panel.focus();
+      }
+    });
+    wrap.wtNotifier = { open, close, isOpen };
+  }
+
+  /** The page's way in. Nothing is global; reach it from the region element. */
+  region.wtToasts = {
+    show,
+    promise,
+    dismiss: (id) => dismiss(id, "api"),
+    seed: (items) => { items.forEach((n) => record({ id: "wt-n" + ++seq, ...n })); emit(); },
+    history: () => history.map((h) => ({ ...h })),
+    get visible() { return toasts.size; },
+  };
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, demo buttons and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const toasts = $("#wt-toasts").wtToasts;
+  const minutes = (m) => Date.parse("2026-12-05T10:30:00Z") - m * 60000;
+  toasts.seed([
+    { tone: "warning", title: "Storage is 91% full", text: "1.4 GB left of 15 GB. Free some space or upgrade.", at: minutes(12), read: false },
+    { tone: "info", title: "Piotr Lindqvist commented on Launch plan", text: "\"Can we move the review to Monday?\"", at: minutes(52), read: false },
+    { tone: "success", title: "Export ready", text: "Q4 budget forecast.csv, 184 KB.", at: minutes(185), read: true },
+    { tone: "danger", title: "Sync failed for Support tickets", text: "Fri 4 Dec 2026, 17:42. It will try again tonight.", at: Date.parse("2026-12-04T17:42:00Z"), read: true },
+  ]);
+
+  const duration = () => Number(document.querySelector("input[name='dur']:checked").value);
+  const demos = {
+    info: () => toasts.show({ tone: "info", title: "Wen Zhao-Hart joined Orders", text: "Editor access, invited by Imani Okafor.", duration: duration() }),
+    undo: () => {
+      const h = toasts.show({ tone: "success", title: "3 files moved to the bin", text: "You can restore them for 30 days.", duration: duration() || 0, action: { label: "Undo", onClick: () => toasts.show({ tone: "info", title: "Restored 3 files", duration: duration() }) } });
+      return h;
+    },
+    warning: () => toasts.show({ tone: "warning", title: "Storage is 93% full", text: "1.1 GB left of 15 GB.", duration: duration() }),
+    danger: () => toasts.show({ tone: "danger", title: "Payment failed", text: "The card ending 4417 was declined. Update it to keep your plan." }),
+    task: () => toasts.promise(new Promise((res) => setTimeout(() => res(612), 1600)), { loading: "Exporting Support tickets", loadingText: "Preparing 612 KB.", success: (kb) => "Export ready: " + kb + " KB", successText: "Support tickets.csv is in your downloads." }),
+    fail: () => toasts.promise(new Promise((_, rej) => setTimeout(() => rej(new Error("x")), 1600)), { loading: "Syncing Brand assets", success: "Synced", error: "Sync failed for Brand assets", errorText: "41 items could not be uploaded. Check your connection." }).catch(() => {}),
+    burst: () => ["Order 4826 paid", "Order 4825 shipped", "Order 4824 packed", "Order 4823 refunded"].forEach((t, i) => setTimeout(() => toasts.show({ tone: "info", title: t, duration: duration() }), i * 120)),
+  };
+  document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => demos[b.dataset.demo]()));
+
+  // State copies of the panel: the live panel is already rendered with the seed data
+  const panel = $("#nc-panel");
+  document.querySelectorAll("[data-clone-panel]").forEach((stage) => {
+    const copy = panel.cloneNode(true);
+    copy.removeAttribute("popover");
+    copy.removeAttribute("id");
+    copy.removeAttribute("tabindex");
+    copy.classList.remove("is-open");
+    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    copy.removeAttribute("aria-labelledby");
+    const kind = stage.dataset.clonePanel;
+    const ol = $(".wt-nc__list", copy);
+    const emptyP = $(".wt-nc__empty", copy);
+    const tabs = copy.querySelectorAll("[data-nc-filter]");
+    const setEmpty = (title, text) => { ol.hidden = true; emptyP.hidden = false; emptyP.replaceChildren(Object.assign(document.createElement("strong"), { textContent: title }), text); };
+    if (kind === "caught-up") {
+      tabs[0].setAttribute("aria-pressed", "false");
+      tabs[1].setAttribute("aria-pressed", "true");
+      $("[data-nc-count='unread']", copy).textContent = "0";
+      $("[data-nc-mark-all]", copy).setAttribute("aria-disabled", "true");
+      setEmpty("You are all caught up", "Nothing unread. Switch to All to see earlier ones.");
+    }
+    if (kind === "empty") {
+      $("[data-nc-count='all']", copy).textContent = "0";
+      $("[data-nc-count='unread']", copy).textContent = "0";
+      $("[data-nc-mark-all]", copy).setAttribute("aria-disabled", "true");
+      $("[data-nc-clear]", copy).setAttribute("aria-disabled", "true");
+      setEmpty("No notifications yet", "Things that happen in your workspace will show up here.");
+    }
+    stage.append(copy);
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

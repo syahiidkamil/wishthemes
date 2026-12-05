@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification list item · Plain Stock component</title>
+<meta name="description" content="One row of a notification feed: who did what to what, when, with a preview, inline answers like Accept and Decline, unread state, mark as read, and a remove you can undo. The whole row opens its page.">
+<style>
+/* component: start (tokens, then the feed, its rows and the removed placeholder) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- the feed -------------------------------------------------------------------------------- */
+.wt-nli-feed { font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); }
+.wt-nli-feed:focus { outline: none; }
+.wt-nli-feed *, .wt-nli-feed *::before, .wt-nli-feed *::after { box-sizing: border-box; }
+.wt-nli-group { margin: 0 0 calc(var(--wt-space) * 5); }
+.wt-nli-group__title { margin: 0 0 calc(var(--wt-space) * 1); padding: 0 calc(var(--wt-space) * 4); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--wt-muted); }
+.wt-nli-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); overflow: hidden; }
+/* Unread view: read rows and the groups that have none left disappear */
+.wt-nli-feed[data-wt-nli-filter="unread"] .wt-nli:not([data-unread]) { display: none; }
+.wt-nli-feed[data-wt-nli-filter="unread"] .wt-nli-group:not(:has(.wt-nli[data-unread])) { display: none; }
+
+/* ---- one row --------------------------------------------------------------------------------- */
+.wt-nli {
+  --wt-nli-edge: var(--wt-border-strong);
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: calc(var(--wt-space) * 3);
+  align-items: start;
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 5);
+  background: var(--wt-bg);
+  border-top: 1px solid var(--wt-border);
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-nli:first-child { border-top: 0; }
+.wt-nli[data-unread] { background: color-mix(in srgb, var(--wt-accent) 7%, var(--wt-bg)); }
+.wt-nli:hover { background: var(--wt-surface-2); }
+.wt-nli[data-unread]:hover { background: color-mix(in srgb, var(--wt-accent) 7%, var(--wt-surface-2)); }
+/* the unread dot sits in the left margin of the row */
+.wt-nli::before { content: ""; position: absolute; left: 10px; top: 22px; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
+.wt-nli[data-unread]::before { background: var(--wt-accent); }
+
+.wt-nli__lead { position: relative; width: 40px; height: 40px; }
+.wt-nli__avatar, .wt-nli__symbol { display: grid; place-items: center; width: 40px; height: 40px; font-size: 14px; font-weight: 600; color: var(--wt-text); background: var(--wt-surface-2); border-radius: 50%; }
+.wt-nli__symbol { color: var(--wt-nli-tone, var(--wt-muted)); background: var(--wt-surface); border: 1px solid var(--wt-border); }
+.wt-nli__symbol svg { width: 20px; height: 20px; }
+.wt-nli__kind { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; color: var(--wt-nli-tone, var(--wt-muted)); background: var(--wt-bg); border: 1px solid var(--wt-border); border-radius: 50%; }
+.wt-nli__kind svg { width: 12px; height: 12px; }
+.wt-nli[data-type="alert"] { --wt-nli-tone: var(--wt-warning); }
+.wt-nli[data-type="payment"] { --wt-nli-tone: var(--wt-success); }
+.wt-nli[data-type="mention"], .wt-nli[data-type="invite"] { --wt-nli-tone: var(--wt-accent); }
+
+.wt-nli__body { min-width: 0; }
+.wt-nli__title { margin: 0; color: var(--wt-text); overflow-wrap: anywhere; }
+.wt-nli:not([data-unread]) .wt-nli__title { color: var(--wt-muted); }
+.wt-nli__title strong { font-weight: 600; color: var(--wt-text); }
+/* The link covers the whole row, so the row is one big target; buttons sit above it. */
+.wt-nli__link { color: inherit; text-decoration: none; }
+.wt-nli__link::after { content: ""; position: absolute; inset: 0; }
+.wt-nli__link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.wt-nli__link:focus { outline: none; }
+.wt-nli__link:focus-visible::after { outline: 2px solid var(--wt-focus); outline-offset: -2px; border-radius: var(--wt-radius-sm); }
+.wt-nli__preview { display: -webkit-box; margin: var(--wt-space) 0 0; overflow: hidden; color: var(--wt-muted); overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.wt-nli__meta { margin: var(--wt-space) 0 0; font-size: 12px; line-height: 16px; color: var(--wt-muted); }
+.wt-nli__cta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin-top: calc(var(--wt-space) * 2); }
+.wt-nli__result { margin: calc(var(--wt-space) * 2) 0 0; font-weight: 600; color: var(--wt-text); overflow-wrap: anywhere; }
+.wt-nli__btn { min-height: 36px; padding: 0 calc(var(--wt-space) * 4); font: inherit; font-weight: 600; color: var(--wt-text); background: var(--wt-bg); border: 1px solid var(--wt-nli-edge); border-radius: var(--wt-radius); cursor: pointer; }
+.wt-nli__btn:hover { background: var(--wt-surface-2); }
+.wt-nli__btn--primary { color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-nli__btn--primary:hover { background: color-mix(in srgb, var(--wt-accent) 88%, var(--wt-text)); }
+
+.wt-nli__tools { position: relative; z-index: 1; display: flex; gap: var(--wt-space); margin: -8px -6px 0 0; }
+.wt-nli__tool { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.wt-nli__tool:hover { color: var(--wt-text); background: var(--wt-surface); }
+.wt-nli__tool svg { width: 18px; height: 18px; }
+.wt-nli__tool .wt-nli__i-unread { display: none; }
+.wt-nli:not([data-unread]) .wt-nli__tool .wt-nli__i-read { display: none; }
+.wt-nli:not([data-unread]) .wt-nli__tool .wt-nli__i-unread { display: block; }
+.wt-nli__tool:focus-visible, .wt-nli__btn:focus-visible, .wt-nli-removed button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+/* Fine pointers get quiet rows: the tools appear on hover or when anything in the row has focus. They stay in the tab order. */
+@media (hover: hover) and (min-width: 561px) {
+  .wt-nli__tools { opacity: 0; transition: opacity var(--wt-duration) ease; }
+  .wt-nli:hover .wt-nli__tools, .wt-nli:focus-within .wt-nli__tools { opacity: 1; }
+}
+
+/* Compact: one line of title, no preview */
+.wt-nli-feed[data-density="compact"] .wt-nli { padding-top: calc(var(--wt-space) * 2); padding-bottom: calc(var(--wt-space) * 2); grid-template-columns: 28px minmax(0, 1fr) auto; }
+.wt-nli-feed[data-density="compact"] .wt-nli__lead, .wt-nli-feed[data-density="compact"] .wt-nli__avatar, .wt-nli-feed[data-density="compact"] .wt-nli__symbol { width: 28px; height: 28px; font-size: 12px; }
+.wt-nli-feed[data-density="compact"] .wt-nli__symbol svg { width: 16px; height: 16px; }
+.wt-nli-feed[data-density="compact"] .wt-nli__kind, .wt-nli-feed[data-density="compact"] .wt-nli__preview { display: none; }
+.wt-nli-feed[data-density="compact"] .wt-nli::before { top: 16px; }
+
+/* After a remove: the row is replaced by a line that offers to undo it */
+.wt-nli-removed { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 5); font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); background: var(--wt-surface); border-top: 1px solid var(--wt-border); }
+.wt-nli-removed:first-child { border-top: 0; }
+.wt-nli-removed p { margin: 0; }
+.wt-nli-removed button { min-height: 36px; padding: 0 calc(var(--wt-space) * 3); font: inherit; font-weight: 600; color: var(--wt-accent); background: transparent; border: 0; border-radius: var(--wt-radius-sm); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-nli { grid-template-columns: 40px minmax(0, 1fr); }
+  .wt-nli__tools { grid-column: 2; justify-content: flex-start; margin: 0 0 0 -8px; }
+  .wt-nli__tool { width: 44px; height: 44px; }
+  .wt-nli__btn, .wt-nli-removed button { min-height: 44px; }
+  .wt-nli-feed[data-density="compact"] .wt-nli { grid-template-columns: 28px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-nli, .wt-nli__tools { transition: none; }
+}
+/* component: end */
+
+/* specimen: start (page chrome, controls and the state copies; not part of the component) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body { margin: 0; font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); background: var(--wt-bg); }
+.sp { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+.sp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); padding-bottom: calc(var(--wt-space) * 6); border-bottom: 1px solid var(--wt-border); }
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-scheme button { min-height: 28px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible, .sp-btn:focus-visible, .sp-radio input:focus-visible + span { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--wt-space) * 5); padding: calc(var(--wt-space) * 6) 0; }
+.sp-opt { margin: 0; padding: 0; border: 0; }
+.sp-opt legend { padding: 0; margin-bottom: var(--wt-space); color: var(--wt-muted); }
+.sp-radio-set { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-radio { position: relative; }
+.sp-radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sp-radio span { display: block; min-height: 28px; padding: 4px calc(var(--wt-space) * 3); color: var(--wt-muted); border-radius: var(--wt-radius-sm); }
+.sp-radio input:checked + span { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-btn { min-height: 32px; padding: 0 calc(var(--wt-space) * 3); font: inherit; font-weight: 600; color: var(--wt-text); background: var(--wt-bg); border: 1px solid color-mix(in srgb, var(--wt-border-strong) 80%, var(--wt-text)); border-radius: var(--wt-radius); cursor: pointer; }
+.sp-btn:hover { background: var(--wt-surface-2); }
+.sp-layout { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: calc(var(--wt-space) * 10); align-items: start; }
+.sp-last { margin: calc(var(--wt-space) * 3) 0 0; color: var(--wt-muted); font-family: var(--wt-font-mono); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.sp-keys h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th, .sp-keys td { padding: calc(var(--wt-space) * 1.5) 0; text-align: left; vertical-align: top; border-top: 1px solid var(--wt-border); }
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+.sp-states { padding-top: calc(var(--wt-space) * 8); margin-top: calc(var(--wt-space) * 8); border-top: 1px solid var(--wt-border); }
+.sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage { padding: calc(var(--wt-space) * 4); background: var(--wt-bg); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); }
+.sp-stage .wt-nli__tools { opacity: 1; }
+@media (max-width: 960px) { .sp-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-btn { min-height: 44px; }
+  .sp-radio span { min-height: 40px; padding-top: 10px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Notification list item</h1>
+      <p>One row of a notification feed. It says who did what to what and when, shows a short preview, can carry the answer inline (Accept, Decline), marks unread rows, and has a mark-as-read and a remove you can undo. The whole row is the link, with the buttons above it.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <div class="sp-controls">
+    <fieldset class="sp-opt">
+      <legend>Show</legend>
+      <div class="sp-radio-set" role="radiogroup" aria-label="Show">
+        <label class="sp-radio"><input type="radio" name="filter" value="all" checked><span>All</span></label>
+        <label class="sp-radio"><input type="radio" name="filter" value="unread"><span>Unread</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="sp-opt">
+      <legend>Density</legend>
+      <div class="sp-radio-set" role="radiogroup" aria-label="Density">
+        <label class="sp-radio"><input type="radio" name="density" value="comfortable" checked><span>Comfortable</span></label>
+        <label class="sp-radio"><input type="radio" name="density" value="compact"><span>Compact</span></label>
+      </div>
+    </fieldset>
+    <button type="button" class="sp-btn" id="sp-mark-all">Mark all as read</button>
+    <button type="button" class="sp-btn" id="sp-restore">Restore the demo</button>
+  </div>
+
+  <main>
+    <div class="sp-layout">
+      <div>
+        <!-- component: start (markup: a feed holds groups; a group is a heading and a list; a row is an li) -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+        <div class="wt-nli-feed" id="feed" role="region" data-wt-nli-feed data-wt-nli-undo-ms="5000" data-density="comfortable" tabindex="-1" aria-label="Notifications">
+          <div class="wt-sr" role="status" aria-live="polite" aria-atomic="true" data-wt-nli-status></div>
+          <section class="wt-nli-group" aria-labelledby="g-today">
+            <h2 class="wt-nli-group__title" id="g-today">Today</h2>
+            <ul class="wt-nli-list">
+              <li class="wt-nli" data-id="n1" data-type="mention" data-unread>
+                <div class="wt-nli__lead"><span class="wt-nli__avatar" aria-hidden="true">PL</span><span class="wt-nli__kind" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0v-1.5a9 9 0 1 0 -5.5 8.28"/></svg></span></div>
+                <div class="wt-nli__body">
+                  <p class="wt-nli__title"><a class="wt-nli__link" href="#launch-plan"><span class="wt-sr" data-wt-nli-flag>Unread. </span><strong>Piotr Lindqvist</strong> mentioned you in <strong>Launch plan</strong></a></p>
+                  <p class="wt-nli__preview">Imani, can we move the review to Monday? You had the carrier dates for the second week.</p>
+                  <p class="wt-nli__meta"><time datetime="2026-12-05T10:18:00Z" title="Saturday 5 December 2026, 10:18 UTC">12 min ago</time> in Orders</p>
+                </div>
+                <div class="wt-nli__tools">
+                  <button type="button" class="wt-nli__tool" data-nli-toggle><svg class="wt-nli__i-read" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9 6l9 -6l-9 -6l-9 6"/><path d="M21 9v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 19l6 -6"/><path d="M15 13l6 6"/></svg><svg class="wt-nli__i-unread" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></button>
+                  <button type="button" class="wt-nli__tool" data-nli-remove><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
+                </div>
+              </li>
+              <li class="wt-nli" data-id="n2" data-type="invite" data-unread>
+                <div class="wt-nli__lead"><span class="wt-nli__avatar" aria-hidden="true">WZ</span><span class="wt-nli__kind" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M16 19h6"/><path d="M19 16v6"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4"/></svg></span></div>
+                <div class="wt-nli__body">
+                  <p class="wt-nli__title"><a class="wt-nli__link" href="#zhao-hart"><span class="wt-sr" data-wt-nli-flag>Unread. </span><strong>Wen Zhao-Hart</strong> invited you to join <strong>Zhao-Hart Print House</strong> as an editor</a></p>
+                  <p class="wt-nli__meta"><time datetime="2026-12-05T09:38:00Z" title="Saturday 5 December 2026, 09:38 UTC">52 min ago</time> in Invitations</p>
+                  <div class="wt-nli__cta" data-result-accept="You accepted the invitation." data-result-decline="You declined the invitation.">
+                    <button type="button" class="wt-nli__btn wt-nli__btn--primary" data-nli-act="accept">Accept</button>
+                    <button type="button" class="wt-nli__btn" data-nli-act="decline">Decline</button>
+                  </div>
+                </div>
+                <div class="wt-nli__tools">
+                  <button type="button" class="wt-nli__tool" data-nli-toggle><svg class="wt-nli__i-read" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9 6l9 -6l-9 -6l-9 6"/><path d="M21 9v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 19l6 -6"/><path d="M15 13l6 6"/></svg><svg class="wt-nli__i-unread" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></button>
+                  <button type="button" class="wt-nli__tool" data-nli-remove><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
+                </div>
+              </li>
+              <li class="wt-nli" data-id="n3" data-type="file">
+                <div class="wt-nli__lead"><span class="wt-nli__avatar" aria-hidden="true">SM</span><span class="wt-nli__kind" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z"/></svg></span></div>
+                <div class="wt-nli__body">
+                  <p class="wt-nli__title"><a class="wt-nli__link" href="#q4-budget"><span class="wt-sr" data-wt-nli-flag></span><strong>Sofia Marchetti</strong> shared <strong>Q4 budget forecast.xlsx</strong> with you</a></p>
+                  <p class="wt-nli__meta"><time datetime="2026-12-05T08:30:00Z" title="Saturday 5 December 2026, 08:30 UTC">2 h ago</time> in Finance</p>
+                </div>
+                <div class="wt-nli__tools">
+                  <button type="button" class="wt-nli__tool" data-nli-toggle><svg class="wt-nli__i-read" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9 6l9 -6l-9 -6l-9 6"/><path d="M21 9v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 19l6 -6"/><path d="M15 13l6 6"/></svg><svg class="wt-nli__i-unread" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></button>
+                  <button type="button" class="wt-nli__tool" data-nli-remove><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
+                </div>
+              </li>
+            </ul>
+          </section>
+          <section class="wt-nli-group" aria-labelledby="g-yesterday">
+            <h2 class="wt-nli-group__title" id="g-yesterday">Yesterday</h2>
+            <ul class="wt-nli-list">
+              <li class="wt-nli" data-id="n4" data-type="comment" data-unread>
+                <div class="wt-nli__lead"><span class="wt-nli__avatar" aria-hidden="true">TW</span><span class="wt-nli__kind" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/></svg></span></div>
+                <div class="wt-nli__body">
+                  <p class="wt-nli__title"><a class="wt-nli__link" href="#carrier-rates"><span class="wt-sr" data-wt-nli-flag>Unread. </span><strong>Tomasz Wrona</strong> replied to your comment on <strong>Carrier rates</strong></a></p>
+                  <p class="wt-nli__preview">Agreed, a flat rate for Germany, France and the Netherlands is simpler to explain at checkout.</p>
+                  <p class="wt-nli__meta"><time datetime="2026-12-04T17:42:00Z" title="Friday 4 December 2026, 17:42 UTC">Yesterday, 17:42</time> in Shipping</p>
+                </div>
+                <div class="wt-nli__tools">
+                  <button type="button" class="wt-nli__tool" data-nli-toggle><svg class="wt-nli__i-read" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9 6l9 -6l-9 -6l-9 6"/><path d="M21 9v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 19l6 -6"/><path d="M15 13l6 6"/></svg><svg class="wt-nli__i-unread" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></button>
+                  <button type="button" class="wt-nli__tool" data-nli-remove><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
+                </div>
+              </li>
+              <li class="wt-nli" data-id="n5" data-type="payment">
+                <div class="wt-nli__lead"><span class="wt-nli__symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/><path d="M3 10l18 0"/><path d="M7 15l.01 0"/></svg></span></div>
+                <div class="wt-nli__body">
+                  <p class="wt-nli__title"><a class="wt-nli__link" href="#ord-4826"><span class="wt-sr" data-wt-nli-flag></span>Payment received: <strong>€1,284.00</strong> from <strong>Hollin &amp; Wray Studio</strong></a></p>
+                  <p class="wt-nli__meta"><time datetime="2026-12-04T14:05:00Z" title="Friday 4 December 2026, 14:05 UTC">Yesterday, 14:05</time> for ORD-4826</p>
+                </div>
+                <div class="wt-nli__tools">
+                  <button type="button" class="wt-nli__tool" data-nli-toggle><svg class="wt-nli__i-read" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9 6l9 -6l-9 -6l-9 6"/><path d="M21 9v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 19l6 -6"/><path d="M15 13l6 6"/></svg><svg class="wt-nli__i-unread" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></button>
+                  <button type="button" class="wt-nli__tool" data-nli-remove><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
+                </div>
+              </li>
+            </ul>
+          </section>
+          <section class="wt-nli-group" aria-labelledby="g-week">
+            <h2 class="wt-nli-group__title" id="g-week">Earlier this week</h2>
+            <ul class="wt-nli-list">
+              <li class="wt-nli" data-id="n6" data-type="alert">
+                <div class="wt-nli__lead"><span class="wt-nli__symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></svg></span></div>
+                <div class="wt-nli__body">
+                  <p class="wt-nli__title"><a class="wt-nli__link" href="#storage"><span class="wt-sr" data-wt-nli-flag></span><strong>Storage is 91% full</strong></a></p>
+                  <p class="wt-nli__preview">1.4 GB left of 15 GB. Free some space or upgrade your plan before uploads stop.</p>
+                  <p class="wt-nli__meta"><time datetime="2026-12-02T09:12:00Z" title="Wednesday 2 December 2026, 09:12 UTC">Wed 2 Dec, 09:12</time> from Billing</p>
+                </div>
+                <div class="wt-nli__tools">
+                  <button type="button" class="wt-nli__tool" data-nli-toggle><svg class="wt-nli__i-read" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9l9 6l9 -6l-9 -6l-9 6"/><path d="M21 9v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 19l6 -6"/><path d="M15 13l6 6"/></svg><svg class="wt-nli__i-unread" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></button>
+                  <button type="button" class="wt-nli__tool" data-nli-remove><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg></button>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
+        <template data-wt-nli-removed>
+          <li class="wt-nli-removed"><p>Notification removed.</p><button type="button" data-nli-undo>Undo</button></li>
+        </template>
+        <!-- component: end -->
+        <p class="sp-last" id="sp-last" aria-hidden="true">No event yet</p>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and pointer</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Click anywhere on a row</th><td>Opens it and marks it read</td></tr>
+            <tr><th scope="row">Tab</th><td>Row link, then its buttons, then the next row</td></tr>
+            <tr><th scope="row">Envelope button</th><td>Open envelope: mark as read. Closed envelope: mark as unread</td></tr>
+            <tr><th scope="row">X button</th><td>Remove it; Undo is offered for 5 seconds</td></tr>
+            <tr><th scope="row">Accept, Decline</th><td>Answers in place and marks the row read</td></tr>
+            <tr><th scope="row">Hover or focus</th><td>Shows the envelope and X on a wide screen; they are always shown on a phone</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </div>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+        <figure class="sp-state"><figcaption><strong>Unread, with a preview</strong> <span>A dot, a faint tint and a hidden "Unread." in front of the sentence. Names are bold.</span></figcaption><div class="sp-stage" data-clone="n1" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Read</strong> <span>No dot, no tint, the sentence in the muted colour.</span></figcaption><div class="sp-stage" data-clone="n3" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>With an answer to give</strong> <span>The buttons sit above the row's link, so the row still opens as a whole.</span></figcaption><div class="sp-stage" data-clone="n2" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Answered</strong> <span>The buttons give way to what was chosen; the row counts as read.</span></figcaption><div class="sp-stage" data-clone="n2" data-answered inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>System message</strong> <span>An icon in place of a face, in the colour of what it is about.</span></figcaption><div class="sp-stage" data-clone="n6" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Compact</strong> <span>One line each, no preview, a smaller avatar.</span></figcaption><div class="sp-stage" data-clone="n1,n3,n5" data-compact inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Just removed</strong> <span>The row is replaced by a line that offers Undo, and then goes.</span></figcaption><div class="sp-stage" data-removed inert></div></figure>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals; wires every [data-wt-nli-feed] on load) */
+(() => {
+  "use strict";
+
+  /**
+   * Wires one feed by delegation. A row is an li.wt-nli with a data-id, unread while it has data-unread. The row's
+   * link opens its page and marks it read; the feed tells the page with `wt-notification-open` and lets the
+   * browser navigate unless the page prevents the click. Other events: `wt-notification-toggle` (mark read or
+   * unread), `wt-notification-remove` and `wt-notification-restore`, and `wt-notification-action` for the
+   * answers (Accept, Decline).
+   */
+  function init(feed) {
+    if (feed.wtNotifications) return;
+    const status = feed.querySelector("[data-wt-nli-status]");
+    const removedTpl = document.querySelector("template[data-wt-nli-removed]");
+    const undoMs = Number(feed.dataset.wtNliUndoMs) || 5000;
+    const holding = new Map(); // id -> { row, placeholder, timer }
+
+    const rows = () => Array.from(feed.querySelectorAll(".wt-nli"));
+    const visible = (li) => li.getClientRects().length > 0;
+    const plain = (li) => {
+      const link = li.querySelector(".wt-nli__link");
+      const clone = link.cloneNode(true);
+      clone.querySelectorAll(".wt-sr").forEach((n) => n.remove());
+      return clone.textContent.replace(/\s+/g, " ").trim();
+    };
+
+    function say(text) {
+      clearTimeout(status._t);
+      status.textContent = "";
+      status._t = setTimeout(() => { status.textContent = text; }, 50);
+    }
+    const emit = (name, detail) => feed.dispatchEvent(new CustomEvent("wt-notification-" + name, { bubbles: true, detail }));
+
+    /** Brings a row's words, flag and buttons into line with its unread state. */
+    function paint(li) {
+      const unread = li.hasAttribute("data-unread");
+      const flag = li.querySelector("[data-wt-nli-flag]");
+      if (flag) flag.textContent = unread ? "Unread. " : "";
+      const t = plain(li);
+      li.querySelector("[data-nli-toggle]").setAttribute("aria-label", `${unread ? "Mark as read" : "Mark as unread"}: ${t}`);
+      li.querySelector("[data-nli-remove]").setAttribute("aria-label", `Remove notification: ${t}`);
+    }
+    rows().forEach(paint);
+
+    /** Moves focus to the link of the nearest row that is still shown, or to the feed itself. */
+    function focusNear(li) { // li may be a row or the Undo line that replaced one
+      const all = rows().filter((r) => r !== li && visible(r));
+      const after = all.find((r) => li.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const target = after || all[all.length - 1];
+      (target ? target.querySelector(".wt-nli__link") : feed).focus();
+    }
+
+    function setRead(li, read, { announce = false } = {}) {
+      if (li.hasAttribute("data-unread") === !read) return false;
+      const hadFocus = li.contains(document.activeElement);
+      li.toggleAttribute("data-unread", !read);
+      paint(li);
+      // In the Unread view a row that has just been read vanishes; keep focus from vanishing with it
+      if (read && hadFocus && feed.dataset.wtNliFilter === "unread") focusNear(li);
+      if (announce) say(read ? "Marked as read." : "Marked as unread.");
+      emit("toggle", { id: li.dataset.id, read });
+      return true;
+    }
+
+    /**
+     * Replaces a row with the Undo line. The line goes after undoMs, but only while nobody is using it: the clock
+     * stops while the line is hovered or has focus and starts over (the full time) when both end. A person
+     * who is reading the line, or reaching for Undo with a keyboard or a screen reader, is not timed out
+     * (WCAG 2.2.1), and focus is never on the line when it goes.
+     */
+    function remove(li) {
+      const id = li.dataset.id;
+      const placeholder = removedTpl.content.firstElementChild.cloneNode(true);
+      li.replaceWith(placeholder);
+      const held = { row: li, placeholder, timer: 0 };
+      const expire = () => {
+        if (holding.get(id) === held) holding.delete(id); // not a later removal of the same row
+        const group = placeholder.closest(".wt-nli-group");
+        placeholder.remove();
+        if (group && !group.querySelector(".wt-nli, .wt-nli-removed")) group.remove();
+      };
+      const stop = () => clearTimeout(held.timer);
+      const start = () => { stop(); if (placeholder.isConnected) held.timer = setTimeout(expire, undoMs); };
+      const idle = () => !placeholder.matches(":hover") && !placeholder.contains(document.activeElement);
+      placeholder.addEventListener("focusin", stop);
+      placeholder.addEventListener("pointerenter", stop);
+      placeholder.addEventListener("focusout", () => setTimeout(() => { if (idle()) start(); }));
+      placeholder.addEventListener("pointerleave", () => { if (idle()) start(); });
+      holding.set(id, held);
+      start();
+      placeholder.querySelector("[data-nli-undo]").focus(); // focusin: the clock is stopped as soon as it starts
+      say("Notification removed. Undo is available.");
+      emit("remove", { id });
+    }
+    function restore(id) {
+      const held = holding.get(id);
+      if (!held) return;
+      clearTimeout(held.timer);
+      holding.delete(id);
+      held.placeholder.replaceWith(held.row);
+      held.row.querySelector(".wt-nli__link").focus();
+      say("Notification restored.");
+      emit("restore", { id });
+    }
+
+    function answer(li, action) {
+      const cta = li.querySelector(".wt-nli__cta");
+      const text = cta.dataset[action === "accept" ? "resultAccept" : "resultDecline"] || (action === "accept" ? "Done." : "Declined.");
+      const result = document.createElement("p");
+      result.className = "wt-nli__result";
+      result.textContent = text;
+      const hadFocus = li.contains(document.activeElement); // the button that was pressed is about to go
+      cta.replaceWith(result);
+      li.dataset.answered = action;
+      // Focus goes to the row's link first, so that setRead, in the Unread view where the row now disappears,
+      // moves it on to the next visible row instead of leaving it in a hidden one
+      if (hadFocus) li.querySelector(".wt-nli__link").focus();
+      setRead(li, true);
+      say(text);
+      emit("action", { id: li.dataset.id, action });
+    }
+
+    // A middle click opens the page in a new tab without a click event; it should still read the row
+    feed.addEventListener("auxclick", (e) => {
+      const a = e.button === 1 && e.target.closest(".wt-nli__link");
+      if (!a) return;
+      const li = a.closest(".wt-nli");
+      setRead(li, true);
+      emit("open", { id: li.dataset.id, href: a.getAttribute("href") });
+    });
+    feed.addEventListener("click", (e) => {
+      const li = e.target.closest(".wt-nli");
+      if (e.target.closest("[data-nli-undo]")) {
+        const placeholder = e.target.closest(".wt-nli-removed");
+        for (const [id, h] of holding) if (h.placeholder === placeholder) restore(id);
+        return;
+      }
+      if (!li) return;
+      if (e.target.closest(".wt-nli__link")) {
+        setRead(li, true);
+        emit("open", { id: li.dataset.id, href: e.target.closest(".wt-nli__link").getAttribute("href") });
+      } else if (e.target.closest("[data-nli-toggle]")) {
+        setRead(li, li.hasAttribute("data-unread"), { announce: true });
+      } else if (e.target.closest("[data-nli-remove]")) {
+        remove(li);
+      } else if (e.target.closest("[data-nli-act]")) {
+        answer(li, e.target.closest("[data-nli-act]").dataset.nliAct);
+      }
+    });
+
+    feed.wtNotifications = {
+      markAllRead() {
+        const changed = rows().filter((li) => setRead(li, true)).length;
+        say(changed ? "All notifications marked as read." : "Nothing was unread.");
+        return changed;
+      },
+      get unread() { return rows().filter((li) => li.hasAttribute("data-unread")).length; },
+    };
+  }
+
+  document.querySelectorAll("[data-wt-nli-feed]").forEach(init);
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme, controls, the page's answers to the feed's events and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+  const $$ = (sel, scope = document) => Array.from(scope.querySelectorAll(sel));
+
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = $$(".sp-scheme [data-scheme]");
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const feed = $("#feed");
+  const last = $("#sp-last");
+  const pristine = feed.cloneNode(true); // for "Restore the demo" and the state copies
+
+  // The page's side: the links here are in-page anchors, so stop the jump and report instead
+  feed.addEventListener("click", (e) => { if (e.target.closest(".wt-nli__link")) e.preventDefault(); }, true);
+  ["open", "toggle", "remove", "restore", "action"].forEach((n) => feed.addEventListener("wt-notification-" + n, (e) => {
+    last.textContent = `wt-notification-${n} ${e.detail.id}` + (e.detail.href ? " " + e.detail.href : "") + (e.detail.action ? " " + e.detail.action : "") + (n === "toggle" ? (e.detail.read ? " read" : " unread") : "");
+  }));
+  $$("input[name='filter']").forEach((r) => r.addEventListener("change", () => { feed.dataset.wtNliFilter = r.value; }));
+  $$("input[name='density']").forEach((r) => r.addEventListener("change", () => { feed.dataset.density = r.value; }));
+  $("#sp-mark-all").addEventListener("click", () => { feed.wtNotifications.markAllRead(); last.textContent = "markAllRead"; });
+  $("#sp-restore").addEventListener("click", () => location.reload());
+
+  // State copies: the same rows, switched off
+  const row = (id) => $(`.wt-nli[data-id='${id}']`, pristine).cloneNode(true);
+  function tidy(node) {
+    node.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    node.querySelectorAll("[aria-labelledby]").forEach((n) => n.removeAttribute("aria-labelledby"));
+    node.querySelectorAll("[data-wt-nli-flag]").forEach((n) => { n.textContent = n.closest(".wt-nli").hasAttribute("data-unread") ? "Unread. " : ""; });
+  }
+  $$("[data-clone]").forEach((stage) => {
+    const wrap = document.createElement("div");
+    wrap.className = "wt-nli-feed";
+    if (stage.hasAttribute("data-compact")) wrap.dataset.density = "compact";
+    const list = document.createElement("ul");
+    list.className = "wt-nli-list";
+    stage.dataset.clone.split(",").forEach((id) => {
+      const li = row(id);
+      if (stage.hasAttribute("data-answered")) {
+        const cta = $(".wt-nli__cta", li);
+        const p = document.createElement("p");
+        p.className = "wt-nli__result";
+        p.textContent = cta.dataset.resultAccept;
+        cta.replaceWith(p);
+        li.removeAttribute("data-unread");
+        $("[data-wt-nli-flag]", li).textContent = "";
+      }
+      const t = $(".wt-nli__link", li).cloneNode(true);
+      t.querySelectorAll(".wt-sr").forEach((n) => n.remove());
+      const text = t.textContent.replace(/\s+/g, " ").trim();
+      const unread = li.hasAttribute("data-unread");
+      $("[data-nli-toggle]", li).setAttribute("aria-label", `${unread ? "Mark as read" : "Mark as unread"}: ${text}`);
+      $("[data-nli-remove]", li).setAttribute("aria-label", `Remove notification: ${text}`);
+      list.append(li);
+    });
+    wrap.append(list);
+    tidy(wrap);
+    stage.append(wrap);
+  });
+  $$("[data-removed]").forEach((stage) => {
+    const wrap = document.createElement("div");
+    wrap.className = "wt-nli-feed";
+    const list = document.createElement("ul");
+    list.className = "wt-nli-list";
+    list.append($("template[data-wt-nli-removed]").content.firstElementChild.cloneNode(true));
+    wrap.append(list);
+    stage.append(wrap);
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popover and tooltip · Plain Stock component</title>
+<meta name="description" content="Small positioned overlays with an arrow that flips and shifts to stay on screen: a tooltip that opens on hover or focus with a delay you control, and a popover that holds a form, a confirmation or an explanation.">
+<style>
+/* component: start (tokens, then the tooltip, the popover and their buttons) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+/* Both overlays are manual popovers: they sit in the top layer, so nothing clips them, and the
+   script gives them left and top in viewport coordinates and the side they ended up on. */
+.wt-tip,
+.wt-pop {
+  position: fixed;
+  z-index: 70;
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+}
+.wt-tip *, .wt-tip *::before, .wt-tip *::after,
+.wt-pop *, .wt-pop *::before, .wt-pop *::after { box-sizing: border-box; }
+.wt-tip[hidden], .wt-pop[hidden] { display: none; }
+.wt-tip.is-open, .wt-pop.is-open { animation: wt-pop-in var(--wt-duration) ease-out; }
+@keyframes wt-pop-in { from { opacity: 0; } }
+
+/* The tooltip uses the page's own colours reversed, so it reads against any background. */
+.wt-tip {
+  max-width: min(260px, calc(100vw - 16px));
+  padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 2.5);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--wt-bg);
+  background: var(--wt-text);
+  border: 1px solid var(--wt-text);
+  border-radius: var(--wt-radius);
+  overflow-wrap: anywhere;
+}
+.wt-tip__kbd {
+  display: inline-block;
+  margin-left: calc(var(--wt-space) * 2);
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--wt-bg) 55%, transparent);
+  border-radius: var(--wt-radius-sm);
+}
+
+.wt-pop {
+  min-width: 200px;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4);
+  /* No overflow here: the arrow sits outside the box and would be clipped. Keep popover content short. */
+  overflow: visible;
+  color: var(--wt-text);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-pop:focus { outline: none; }
+.wt-pop:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-pop__title { margin: 0 0 var(--wt-space); font-size: 14px; line-height: 20px; font-weight: 600; }
+.wt-pop__text { margin: 0 0 calc(var(--wt-space) * 3); color: var(--wt-muted); }
+.wt-pop__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(var(--wt-space) * 2); margin-top: calc(var(--wt-space) * 3); }
+/* A labelled text field inside a popover, with room for one error line */
+.wt-pop__field { display: block; margin: 0 0 calc(var(--wt-space) * 2); }
+.wt-pop__label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.wt-pop__input { display: block; width: 100%; min-height: 36px; padding: 0 calc(var(--wt-space) * 2.5); font: inherit; color: var(--wt-text); background: var(--wt-bg); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); }
+.wt-pop__input[aria-invalid="true"] { border-color: var(--wt-danger); }
+.wt-pop__input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 0; }
+.wt-pop__error { margin: var(--wt-space) 0 0; color: var(--wt-danger); }
+.wt-pop__error[hidden] { display: none; }
+
+/* The arrow is a rotated square that shows its two outer edges. It points at the middle of the
+   trigger even when the panel was shifted to stay on screen (--wt-arrow-x and --wt-arrow-y). */
+.wt-pop__arrow {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: 0 solid;
+  border-color: inherit;
+  pointer-events: none;
+}
+.wt-pop[data-side="top"] > .wt-pop__arrow,
+.wt-tip[data-side="top"] > .wt-pop__arrow { bottom: -6px; left: var(--wt-arrow-x, 50%); border-width: 0 1px 1px 0; transform: translateX(-50%) rotate(45deg); }
+.wt-pop[data-side="bottom"] > .wt-pop__arrow,
+.wt-tip[data-side="bottom"] > .wt-pop__arrow { top: -6px; left: var(--wt-arrow-x, 50%); border-width: 1px 0 0 1px; transform: translateX(-50%) rotate(45deg); }
+.wt-pop[data-side="left"] > .wt-pop__arrow,
+.wt-tip[data-side="left"] > .wt-pop__arrow { right: -6px; top: var(--wt-arrow-y, 50%); border-width: 1px 1px 0 0; transform: translateY(-50%) rotate(45deg); }
+.wt-pop[data-side="right"] > .wt-pop__arrow,
+.wt-tip[data-side="right"] > .wt-pop__arrow { left: -6px; top: var(--wt-arrow-y, 50%); border-width: 0 0 1px 1px; transform: translateY(-50%) rotate(45deg); }
+
+.wt-pop-wrap { position: relative; display: inline-block; }
+[data-wt-popover] > [aria-expanded="true"] { background: var(--wt-surface-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-tip.is-open, .wt-pop.is-open { animation: none; }
+}
+/* component: end */
+
+/* component: start (buttons used inside the popover; skip this block if your page already has buttons) */
+.wt-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-btn:hover { background: var(--wt-surface-2); }
+.wt-btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-btn--primary { color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-btn--primary:hover { background: color-mix(in srgb, var(--wt-accent) 86%, var(--wt-text)); }
+.wt-btn--danger { color: var(--wt-on-accent); background: var(--wt-danger); border-color: var(--wt-danger); }
+.wt-btn--danger:hover { background: color-mix(in srgb, var(--wt-danger) 86%, var(--wt-text)); }
+.wt-btn--icon { width: 36px; padding: 0; }
+.wt-btn--icon svg { width: 18px; height: 18px; }
+.wt-btn--plain { background: transparent; border-color: transparent; }
+.wt-btn--plain:hover { background: var(--wt-surface-2); }
+.wt-btn[aria-disabled="true"] { color: var(--wt-muted); background: var(--wt-surface); border-color: var(--wt-border); cursor: not-allowed; }
+.wt-btn[aria-disabled="true"]:hover { background: var(--wt-surface); }
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-btn { min-height: 44px; }
+  .wt-btn--icon { width: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome and demo content around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body { margin: 0; font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); background: var(--wt-bg); }
+.sp { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+.sp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); padding-bottom: calc(var(--wt-space) * 6); border-bottom: 1px solid var(--wt-border); }
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-scheme button { min-height: 28px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible, .sp-radio input:focus-visible + span, .sp-chip:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: calc(var(--wt-space) * 10); padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10); border-bottom: 1px solid var(--wt-border); }
+.sp-controls { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 4) calc(var(--wt-space) * 8); margin: 0 0 calc(var(--wt-space) * 6); padding: 0; border: 0; }
+.sp-controls fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.sp-controls legend { padding: 0; margin-bottom: var(--wt-space); color: var(--wt-muted); }
+.sp-radio-set { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-radio { position: relative; }
+.sp-radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sp-radio span { display: block; min-height: 28px; padding: 4px calc(var(--wt-space) * 3); color: var(--wt-muted); border-radius: var(--wt-radius-sm); }
+.sp-radio input:checked + span { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-card { max-width: 620px; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-card header { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border-bottom: 1px solid var(--wt-border); }
+.sp-card h2 { margin: 0 auto 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); }
+.sp-row + .sp-row { border-top: 1px solid var(--wt-border); }
+.sp-row > strong { min-width: 96px; font-weight: 600; }
+.sp-tools { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-chip { display: inline-block; max-width: 220px; overflow: hidden; padding: 0 calc(var(--wt-space) * 3); font: inherit; line-height: 34px; color: var(--wt-text); text-overflow: ellipsis; white-space: nowrap; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); cursor: default; }
+.sp-help { margin: 0; color: var(--wt-muted); }
+.sp-saved { min-height: 20px; margin: calc(var(--wt-space) * 4) 0 0; color: var(--wt-success); }
+.sp-keys h2, .sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th, .sp-keys td { padding: calc(var(--wt-space) * 1.5) 0; text-align: left; vertical-align: top; border-top: 1px solid var(--wt-border); }
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd { display: inline-block; min-width: 20px; padding: 0 calc(var(--wt-space) * 1.5); font-family: var(--wt-font-mono); font-size: 12px; line-height: 18px; text-align: center; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-sm); }
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 150px; padding: calc(var(--wt-space) * 5); background: var(--wt-bg); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); }
+.sp-stage[data-side="top"] { flex-direction: column-reverse; }
+.sp-stage[data-side="bottom"] { flex-direction: column; }
+.sp-stage[data-side="left"] { flex-direction: row-reverse; }
+.sp-stage[data-side="right"] { flex-direction: row; }
+.sp-stage .wt-tip, .sp-stage .wt-pop { position: relative; inset: auto; }
+.sp-stage .wt-pop, .sp-stage .wt-tip { max-width: 100%; min-width: 0; }
+@media (max-width: 860px) { .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); } }
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-radio span { min-height: 40px; padding-top: 10px; }
+  .sp-tools { flex-wrap: wrap; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Popover and tooltip</h1>
+      <p>Two small overlays that point at what they explain. A tooltip names or describes a control and opens on hover or keyboard focus after a delay you set. A popover holds more, such as a form or a question, and opens on click. Both flip to the other side and shift along it to stay on screen.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <div id="sp-demo" data-wt-tip-delay="500">
+        <h2 id="sp-live-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:-1px">Live example</h2>
+        <div class="sp-controls">
+          <fieldset>
+            <legend>Preferred side</legend>
+            <div class="sp-radio-set" role="radiogroup" aria-label="Preferred side">
+              <label class="sp-radio"><input type="radio" name="side" value="top" checked><span>Top</span></label>
+              <label class="sp-radio"><input type="radio" name="side" value="right"><span>Right</span></label>
+              <label class="sp-radio"><input type="radio" name="side" value="bottom"><span>Bottom</span></label>
+              <label class="sp-radio"><input type="radio" name="side" value="left"><span>Left</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Tooltip delay</legend>
+            <div class="sp-radio-set" role="radiogroup" aria-label="Tooltip delay">
+              <label class="sp-radio"><input type="radio" name="delay" value="0"><span>None</span></label>
+              <label class="sp-radio"><input type="radio" name="delay" value="500" checked><span>500 ms</span></label>
+              <label class="sp-radio"><input type="radio" name="delay" value="1000"><span>1 s</span></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="sp-card">
+          <header>
+            <h2 id="sp-card-title">Launch checklist</h2>
+            <!-- component: start (markup: tooltips are attributes on the trigger; a popover is a wrapper, a button and a panel; the icon sprite is Tabler, keep the symbols you use) -->
+            <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+            <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+              <symbol id="wt-i-bold" viewBox="0 0 24 24"><path d="M7 5h6a3.5 3.5 0 0 1 0 7h-6z"/><path d="M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7"/></symbol>
+              <symbol id="wt-i-italic" viewBox="0 0 24 24"><path d="M11 5l6 0"/><path d="M7 19l6 0"/><path d="M14 5l-4 14"/></symbol>
+              <symbol id="wt-i-link" viewBox="0 0 24 24"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></symbol>
+              <symbol id="wt-i-undo" viewBox="0 0 24 24"><path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/></symbol>
+              <symbol id="wt-i-redo" viewBox="0 0 24 24"><path d="M15 14l4 -4l-4 -4"/><path d="M19 10h-11a4 4 0 1 0 0 8h1"/></symbol>
+              <symbol id="wt-i-share" viewBox="0 0 24 24"><path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/></symbol>
+              <symbol id="wt-i-help" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 17l0 .01"/><path d="M12 13.5a1.5 1.5 0 0 1 1 -1.5a2.6 2.6 0 1 0 -3 -4"/></symbol>
+              <symbol id="wt-i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></symbol>
+              <symbol id="wt-i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></symbol>
+            </svg>
+
+            <button type="button" class="wt-btn wt-btn--icon" aria-label="Share" data-wt-tooltip="Visible to 3 people" data-wt-tooltip-placement="bottom"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-share"/></svg></button>
+
+            <div class="wt-pop-wrap" data-wt-popover>
+              <button type="button" class="wt-btn" id="pop-rename-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop-rename"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-pencil"/></svg> Rename</button>
+              <div class="wt-pop" id="pop-rename" role="dialog" aria-labelledby="pop-rename-title" popover="manual" tabindex="-1" data-placement="bottom-end">
+                <form id="rename-form" novalidate>
+                  <h3 class="wt-pop__title" id="pop-rename-title">Rename card</h3>
+                  <div class="wt-pop__field">
+                    <label class="wt-pop__label" for="rename-input">Card name</label>
+                    <input class="wt-pop__input" type="text" id="rename-input" name="name" value="Launch checklist" maxlength="40" autocomplete="off" aria-describedby="rename-error" data-wt-initial-focus>
+                    <p class="wt-pop__error" id="rename-error" hidden></p>
+                  </div>
+                  <div class="wt-pop__actions">
+                    <button type="button" class="wt-btn" data-wt-popover-close>Cancel</button>
+                    <button type="submit" class="wt-btn wt-btn--primary">Save name</button>
+                  </div>
+                </form>
+                <span class="wt-pop__arrow" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <div class="wt-pop-wrap" data-wt-popover>
+              <button type="button" class="wt-btn" id="pop-remove-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop-remove"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-trash"/></svg> Remove</button>
+              <div class="wt-pop" id="pop-remove" role="alertdialog" aria-labelledby="pop-remove-title" aria-describedby="pop-remove-text" popover="manual" tabindex="-1" data-placement="bottom-end">
+                <h3 class="wt-pop__title" id="pop-remove-title">Remove this card?</h3>
+                <p class="wt-pop__text" id="pop-remove-text">Its 12 tasks go to the bin for 30 days. You can restore them until Sun 3 Jan 2027.</p>
+                <div class="wt-pop__actions">
+                  <button type="button" class="wt-btn" data-wt-popover-close data-wt-initial-focus>Keep it</button>
+                  <button type="button" class="wt-btn wt-btn--danger" data-wt-popover-close value="remove">Remove card</button>
+                </div>
+                <span class="wt-pop__arrow" aria-hidden="true"></span>
+              </div>
+            </div>
+            <!-- component: end -->
+          </header>
+
+          <div class="sp-row">
+            <strong>Formatting</strong>
+            <div class="sp-tools" role="group" aria-label="Formatting">
+              <button type="button" class="wt-btn wt-btn--icon wt-btn--plain" aria-label="Bold" data-wt-tooltip="Bold" data-wt-tooltip-kbd="Ctrl B"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-bold"/></svg></button>
+              <button type="button" class="wt-btn wt-btn--icon wt-btn--plain" aria-label="Italic" data-wt-tooltip="Italic" data-wt-tooltip-kbd="Ctrl I"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-italic"/></svg></button>
+              <button type="button" class="wt-btn wt-btn--icon wt-btn--plain" aria-label="Insert link" data-wt-tooltip="Insert link" data-wt-tooltip-kbd="Ctrl K"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-link"/></svg></button>
+              <button type="button" class="wt-btn wt-btn--icon wt-btn--plain" aria-label="Undo" data-wt-tooltip="Undo" data-wt-tooltip-kbd="Ctrl Z"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-undo"/></svg></button>
+              <button type="button" class="wt-btn wt-btn--icon wt-btn--plain" aria-label="Redo" aria-disabled="true" data-wt-tooltip="Nothing to redo yet"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-redo"/></svg></button>
+            </div>
+          </div>
+          <div class="sp-row">
+            <strong>Attachment</strong>
+            <button type="button" class="sp-chip" data-wt-tooltip="Q4 budget forecast, final v7, reviewed by finance.xlsx">Q4 budget forecast, final v7, reviewed by finance.xlsx</button>
+          </div>
+          <div class="sp-row">
+            <strong>Net terms</strong>
+            <span>Net 30</span>
+            <!-- component: start (markup: an explanation popover, the smallest one; it uses the help icon from the sprite above) -->
+            <div class="wt-pop-wrap" data-wt-popover>
+              <button type="button" class="wt-btn wt-btn--icon wt-btn--plain" id="pop-terms-btn" aria-label="What does Net 30 mean?" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop-terms"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-help"/></svg></button>
+              <div class="wt-pop" id="pop-terms" role="dialog" aria-labelledby="pop-terms-title" popover="manual" tabindex="-1" data-placement="right-start">
+                <h3 class="wt-pop__title" id="pop-terms-title">Net 30</h3>
+                <p class="wt-pop__text" style="margin:0">Payment is due 30 days after the invoice date. This invoice is dated Fri 4 Dec 2026, so it is due on Sun 3 Jan 2027.</p>
+                <span class="wt-pop__arrow" aria-hidden="true"></span>
+              </div>
+            </div>
+            <!-- component: end -->
+          </div>
+        </div>
+        <p class="sp-saved" id="sp-saved" role="status"></p>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and pointer</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Focusing a tooltip trigger shows its tooltip at once</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Hides a tooltip; closes a popover and returns to its button</td></tr>
+            <tr><th scope="row">Hover</th><td>A tooltip opens after the delay. Move onto it and it stays</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>Open a popover; focus moves inside</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>From the last control in a popover, on to the page, which closes it</td></tr>
+            <tr><th scope="row">Click outside</th><td>Closes a popover without taking focus back</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <p style="margin: 0 0 24px; max-width: 70ch; color: var(--wt-muted);">Switched-off copies, one per side. The live ones open from the card above.</p>
+      <div class="sp-grid">
+        <figure class="sp-state">
+          <figcaption><strong>Tooltip, above</strong> <span>The arrow points at the middle of the button.</span></figcaption>
+          <div class="sp-stage" data-side="top" inert><button type="button" class="wt-btn wt-btn--icon" tabindex="-1" aria-label="Bold"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-bold"/></svg></button><div class="wt-tip is-open" data-side="top">Bold<span class="wt-tip__kbd">Ctrl B</span><span class="wt-pop__arrow" aria-hidden="true"></span></div></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Tooltip, below</strong> <span>Chosen automatically when there is no room above.</span></figcaption>
+          <div class="sp-stage" data-side="bottom" inert><button type="button" class="wt-btn wt-btn--icon" tabindex="-1" aria-label="Share"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-share"/></svg></button><div class="wt-tip is-open" data-side="bottom">Visible to 3 people<span class="wt-pop__arrow" aria-hidden="true"></span></div></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Tooltip, beside</strong> <span>Left and right work the same way.</span></figcaption>
+          <div class="sp-stage" data-side="right" inert><button type="button" class="wt-btn wt-btn--icon wt-btn--plain" tabindex="-1" aria-label="Undo"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-undo"/></svg></button><div class="wt-tip is-open" data-side="right">Undo<span class="wt-tip__kbd">Ctrl Z</span><span class="wt-pop__arrow" aria-hidden="true"></span></div></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Disabled control</strong> <span>The button is aria-disabled, not disabled, so it can still be focused and say why.</span></figcaption>
+          <div class="sp-stage" data-side="top" inert><button type="button" class="wt-btn wt-btn--icon wt-btn--plain" tabindex="-1" aria-label="Redo" aria-disabled="true"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-redo"/></svg></button><div class="wt-tip is-open" data-side="top">Nothing to redo yet<span class="wt-pop__arrow" aria-hidden="true"></span></div></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Long text</strong> <span>A tooltip wraps at 260px. Use it to reveal a cut-off name, as here.</span></figcaption>
+          <div class="sp-stage" data-side="top" inert><button type="button" class="sp-chip" tabindex="-1">Q4 budget forecast, final v7, reviewed by finance.xlsx</button><div class="wt-tip is-open" data-side="top">Q4 budget forecast, final v7, reviewed by finance.xlsx<span class="wt-pop__arrow" aria-hidden="true"></span></div></div>
+        </figure>
+        <figure class="sp-state" id="sp-copy-info">
+          <figcaption><strong>Popover, explanation</strong> <span>Text and nothing to press. Focus lands on the panel, which is named by its title.</span></figcaption>
+          <div class="sp-stage" data-side="right" data-clone="#pop-terms" data-anchor="terms" inert></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Popover, form</strong> <span>Opens with focus in the field; Enter saves, Esc cancels.</span></figcaption>
+          <div class="sp-stage" data-side="bottom" data-clone="#pop-rename" data-anchor="rename" inert></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Popover, confirmation</strong> <span>An alert dialog: it opens on the safe choice.</span></figcaption>
+          <div class="sp-stage" data-side="bottom" data-clone="#pop-remove" data-anchor="remove" inert></div>
+        </figure>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals; tooltips from [data-wt-tooltip], popovers from [data-wt-popover]) */
+(() => {
+  "use strict";
+
+  const EDGE = 8; // px kept clear of the viewport edge
+  const GAP = 8; // px between trigger and overlay
+  const OPEN_DELAY = 500; // ms of hover before a tooltip opens; override with data-wt-tip-delay on the trigger or an ancestor
+  const CLOSE_DELAY = 120; // ms to cross the gap and reach the tooltip
+  const SKIP_WINDOW = 300; // ms after one tooltip closes in which the next opens at once
+  const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" };
+  const hasPopover = typeof HTMLElement.prototype.showPopover === "function";
+  const TABBABLE = "a[href], button, input:not([type='hidden']), select, textarea, [tabindex]";
+
+  const isVisible = (el) => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0);
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  const tabbables = (c) => [...c.querySelectorAll(TABBABLE)].filter((el) => !el.disabled && el.tabIndex >= 0 && !el.closest("[hidden]") && isVisible(el));
+
+  function show(el) {
+    if (hasPopover) { if (!el.matches(":popover-open")) el.showPopover(); } else el.hidden = false;
+    el.classList.add("is-open");
+  }
+  function hide(el) {
+    el.classList.remove("is-open");
+    if (hasPopover) { if (el.matches(":popover-open")) el.hidePopover(); } else el.hidden = true;
+  }
+  const isShown = (el) => el.classList.contains("is-open");
+
+  /**
+   * Puts `el` (already shown, so it can be measured) on a side of `anchor`, aligned "start", "center" or "end".
+   * The side is the wanted one if it has room; else the opposite side; else the two sides across (top and
+   * bottom for a left or right popover, and the other way round), the roomier first; else, when nothing fits,
+   * the side with the most room. Only the cross axis is slid to keep the panel on screen, so a panel that
+   * found room never lies on its trigger. The arrow follows the middle of the anchor wherever the panel ends up.
+   */
+  function place(el, anchor, placement) {
+    const [wanted, align = "center"] = placement.split("-");
+    el.style.left = "0px";
+    el.style.top = "0px";
+    const a = anchor.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const room = { top: a.top, bottom: vh - a.bottom, left: a.left, right: vw - a.right };
+    const need = { top: h, bottom: h, left: w, right: w };
+    const slack = (s) => room[s] - need[s] - GAP - EDGE;
+    const fits = (s) => slack(s) >= 0;
+    let side = wanted;
+    if (!fits(side)) {
+      const across = (wanted === "top" || wanted === "bottom" ? ["left", "right"] : ["top", "bottom"]).sort((p, q) => slack(q) - slack(p));
+      side = [OPPOSITE[wanted], ...across].find(fits) || Object.keys(room).reduce((best, s) => (slack(s) > slack(best) ? s : best), wanted);
+    }
+    const vertical = side === "top" || side === "bottom";
+    let x;
+    let y;
+    if (vertical) {
+      y = side === "top" ? a.top - GAP - h : a.bottom + GAP;
+      x = align === "start" ? a.left : align === "end" ? a.right - w : a.left + a.width / 2 - w / 2;
+    } else {
+      x = side === "left" ? a.left - GAP - w : a.right + GAP;
+      y = align === "start" ? a.top : align === "end" ? a.bottom - h : a.top + a.height / 2 - h / 2;
+    }
+    x = clamp(x, EDGE, vw - EDGE - w);
+    y = clamp(y, EDGE, vh - EDGE - h);
+    el.dataset.side = side;
+    el.style.left = Math.round(x) + "px";
+    el.style.top = Math.round(y) + "px";
+    if (vertical) el.style.setProperty("--wt-arrow-x", clamp(a.left + a.width / 2 - x, 12, w - 12) + "px");
+    else el.style.setProperty("--wt-arrow-y", clamp(a.top + a.height / 2 - y, 12, h - 12) + "px");
+  }
+
+  /* ---------------------------------------------------------------- tooltips */
+  let uid = 0;
+  let current = null; // the tooltip that is open
+  let closedAt = -Infinity;
+
+  class Tooltip {
+    constructor(trigger) {
+      this.trigger = trigger;
+      this.timer = 0;
+      this.byFocus = false; // opened by keyboard focus, so the pointer leaving must not close it
+      const el = document.createElement("div");
+      el.className = "wt-tip";
+      el.id = "wt-tip-" + ++uid;
+      el.setAttribute("role", "tooltip");
+      if (hasPopover) el.setAttribute("popover", "manual"); else el.hidden = true;
+      this.text = document.createElement("span");
+      el.append(this.text);
+      this.kbd = document.createElement("span");
+      this.kbd.className = "wt-tip__kbd";
+      el.append(this.kbd);
+      const arrow = document.createElement("span");
+      arrow.className = "wt-pop__arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      el.append(arrow);
+      document.body.append(el);
+      this.el = el;
+      this.sync();
+
+      // A tooltip that only repeats the control's name adds nothing to describe it; skip aria-describedby then.
+      const name = (trigger.getAttribute("aria-label") || trigger.textContent).trim();
+      if (name !== this.text.textContent) {
+        const ids = (trigger.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        trigger.setAttribute("aria-describedby", [...ids, el.id].join(" "));
+      }
+
+      trigger.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") this.schedule(true, this.delay()); });
+      // A tooltip that keyboard focus opened stays while the trigger keeps focus, however the pointer moves (WCAG 1.4.13).
+      const leave = () => { if (!this.byFocus) this.schedule(false, CLOSE_DELAY); };
+      trigger.addEventListener("pointerleave", leave);
+      trigger.addEventListener("pointerdown", () => this.hide());
+      // Keyboard focus only (not the focus a mouse click leaves behind), and with no delay.
+      trigger.addEventListener("focus", () => { if (trigger.matches(":focus-visible")) { this.byFocus = true; this.schedule(true, 0); } });
+      trigger.addEventListener("blur", () => { this.byFocus = false; this.schedule(false, 0); });
+      // The tooltip itself can be hovered, so a person can read it with a magnifier (WCAG 1.4.13).
+      el.addEventListener("pointerenter", () => clearTimeout(this.timer));
+      el.addEventListener("pointerleave", leave);
+    }
+    delay() {
+      // Already reading one tooltip, or just did: the next one opens at once.
+      if (current || performance.now() - closedAt < SKIP_WINDOW) return 0;
+      const holder = this.trigger.closest("[data-wt-tip-delay]");
+      const n = holder ? Number(holder.dataset.wtTipDelay) : OPEN_DELAY;
+      return Number.isFinite(n) ? n : OPEN_DELAY;
+    }
+    sync() {
+      this.text.textContent = this.trigger.dataset.wtTooltip || "";
+      const k = this.trigger.dataset.wtTooltipKbd || "";
+      this.kbd.textContent = k;
+      this.kbd.hidden = !k;
+    }
+    schedule(open, ms) {
+      clearTimeout(this.timer);
+      if (open && isShown(this.el)) return;
+      if (ms <= 0) { open ? this.show() : this.hide(); return; }
+      this.timer = setTimeout(() => (open ? this.show() : this.hide()), ms);
+    }
+    placement() {
+      return this.trigger.dataset.wtTooltipPlacement || this.trigger.closest("[data-wt-tip-placement]")?.dataset.wtTipPlacement || "top";
+    }
+    show() {
+      if (!this.trigger.isConnected || !isVisible(this.trigger)) return;
+      this.sync();
+      if (!this.text.textContent) return;
+      if (current && current !== this) current.hide();
+      show(this.el);
+      place(this.el, this.trigger, this.placement());
+      current = this;
+    }
+    hide() {
+      clearTimeout(this.timer);
+      this.byFocus = false; // Esc, a click or a blur all end the focus-held state
+      if (!isShown(this.el)) return;
+      hide(this.el);
+      if (current === this) { current = null; closedAt = performance.now(); }
+    }
+  }
+
+  document.querySelectorAll("[data-wt-tooltip]").forEach((t) => { t.wtTooltip = new Tooltip(t); });
+  // Esc dismisses a tooltip first, and only the tooltip: the dialog or menu around it stays open.
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && current) { e.preventDefault(); e.stopPropagation(); current.hide(); }
+  }, true);
+  const reposition = () => { if (current) place(current.el, current.trigger, current.placement()); };
+  window.addEventListener("resize", reposition);
+  window.addEventListener("scroll", reposition, true);
+
+  /* ---------------------------------------------------------------- popovers */
+  class Popover {
+    constructor(wrap) {
+      this.wrap = wrap;
+      this.trigger = wrap.querySelector("[aria-controls]");
+      this.panel = document.getElementById(this.trigger.getAttribute("aria-controls"));
+      if (!hasPopover) { this.panel.removeAttribute("popover"); this.panel.hidden = true; }
+      this.trigger.addEventListener("click", () => (this.isOpen() ? this.close(false) : this.open()));
+      this.panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.close(true); } });
+      this.trigger.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.isOpen()) { e.preventDefault(); e.stopPropagation(); this.close(true); } });
+      this.panel.addEventListener("click", (e) => {
+        const closer = e.target.closest("[data-wt-popover-close]");
+        if (closer) this.close(true, closer.value || "");
+      });
+      // Focus moving anywhere outside the button and the panel (Tab off the end, a click on another control) closes it.
+      wrap.addEventListener("focusout", (e) => {
+        const to = e.relatedTarget;
+        if (to && !wrap.contains(to) && !this.panel.contains(to)) this.close(false);
+      });
+      this.onOutside = (e) => { if (!wrap.contains(e.target) && !this.panel.contains(e.target)) this.close(false); };
+      this.onViewport = () => { if (this.isOpen()) place(this.panel, this.trigger, this.panel.dataset.placement || "bottom"); };
+      wrap.wtPopover = this;
+    }
+    isOpen() { return isShown(this.panel); }
+    open() {
+      if (this.isOpen()) return;
+      document.querySelectorAll("[data-wt-popover]").forEach((w) => { if (w !== this.wrap && w.wtPopover.isOpen()) w.wtPopover.close(false); });
+      if (current) current.hide();
+      show(this.panel);
+      place(this.panel, this.trigger, this.panel.dataset.placement || "bottom");
+      this.trigger.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", this.onOutside, true);
+      window.addEventListener("resize", this.onViewport);
+      window.addEventListener("scroll", this.onViewport, true);
+      // The marked control, else the first one, else the panel itself (named by its title).
+      const target = this.panel.querySelector("[data-wt-initial-focus]") || tabbables(this.panel)[0] || this.panel;
+      target.focus({ preventScroll: true });
+      this.wrap.dispatchEvent(new CustomEvent("wt-popover-open", { bubbles: true }));
+    }
+    close(returnFocus = true, value = "") {
+      if (!this.isOpen()) return;
+      const hadFocus = this.panel.contains(document.activeElement);
+      hide(this.panel);
+      this.trigger.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", this.onOutside, true);
+      window.removeEventListener("resize", this.onViewport);
+      window.removeEventListener("scroll", this.onViewport, true);
+      if (returnFocus || hadFocus) this.trigger.focus({ preventScroll: true });
+      this.wrap.dispatchEvent(new CustomEvent("wt-popover-close", { bubbles: true, detail: { returnValue: value } }));
+    }
+  }
+  document.querySelectorAll("[data-wt-popover]").forEach((w) => new Popover(w));
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, demo behaviour and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const demo = $("#sp-demo");
+  const saved = $("#sp-saved");
+  const say = (t) => { saved.textContent = ""; setTimeout(() => { saved.textContent = t; }, 60); };
+
+  // The two controls: the preferred side for every overlay in the card, and the tooltip delay
+  document.querySelectorAll("input[name='side']").forEach((r) => r.addEventListener("change", () => {
+    demo.querySelectorAll("[data-wt-tooltip]").forEach((t) => { t.dataset.wtTooltipPlacement = r.value; });
+    demo.querySelectorAll(".wt-pop").forEach((p) => { p.dataset.placement = r.value + "-" + (r.value === "top" || r.value === "bottom" ? "end" : "start"); });
+  }));
+  document.querySelectorAll("input[name='delay']").forEach((r) => r.addEventListener("change", () => { demo.dataset.wtTipDelay = r.value; }));
+
+  // Rename
+  const form = $("#rename-form");
+  const input = $("#rename-input");
+  const err = $("#rename-error");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = input.value.trim();
+    if (!name) {
+      err.hidden = false;
+      err.textContent = "Give the card a name.";
+      input.setAttribute("aria-invalid", "true");
+      input.focus();
+      return;
+    }
+    $("#sp-card-title").textContent = name;
+    $("#pop-rename-btn").closest("[data-wt-popover]").wtPopover.close(true, "saved");
+    say("Card renamed to " + name + ".");
+  });
+  input.addEventListener("input", () => { err.hidden = true; input.removeAttribute("aria-invalid"); });
+  document.addEventListener("wt-popover-open", (e) => { if (e.target.contains($("#pop-rename"))) { input.value = $("#sp-card-title").textContent; err.hidden = true; input.removeAttribute("aria-invalid"); } });
+  document.addEventListener("wt-popover-close", (e) => {
+    if (e.detail.returnValue === "remove") say("This is a demo, so the card stays.");
+  });
+
+  // State copies: clone each live panel, drop the popover, lay it out next to a stand-in button
+  document.querySelectorAll("[data-clone]").forEach((stage) => {
+    const panel = $(stage.dataset.clone).cloneNode(true);
+    panel.removeAttribute("popover");
+    panel.removeAttribute("id");
+    panel.removeAttribute("tabindex");
+    panel.classList.add("is-open");
+    panel.dataset.side = stage.dataset.side;
+    panel.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    panel.querySelectorAll("[for], [aria-labelledby], [aria-describedby]").forEach((n) => { n.removeAttribute("for"); n.removeAttribute("aria-labelledby"); n.removeAttribute("aria-describedby"); });
+    panel.querySelectorAll("[data-wt-initial-focus]").forEach((n) => n.removeAttribute("data-wt-initial-focus"));
+    const which = stage.dataset.anchor;
+    const anchor = document.createElement("button");
+    anchor.type = "button";
+    anchor.tabIndex = -1;
+    if (which === "terms") {
+      anchor.className = "wt-btn wt-btn--icon wt-btn--plain";
+      anchor.setAttribute("aria-label", "What does Net 30 mean?");
+      anchor.innerHTML = '<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#wt-i-help"/></svg>';
+    } else {
+      anchor.className = "wt-btn";
+      anchor.textContent = which === "rename" ? "Rename" : "Remove";
+    }
+    stage.append(anchor, panel);
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

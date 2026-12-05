@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context menu · Plain Stock component</title>
+<meta name="description" content="A menu that opens where you right-click, or from the keyboard with Shift+F10 and the Menu key, or after a long press on touch. Submenus, checkbox and radio items, disabled and danger items, and it keeps itself on screen.">
+<style>
+/* component: start (tokens, then the menu and the target highlight) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+/* Anything that opens a context menu. The long-press callout is switched off so the system's own
+   menu on iOS and Android does not cover this one. */
+[data-wt-context] { -webkit-touch-callout: none; }
+/* While a menu is open for a target, the target says so. Use your own selection style if you have one. */
+[data-wt-context][data-wt-context-open] { outline: 2px solid var(--wt-accent); outline-offset: -2px; }
+
+/* The popup. A manual popover sits in the top layer, so no ancestor can clip it; the script sets
+   left and top in viewport coordinates at the pointer, and flips or shifts to stay on screen. */
+.wt-menu {
+  position: fixed;
+  z-index: 60;
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: var(--wt-space);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  list-style: none;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-menu *, .wt-menu *::before, .wt-menu *::after { box-sizing: border-box; }
+.wt-menu[hidden] { display: none; }
+.wt-menu:focus { outline: none; }
+.wt-menu.is-open { animation: wt-ctx-in var(--wt-duration) ease-out; }
+@keyframes wt-ctx-in { from { opacity: 0; transform: scale(0.97); } }
+.wt-menu ul { margin: 0; padding: 0; list-style: none; }
+.wt-menu li { margin: 0; }
+
+.wt-menu__item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 2);
+  margin: 0;
+  font: inherit;
+  color: var(--wt-text);
+  text-align: left;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-menu__item:focus,
+.wt-menu__item.is-active,
+.wt-menu__item[aria-expanded="true"] { background: var(--wt-surface-2); outline: none; }
+.wt-menu__item:focus-visible,
+.wt-menu__item.is-ring { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+.wt-menu__item[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; }
+.wt-menu__item[data-danger] { color: var(--wt-danger); }
+.wt-menu__icon, .wt-menu__tick { width: 18px; height: 18px; justify-self: center; color: var(--wt-muted); }
+.wt-menu__item[data-danger] .wt-menu__icon { color: var(--wt-danger); }
+.wt-menu__tick { visibility: hidden; color: var(--wt-text); }
+.wt-menu__item[aria-checked="true"] .wt-menu__tick { visibility: visible; }
+.wt-menu__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wt-menu__aside { display: inline-flex; align-items: center; gap: var(--wt-space); color: var(--wt-muted); font-size: 12px; white-space: nowrap; }
+.wt-menu__aside svg { width: 16px; height: 16px; }
+.wt-menu__sep { height: 1px; margin: var(--wt-space) calc(var(--wt-space) * -1); padding: 0; background: var(--wt-border); }
+.wt-menu__group-label { padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 2) calc(var(--wt-space) * 0.5); font-size: 12px; line-height: 16px; color: var(--wt-muted); }
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-menu__item { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-menu.is-open { animation: none; }
+}
+/* component: end */
+
+/* specimen: start (page chrome and demo content around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body { margin: 0; font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); background: var(--wt-bg); }
+.sp { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+.sp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); padding-bottom: calc(var(--wt-space) * 6); border-bottom: 1px solid var(--wt-border); }
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-scheme button { min-height: 28px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible, .sp-file:focus-visible, .sp-area:focus-visible, .sp-search input:focus-visible, .sp-undo:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: calc(var(--wt-space) * 10); padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10); border-bottom: 1px solid var(--wt-border); }
+.sp-hint { max-width: 62ch; margin: 0 0 calc(var(--wt-space) * 4); color: var(--wt-muted); }
+.sp-search { margin: 0 0 calc(var(--wt-space) * 3); }
+.sp-search label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.sp-search input { display: block; width: min(100%, 320px); min-height: 36px; padding: 0 calc(var(--wt-space) * 2.5); font: inherit; color: var(--wt-text); background: var(--wt-bg); border: 1px solid color-mix(in srgb, var(--wt-border-strong) 85%, var(--wt-text)); border-radius: var(--wt-radius); }
+.sp-count { margin: var(--wt-space) 0 0; color: var(--wt-muted); font-size: 14px; }
+.sp-area { min-height: 380px; padding: calc(var(--wt-space) * 4); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); }
+.sp-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: calc(var(--wt-space) * 3); margin: 0; padding: 0; list-style: none; }
+.sp-files[data-view="list"] { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.sp-file { position: relative; display: grid; gap: 2px; padding: calc(var(--wt-space) * 3); background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); cursor: default; user-select: none; }
+.sp-files[data-view="list"] .sp-file { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: calc(var(--wt-space) * 4); border-radius: 0; border-width: 0 0 1px 0; background: transparent; }
+.sp-file strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sp-file span { color: var(--wt-muted); }
+.sp-file .sp-pin { color: var(--wt-accent); font-weight: 600; }
+.sp-file .sp-pin[hidden] { display: none; }
+.sp-file[hidden] { display: none; }
+.sp-status { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 3); min-height: 36px; margin: calc(var(--wt-space) * 4) 0 0; color: var(--wt-muted); }
+.sp-status strong { color: var(--wt-text); font-weight: 600; }
+.sp-undo { padding: 0 calc(var(--wt-space) * 2); font: inherit; font-weight: 600; color: var(--wt-accent); background: none; border: 0; border-radius: var(--wt-radius-sm); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 28px; }
+.sp-undo[hidden] { display: none; }
+.sp-keys h2, .sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th, .sp-keys td { padding: calc(var(--wt-space) * 1.5) 0; text-align: left; vertical-align: top; border-top: 1px solid var(--wt-border); }
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd { display: inline-block; min-width: 20px; padding: 0 calc(var(--wt-space) * 1.5); font-family: var(--wt-font-mono); font-size: 12px; line-height: 18px; text-align: center; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-sm); }
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state--wide { grid-column: span 2; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(var(--wt-space) * 2); min-height: 120px; padding: calc(var(--wt-space) * 5); background: var(--wt-bg); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); }
+.sp-stage .wt-menu { position: relative; inset: auto; display: block; max-height: none; overflow: visible; animation: none; }
+.sp-stage--sub { position: relative; }
+.sp-stage--sub .wt-menu .wt-menu { margin: 8px 0 0 16px; }
+.sp-stage--narrow { width: 300px; max-width: 100%; }
+.sp-stage--narrow .wt-menu { min-width: 0; width: 100%; }
+@media (min-width: 700px) {
+  .sp-stage--sub { padding-right: 280px; }
+  .sp-stage--sub .wt-menu .wt-menu { position: absolute; left: calc(100% - 2px); top: var(--sp-sub-top, 0); min-width: 0; margin: 0; }
+}
+@media (max-width: 860px) { .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); } .sp-state--wide { grid-column: auto; } }
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-stage { padding: calc(var(--wt-space) * 3); }
+  .sp-undo { min-height: 44px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Context menu</h1>
+      <p>A menu that opens where you right-click, and that you can also reach with the keyboard and a long press. It carries the same items as a dropdown menu: icons, shortcut hints, submenus, toggles, options, a disabled item and a danger action.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <div>
+        <h2 id="sp-live-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:-1px">Live example</h2>
+        <p class="sp-hint" id="sp-how">Right-click a file or the empty space around the files. With the keyboard, focus a file and press Shift+F10 or the Menu key. On a touch screen, press and hold.</p>
+        <div class="sp-search">
+          <label for="sp-find">Find a file</label>
+          <input type="text" id="sp-find" placeholder="Fields keep the browser's own menu" autocomplete="off" aria-describedby="sp-count">
+          <p class="sp-count" id="sp-count" role="status">6 files</p>
+        </div>
+
+        <div class="sp-area" id="sp-area" data-wt-context="#ctx-area" data-wt-context-label="Folder actions" tabindex="0" role="group" aria-label="Files, Finance folder" aria-describedby="sp-how">
+          <ul class="sp-files" id="sp-files" data-view="grid">
+            <li class="sp-file" tabindex="0" data-wt-context="#ctx-file" data-wt-context-label="Actions for Quarterly budget.xlsx" data-name="Quarterly budget.xlsx" aria-describedby="sp-how"><strong>Quarterly budget.xlsx</strong><span>Spreadsheet, 184 KB</span><span>Edited Fri 4 Dec 2026</span><span class="sp-pin" hidden>Pinned</span></li>
+            <li class="sp-file" tabindex="0" data-wt-context="#ctx-file" data-wt-context-label="Actions for Supplier contract.pdf" data-name="Supplier contract.pdf" aria-describedby="sp-how"><strong>Supplier contract.pdf</strong><span>PDF, 2.4 MB</span><span>Edited Thu 3 Dec 2026</span><span class="sp-pin" hidden>Pinned</span></li>
+            <li class="sp-file" tabindex="0" data-wt-context="#ctx-file" data-wt-context-label="Actions for Launch plan.docx" data-name="Launch plan.docx" aria-describedby="sp-how"><strong>Launch plan.docx</strong><span>Document, 96 KB</span><span>Edited Wed 2 Dec 2026</span><span class="sp-pin" hidden>Pinned</span></li>
+            <li class="sp-file" tabindex="0" data-wt-context="#ctx-file" data-wt-context-label="Actions for Invoice INV-2041.pdf" data-name="Invoice INV-2041.pdf" aria-describedby="sp-how"><strong>Invoice INV-2041.pdf</strong><span>PDF, 128 KB</span><span>Edited Tue 1 Dec 2026</span><span class="sp-pin" hidden>Pinned</span></li>
+            <li class="sp-file" tabindex="0" data-wt-context="#ctx-file" data-wt-context-label="Actions for Brand assets" data-name="Brand assets" aria-describedby="sp-how"><strong>Brand assets</strong><span>Folder, 41 items</span><span>Edited Mon 30 Nov 2026</span><span class="sp-pin" hidden>Pinned</span></li>
+            <li class="sp-file" tabindex="0" data-wt-context="#ctx-file" data-wt-context-label="Actions for Support tickets.csv" data-name="Support tickets.csv" aria-describedby="sp-how"><strong>Support tickets.csv</strong><span>CSV, 612 KB</span><span>Edited Fri 27 Nov 2026</span><span class="sp-pin" hidden>Pinned</span></li>
+          </ul>
+        </div>
+        <p class="sp-status" role="status"><span>Last action</span><strong id="sp-last">none yet</strong><button type="button" class="sp-undo" id="sp-undo" hidden>Undo</button></p>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard and touch</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Right-click</th><td>Opens at the pointer, on the file or on the empty space</td></tr>
+            <tr><th scope="row"><kbd>Shift</kbd>+<kbd>F10</kbd> <kbd>Menu</kbd></th><td>On a focused file: opens under it, first item focused</td></tr>
+            <tr><th scope="row">Press and hold</th><td>Touch: opens after half a second</td></tr>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd> <kbd>Home</kbd> <kbd>End</kbd></th><td>Move through the items</td></tr>
+            <tr><th scope="row">A letter</th><td>Jump to the next item starting with it</td></tr>
+            <tr><th scope="row"><kbd>→</kbd> <kbd>←</kbd></th><td>Open a submenu; close it</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>Choose. Toggles and options stay open</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close, focus back on the file</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Close and move on</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <p style="margin: 0 0 24px; max-width: 70ch; color: var(--wt-muted);">Copies of the two menus, switched off. The live ones open from the files above.</p>
+      <div class="sp-grid">
+        <figure class="sp-state">
+          <figcaption><strong>File menu</strong> <span>Icons, shortcut hints, submenu markers, a checkbox item and a danger action.</span></figcaption>
+          <div class="sp-stage" data-clone="#ctx-file" inert></div>
+        </figure>
+        <figure class="sp-state sp-state--wide">
+          <figcaption><strong>Submenu, keyboard focus and a disabled item</strong> <span>The highlighted item has a ring and its submenu opens beside it. A disabled item is muted and says why.</span></figcaption>
+          <div class="sp-stage sp-stage--sub" data-clone="#ctx-file" data-mod="submenu" inert></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Folder menu</strong> <span>Opens on the empty space: a disabled Paste until something is copied, and a radio group for the view.</span></figcaption>
+          <div class="sp-stage" data-clone="#ctx-area" inert></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Target while open</strong> <span>The file the menu belongs to keeps an outline, so it is clear what the actions will touch.</span></figcaption>
+          <div class="sp-stage" inert><div class="sp-file" data-wt-context data-wt-context-open style="min-width: 190px"><strong>Quarterly budget.xlsx</strong><span>Spreadsheet, 184 KB</span><span>Edited Fri 4 Dec 2026</span></div></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Narrow</strong> <span>The menu never exceeds the screen width; items are 44px tall under 560px and on touch screens.</span></figcaption>
+          <div class="sp-stage sp-stage--narrow" data-clone="#ctx-area" inert></div>
+        </figure>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- component: start (markup: one menu per kind of target, anywhere in the body; targets point at it with data-wt-context) -->
+<!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="wt-i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+  <symbol id="wt-i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+  <symbol id="wt-i-dot" viewBox="0 0 24 24"><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" fill="currentColor"/></symbol>
+  <symbol id="wt-i-external-link" viewBox="0 0 24 24"><path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"/><path d="M11 13l9 -9"/><path d="M15 4h5v5"/></symbol>
+  <symbol id="wt-i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="wt-i-copy" viewBox="0 0 24 24"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></symbol>
+  <symbol id="wt-i-folder" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></symbol>
+  <symbol id="wt-i-folder-plus" viewBox="0 0 24 24"><path d="M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5"/><path d="M16 19h6"/><path d="M19 16v6"/></symbol>
+  <symbol id="wt-i-link" viewBox="0 0 24 24"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></symbol>
+  <symbol id="wt-i-mail" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 7l9 6l9 -6"/></symbol>
+  <symbol id="wt-i-share" viewBox="0 0 24 24"><path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/></symbol>
+  <symbol id="wt-i-archive" viewBox="0 0 24 24"><path d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10"/><path d="M10 12l4 0"/></symbol>
+  <symbol id="wt-i-download" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></symbol>
+  <symbol id="wt-i-clipboard" viewBox="0 0 24 24"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/></symbol>
+  <symbol id="wt-i-refresh" viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></symbol>
+  <symbol id="wt-i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></symbol>
+</svg>
+
+<ul class="wt-menu" id="ctx-file" role="menu" aria-label="File actions" popover="manual" tabindex="-1">
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="open" aria-keyshortcuts="Enter"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder"/></svg><span class="wt-menu__label">Open</span><span class="wt-menu__aside" aria-hidden="true">Enter</span></button></li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="open-tab"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-external-link"/></svg><span class="wt-menu__label">Open in a new tab</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+  <li role="separator" class="wt-menu__sep"></li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="rename" aria-keyshortcuts="F2"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-pencil"/></svg><span class="wt-menu__label">Rename</span><span class="wt-menu__aside" aria-hidden="true">F2</span></button></li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="copy" aria-keyshortcuts="Control+C Meta+C"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-copy"/></svg><span class="wt-menu__label">Copy</span><span class="wt-menu__aside" aria-hidden="true">Ctrl C</span></button></li>
+  <li role="none">
+    <button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" id="ctx-move-item" aria-haspopup="menu" aria-expanded="false" aria-controls="ctx-move"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-archive"/></svg><span class="wt-menu__label">Move to</span><span class="wt-menu__aside" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><use href="#wt-i-chevron-right"/></svg></span></button>
+    <ul class="wt-menu" id="ctx-move" role="menu" aria-labelledby="ctx-move-item" popover="manual" tabindex="-1">
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="move-projects"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder"/></svg><span class="wt-menu__label">Projects</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="move-archive"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-archive"/></svg><span class="wt-menu__label">Finance archive</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+      <li role="separator" class="wt-menu__sep"></li>
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="move-new"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder-plus"/></svg><span class="wt-menu__label">New folder…</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+    </ul>
+  </li>
+  <li role="none">
+    <button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" id="ctx-share-item" aria-haspopup="menu" aria-expanded="false" aria-controls="ctx-share"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-share"/></svg><span class="wt-menu__label">Share</span><span class="wt-menu__aside" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><use href="#wt-i-chevron-right"/></svg></span></button>
+    <ul class="wt-menu" id="ctx-share" role="menu" aria-labelledby="ctx-share-item" popover="manual" tabindex="-1">
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="copy-link"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-link"/></svg><span class="wt-menu__label">Copy link</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="email-copy"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-mail"/></svg><span class="wt-menu__label">Email a copy</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="publish" aria-disabled="true" aria-describedby="ctx-publish-why"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-external-link"/></svg><span class="wt-menu__label">Publish to the web</span><span class="wt-menu__aside" id="ctx-publish-why" aria-hidden="true">Admins only</span></button></li>
+    </ul>
+  </li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="download"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-download"/></svg><span class="wt-menu__label">Download</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+  <li role="separator" class="wt-menu__sep"></li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitemcheckbox" aria-checked="false" tabindex="-1" data-value="pin"><svg class="wt-menu__tick" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-check"/></svg><span class="wt-menu__label">Pin to the top</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+  <li role="separator" class="wt-menu__sep"></li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="bin" data-danger aria-keyshortcuts="Delete"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-trash"/></svg><span class="wt-menu__label">Move to bin</span><span class="wt-menu__aside" aria-hidden="true">Del</span></button></li>
+</ul>
+
+<ul class="wt-menu" id="ctx-area" role="menu" aria-label="Folder actions" popover="manual" tabindex="-1">
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="new-folder"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder-plus"/></svg><span class="wt-menu__label">New folder</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="paste" aria-disabled="true" aria-keyshortcuts="Control+V Meta+V"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-clipboard"/></svg><span class="wt-menu__label">Paste</span><span class="wt-menu__aside" aria-hidden="true">Ctrl V</span></button></li>
+  <li role="separator" class="wt-menu__sep"></li>
+  <li role="none">
+    <ul role="group" aria-labelledby="ctx-view-label">
+      <li role="presentation" class="wt-menu__group-label" id="ctx-view-label">View as</li>
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitemradio" aria-checked="true" tabindex="-1" data-value="view-grid"><svg class="wt-menu__tick" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-dot"/></svg><span class="wt-menu__label">Grid</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+      <li role="none"><button type="button" class="wt-menu__item" role="menuitemradio" aria-checked="false" tabindex="-1" data-value="view-list"><svg class="wt-menu__tick" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-dot"/></svg><span class="wt-menu__label">List</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+    </ul>
+  </li>
+  <li role="separator" class="wt-menu__sep"></li>
+  <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="refresh"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-refresh"/></svg><span class="wt-menu__label">Refresh</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+</ul>
+<!-- component: end -->
+
+<script>
+/* component: start (behaviour; no globals; one controller per root menu, shared by every target that names it) */
+(() => {
+  "use strict";
+
+  const ITEM = "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']";
+  const LONG_PRESS_MS = 500; // touch: how long to hold
+  const LONG_PRESS_SLOP = 10; // touch: px of drift that cancels the hold
+  const SWALLOW_AFTER_MS = 500; // touch: how long after the lift the browser's compat mouse events can still arrive
+  const HOVER_OPEN_MS = 140;
+  const TYPEAHEAD_MS = 600;
+  const EDGE = 8;
+  const hasPopover = typeof HTMLElement.prototype.showPopover === "function";
+  const EDITABLE = "input, textarea, select, [contenteditable=''], [contenteditable='true']";
+
+  const isVisible = (el) => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0);
+  const labelOf = (item) => item.querySelector(".wt-menu__label")?.textContent.trim() ?? item.textContent.trim();
+  const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+
+  function show(menu) {
+    if (hasPopover) { if (!menu.matches(":popover-open")) menu.showPopover(); } else menu.hidden = false;
+    menu.classList.add("is-open");
+  }
+  function hide(menu) {
+    menu.classList.remove("is-open");
+    if (hasPopover) { if (menu.matches(":popover-open")) menu.hidePopover(); } else menu.hidden = true;
+  }
+  const isShown = (menu) => menu.classList.contains("is-open");
+
+  /**
+   * Places a shown menu. `anchor` has getBoundingClientRect(): a real element, or a point.
+   * "point": the top-left corner at the point, mirrored to the other side of it when there is no room.
+   * "below": under an element, aligned to its start. "side": beside a parent menu.
+   */
+  function place(menu, anchor, mode) {
+    menu.style.maxHeight = "";
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+    const a = anchor.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const w = menu.offsetWidth;
+    let h = menu.offsetHeight;
+    let x;
+    let y;
+    if (mode === "side") {
+      const edge = anchor.closest("[role='menu']").getBoundingClientRect();
+      x = edge.right - 2;
+      if (x + w > vw - EDGE) x = edge.left - w + 2;
+      y = a.top - EDGE / 2;
+    } else if (mode === "point") {
+      x = a.left;
+      if (x + w > vw - EDGE) x = a.left - w;
+      y = a.top;
+      if (y + h > vh - EDGE && a.top - h >= EDGE) y = a.top - h;
+    } else {
+      x = a.left;
+      if (x + w > vw - EDGE) x = a.right - w;
+      y = a.bottom + 4;
+      if (y + h > vh - EDGE && a.top - 4 - h >= EDGE) y = a.top - 4 - h;
+    }
+    // a menu taller than the window scrolls instead of running off it
+    if (h > vh - EDGE * 2) { menu.style.maxHeight = vh - EDGE * 2 + "px"; h = menu.offsetHeight; }
+    menu.style.left = clamp(x, EDGE, vw - EDGE - w) + "px";
+    menu.style.top = clamp(y, EDGE, vh - EDGE - h) + "px";
+  }
+  const pointAt = (x, y) => ({ getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y, width: 0, height: 0 }) });
+
+  class ContextMenu {
+    constructor(root) {
+      this.root = root;
+      this.menus = [root, ...root.querySelectorAll("[role='menu']")];
+      this.target = null;
+      this.returnTo = null;
+      this.buffer = "";
+      this.bufferTimer = 0;
+      this.hoverTimer = 0;
+      this.openedAt = -Infinity;
+      if (!hasPopover) this.menus.forEach((m) => { m.removeAttribute("popover"); m.hidden = true; });
+      root.addEventListener("keydown", (e) => this.onKey(e));
+      root.addEventListener("click", (e) => { const i = e.target.closest(ITEM); if (i) this.activate(i); });
+      root.addEventListener("pointermove", (e) => this.onPointerMove(e));
+      root.addEventListener("focusout", (e) => this.onFocusOut(e));
+      root.addEventListener("mousedown", (e) => { if (!e.target.closest(ITEM)) e.preventDefault(); });
+      root.addEventListener("contextmenu", (e) => e.preventDefault());
+      this.onOutside = (e) => { if (this.isOpen() && !this.menus.some((m) => m.contains(e.target))) this.close(false); };
+      this.onViewport = (e) => { if (e && e.target instanceof Node && this.menus.some((m) => m.contains(e.target))) return; this.close(false); };
+      root.wtContext = this;
+    }
+
+    isOpen() { return isShown(this.root); }
+    itemsOf(menu) { return [...menu.querySelectorAll(ITEM)].filter((i) => i.closest("[role='menu']") === menu && !i.closest("[hidden]")); }
+    subOf(item) { return item.hasAttribute("aria-haspopup") ? item.parentElement.querySelector(":scope > [role='menu']") : null; }
+    parentItemOf(menu) { return menu === this.root ? null : menu.parentElement.querySelector(":scope > [role^='menuitem']"); }
+    menuOf(el) { return el.closest("[role='menu']"); }
+
+    /**
+     * Opens at a point (pointer, touch) or under an element (keyboard). `focus` is "menu" (nothing
+     * highlighted, for a pointer) or "first".
+     */
+    open(target, at, focus) {
+      if (this.isOpen()) this.close(false);
+      closeOthers(this);
+      this.target = target;
+      this.returnTo = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : target;
+      // A target can name its menu ("Actions for Quarterly budget.xlsx"); otherwise the menu keeps its own label.
+      const label = target.dataset.wtContextLabel || target.getAttribute("aria-label");
+      if (label) this.root.setAttribute("aria-label", label);
+      else if (!this.root.hasAttribute("aria-label")) this.root.setAttribute("aria-label", "Actions");
+      // The host can adjust items (enable Paste, set a checkbox) before the menu is measured.
+      this.root.dispatchEvent(new CustomEvent("wt-context-before-open", { bubbles: true, detail: { target } }));
+      show(this.root);
+      if (at) place(this.root, pointAt(at.x, at.y), "point"); else place(this.root, target, "below");
+      target.setAttribute("data-wt-context-open", "");
+      this.openedAt = performance.now();
+      document.addEventListener("pointerdown", this.onOutside, true);
+      window.addEventListener("resize", this.onViewport);
+      window.addEventListener("scroll", this.onViewport, true);
+      window.addEventListener("blur", this.onViewport);
+      if (focus === "first") this.itemsOf(this.root)[0]?.focus({ preventScroll: true });
+      else this.root.focus({ preventScroll: true });
+    }
+
+    close(returnFocus = true) {
+      if (!this.isOpen()) return;
+      clearTimeout(this.hoverTimer);
+      this.buffer = "";
+      this.menus.slice().reverse().forEach(hide);
+      this.root.querySelectorAll("[aria-haspopup]").forEach((i) => i.setAttribute("aria-expanded", "false"));
+      document.removeEventListener("pointerdown", this.onOutside, true);
+      window.removeEventListener("resize", this.onViewport);
+      window.removeEventListener("scroll", this.onViewport, true);
+      window.removeEventListener("blur", this.onViewport);
+      const target = this.target;
+      if (target) target.removeAttribute("data-wt-context-open");
+      if (returnFocus) {
+        // Where focus was; else the target; else (the action removed the target) the nearest focusable
+        // container, so focus never falls to the page.
+        const alive = (el) => el && el.isConnected && isVisible(el);
+        const back = [this.returnTo, target].find(alive) || target?.parentElement?.closest("[tabindex]");
+        if (alive(back)) back.focus({ preventScroll: true });
+      }
+      this.root.dispatchEvent(new CustomEvent("wt-context-close", { bubbles: true, detail: { target } }));
+      this.target = null;
+    }
+
+    openSub(item, focusFirst) {
+      const sub = this.subOf(item);
+      if (!sub) return;
+      this.closeSubsOf(this.menuOf(item), sub);
+      show(sub);
+      place(sub, item, "side");
+      item.setAttribute("aria-expanded", "true");
+      if (focusFirst) this.itemsOf(sub)[0]?.focus({ preventScroll: true });
+    }
+    closeSub(sub) {
+      this.menus.filter((m) => m !== this.root && sub.contains(m)).concat(sub).reverse().forEach((m) => {
+        hide(m);
+        const p = this.parentItemOf(m);
+        if (p) p.setAttribute("aria-expanded", "false");
+      });
+    }
+    closeSubsOf(menu, keep) {
+      this.itemsOf(menu).forEach((i) => { const s = this.subOf(i); if (s && s !== keep && isShown(s)) this.closeSub(s); });
+    }
+
+    onKey(e) {
+      const menu = this.menuOf(e.target);
+      if (!menu) return;
+      const items = this.itemsOf(menu);
+      const current = e.target.closest(ITEM);
+      const at = current ? items.indexOf(current) : -1;
+      const move = (to) => { e.preventDefault(); items[(to + items.length) % items.length]?.focus(); };
+      if (e.key.length > 1) this.buffer = "";
+      switch (e.key) {
+        case "ArrowDown": move(at + 1); return;
+        case "ArrowUp": move(at < 0 ? items.length - 1 : at - 1); return;
+        case "Home": move(0); return;
+        case "End": move(items.length - 1); return;
+        case "ArrowRight":
+          if (current && this.subOf(current)) { e.preventDefault(); if (current.getAttribute("aria-disabled") !== "true") this.openSub(current, true); }
+          return;
+        case "ArrowLeft":
+          if (menu !== this.root) { e.preventDefault(); const p = this.parentItemOf(menu); this.closeSub(menu); p?.focus(); }
+          return;
+        case "Escape":
+          e.preventDefault();
+          e.stopPropagation();
+          if (menu === this.root) this.close(true);
+          else { const p = this.parentItemOf(menu); this.closeSub(menu); p?.focus(); }
+          return;
+        case "Tab":
+          // Back to the target first, so the browser's own Tab moves on from there.
+          this.close(true);
+          return;
+        case "ContextMenu":
+          e.preventDefault();
+          this.close(true);
+          return;
+        case "Enter":
+        case " ":
+          if (current) { e.preventDefault(); current.click(); }
+          return;
+        default:
+          if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); this.typeahead(e.key, items, at); }
+      }
+    }
+
+    typeahead(char, items, at) {
+      clearTimeout(this.bufferTimer);
+      this.buffer += char.toLowerCase();
+      this.bufferTimer = setTimeout(() => { this.buffer = ""; }, TYPEAHEAD_MS);
+      const single = [...this.buffer].every((c) => c === this.buffer[0]);
+      const needle = single ? this.buffer[0] : this.buffer;
+      const start = single ? at + 1 : Math.max(at, 0);
+      for (let n = 0; n < items.length; n++) {
+        const item = items[(start + n + items.length) % items.length];
+        if (labelOf(item).toLowerCase().startsWith(needle)) { item.focus(); return; }
+      }
+    }
+
+    onPointerMove(e) {
+      const item = e.target.closest(ITEM);
+      if (!item || e.pointerType === "touch") return;
+      if (document.activeElement !== item) item.focus({ preventScroll: true });
+      const menu = this.menuOf(item);
+      const sub = this.subOf(item);
+      if (!sub) { clearTimeout(this.hoverTimer); this.closeSubsOf(menu, null); return; }
+      if (item.getAttribute("aria-expanded") === "true" || item.getAttribute("aria-disabled") === "true") return;
+      clearTimeout(this.hoverTimer);
+      this.hoverTimer = setTimeout(() => this.openSub(item, false), HOVER_OPEN_MS);
+    }
+
+    onFocusOut(e) {
+      const to = e.relatedTarget;
+      if (!to || !this.isOpen()) return;
+      if (this.menus.some((m) => m.contains(to))) return;
+      this.close(false);
+    }
+
+    activate(item) {
+      if (item.getAttribute("aria-disabled") === "true") return;
+      if (this.subOf(item)) { this.openSub(item, true); return; }
+      const role = item.getAttribute("role");
+      let checked;
+      if (role === "menuitemcheckbox") {
+        checked = item.getAttribute("aria-checked") !== "true";
+        item.setAttribute("aria-checked", String(checked));
+      } else if (role === "menuitemradio") {
+        const group = item.closest("[role='group']") || this.menuOf(item);
+        group.querySelectorAll("[role='menuitemradio']").forEach((r) => r.setAttribute("aria-checked", String(r === item)));
+        checked = true;
+      }
+      const target = this.target;
+      this.root.dispatchEvent(new CustomEvent("wt-context-select", { bubbles: true, detail: { value: item.dataset.value || "", label: labelOf(item), role, checked, target } }));
+      // Actions close the menu; toggles and options stay open so several can be changed in one visit.
+      if (role === "menuitem") this.close(true);
+    }
+  }
+
+  const controllers = new Map();
+  function controllerFor(sel) {
+    const root = sel ? document.querySelector(sel) : null;
+    if (!root) return null;
+    if (!controllers.has(root)) controllers.set(root, new ContextMenu(root));
+    return controllers.get(root);
+  }
+  function closeOthers(except) { controllers.forEach((c) => { if (c !== except) c.close(false); }); }
+
+  const targetOf = (el) => (el instanceof Element ? el.closest("[data-wt-context]") : null);
+  // Fields and links keep the browser's own menu (copy, paste, open in a new tab) unless opted out.
+  const keepNative = (el) => el instanceof Element && (el.closest(EDITABLE) || el.closest("[data-wt-context-ignore]"));
+
+  /* Pointer: the contextmenu event (right click, ctrl-click on macOS, long press on Android) */
+  document.addEventListener("contextmenu", (e) => {
+    const target = targetOf(e.target);
+    if (!target || keepNative(e.target)) return;
+    const c = controllerFor(target.dataset.wtContext);
+    if (!c) return;
+    e.preventDefault();
+    if (performance.now() - c.openedAt < 250 && c.target === target) return; // a keyboard or long-press open already did this
+    // A keyboard-made contextmenu event has no real position: it carries 0,0.
+    const keyboard = e.clientX === 0 && e.clientY === 0 && e.button !== 2;
+    if (keyboard) c.open(target, null, "first"); else c.open(target, { x: e.clientX, y: e.clientY }, "menu");
+  });
+
+  /* Keyboard: Shift+F10 and the Menu key, on a focused target (or something inside it) */
+  document.addEventListener("keydown", (e) => {
+    const isKey = e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey);
+    if (!isKey || e.defaultPrevented) return;
+    const target = targetOf(document.activeElement);
+    if (!target || keepNative(document.activeElement)) return;
+    const c = controllerFor(target.dataset.wtContext);
+    if (!c) return;
+    e.preventDefault();
+    if (c.isOpen()) { c.close(true); return; }
+    c.open(target, null, "first");
+  });
+
+  /* Touch: press and hold. A real long press on Android also fires contextmenu; both end up in the same place. */
+  let hold = null;
+  // While the finger that opened a menu is down, and for a moment after it lifts, the browser's follow-up
+  // mouse events (mousedown, mouseup, click) are swallowed: left alone, the mousedown moves focus to the
+  // target under the finger, which closes the menu the instant the finger lifts, and the click can pick
+  // an item. Infinity means "finger still down"; the next touch starts clean.
+  let swallowUntil = 0;
+  document.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") return;
+    swallowUntil = 0;
+    const target = targetOf(e.target);
+    if (!target || keepNative(e.target)) return;
+    const c = controllerFor(target.dataset.wtContext);
+    if (!c) return;
+    const start = { x: e.clientX, y: e.clientY };
+    clearTimeout(hold && hold.timer);
+    hold = { start, timer: setTimeout(() => { hold = null; swallowUntil = Infinity; c.open(target, start, "menu"); }, LONG_PRESS_MS) };
+  });
+  const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
+  const fingerUp = () => { cancelHold(); if (swallowUntil === Infinity) swallowUntil = performance.now() + SWALLOW_AFTER_MS; };
+  document.addEventListener("pointermove", (e) => { if (hold && Math.hypot(e.clientX - hold.start.x, e.clientY - hold.start.y) > LONG_PRESS_SLOP) cancelHold(); });
+  document.addEventListener("pointerup", fingerUp);
+  document.addEventListener("pointercancel", fingerUp);
+  const swallow = (e) => { if (performance.now() < swallowUntil) { e.preventDefault(); e.stopPropagation(); } };
+  ["mousedown", "mouseup", "click"].forEach((type) => document.addEventListener(type, swallow, true));
+
+  document.querySelectorAll("[data-wt-context]").forEach((t) => controllerFor(t.dataset.wtContext));
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, what the actions do to the files, and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const files = $("#sp-files");
+  const last = $("#sp-last");
+  const undo = $("#sp-undo");
+  const area = $("#sp-area");
+  const find = $("#sp-find");
+  const count = $("#sp-count");
+  const fileMenu = $("#ctx-file");
+  const areaMenu = $("#ctx-area");
+  let clipboard = null;
+  const bin = []; // rows moved to the bin, newest last; Undo takes the newest back
+
+  const say = (t) => { last.textContent = t; };
+  const rows = () => [...files.querySelectorAll(".sp-file")];
+
+  // A row is hidden by the bin or by the search; both are recomputed from the state, so neither undoes the other
+  function refresh() {
+    const q = find.value.trim().toLowerCase();
+    let n = 0;
+    rows().forEach((row) => {
+      row.hidden = bin.includes(row) || !row.dataset.name.toLowerCase().includes(q);
+      if (!row.hidden) n++;
+    });
+    count.textContent = n === 0 ? "No files match" : n + (n === 1 ? " file" : " files");
+    undo.hidden = bin.length === 0;
+  }
+
+  const copyRow = (row) => { clipboard = row.dataset.name; say("Copied " + clipboard); };
+  function pasteHere() {
+    const src = clipboard && $(".sp-file[data-name='" + CSS.escape(clipboard) + "']", files);
+    if (!src) return;
+    const copy = src.cloneNode(true);
+    copy.dataset.name = "Copy of " + clipboard;
+    copy.dataset.wtContextLabel = "Actions for " + copy.dataset.name;
+    $("strong", copy).textContent = copy.dataset.name;
+    $(".sp-pin", copy).hidden = true;
+    files.append(copy);
+    refresh();
+    say("Pasted " + copy.dataset.name);
+  }
+  // Focus goes to the next file, else the previous one, else the area: the removed row cannot keep it
+  function binRow(row) {
+    const shown = rows().filter((r) => !r.hidden);
+    const at = shown.indexOf(row);
+    const next = shown[at + 1] || shown[at - 1] || area;
+    bin.push(row);
+    refresh();
+    say("Moved " + row.dataset.name + " to the bin.");
+    next.focus();
+  }
+
+  // Items reflect the file they were opened for, and the clipboard
+  document.addEventListener("wt-context-before-open", (e) => {
+    if (e.target === fileMenu) {
+      const pinned = !$(".sp-pin", e.detail.target).hidden;
+      $("[data-value='pin']", fileMenu).setAttribute("aria-checked", String(pinned));
+    }
+    if (e.target === areaMenu) {
+      const paste = $("[data-value='paste']", areaMenu);
+      if (clipboard) paste.removeAttribute("aria-disabled"); else paste.setAttribute("aria-disabled", "true");
+    }
+  });
+
+  document.addEventListener("wt-context-select", (e) => {
+    const d = e.detail;
+    const name = d.target && d.target.dataset.name;
+    switch (d.value) {
+      case "pin": {
+        const pin = $(".sp-pin", d.target);
+        pin.hidden = !d.checked;
+        if (d.checked) files.prepend(d.target);
+        say((d.checked ? "Pinned " : "Unpinned ") + name);
+        break;
+      }
+      case "copy": copyRow(d.target); break;
+      case "paste": pasteHere(); break;
+      case "bin": binRow(d.target); break;
+      case "view-grid": case "view-list":
+        files.dataset.view = d.value === "view-list" ? "list" : "grid";
+        say("View: " + d.label);
+        break;
+      default:
+        say(d.label + (name ? ": " + name : ""));
+    }
+  });
+
+  // The shortcuts the menu items name (aria-keyshortcuts): a focused file answers to them without the menu
+  area.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.altKey || e.shiftKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
+    const row = e.target.closest(".sp-file");
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (row && !mod && e.key === "Enter") say("Open: " + row.dataset.name);
+    else if (row && !mod && e.key === "F2") say("Rename: " + row.dataset.name);
+    else if (row && !mod && e.key === "Delete") binRow(row);
+    else if (row && mod && key === "c") copyRow(row);
+    else if (mod && key === "v") pasteHere();
+    else return;
+    e.preventDefault();
+  });
+
+  find.addEventListener("input", refresh);
+  undo.addEventListener("click", () => {
+    const row = bin.pop();
+    if (!row) return;
+    refresh();
+    say("Restored " + row.dataset.name + ".");
+    (row.hidden ? area : row).focus();
+  });
+  refresh();
+
+  // State copies
+  document.querySelectorAll("[data-clone]").forEach((stage) => {
+    const copy = $(stage.dataset.clone).cloneNode(true);
+    const all = [copy, ...copy.querySelectorAll("[role='menu']")];
+    all.forEach((m) => { m.removeAttribute("popover"); m.removeAttribute("id"); m.removeAttribute("tabindex"); m.classList.add("is-open"); });
+    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    copy.querySelectorAll("[aria-labelledby], [aria-controls], [aria-describedby]").forEach((n) => { n.removeAttribute("aria-labelledby"); n.removeAttribute("aria-controls"); n.removeAttribute("aria-describedby"); });
+    const subs = copy.querySelectorAll(":scope > li > [role='menu']");
+    if (stage.dataset.mod === "submenu") {
+      const parent = [...copy.querySelectorAll("[aria-haspopup]")][1];
+      parent.classList.add("is-active", "is-ring");
+      parent.setAttribute("aria-expanded", "true");
+      const keep = parent.parentElement.querySelector("[role='menu']");
+      subs.forEach((m) => { if (m !== keep) m.remove(); });
+    } else {
+      subs.forEach((s) => s.remove());
+    }
+    stage.append(copy);
+    if (stage.dataset.mod === "submenu") {
+      stage.style.setProperty("--sp-sub-top", copy.querySelector(".is-active").parentElement.offsetTop + "px");
+    }
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

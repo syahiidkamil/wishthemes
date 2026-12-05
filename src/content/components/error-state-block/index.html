@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error-state block · Plain Stock component</title>
+<meta name="description" content="Six ready errors (not found, no access, server, offline, rate limit, maintenance) and an inline one, each with a retry that shows its busy state, a countdown, an auto-retry when the connection returns, and details you can copy.">
+<style>
+/* component: start (tokens, then the error block in three sizes and six variants) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- the block ------------------------------------------------------------------------------- */
+.wt-err {
+  --wt-err-tone: var(--wt-muted);
+  --wt-err-edge: var(--wt-border-strong);
+  box-sizing: border-box;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-err *, .wt-err *::before, .wt-err *::after { box-sizing: border-box; }
+.wt-err[data-variant="server"] { --wt-err-tone: var(--wt-danger); }
+.wt-err[data-variant="forbidden"], .wt-err[data-variant="rate-limit"] { --wt-err-tone: var(--wt-warning); }
+.wt-err[data-variant="maintenance"] { --wt-err-tone: var(--wt-accent); }
+.wt-err[data-size="inline"] { --wt-err-tone: var(--wt-danger); }
+.wt-err__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--wt-err-tone);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: 50%;
+}
+.wt-err__icon svg { width: 24px; height: 24px; }
+.wt-err__body { display: flex; flex-direction: column; gap: calc(var(--wt-space) * 3); min-width: 0; }
+.wt-err__main { display: flex; flex-direction: column; gap: var(--wt-space); min-width: 0; }
+.wt-err__code { margin: 0; font-family: var(--wt-font-mono); font-size: 12px; line-height: 16px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--wt-muted); }
+.wt-err__title { margin: 0; font-size: 18px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+.wt-err__title:focus { outline: none; }
+.wt-err__title:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 4px; border-radius: var(--wt-radius-sm); }
+.wt-err__text { margin: 0; max-width: 52ch; color: var(--wt-muted); overflow-wrap: anywhere; }
+.wt-err__note { margin: 0; color: var(--wt-text); overflow-wrap: anywhere; }
+.wt-err__note:empty { display: none; } /* plain text, not the live region (that is the hidden .wt-sr the script adds), so it may leave the tree when empty */
+.wt-err__actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); }
+.wt-err__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--wt-text);
+  text-decoration: none;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-err-edge);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-err__btn:hover { background: var(--wt-surface-2); }
+.wt-err__btn--primary { color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-err__btn--primary:hover { background: color-mix(in srgb, var(--wt-accent) 88%, var(--wt-text)); }
+.wt-err__btn:focus-visible, .wt-err__details summary:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+/* Waiting or counting down: still focusable (aria-disabled), but plainly not available */
+.wt-err__btn[aria-disabled="true"] { color: var(--wt-muted); background: var(--wt-surface-2); border-color: var(--wt-border); cursor: not-allowed; }
+.wt-err__spin { display: none; width: 14px; height: 14px; border: 2px solid var(--wt-border-strong); border-top-color: var(--wt-accent); border-radius: 50%; animation: wt-err-spin 800ms linear infinite; }
+.wt-err[data-busy="true"] .wt-err__spin { display: inline-block; }
+@keyframes wt-err-spin { to { transform: rotate(360deg); } }
+.wt-err__timer { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+.wt-err__timer:empty { display: none; }
+.wt-err__details { max-width: 52ch; }
+/* The native marker goes with list-style, so the chevron is drawn here and turns when the details open */
+.wt-err__details summary { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); padding: var(--wt-space) 0; font-weight: 600; color: var(--wt-text); cursor: pointer; list-style: none; }
+.wt-err__details summary::-webkit-details-marker { display: none; }
+.wt-err__details summary::before { content: ""; flex: none; width: 7px; height: 7px; margin-inline: 2px 3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform var(--wt-duration) ease; }
+.wt-err__details[open] summary::before { transform: translateY(-2px) rotate(45deg); }
+.wt-err__box { margin-top: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); text-align: left; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.wt-err__dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--wt-space) calc(var(--wt-space) * 4); margin: 0 0 calc(var(--wt-space) * 3); }
+.wt-err__dl dt { color: var(--wt-muted); }
+.wt-err__dl dd { margin: 0; font-family: var(--wt-font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.wt-err__box .wt-err__btn { min-height: 32px; }
+
+/* Page: the whole screen is the error. Centred, with room to breathe. */
+.wt-err[data-size="page"] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--wt-space) * 5); min-height: 420px; padding: calc(var(--wt-space) * 12) calc(var(--wt-space) * 6); text-align: center; }
+.wt-err[data-size="page"] .wt-err__body { align-items: center; max-width: 520px; }
+.wt-err[data-size="page"] .wt-err__title { font-size: 24px; line-height: 32px; }
+.wt-err[data-size="page"] .wt-err__actions { justify-content: center; }
+.wt-err[data-size="page"] .wt-err__icon { width: 56px; height: 56px; }
+/* Section: one region of a page failed; the rest still works. */
+.wt-err[data-size="section"] { display: flex; align-items: flex-start; gap: calc(var(--wt-space) * 4); padding: calc(var(--wt-space) * 6); background: var(--wt-bg); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+/* Inline: one field or one action failed. A row with a coloured edge. */
+.wt-err[data-size="inline"] { display: flex; align-items: flex-start; gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); background: var(--wt-surface); border: 1px solid var(--wt-border); border-left: 3px solid var(--wt-err-tone); border-radius: var(--wt-radius); }
+.wt-err[data-size="inline"] .wt-err__icon { width: 24px; height: 24px; background: transparent; border: 0; }
+.wt-err[data-size="inline"] .wt-err__icon svg { width: 20px; height: 20px; }
+.wt-err[data-size="inline"] .wt-err__body { flex: 1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); }
+.wt-err[data-size="inline"] .wt-err__main { flex: 1 1 14em; }
+.wt-err[data-size="inline"] .wt-err__title { font-size: 14px; line-height: 20px; }
+.wt-err[data-size="inline"] .wt-err__note { flex-basis: 100%; }
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-err__btn { min-height: 44px; }
+  .wt-err__box .wt-err__btn { min-height: 44px; }
+  .wt-err__details summary { padding: calc(var(--wt-space) * 3) 0; }
+}
+@media (max-width: 560px) {
+  .wt-err[data-size="page"] { padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 4); min-height: 360px; }
+  .wt-err[data-size="section"] { flex-direction: column; padding: calc(var(--wt-space) * 4); }
+  .wt-err__actions { width: 100%; }
+  .wt-err__actions .wt-err__btn { flex: 1 1 auto; }
+  .wt-err__dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .wt-err__dl dd { margin-bottom: var(--wt-space); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-err__spin { animation: none; border-right-color: var(--wt-accent); }
+}
+/* component: end */
+
+/* specimen: start (page chrome, the mock app and the state copies; not part of the component) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body { margin: 0; font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); background: var(--wt-bg); }
+.sp { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+.sp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); padding-bottom: calc(var(--wt-space) * 6); border-bottom: 1px solid var(--wt-border); }
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-scheme button { min-height: 28px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible, .sp-btn:focus-visible, .sp-radio input:focus-visible + span, .sp-input:focus-visible, .sp-link:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-try { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: calc(var(--wt-space) * 8); padding: calc(var(--wt-space) * 8) 0; }
+.sp-try h2, .sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-list { display: flex; flex-direction: column; gap: calc(var(--wt-space) * 2); margin: 0 0 calc(var(--wt-space) * 6); padding: 0; list-style: none; }
+.sp-btn { min-height: 36px; padding: 0 calc(var(--wt-space) * 3); font: inherit; font-weight: 600; color: var(--wt-text); text-align: left; background: var(--wt-bg); border: 1px solid color-mix(in srgb, var(--wt-border-strong) 80%, var(--wt-text)); border-radius: var(--wt-radius); cursor: pointer; }
+.sp-btn:hover { background: var(--wt-surface-2); }
+.sp-opt { margin: 0 0 calc(var(--wt-space) * 4); padding: 0; border: 0; }
+.sp-opt legend { padding: 0; margin-bottom: var(--wt-space); color: var(--wt-muted); }
+.sp-radio-set { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-radio { position: relative; }
+.sp-radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sp-radio span { display: block; min-height: 28px; padding: 4px calc(var(--wt-space) * 3); color: var(--wt-muted); border-radius: var(--wt-radius-sm); }
+.sp-radio input:checked + span { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-last { margin: 0; color: var(--wt-muted); font-family: var(--wt-font-mono); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.sp-frame { min-width: 0; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); overflow: hidden; }
+.sp-frame-bar { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); }
+.sp-frame-bar strong { margin-right: auto; font-weight: 600; }
+.sp-frame-bar span { color: var(--wt-muted); font-size: 12px; }
+.sp-screen { min-height: 460px; }
+.sp-loaded { padding: calc(var(--wt-space) * 8); }
+.sp-loaded h2 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 20px; line-height: 28px; font-weight: 600; }
+.sp-loaded h2:focus { outline: none; }
+.sp-loaded h2:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 4px; }
+.sp-loaded p { margin: 0 0 calc(var(--wt-space) * 4); color: var(--wt-muted); }
+.sp-form { display: flex; flex-direction: column; gap: calc(var(--wt-space) * 3); max-width: 420px; padding: calc(var(--wt-space) * 8); }
+.sp-form label { font-weight: 600; }
+.sp-input { min-height: 36px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-text); background: var(--wt-bg); border: 1px solid color-mix(in srgb, var(--wt-border-strong) 80%, var(--wt-text)); border-radius: var(--wt-radius); }
+.sp-form .sp-btn { align-self: flex-start; color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.sp-link { color: var(--wt-accent); font-weight: 600; }
+.sp-states { padding-top: calc(var(--wt-space) * 8); border-top: 1px solid var(--wt-border); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state--wide { grid-column: 1 / -1; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage { background: var(--wt-bg); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); padding: calc(var(--wt-space) * 4); }
+.sp-stage .wt-err[data-size="page"] { min-height: 340px; padding-top: calc(var(--wt-space) * 6); padding-bottom: calc(var(--wt-space) * 6); }
+@media (max-width: 860px) { .sp-try { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-btn { min-height: 44px; }
+  .sp-input { min-height: 44px; }
+  .sp-radio span { min-height: 40px; padding-top: 10px; }
+  .sp-loaded, .sp-form { padding: calc(var(--wt-space) * 5); }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Error-state block</h1>
+      <p>What a screen shows when something went wrong: six errors that each say what happened, whether it is the person's doing, and what to do next, plus a compact one for a single failed action. Retry shows its progress, rate limits count down, an offline error retries by itself when the connection returns.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-try" aria-labelledby="sp-try-h">
+      <div>
+        <h2 id="sp-try-h">Make it happen</h2>
+        <ul class="sp-list">
+          <li><button type="button" class="sp-btn" data-scenario="server">Dashboard fails (502)</button></li>
+          <li><button type="button" class="sp-btn" data-scenario="offline">Lose the connection</button></li>
+          <li><button type="button" class="sp-btn" data-scenario="rate-limit">Hit the rate limit (429)</button></li>
+          <li><button type="button" class="sp-btn" data-scenario="not-found">Open a missing page (404)</button></li>
+          <li><button type="button" class="sp-btn" data-scenario="forbidden">Open a restricted page (403)</button></li>
+          <li><button type="button" class="sp-btn" data-scenario="maintenance">Maintenance window</button></li>
+          <li><button type="button" class="sp-btn" data-scenario="save">Save a name that fails (inline)</button></li>
+          <li><button type="button" class="sp-btn" data-scenario="ok">Back to the dashboard</button></li>
+        </ul>
+        <fieldset class="sp-opt">
+          <legend>Connection</legend>
+          <div class="sp-radio-set" role="radiogroup" aria-label="Connection">
+            <label class="sp-radio"><input type="radio" name="net" value="online" checked><span>Online</span></label>
+            <label class="sp-radio"><input type="radio" name="net" value="offline"><span>Offline</span></label>
+          </div>
+        </fieldset>
+        <p class="sp-last" id="sp-last" aria-hidden="true">No event yet</p>
+      </div>
+      <div class="sp-frame">
+        <div class="sp-frame-bar"><strong>Orders</strong><span>Saturday 5 December 2026</span></div>
+        <div class="sp-screen" id="sp-screen"></div>
+      </div>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid" id="sp-grid">
+        <figure class="sp-state"><figcaption><strong>Not found, page size</strong> <span>A wrong address. Nothing to retry, so the way forward is a link.</span></figcaption><div class="sp-stage" data-clone="not-found" data-size="page" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>No access, page size</strong> <span>Says why and who can fix it, and offers to ask.</span></figcaption><div class="sp-stage" data-clone="forbidden" data-size="page" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Server error, section size, details open</strong> <span>One region failed. Technical details are tucked away and can be copied for support.</span></figcaption><div class="sp-stage" data-clone="server" data-size="section" data-open inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Trying again</strong> <span>The button stays where it is, shows a spinner and says what it is doing.</span></figcaption><div class="sp-stage" data-clone="server" data-size="section" data-busy inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Offline</strong> <span>Reassures, and retries by itself when the connection comes back.</span></figcaption><div class="sp-stage" data-clone="offline" data-size="section" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Rate limit, counting down</strong> <span>The retry is unavailable until the wait is over, and the time left is visible.</span></figcaption><div class="sp-stage" data-clone="rate-limit" data-size="section" data-frozen="0:24" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Maintenance</strong> <span>Says when it should be back.</span></figcaption><div class="sp-stage" data-clone="maintenance" data-size="section" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Inline</strong> <span>One action failed. It stays next to the thing that failed.</span></figcaption><div class="sp-stage" data-clone="save" data-size="inline" inert></div></figure>
+      </div>
+    </section>
+  </main>
+
+  <!-- component: start (markup: one template per error; clone it into the page when the error happens) -->
+  <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+  <!-- The two page-size errors use h2 here because the specimen page already has an h1. When the error is the whole page, make the heading an h1. -->
+  <template data-wt-err-template="not-found">
+    <section class="wt-err" data-wt-err data-wt-err-autofocus data-variant="not-found" data-size="page">
+      <span class="wt-err__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg></span>
+      <div class="wt-err__body">
+        <div class="wt-err__main">
+          <p class="wt-err__code">Error 404</p>
+          <h2 class="wt-err__title" tabindex="-1">We could not find that page</h2>
+          <p class="wt-err__text">The link may be old, or the page may have moved. Check the address, or go back to your orders.</p>
+        </div>
+        <p class="wt-err__note"></p>
+        <div class="wt-err__actions">
+          <a class="wt-err__btn wt-err__btn--primary" href="#orders" data-wt-err-home>Go to orders</a>
+          <a class="wt-err__btn" href="#help">Search the help centre</a>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template data-wt-err-template="forbidden">
+    <section class="wt-err" data-wt-err data-wt-err-autofocus data-variant="forbidden" data-size="page">
+      <span class="wt-err__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></svg></span>
+      <div class="wt-err__body">
+        <div class="wt-err__main">
+          <p class="wt-err__code">Error 403</p>
+          <h2 class="wt-err__title" tabindex="-1">You do not have access to Finance</h2>
+          <p class="wt-err__text">Your account, imani@hollin-wray.example, is not on the Finance team. A workspace admin can add you.</p>
+        </div>
+        <p class="wt-err__note"></p>
+        <div class="wt-err__actions">
+          <button type="button" class="wt-err__btn wt-err__btn--primary" data-wt-err-action="request-access">Request access</button>
+          <a class="wt-err__btn" href="#orders" data-wt-err-home>Go to orders</a>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template data-wt-err-template="server">
+    <section class="wt-err" data-wt-err data-wt-err-autofocus data-variant="server" data-size="section">
+      <span class="wt-err__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></svg></span>
+      <div class="wt-err__body">
+        <div class="wt-err__main">
+          <p class="wt-err__code">Error 502</p>
+          <h2 class="wt-err__title" tabindex="-1">The dashboard could not be loaded</h2>
+          <p class="wt-err__text">Something went wrong on our side. Try again in a moment.</p>
+        </div>
+        <p class="wt-err__note"></p>
+        <div class="wt-err__actions">
+          <button type="button" class="wt-err__btn wt-err__btn--primary" data-wt-err-retry><span class="wt-err__spin" aria-hidden="true"></span><span class="wt-err__label">Try again</span></button>
+          <a class="wt-err__btn" href="#support">Contact support</a>
+        </div>
+        <details class="wt-err__details" data-wt-err-details>
+          <summary>Technical details</summary>
+          <div class="wt-err__box">
+            <dl class="wt-err__dl">
+              <dt>Error code</dt><dd>ERR_UPSTREAM_502</dd>
+              <dt>Request ID</dt><dd>req_8f3a2c71e04b</dd>
+              <dt>Time</dt><dd>Sat 5 Dec 2026, 10:34 UTC</dd>
+            </dl>
+            <button type="button" class="wt-err__btn" data-wt-err-copy>Copy details</button>
+          </div>
+        </details>
+      </div>
+    </section>
+  </template>
+
+  <template data-wt-err-template="offline">
+    <section class="wt-err" data-wt-err data-wt-err-autofocus data-wt-err-auto data-variant="offline" data-size="section">
+      <span class="wt-err__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2"/><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374"/><path d="M3 3l18 18"/></svg></span>
+      <div class="wt-err__body">
+        <div class="wt-err__main">
+          <p class="wt-err__code">No connection</p>
+          <h2 class="wt-err__title" tabindex="-1">You are offline</h2>
+          <p class="wt-err__text">Check your connection. We will try again as soon as it is back.</p>
+        </div>
+        <p class="wt-err__note"></p>
+        <div class="wt-err__actions">
+          <button type="button" class="wt-err__btn wt-err__btn--primary" data-wt-err-retry><span class="wt-err__spin" aria-hidden="true"></span><span class="wt-err__label">Try again</span></button>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template data-wt-err-template="rate-limit">
+    <section class="wt-err" data-wt-err data-wt-err-autofocus data-wt-err-countdown="6" data-variant="rate-limit" data-size="section">
+      <span class="wt-err__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 7v5l3 3"/></svg></span>
+      <div class="wt-err__body">
+        <div class="wt-err__main">
+          <p class="wt-err__code">Error 429</p>
+          <h2 class="wt-err__title" tabindex="-1">Too many requests</h2>
+          <p class="wt-err__text">You have sent more requests than the limit of 100 a minute allows. Wait a moment, then try again.</p>
+        </div>
+        <p class="wt-err__note"></p>
+        <div class="wt-err__actions">
+          <button type="button" class="wt-err__btn wt-err__btn--primary" data-wt-err-retry><span class="wt-err__spin" aria-hidden="true"></span><span class="wt-err__label">Try again</span></button>
+          <span class="wt-err__timer" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template data-wt-err-template="maintenance">
+    <section class="wt-err" data-wt-err data-wt-err-autofocus data-variant="maintenance" data-size="section">
+      <span class="wt-err__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5"/></svg></span>
+      <div class="wt-err__body">
+        <div class="wt-err__main">
+          <p class="wt-err__code">Planned maintenance</p>
+          <h2 class="wt-err__title" tabindex="-1">Orders is down for maintenance</h2>
+          <p class="wt-err__text">We are upgrading the database. It should be back by 14:00 CET today, Saturday 5 December.</p>
+        </div>
+        <p class="wt-err__note"></p>
+        <div class="wt-err__actions">
+          <button type="button" class="wt-err__btn wt-err__btn--primary" data-wt-err-retry><span class="wt-err__spin" aria-hidden="true"></span><span class="wt-err__label">Check again</span></button>
+          <a class="wt-err__btn" href="#status">Status page</a>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <template data-wt-err-template="save">
+    <div class="wt-err" role="alert" data-wt-err data-variant="save" data-size="inline">
+      <span class="wt-err__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></span>
+      <div class="wt-err__body">
+        <div class="wt-err__main">
+          <p class="wt-err__title">Could not save the workspace name</p>
+          <p class="wt-err__text">The server did not answer. What you typed is still in the box.</p>
+        </div>
+        <div class="wt-err__actions">
+          <button type="button" class="wt-err__btn" data-wt-err-retry><span class="wt-err__spin" aria-hidden="true"></span><span class="wt-err__label">Try again</span></button>
+        </div>
+        <p class="wt-err__note"></p>
+      </div>
+    </div>
+  </template>
+  <!-- component: end -->
+</div>
+
+<script>
+/* component: start (behaviour; no globals; wires every [data-wt-err] block, including ones added to the page later) */
+(() => {
+  "use strict";
+
+  const BUSY_LABEL = "Trying again";
+  let uid = 0;
+
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  /**
+   * Wires one block. The host page listens for `wt-error-retry` (detail: { attempt, via }) and answers with
+   * block.wtError.settle({ ok, message }) when its retry has finished; on success it removes or replaces the block.
+   * `dynamic` is true for a block added after load: with data-wt-err-autofocus its heading then takes focus,
+   * so a person who was looking at something else is taken to the error.
+   */
+  function init(block, dynamic) {
+    if (block.wtError) return;
+    const title = block.querySelector(".wt-err__title");
+    const note = block.querySelector(".wt-err__note");
+    const retryBtn = block.querySelector("[data-wt-err-retry]");
+    const label = retryBtn && retryBtn.querySelector(".wt-err__label");
+    const timer = block.querySelector(".wt-err__timer");
+    const copyBtn = block.querySelector("[data-wt-err-copy]");
+    const idleLabel = label ? label.textContent : "";
+    let attempt = 0;
+    let busy = false;
+    let counting = false;
+    let tick = 0;
+
+    if (title && block.tagName === "SECTION") {
+      if (!title.id) title.id = `wt-err-title-${++uid}`;
+      block.setAttribute("aria-labelledby", title.id);
+    }
+
+    // The one live region of the block. It is visually hidden (clipped, not display:none, which would take it out
+    // of the accessibility tree) and exists from init, so a later text change is spoken. It carries everything
+    // that is announced: failures, the countdown, "Trying again.", "Details copied.". A label change on a focused
+    // button is not announced by itself, which is why the busy state goes through here as well.
+    const live = document.createElement("span");
+    live.className = "wt-sr";
+    live.setAttribute("role", "status");
+    live.setAttribute("aria-live", "polite");
+    live.setAttribute("aria-atomic", "true");
+    block.append(live);
+
+    /** Speaks `text` once. Clearing first makes a repeated message count as a change. */
+    function speak(text) {
+      clearTimeout(live._t);
+      live.textContent = "";
+      if (text) live._t = setTimeout(() => { live.textContent = text; }, 50);
+    }
+    /** Shows `text` in the note under the message and speaks it. */
+    function say(text) {
+      if (note) note.textContent = text;
+      speak(text);
+    }
+    function paint() {
+      if (!retryBtn) return;
+      const off = busy || counting;
+      block.dataset.busy = String(busy);
+      if (off) retryBtn.setAttribute("aria-disabled", "true"); else retryBtn.removeAttribute("aria-disabled");
+      label.textContent = busy ? BUSY_LABEL : idleLabel;
+    }
+
+    /** Starts a retry unless one is running or the wait is not over. Returns whether it started. */
+    function retry(via = "button") {
+      if (!retryBtn || busy || counting) return false;
+      attempt += 1;
+      busy = true;
+      paint();
+      // One message, not two: the note shows the reason only when the browser started the retry
+      const reason = via === "online" ? "Connection restored. Trying again." : "";
+      if (note) note.textContent = reason;
+      speak(reason || "Trying again.");
+      block.dispatchEvent(new CustomEvent("wt-error-retry", { bubbles: true, detail: { attempt, via } }));
+      return true;
+    }
+
+    /** Ends the busy state. On failure, says so; a message of the host's own wording replaces the default. */
+    function settle({ ok = false, message = "" } = {}) {
+      busy = false;
+      paint();
+      if (ok) say("");
+      else say(message || `Still not working after ${plural(attempt, "try", "tries")}.`);
+    }
+
+    function startCountdown(seconds) {
+      clearInterval(tick);
+      const end = Date.now() + seconds * 1000;
+      counting = true;
+      paint();
+      // Only what is new: the heading was already read when focus landed on it
+      say(`You can try again in ${plural(seconds, "second", "seconds")}.`);
+      const draw = () => {
+        if (!block.isConnected) return clearInterval(tick);
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        if (timer) timer.textContent = left > 0 ? `Available in ${clock(left)}` : "";
+        if (left > 0) return;
+        clearInterval(tick);
+        counting = false;
+        paint();
+        say("You can try again now.");
+      };
+      draw();
+      tick = setInterval(draw, 250);
+    }
+
+    function details() {
+      const lines = [title ? title.textContent.trim() : ""];
+      block.querySelectorAll(".wt-err__dl dt").forEach((dt) => lines.push(`${dt.textContent}: ${dt.nextElementSibling.textContent}`));
+      return lines.filter(Boolean).join("\n");
+    }
+    async function copy() {
+      try {
+        await navigator.clipboard.writeText(details());
+        say("Details copied.");
+      } catch (error) {
+        // Clipboard blocked (insecure page, permission): select the text so Ctrl+C or Cmd+C still works
+        const dl = block.querySelector(".wt-err__dl");
+        if (dl) { const sel = window.getSelection(); sel.removeAllRanges(); const r = document.createRange(); r.selectNodeContents(dl); sel.addRange(r); }
+        say("Could not copy. The details are selected: press Ctrl+C or Cmd+C.");
+      }
+    }
+
+    if (retryBtn) retryBtn.addEventListener("click", () => retry("button"));
+    if (copyBtn) copyBtn.addEventListener("click", copy);
+    if (block.hasAttribute("data-wt-err-auto")) {
+      const onOnline = () => { if (!block.isConnected) window.removeEventListener("online", onOnline); else retry("online"); };
+      window.addEventListener("online", onOnline);
+    }
+    block.wtError = { retry, settle, say, startCountdown, details, focus: () => title && title.focus(), get busy() { return busy; }, get attempt() { return attempt; } };
+
+    paint();
+    if (block.dataset.wtErrCountdown) startCountdown(Number(block.dataset.wtErrCountdown));
+    if (dynamic && block.hasAttribute("data-wt-err-autofocus") && title) title.focus();
+  }
+
+  document.querySelectorAll("[data-wt-err]").forEach((b) => init(b, false));
+  new MutationObserver((records) => {
+    for (const r of records) {
+      for (const n of r.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.matches("[data-wt-err]")) init(n, true);
+        n.querySelectorAll("[data-wt-err]").forEach((b) => init(b, true));
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme, the mock app and its scenarios, and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+  const $$ = (sel, scope = document) => Array.from(scope.querySelectorAll(sel));
+
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = $$(".sp-scheme [data-scheme]");
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const screen = $("#sp-screen");
+  const last = $("#sp-last");
+  const RETRY_MS = 1200;
+  let online = true;
+  const template = (name) => $(`template[data-wt-err-template='${name}']`).content.cloneNode(true);
+
+  function el(tag, props = {}, ...kids) {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    n.append(...kids);
+    return n;
+  }
+
+  /** The screen that works: a heading to land on, and a way back to the failures. */
+  function showLoaded(heading, text) {
+    const h = el("h2", { textContent: heading, tabIndex: -1 });
+    const again = el("button", { type: "button", className: "sp-btn", textContent: "Make the error happen again" });
+    again.addEventListener("click", () => scenario("server"));
+    screen.replaceChildren(el("div", { className: "sp-loaded" }, h, el("p", { textContent: text }), again));
+    h.focus();
+  }
+  const showDashboard = () => {
+    screen.replaceChildren(el("div", { className: "sp-loaded" }, el("h2", { textContent: "Orders dashboard" }), el("p", { textContent: "128 open orders. Revenue this week: €18,420.50." })));
+  };
+
+  function showSave() {
+    const input = el("input", { className: "sp-input", id: "sp-name", value: "Orders" });
+    const save = el("button", { type: "button", className: "sp-btn", textContent: "Save name" });
+    const slot = el("div", { id: "sp-save-slot" });
+    const form = el("div", { className: "sp-form" }, slot, el("label", { htmlFor: "sp-name", textContent: "Workspace name" }), input, save);
+    save.addEventListener("click", () => {
+      last.textContent = "save: requested";
+      setTimeout(() => { if (!slot.firstChild) slot.append(template("save")); }, 500);
+    });
+    screen.replaceChildren(form);
+  }
+
+  function scenario(name) {
+    last.textContent = "scenario: " + name;
+    if (name === "ok") return showDashboard();
+    if (name === "save") return showSave();
+    if (name === "offline" && online) { online = false; $("input[name='net'][value='offline']").checked = true; window.dispatchEvent(new Event("offline")); }
+    screen.replaceChildren(template(name));
+  }
+  $$("[data-scenario]").forEach((b) => b.addEventListener("click", () => scenario(b.dataset.scenario)));
+
+  // The app's side of a retry: decide whether it worked after a moment, then tell the block
+  screen.addEventListener("wt-error-retry", (e) => {
+    const block = e.target.closest("[data-wt-err]");
+    const { attempt, via } = e.detail;
+    const kind = block.dataset.variant;
+    last.textContent = `wt-error-retry ${kind} attempt ${attempt} via ${via}`;
+    setTimeout(() => {
+      if (!block.isConnected) return;
+      if (kind === "server") return attempt >= 2 ? showLoaded("Dashboard loaded", "The dashboard answered on the second try.") : block.wtError.settle({ ok: false });
+      if (kind === "offline") return online ? showLoaded("Back online", "Everything is up to date again.") : block.wtError.settle({ ok: false, message: "You are still offline." });
+      if (kind === "rate-limit") return showLoaded("Request went through", "The limit has reset.");
+      if (kind === "maintenance") return block.wtError.settle({ ok: false, message: "Still in maintenance. Expected back by 14:00 CET." });
+      if (kind === "save") {
+        const save = $(".sp-form .sp-btn");
+        block.remove();
+        last.textContent = "save: ok";
+        if (save) save.focus();
+      }
+    }, RETRY_MS);
+  });
+  screen.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-wt-err-action='request-access']");
+    if (act) {
+      // Once is enough: the button stays focusable but says it is done, and a second press sends nothing
+      if (act.getAttribute("aria-disabled") === "true") return;
+      act.setAttribute("aria-disabled", "true");
+      act.textContent = "Request sent";
+      act.closest("[data-wt-err]").wtError.say("Request sent to the workspace admins. You will get an email when it is answered.");
+    }
+    const home = e.target.closest("[data-wt-err-home]");
+    if (home) { e.preventDefault(); scenario("ok"); }
+  });
+
+  $$("input[name='net']").forEach((r) => r.addEventListener("change", () => {
+    online = r.value === "online";
+    window.dispatchEvent(new Event(online ? "online" : "offline"));
+    last.textContent = "network: " + r.value;
+  }));
+
+  showDashboard();
+
+  // The state copies are switched off: the same templates, never wired up
+  $$("[data-clone]").forEach((stage) => {
+    const frag = template(stage.dataset.clone);
+    const block = frag.firstElementChild;
+    block.removeAttribute("data-wt-err");
+    block.removeAttribute("data-wt-err-countdown");
+    block.removeAttribute("data-wt-err-auto");
+    block.dataset.size = stage.dataset.size;
+    const title = $(".wt-err__title", block);
+    if (title && block.tagName === "SECTION") { title.id = "sp-state-" + Math.random().toString(36).slice(2, 8); block.setAttribute("aria-labelledby", title.id); }
+    if (stage.hasAttribute("data-open")) $("details", block).open = true;
+    if (stage.hasAttribute("data-busy")) {
+      block.dataset.busy = "true";
+      const btn = $("[data-wt-err-retry]", block);
+      btn.setAttribute("aria-disabled", "true");
+      $(".wt-err__label", btn).textContent = "Trying again";
+    }
+    if (stage.dataset.frozen) {
+      $("[data-wt-err-retry]", block).setAttribute("aria-disabled", "true");
+      $(".wt-err__timer", block).textContent = "Available in " + stage.dataset.frozen;
+      $(".wt-err__note", block).textContent = "You can try again in 24 seconds.";
+    }
+    if (stage.dataset.clone === "offline") $(".wt-err__note", block).textContent = "You are still offline.";
+    if (stage.dataset.clone === "maintenance") $(".wt-err__note", block).textContent = "Still in maintenance. Expected back by 14:00 CET.";
+    if (stage.dataset.clone === "server" && !stage.hasAttribute("data-busy")) $(".wt-err__note", block).textContent = "Still not working after 1 try.";
+    stage.append(block);
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
