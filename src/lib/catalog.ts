@@ -5,6 +5,8 @@ import { CATEGORY_GROUP, KIND_GROUP, type BacklogItem } from "../scripts/catalog
 import { bundleDir, servableFiles } from "./bundleFiles";
 import { formatOf } from "./assetFormats";
 import { loadTips } from "./tips";
+import { themeFonts } from "./designTokens";
+import { designRuleHeadings, whoItSuits, type ThemeInside } from "./themeInside";
 
 // One view of "what exists": published themes, assets and components, plus
 // the planned backlog minus anything already published. The catalog grid, its
@@ -35,6 +37,14 @@ export interface CatalogTheme {
   media: ThemeMediaFile[];
   /** Size in bytes of each core file, by name (`index.html`, `design.md`, ...). */
   bytes: Record<string, number>;
+  /** What the theme contains, from index.md (optional while backfilling). */
+  inside?: ThemeInside;
+  /** Who it suits: the first paragraph of the index.md body. */
+  suits?: string;
+  /** Typefaces from design.md, heading first (`themeFonts`). */
+  fonts: string[];
+  /** design.md's rule headings as written ("Do and don't", "Adaptation boundaries"). */
+  designRules: string[];
 }
 
 /** A theme bundle file beyond the core four, e.g. `photo-lobby.webp` or `PHOTOS.md`. */
@@ -245,8 +255,9 @@ export async function loadCatalog() {
       assetEntries.map(async ({ id }) => [id, await folderBytes(bundleDir("assets", id))] as const)
     )
   );
+  const designById = new Map((await getCollection("designs")).map((d) => [d.id, d]));
   const themes: CatalogTheme[] = themeEntries
-    .map(({ id, data }) => ({
+    .map(({ id, data, body }) => ({
       slug: id,
       title: data.title,
       category: data.category,
@@ -263,6 +274,10 @@ export async function loadCatalog() {
       group: PLANNED_BY_ID.get(data.backlogId ?? "")?.group ?? CATEGORY_GROUP[data.category],
       media: mediaById.get(id) ?? [],
       bytes: themeBytes.get(id) ?? {},
+      ...(data.inside ? { inside: data.inside } : {}),
+      suits: whoItSuits(body),
+      fonts: themeFonts(designById.get(id)?.data),
+      designRules: designRuleHeadings(designById.get(id)?.body),
     }))
     .sort(newestFirst);
 

@@ -9,11 +9,20 @@ interface Props {
     description: string;
     frameworks: string[];
     thumbnail: string;
+    /** Typefaces, heading first (src/lib/designTokens.ts `themeFonts`). */
+    fonts?: string[];
   };
 }
 import { categoryLabel } from "../lib/catalog";
 import { CARD_SIZES, cardSrcset, cardUrl } from "../lib/cardImage";
+import { fontBadges } from "../lib/designTokens";
 const { theme } = Astro.props;
+// The bottom row names the typeface: every theme is HTML, so an `HTML` badge
+// told nobody anything. Framework badges show only when a theme ships more
+// than plain HTML, or when design.md gives no readable family.
+const fonts = fontBadges(theme.fonts ?? []);
+const frameworks =
+  fonts.length && theme.frameworks.length === 1 && theme.frameworks[0] === "HTML" ? [] : theme.frameworks;
 ---
 
 <a
@@ -45,8 +54,9 @@ const { theme } = Astro.props;
       <span class="category-chip">{categoryLabel(theme.category)}</span>
     </div>
     <p class="theme-desc">{theme.description}</p>
-    <div class="framework-badges">
-      {theme.frameworks.map((f) => <span class="badge">{f}</span>)}
+    <div class="framework-badges" data-fonts={theme.fonts?.join("|")}>
+      {fonts.map((f) => <span class="badge" data-font>{f}</span>)}
+      {frameworks.map((f) => <span class="badge">{f}</span>)}
     </div>
   </div>
 </a>
@@ -175,12 +185,16 @@ const { theme } = Astro.props;
     max-height: calc(1.5em * 3);
     overflow: hidden;
   }
+  /* One line, always: the names are picked at build to fit (fontBadges), and
+     nowrap plus overflow is the guard that keeps every card the same height. */
   .framework-badges {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow: hidden;
     gap: 0.4rem;
   }
   .badge {
+    white-space: nowrap;
     font-size: 0.68rem;
     color: var(--text-muted);
     border: 1px solid var(--border);

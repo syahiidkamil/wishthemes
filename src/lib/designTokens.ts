@@ -99,6 +99,85 @@ export function contrastText(value: string): string {
   return luminance > 0.4 ? "#111" : "#fff";
 }
 
+// First names in a stack that are the platform's own face, not a web font.
+const PLATFORM_FAMILY =
+  /^(-apple-system|blinkmacsystemfont|system-ui|ui-(sans-serif|serif|rounded)|sans-serif|serif|sf pro( text| display| rounded)?|segoe ui|helvetica( neue)?|arial)$/i;
+const MONO_FAMILY = /\bmono(space)?\b/i;
+/** What a card says for a platform stack (the two mobile apps). */
+export const SYSTEM_UI = "System UI";
+/** Card badges: the body family shows only when both names fit in this many characters. */
+export const FONT_BADGE_CHARS = 30;
+
+/**
+ * A `{group.key}` reference to another front matter value, resolved one
+ * level. YAML reads it as a string when quoted and as a one-key mapping
+ * (`{ "group.key": null }`) when not, so both shapes are accepted.
+ */
+function resolveRef(value: unknown, design: Record<string, unknown>): unknown {
+  let ref: string | undefined;
+  if (typeof value === "string") ref = value.trim().match(/^\{([^{}]+)\}$/)?.[1];
+  else if (value && typeof value === "object" && !Array.isArray(value)) {
+    const keys = Object.keys(value);
+    if (keys.length === 1 && (value as Record<string, unknown>)[keys[0]] == null) ref = keys[0];
+  }
+  if (!ref) return value;
+  const [group, ...rest] = ref.split(".");
+  const target = design[group];
+  return target && typeof target === "object" ? (target as Record<string, unknown>)[rest.join(".")] : undefined;
+}
+
+/** A font size in px: the first number of the value (the floor of a clamp()), rem and em times 16. */
+function sizePx(value: unknown): number | undefined {
+  const match = asText(value)?.match(/(-?\d*\.?\d+)\s*(px|rem|em)?/i);
+  if (!match) return undefined;
+  const n = Number(match[1]);
+  return /r?em/i.test(match[2] ?? "") ? n * 16 : n;
+}
+
+/** The family a stack is known by: its first name, unquoted, or "System UI" for a platform stack. */
+function familyLabel(stack: string): string {
+  const first = stack.split(",")[0].trim().replace(/^["']|["']$/g, "").trim();
+  return PLATFORM_FAMILY.test(first) ? SYSTEM_UI : first;
+}
+
+/**
+ * The typefaces a theme is set in, heading first: the family of its largest
+ * type style, then its body family when that differs. Monospace families are
+ * left out (a dashboard's figures can be the largest style), string entries
+ * such as `font-sans: "..."` are skipped, and `{group.key}` references are
+ * resolved against the rest of the front matter. Empty when nothing readable.
+ */
+export function themeFonts(design: Record<string, unknown> | undefined): string[] {
+  const typography = design?.typography;
+  if (!design || !typography || typeof typography !== "object") return [];
+  const styles = Object.entries(typography as Record<string, unknown>)
+    .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))
+    .map(([name, v]) => {
+      const s = v as Record<string, unknown>;
+      const stack = asText(resolveRef(s.fontFamily, design));
+      return { name, stack, size: sizePx(resolveRef(s.fontSize, design)) };
+    })
+    .filter((s): s is { name: string; stack: string; size: number | undefined } => !!s.stack)
+    .filter((s) => !MONO_FAMILY.test(s.stack.split(",")[0]));
+  if (!styles.length) return [];
+  const bySize = [...styles].sort((a, b) => (b.size ?? 0) - (a.size ?? 0));
+  const heading = familyLabel(bySize[0].stack);
+  const bodyStyle = styles.find((s) => /^body/i.test(s.name)) ?? bySize[bySize.length - 1];
+  const body = familyLabel(bodyStyle.stack);
+  return body === heading ? [heading] : [heading, body];
+}
+
+/**
+ * The typefaces a catalog card has room for on one badge row: the heading
+ * family always, the body family only when both names together are at most
+ * FONT_BADGE_CHARS characters (so the row never wraps and the card keeps its height).
+ */
+export function fontBadges(fonts: string[]): string[] {
+  const [heading, body] = fonts;
+  if (!heading) return [];
+  return body && heading.length + body.length <= FONT_BADGE_CHARS ? [heading, body] : [heading];
+}
+
 /**
  * Web-font stylesheet URLs a theme's index.html loads (Google Fonts or
  * Fontshare, by <link> or @import), so its type samples render in the real

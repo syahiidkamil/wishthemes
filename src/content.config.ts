@@ -7,6 +7,7 @@ import {
   formatOf,
   isPreviewFormat,
 } from "./lib/assetFormats";
+import { INSIDE_LIMITS, INSIDE_SCHEMES, INSIDE_UNITS } from "./lib/themeInside";
 
 // A bundle folder's id is its directory name: `<slug>/index.md` -> `<slug>`.
 const folderId = ({ entry }: { entry: string }) => entry.replace(/\/[^/]+\.md$/, "");
@@ -17,6 +18,22 @@ const backlogId = (prefix: string) =>
     .string()
     .regex(new RegExp(`^${prefix}\\d{3}$`), `backlogId must look like ${prefix}001`)
     .optional();
+
+// A theme's `inside` block: the parts it ships, written by its author in the
+// theme's own labels (rules: docs/design/reference-grounded-brief.md).
+const noEmDash = (s: string) => !s.includes("—");
+const insideText = (max: number) =>
+  z.string().min(1).max(max).refine(noEmDash, "no em dashes in `inside`");
+const themeInside = z.object({
+  unit: z.enum(INSIDE_UNITS),
+  // both = the theme ships a working light/dark switch or follows the system.
+  scheme: z.enum(INSIDE_SCHEMES),
+  parts: z
+    .array(z.object({ name: insideText(INSIDE_LIMITS.name), what: insideText(INSIDE_LIMITS.what) }))
+    .min(INSIDE_LIMITS.minParts)
+    .max(INSIDE_LIMITS.maxParts),
+  notIncluded: insideText(INSIDE_LIMITS.notIncluded),
+});
 
 // Every theme is a self-contained bundle under src/content/themes/<slug>/.
 // Only index.md is loaded as metadata; sibling HTML, design.md, component
@@ -70,6 +87,8 @@ const themes = defineCollection({
     backlogId: backlogId("T"),
     /** Shelf position on the catalog and home: lower first; themes without it follow in date order. */
     order: z.number().optional(),
+    /** What the theme contains (src/lib/themeInside.ts). Optional until every published theme has it. */
+    inside: themeInside.optional(),
   }),
 });
 

@@ -1,6 +1,6 @@
 ---
 // Theme detail: the live preview first (that is what a person came to judge),
-// then the files, then the design tokens from design.md, then how to hand it
+// then what is inside it, then the files, then the design tokens from design.md, then how to hand it
 // to an agent.
 import { getCollection, getEntry } from "astro:content";
 import { readFile } from "node:fs/promises";
@@ -13,7 +13,8 @@ import { bundleDir } from "../../lib/bundleFiles";
 import { cardSrcset, cardUrl } from "../../lib/cardImage";
 import { cardPath } from "../../lib/itemCard";
 import { categoryLabel, fileSize, isThemePhoto, themeMedia } from "../../lib/catalog";
-import { readFontStylesheets } from "../../lib/designTokens";
+import { readFontStylesheets, themeFonts } from "../../lib/designTokens";
+import { schemeLabel, unitLabel, whoItSuits } from "../../lib/themeInside";
 import { OG_HEIGHT, OG_WIDTH, themeOgPath } from "../../lib/ogImage";
 import { SITE_URL, cli } from "../../config/site";
 import "../../styles/detail.css";
@@ -49,7 +50,21 @@ const files = [
 const photoHint = photos.length
   ? " Its " + photos.length + " photographs sit beside index.html in " + SITE_URL + "/theme-files/" + slug + "/ (credits and licences in PHOTOS.md)."
   : "";
-const agentPrompt = `Rebuild the "${t.title}" theme from Wish Themes in my stack. Read ${SITE_URL}${t.files.html} first (the ground truth), then ${SITE_URL}${t.files.design} for the tokens and the reasoning.${photoHint} Keep the hierarchy, density, and component anatomy, port the tokens into my theme system, and replace the sample content with mine.`;
+// "What's inside": the author's `inside` block, the who-it-suits paragraph
+// that opens the index.md body, and four facts. No `inside`, no section.
+const inside = t.inside;
+const suits = whoItSuits(entry.body);
+const fonts = themeFonts(design);
+const details: [string, string][] = inside
+  ? [
+      [unitLabel(inside.unit), String(inside.parts.length)],
+      ["Colour scheme", schemeLabel(inside.scheme)],
+      ...(fonts.length ? [["Typeface", fonts.join(", ")] as [string, string]] : []),
+      ["Photographs", photos.length ? `${photos.length}${credits ? ", credited in PHOTOS.md" : ""}` : "None"],
+    ]
+  : [];
+
+const agentPrompt =`Rebuild the "${t.title}" theme from Wish Themes in my stack. Read ${SITE_URL}${t.files.html} first (the ground truth), then ${SITE_URL}${t.files.design} for the tokens and the reasoning.${photoHint} Keep the hierarchy, density, and component anatomy, port the tokens into my theme system, and replace the sample content with mine.`;
 ---
 
 <BaseLayout
@@ -90,6 +105,40 @@ const agentPrompt = `Rebuild the "${t.title}" theme from Wish Themes in my stack
       </div>
 
       <ThemePreview path={`themes/${slug}`} title={t.title} src={t.files.html} poster={cardUrl(slug, 1440)} posterSrcset={cardSrcset(slug)} />
+
+      {
+        inside && (
+          <section class="dp-section" aria-labelledby="inside-h" data-inside-unit={inside.unit} data-inside-scheme={inside.scheme}>
+            <h2 id="inside-h">What's inside</h2>
+            {suits && <p class="dp-lede">{suits}</p>}
+            <div class="dp-inside">
+              <ul class="dp-parts">
+                {inside.parts.map((part) => (
+                  <li class="dp-part">
+                    <span class="dp-part-name">{part.name}</span>
+                    <p>{part.what}</p>
+                  </li>
+                ))}
+                <li class="dp-part is-absent">
+                  <span class="dp-part-name">Not included</span>
+                  <p>{inside.notIncluded}</p>
+                </li>
+              </ul>
+              <div class="dp-details">
+                <h3 id="details-h">Details</h3>
+                <dl aria-labelledby="details-h">
+                  {details.map(([label, value]) => (
+                    <div>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
+          </section>
+        )
+      }
 
       <section class="dp-section" aria-labelledby="files-h">
         <h2 id="files-h">Files</h2>

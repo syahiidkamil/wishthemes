@@ -5,6 +5,7 @@ import {
   type CatalogTheme,
 } from "./catalog";
 import { formatOf } from "./assetFormats";
+import { insideCardSection, rulesPointer } from "./themeInside";
 import { CLI_NAME, CLI_PUBLISHED, cli } from "../config/site";
 
 // The item card: one small markdown page per published item, served at
@@ -135,7 +136,7 @@ ${meta([
   `Licence: MIT${photos.length ? " for the design and code; the photographs carry their own licences (below)" : ""}`,
 ])}
 
-## Files
+${insideCardSection(t.inside, t.suits)}## Files
 
 In reading order. The size is what the file costs to read whole.
 
@@ -146,7 +147,7 @@ ${photoSection}${getTheFiles(t.slug, "design.md")}
 
 ## Use it
 
-1. Read design.md, then the parts of index.html you need. Take real values, layout and states from the page.
+1. Read design.md, then the parts of index.html you need. Take real values, layout and states from the page.${rulesPointer(t.designRules)}
 2. Rebuild it in the project's own stack. Port the tokens into its theme system, keep the hierarchy, density and component anatomy, and replace the sample content with the user's. Paste the HTML as it is only when the user wants a static page.
 3. Check the result from 360px to 1440px wide, with keyboard focus visible and reduced motion respected, as the original is.
 
