@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onboarding checklist widget · Plain Stock component</title>
+<meta name="description" content="A getting-started checklist with a progress bar: steps that can be ticked or done through their button, the current step opened for you, a collapse, an all-done state and a dismiss, remembered between visits.">
+<style>
+/* component: start (tokens, then the checklist card) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- the card -------------------------------------------------------------------------------- */
+.wt-ob {
+  --wt-ob-edge: var(--wt-border-strong);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--wt-text) 8%, transparent);
+}
+.wt-ob *, .wt-ob *::before, .wt-ob *::after { box-sizing: border-box; }
+.wt-ob[hidden] { display: none; }
+.wt-ob__head { display: flex; align-items: flex-start; gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 4) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); }
+.wt-ob__heading { flex: 1; min-width: 0; }
+.wt-ob__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.wt-ob__summary { margin: 0; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+.wt-ob__toggle {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-ob__toggle:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-ob__toggle svg, .wt-ob__name svg { width: 18px; height: 18px; transition: transform var(--wt-duration) ease; }
+.wt-ob__toggle[aria-expanded="true"] svg, .wt-ob__name[aria-expanded="true"] svg { transform: rotate(180deg); }
+.wt-ob__toggle:focus-visible, .wt-ob__check:focus-visible, .wt-ob__name:focus-visible, .wt-ob__cta:focus-visible, .wt-ob__plain:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+
+/* The bar. It is a progressbar for assistive technology and, with the count above it, redundant for everyone else. */
+.wt-ob__bar { height: 6px; margin: 0 calc(var(--wt-space) * 4) calc(var(--wt-space) * 3); overflow: hidden; background: var(--wt-surface-2); border-radius: 3px; }
+.wt-ob__fill { display: block; width: 0; height: 100%; background: var(--wt-accent); border-radius: 3px; transition: width calc(var(--wt-duration) * 2) ease; }
+
+.wt-ob[data-collapsed="true"] .wt-ob__body { display: none; }
+.wt-ob[data-collapsed="true"] .wt-ob__bar { margin-bottom: calc(var(--wt-space) * 4); }
+.wt-ob__list { margin: 0; padding: 0 0 calc(var(--wt-space) * 2); list-style: none; border-top: 1px solid var(--wt-border); }
+.wt-ob__item { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: calc(var(--wt-space) * 2); align-items: start; padding: calc(var(--wt-space) * 1) calc(var(--wt-space) * 3) calc(var(--wt-space) * 1) calc(var(--wt-space) * 4); }
+.wt-ob__check { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
+.wt-ob__box { display: grid; place-items: center; width: 22px; height: 22px; color: transparent; background: var(--wt-bg); border: 2px solid var(--wt-ob-edge); border-radius: 50%; transition: background-color var(--wt-duration) ease; }
+.wt-ob__box svg { width: 14px; height: 14px; }
+.wt-ob__check:hover .wt-ob__box { background: var(--wt-surface-2); }
+.wt-ob__check[aria-checked="true"] .wt-ob__box { color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-ob__step { margin: 0; font-size: inherit; line-height: inherit; font-weight: inherit; }
+.wt-ob__name { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 2); width: 100%; min-height: 32px; padding: 0 calc(var(--wt-space) * 1); font: inherit; font-weight: 500; text-align: left; color: var(--wt-text); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.wt-ob__name:hover { background: var(--wt-surface-2); }
+.wt-ob__name[aria-current="step"] { font-weight: 600; }
+.wt-ob__item[data-done] .wt-ob__name { color: var(--wt-muted); font-weight: 400; }
+.wt-ob__panel { padding: 0 calc(var(--wt-space) * 1) calc(var(--wt-space) * 3); }
+.wt-ob__panel[hidden] { display: none; }
+.wt-ob__text { margin: 0 0 calc(var(--wt-space) * 3); color: var(--wt-muted); }
+.wt-ob__cta {
+  min-height: 32px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.wt-ob__cta:hover { background: color-mix(in srgb, var(--wt-accent) 88%, var(--wt-text)); }
+.wt-ob__cta[aria-disabled="true"] { color: var(--wt-muted); background: var(--wt-surface-2); border-color: var(--wt-border); cursor: progress; }
+.wt-ob__item[data-done] .wt-ob__cta { display: none; }
+
+/* All done */
+.wt-ob__done { display: none; padding: calc(var(--wt-space) * 5) calc(var(--wt-space) * 4) calc(var(--wt-space) * 4); text-align: center; border-top: 1px solid var(--wt-border); }
+.wt-ob[data-complete="true"] .wt-ob__done { display: block; }
+.wt-ob[data-complete="true"] .wt-ob__list { display: none; }
+.wt-ob__done svg { width: 32px; height: 32px; color: var(--wt-success); }
+.wt-ob__done h3 { margin: calc(var(--wt-space) * 2) 0 var(--wt-space); font-size: 16px; line-height: 24px; font-weight: 600; }
+.wt-ob__done h3:focus { outline: none; }
+.wt-ob__done h3:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 4px; }
+.wt-ob__done p { margin: 0 0 calc(var(--wt-space) * 4); color: var(--wt-muted); }
+.wt-ob__done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--wt-space) * 2); }
+.wt-ob__plain { min-height: 32px; padding: 0 calc(var(--wt-space) * 4); font: inherit; font-weight: 600; color: var(--wt-text); background: var(--wt-bg); border: 1px solid var(--wt-ob-edge); border-radius: var(--wt-radius); cursor: pointer; }
+.wt-ob__plain:hover { background: var(--wt-surface-2); }
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-ob__toggle { width: 44px; height: 44px; margin: -6px -6px 0 0; }
+  .wt-ob__item { grid-template-columns: 44px minmax(0, 1fr); gap: var(--wt-space); padding-left: calc(var(--wt-space) * 2); }
+  .wt-ob__check { width: 44px; height: 44px; }
+  .wt-ob__name { min-height: 44px; }
+  .wt-ob__cta, .wt-ob__plain { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-ob__fill, .wt-ob__toggle svg, .wt-ob__name svg, .wt-ob__box { transition: none; }
+}
+/* component: end */
+
+/* specimen: start (page chrome, the mock app and the state copies; not part of the component) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body { margin: 0; font-family: var(--wt-font); font-size: 14px; line-height: 20px; color: var(--wt-text); background: var(--wt-bg); }
+.sp { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+.sp-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); padding-bottom: calc(var(--wt-space) * 6); border-bottom: 1px solid var(--wt-border); }
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-scheme button { min-height: 28px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible, .sp-btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: calc(var(--wt-space) * 8); padding: calc(var(--wt-space) * 8) 0; }
+.sp-main h2 { margin: 0 0 calc(var(--wt-space) * 1); font-size: 20px; line-height: 28px; font-weight: 600; }
+.sp-main > p { margin: 0 0 calc(var(--wt-space) * 5); color: var(--wt-muted); }
+.sp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: calc(var(--wt-space) * 3); margin-bottom: calc(var(--wt-space) * 6); }
+.sp-tile { padding: calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-tile span { display: block; color: var(--wt-muted); }
+.sp-tile strong { display: block; font-size: 20px; line-height: 28px; font-variant-numeric: tabular-nums; }
+.sp-btn { min-height: 32px; padding: 0 calc(var(--wt-space) * 3); font: inherit; font-weight: 600; color: var(--wt-text); background: var(--wt-bg); border: 1px solid color-mix(in srgb, var(--wt-border-strong) 80%, var(--wt-text)); border-radius: var(--wt-radius); cursor: pointer; }
+.sp-btn:hover { background: var(--wt-surface-2); }
+.sp-btn[hidden] { display: none; }
+.sp-last { margin: calc(var(--wt-space) * 3) 0 0; color: var(--wt-muted); font-family: var(--wt-font-mono); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.sp-states { padding-top: calc(var(--wt-space) * 8); border-top: 1px solid var(--wt-border); }
+.sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage { padding: calc(var(--wt-space) * 4); background: var(--wt-bg); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); }
+@media (max-width: 860px) { .sp-app { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-btn { min-height: 44px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Onboarding checklist widget</h1>
+      <p>A getting-started card that shows what is left. Each step can be ticked by hand or done through its own button; the step you are on opens for you; the whole card collapses to its progress bar, says so when everything is done, and can be dismissed. It remembers where you got to.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="sp-app">
+      <div class="sp-main">
+        <h2>Orders dashboard</h2>
+        <p>Hollin &amp; Wray Studio, Saturday 5 December 2026</p>
+        <div class="sp-tiles">
+          <div class="sp-tile"><span>Open orders</span><strong>0</strong></div>
+          <div class="sp-tile"><span>Revenue this week</span><strong>€0.00</strong></div>
+          <div class="sp-tile"><span>Products</span><strong id="sp-products">0</strong></div>
+        </div>
+        <button type="button" class="sp-btn" id="sp-reset">Reset the demo</button>
+        <button type="button" class="sp-btn" id="sp-reopen" hidden>Show the checklist again</button>
+        <p class="sp-last" id="sp-last" aria-hidden="true">No event yet</p>
+      </div>
+
+      <!-- component: start (markup: the card; steps are list items, the first not-done one opens itself) -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <section class="wt-ob" id="onboarding" data-wt-ob data-wt-storage="wt-onboarding-demo" aria-labelledby="ob-title">
+        <header class="wt-ob__head">
+          <div class="wt-ob__heading">
+            <h2 class="wt-ob__title" id="ob-title">Get started with Orders</h2>
+            <p class="wt-ob__summary" data-wt-ob-count>1 of 6 done</p>
+          </div>
+          <button type="button" class="wt-ob__toggle" aria-expanded="true" aria-label="Hide the checklist" data-wt-ob-toggle>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6l6 -6"/></svg>
+          </button>
+        </header>
+        <div class="wt-ob__bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="1" aria-valuetext="1 of 6 steps done"><span class="wt-ob__fill"></span></div>
+        <div class="wt-ob__body">
+          <ol class="wt-ob__list">
+            <li class="wt-ob__item" data-step="workspace" data-done>
+              <button type="button" class="wt-ob__check" role="checkbox" aria-checked="true"><span class="wt-ob__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5l10 -10"/></svg></span></button>
+              <div class="wt-ob__main">
+                <h3 class="wt-ob__step"><button type="button" class="wt-ob__name" aria-expanded="false"><span class="wt-ob__label">Create your workspace</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6l6 -6"/></svg></button></h3>
+                <div class="wt-ob__panel" hidden><p class="wt-ob__text">Hollin &amp; Wray Studio is set up, with you as the owner.</p><button type="button" class="wt-ob__cta" data-wt-ob-action>Open settings</button></div>
+              </div>
+            </li>
+            <li class="wt-ob__item" data-step="product">
+              <button type="button" class="wt-ob__check" role="checkbox" aria-checked="false"><span class="wt-ob__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5l10 -10"/></svg></span></button>
+              <div class="wt-ob__main">
+                <h3 class="wt-ob__step"><button type="button" class="wt-ob__name" aria-expanded="false"><span class="wt-ob__label">Add your first product</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6l6 -6"/></svg></button></h3>
+                <div class="wt-ob__panel" hidden><p class="wt-ob__text">Give it a name and a price in EUR. You can change both at any time.</p><button type="button" class="wt-ob__cta" data-wt-ob-action>Add a product</button></div>
+              </div>
+            </li>
+            <li class="wt-ob__item" data-step="payments">
+              <button type="button" class="wt-ob__check" role="checkbox" aria-checked="false"><span class="wt-ob__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5l10 -10"/></svg></span></button>
+              <div class="wt-ob__main">
+                <h3 class="wt-ob__step"><button type="button" class="wt-ob__name" aria-expanded="false"><span class="wt-ob__label">Connect a payment provider</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6l6 -6"/></svg></button></h3>
+                <div class="wt-ob__panel" hidden><p class="wt-ob__text">Connect a payment provider to take card payments. Test mode needs no bank details.</p><button type="button" class="wt-ob__cta" data-wt-ob-action>Connect payments</button></div>
+              </div>
+            </li>
+            <li class="wt-ob__item" data-step="team">
+              <button type="button" class="wt-ob__check" role="checkbox" aria-checked="false"><span class="wt-ob__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5l10 -10"/></svg></span></button>
+              <div class="wt-ob__main">
+                <h3 class="wt-ob__step"><button type="button" class="wt-ob__name" aria-expanded="false"><span class="wt-ob__label">Invite your team</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6l6 -6"/></svg></button></h3>
+                <div class="wt-ob__panel" hidden><p class="wt-ob__text">Add up to three people free. They get an email with a link.</p><button type="button" class="wt-ob__cta" data-wt-ob-action>Invite people</button></div>
+              </div>
+            </li>
+            <li class="wt-ob__item" data-step="shipping">
+              <button type="button" class="wt-ob__check" role="checkbox" aria-checked="false"><span class="wt-ob__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5l10 -10"/></svg></span></button>
+              <div class="wt-ob__main">
+                <h3 class="wt-ob__step"><button type="button" class="wt-ob__name" aria-expanded="false"><span class="wt-ob__label">Set up shipping rates</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6l6 -6"/></svg></button></h3>
+                <div class="wt-ob__panel" hidden><p class="wt-ob__text">Pick a carrier and a flat rate for Germany, France and the Netherlands.</p><button type="button" class="wt-ob__cta" data-wt-ob-action>Set rates</button></div>
+              </div>
+            </li>
+            <li class="wt-ob__item" data-step="test">
+              <button type="button" class="wt-ob__check" role="checkbox" aria-checked="false"><span class="wt-ob__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12l5 5l10 -10"/></svg></span></button>
+              <div class="wt-ob__main">
+                <h3 class="wt-ob__step"><button type="button" class="wt-ob__name" aria-expanded="false"><span class="wt-ob__label">Place a test order</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6l6 -6"/></svg></button></h3>
+                <div class="wt-ob__panel" hidden><p class="wt-ob__text">Run the whole flow with a test card before you go live.</p><button type="button" class="wt-ob__cta" data-wt-ob-action>Place a test order</button></div>
+              </div>
+            </li>
+          </ol>
+          <div class="wt-ob__done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 12l2 2l4 -4"/></svg>
+            <h3 tabindex="-1" data-wt-ob-done-title>You are all set</h3>
+            <p>Your shop is ready for its first customer.</p>
+            <div class="wt-ob__done-actions">
+              <button type="button" class="wt-ob__cta" data-wt-ob-dismiss>Close checklist</button>
+              <button type="button" class="wt-ob__plain" data-wt-ob-review>Review the steps</button>
+            </div>
+          </div>
+        </div>
+        <div class="wt-sr" role="status" aria-live="polite" aria-atomic="true" data-wt-ob-status></div>
+      </section>
+      <!-- component: end -->
+    </div>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+        <figure class="sp-state"><figcaption><strong>Just started</strong> <span>The first step that is not done is open, with its button. The rest show only their names.</span></figcaption><div class="sp-stage" data-clone="start" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Part way, a done step open</strong> <span>Done steps are filled and muted. Any step can be opened to read it.</span></figcaption><div class="sp-stage" data-clone="middle" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Working on it</strong> <span>The step's button shows it is busy and ignores a second press.</span></figcaption><div class="sp-stage" data-clone="busy" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>Collapsed</strong> <span>Just the title, the count and the bar.</span></figcaption><div class="sp-stage" data-clone="collapsed" inert></div></figure>
+        <figure class="sp-state"><figcaption><strong>All done</strong> <span>The list gives way to one message with two choices.</span></figcaption><div class="sp-stage" data-clone="complete" inert></div></figure>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals; wires every [data-wt-ob] on load) */
+(() => {
+  "use strict";
+
+  let uid = 0;
+
+  /**
+   * Wires one checklist card. Steps are the .wt-ob__item list items (data-step is the id; data-done marks a step
+   * that starts done). The first step that is not done is the current one: it is opened, and marked aria-current="step".
+   * The page answers `wt-checklist-action` (detail: { id }) by doing the thing, then calls
+   * widget.wtChecklist.complete(id). With data-wt-storage the state survives a reload (localStorage, never required).
+   */
+  function init(widget) {
+    if (widget.wtChecklist) return;
+    const key = widget.dataset.wtStorage || "";
+    const items = Array.from(widget.querySelectorAll(".wt-ob__item"));
+    const total = items.length;
+    const byId = new Map(items.map((li) => [li.dataset.step, li]));
+    const bar = widget.querySelector(".wt-ob__bar");
+    const fill = widget.querySelector(".wt-ob__fill");
+    const count = widget.querySelector("[data-wt-ob-count]");
+    const status = widget.querySelector("[data-wt-ob-status]");
+    const toggle = widget.querySelector("[data-wt-ob-toggle]");
+    const doneTitle = widget.querySelector("[data-wt-ob-done-title]");
+    const initial = new Set(items.filter((li) => li.hasAttribute("data-done")).map((li) => li.dataset.step));
+    const state = { done: new Set(initial), collapsed: false, dismissed: false, review: false, open: new Set() };
+
+    // ids and the links between the parts
+    items.forEach((li) => {
+      const n = ++uid;
+      const name = li.querySelector(".wt-ob__name");
+      const panel = li.querySelector(".wt-ob__panel");
+      const label = li.querySelector(".wt-ob__label");
+      label.id = `wt-ob-label-${n}`;
+      panel.id = `wt-ob-panel-${n}`;
+      name.setAttribute("aria-controls", panel.id);
+      li.querySelector(".wt-ob__check").setAttribute("aria-labelledby", label.id);
+    });
+    const bodyId = `wt-ob-body-${++uid}`;
+    widget.querySelector(".wt-ob__body").id = bodyId;
+    toggle.setAttribute("aria-controls", bodyId);
+
+    function load() {
+      if (!key) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || "null");
+        if (!saved) return;
+        state.done = new Set((saved.done || []).filter((id) => byId.has(id)));
+        state.collapsed = !!saved.collapsed;
+        state.dismissed = !!saved.dismissed;
+      } catch (error) { /* storage blocked or unreadable: start fresh, nothing is lost that mattered */ }
+    }
+    function save() {
+      if (!key) return;
+      try { localStorage.setItem(key, JSON.stringify({ done: [...state.done], collapsed: state.collapsed, dismissed: state.dismissed })); } catch (error) { /* private mode or full: the card still works, it just will not be remembered */ }
+    }
+
+    const currentId = () => (items.find((li) => !state.done.has(li.dataset.step)) || {}).dataset?.step || null;
+    const titleOf = (id) => byId.get(id).querySelector(".wt-ob__label").textContent;
+    function say(text) {
+      clearTimeout(status._t);
+      status.textContent = "";
+      status._t = setTimeout(() => { status.textContent = text; }, 50);
+    }
+
+    function render() {
+      const n = state.done.size;
+      const complete = n === total && !state.review;
+      const current = currentId();
+      widget.hidden = state.dismissed;
+      widget.dataset.collapsed = String(state.collapsed);
+      widget.dataset.complete = String(complete);
+      toggle.setAttribute("aria-expanded", String(!state.collapsed));
+      toggle.setAttribute("aria-label", state.collapsed ? "Show the checklist" : "Hide the checklist");
+      count.textContent = n === total ? "All steps done" : `${n} of ${total} done`;
+      bar.setAttribute("aria-valuenow", String(n));
+      bar.setAttribute("aria-valuetext", `${n} of ${total} steps done`);
+      fill.style.width = `${(n / total) * 100}%`;
+      items.forEach((li) => {
+        const id = li.dataset.step;
+        const isDone = state.done.has(id);
+        const open = state.open.has(id);
+        li.toggleAttribute("data-done", isDone);
+        li.querySelector(".wt-ob__check").setAttribute("aria-checked", String(isDone));
+        const name = li.querySelector(".wt-ob__name");
+        name.setAttribute("aria-expanded", String(open));
+        if (id === current) name.setAttribute("aria-current", "step"); else name.removeAttribute("aria-current");
+        li.querySelector(".wt-ob__panel").hidden = !open;
+      });
+    }
+
+    function setDone(id, on, { announce = true } = {}) {
+      if (!byId.has(id) || state.done.has(id) === on) return false;
+      const before = currentId();
+      if (on) state.done.add(id); else state.done.delete(id);
+      // The step just finished folds away and the next one opens, unless the person opened something else themselves
+      const after = currentId();
+      if (on) state.open.delete(id);
+      if (after && after !== before) state.open.add(after);
+      if (before && before !== after && !on) state.open.delete(before);
+      state.review = false;
+      const n = state.done.size;
+      const hadFocus = widget.contains(document.activeElement);
+      // A step finished through its own button was holding focus inside a panel that is about to close
+      const inPanel = on && byId.get(id).querySelector(".wt-ob__panel").contains(document.activeElement);
+      render();
+      save();
+      if (inPanel && after) byId.get(after).querySelector(".wt-ob__name").focus();
+      if (announce) say(n === total ? `${titleOf(id)} marked as done. All steps done. You are all set.` : `${titleOf(id)} marked as ${on ? "done" : "not done"}. ${n} of ${total} done.`);
+      widget.dispatchEvent(new CustomEvent("wt-checklist-change", { bubbles: true, detail: { id, done: on, doneCount: n, total } }));
+      if (n === total) {
+        widget.dispatchEvent(new CustomEvent("wt-checklist-complete", { bubbles: true }));
+        if (hadFocus) doneTitle.focus(); // the step that had focus has just been folded into the done message
+      }
+      return true;
+    }
+
+    function busy(id, on) {
+      const li = byId.get(id);
+      if (!li) return;
+      const cta = li.querySelector(".wt-ob__cta");
+      if (on) {
+        cta._label = cta.textContent;
+        cta.textContent = "Working";
+        cta.setAttribute("aria-disabled", "true");
+        li.dataset.busy = "true";
+      } else {
+        if (cta._label) cta.textContent = cta._label;
+        cta.removeAttribute("aria-disabled");
+        delete li.dataset.busy;
+      }
+    }
+
+    items.forEach((li) => {
+      const id = li.dataset.step;
+      li.querySelector(".wt-ob__check").addEventListener("click", () => setDone(id, !state.done.has(id)));
+      li.querySelector(".wt-ob__name").addEventListener("click", () => { if (state.open.has(id)) state.open.delete(id); else state.open.add(id); render(); });
+      li.querySelector(".wt-ob__cta").addEventListener("click", () => {
+        if (li.dataset.busy === "true") return;
+        widget.dispatchEvent(new CustomEvent("wt-checklist-action", { bubbles: true, detail: { id } }));
+      });
+    });
+    toggle.addEventListener("click", () => { state.collapsed = !state.collapsed; render(); save(); });
+    widget.querySelector("[data-wt-ob-review]").addEventListener("click", () => {
+      state.review = true;
+      render();
+      widget.querySelector(".wt-ob__check").focus();
+    });
+    widget.querySelector("[data-wt-ob-dismiss]").addEventListener("click", () => {
+      state.dismissed = true;
+      render();
+      save();
+      widget.dispatchEvent(new CustomEvent("wt-checklist-dismiss", { bubbles: true }));
+    });
+
+    function reset() {
+      state.done = new Set(initial);
+      state.collapsed = false;
+      state.dismissed = false;
+      state.review = false;
+      state.open = new Set([currentId()].filter(Boolean));
+      render();
+      save();
+    }
+
+    load();
+    if (state.done.size === total) state.review = false;
+    state.open = new Set([currentId()].filter(Boolean));
+    render();
+    widget.wtChecklist = { complete: (id) => setDone(id, true), uncomplete: (id) => setDone(id, false), busy, reset, get done() { return [...state.done]; } };
+  }
+
+  document.querySelectorAll("[data-wt-ob]").forEach(init);
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme, the mock app's answers to the buttons, and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+  const $$ = (sel, scope = document) => Array.from(scope.querySelectorAll(sel));
+
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = $$(".sp-scheme [data-scheme]");
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const widget = $("#onboarding");
+  const last = $("#sp-last");
+  const reopen = $("#sp-reopen");
+  const WORK_MS = 700;
+
+  // The app's side: a step's button does its work, then the card is told the step is done
+  widget.addEventListener("wt-checklist-action", (e) => {
+    const { id } = e.detail;
+    last.textContent = "wt-checklist-action " + id;
+    widget.wtChecklist.busy(id, true);
+    setTimeout(() => {
+      widget.wtChecklist.busy(id, false);
+      if (id === "product") $("#sp-products").textContent = "1";
+      widget.wtChecklist.complete(id);
+    }, WORK_MS);
+  });
+  widget.addEventListener("wt-checklist-change", (e) => { last.textContent = `wt-checklist-change ${e.detail.id} done=${e.detail.done} ${e.detail.doneCount}/${e.detail.total}`; });
+  widget.addEventListener("wt-checklist-complete", () => { last.textContent = "wt-checklist-complete"; });
+  widget.addEventListener("wt-checklist-dismiss", () => { last.textContent = "wt-checklist-dismiss"; reopen.hidden = false; reopen.focus(); });
+  const restart = () => { widget.wtChecklist.reset(); $("#sp-products").textContent = "0"; reopen.hidden = true; last.textContent = "reset"; };
+  $("#sp-reset").addEventListener("click", restart);
+  reopen.addEventListener("click", () => { restart(); $(".wt-ob__toggle", widget).focus(); });
+  if (widget.hidden) reopen.hidden = false;
+
+  // The state copies: the live card, switched off, then put into each state by attribute
+  const SHAPES = {
+    start: (w) => setDone(w, ["workspace"]),
+    middle: (w) => { setDone(w, ["workspace", "product", "payments"]); open(w, "payments"); open(w, "team"); },
+    busy: (w) => { setDone(w, ["workspace", "product"]); open(w, "payments"); const li = $("[data-step='payments']", w); li.dataset.busy = "true"; const c = $(".wt-ob__cta", li); c.textContent = "Working"; c.setAttribute("aria-disabled", "true"); },
+    collapsed: (w) => { setDone(w, ["workspace", "product", "payments"]); w.dataset.collapsed = "true"; $(".wt-ob__toggle", w).setAttribute("aria-expanded", "false"); },
+    complete: (w) => { setDone(w, $$("[data-step]", w).map((li) => li.dataset.step)); w.dataset.complete = "true"; },
+  };
+  function setDone(w, ids) {
+    const items = $$(".wt-ob__item", w);
+    items.forEach((li) => { const d = ids.includes(li.dataset.step); li.toggleAttribute("data-done", d); $(".wt-ob__check", li).setAttribute("aria-checked", String(d)); });
+    const n = ids.length;
+    $("[data-wt-ob-count]", w).textContent = n === items.length ? "All steps done" : `${n} of ${items.length} done`;
+    const bar = $(".wt-ob__bar", w);
+    bar.setAttribute("aria-valuenow", String(n));
+    bar.setAttribute("aria-valuetext", `${n} of ${items.length} steps done`);
+    $(".wt-ob__fill", w).style.width = `${(n / items.length) * 100}%`;
+    const cur = items.find((li) => !ids.includes(li.dataset.step));
+    items.forEach((li) => { const nm = $(".wt-ob__name", li); if (li === cur) nm.setAttribute("aria-current", "step"); else nm.removeAttribute("aria-current"); });
+    if (cur) open(w, cur.dataset.step);
+  }
+  function open(w, id) {
+    const li = $(`[data-step='${id}']`, w);
+    $(".wt-ob__name", li).setAttribute("aria-expanded", "true");
+    $(".wt-ob__panel", li).hidden = false;
+  }
+  $$("[data-clone]").forEach((stage) => {
+    const copy = widget.cloneNode(true);
+    copy.hidden = false;
+    copy.removeAttribute("id");
+    copy.removeAttribute("data-wt-ob");
+    copy.removeAttribute("data-wt-storage");
+    copy.removeAttribute("aria-labelledby");
+    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    copy.querySelectorAll("[aria-controls], [aria-labelledby]").forEach((n) => { n.removeAttribute("aria-controls"); n.removeAttribute("aria-labelledby"); });
+    $$(".wt-ob__panel", copy).forEach((p) => { p.hidden = true; });
+    $$(".wt-ob__name", copy).forEach((n) => { n.setAttribute("aria-expanded", "false"); n.removeAttribute("aria-current"); });
+    $$(".wt-ob__item", copy).forEach((li) => { li.removeAttribute("data-busy"); });
+    copy.dataset.collapsed = "false";
+    copy.dataset.complete = "false";
+    $(".wt-ob__toggle", copy).setAttribute("aria-expanded", "true");
+    SHAPES[stage.dataset.clone](copy);
+    stage.append(copy);
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
