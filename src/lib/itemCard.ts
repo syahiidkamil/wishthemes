@@ -55,6 +55,9 @@ const row = (name: string, url: string, bytes: number | undefined, what: string)
 
 const TABLE_HEAD = "| File | Size | What it is |\n|---|---|---|";
 
+/** Past this many files of one format, an asset card lists them in one row. */
+const MAX_ROWS_PER_FORMAT = 12;
+
 /** How an agent gets the files: the CLI once it is on npm, plain fetches before. */
 function getTheFiles(slug: string, specFile: string): string {
   if (CLI_PUBLISHED) {
@@ -220,14 +223,31 @@ export function assetCard(a: CatalogAsset, ctx: CardContext): string {
     described.add(format);
     return WHAT[format] ?? "Part of the set.";
   };
+  // An icon set holds dozens of files of one format: a row each would push the
+  // card past its size budget, so such a format gets one row naming every file.
+  const byFormat = new Map<string, string[]>();
+  for (const name of a.files) byFormat.set(formatOf(name), [...(byFormat.get(formatOf(name)) ?? []), name]);
+  const listed = new Set<string>();
+  const fileRows = a.files.flatMap((name) => {
+    const format = formatOf(name);
+    const group = byFormat.get(format) ?? [name];
+    if (group.length <= MAX_ROWS_PER_FORMAT) return [row(name, url(name), a.bytes[name], whatOnce(name))];
+    if (listed.has(format)) return [];
+    listed.add(format);
+    const sizes = group.map((n) => a.bytes[n] ?? 0);
+    const total = sizes.reduce((sum, b) => sum + b, 0);
+    const size = `${cardSize(total)} in all; the largest ${sizeCell(name, Math.max(...sizes))}`;
+    return [`| ${group.length} .${format} files, each at \`${url(`<name>.${format}`)}\` | ${size} | ${whatOnce(name)} Names: ${group.map((n) => n.slice(0, -format.length - 1)).join(", ")}. |`];
+  });
   const rows = [
     ...(a.hasUsage
       ? [row("usage.md", url("usage.md"), a.bytes["usage.md"], "How to embed it, the custom properties or frames it has, and the sizes it was made for. Read it first.")]
       : []),
-    ...a.files.map((name) => row(name, url(name), a.bytes[name], whatOnce(name))),
+    ...fileRows,
     `| [bundle.zip](${url("bundle.zip")}) | | Every file of the set in one archive. |`,
   ];
-  const use = isSvg
+  // A set with a raster preview can still be vector art (an icon set previewed as a PNG).
+  const use = isSvg || byFormat.has("svg")
     ? `1. Read usage.md for the custom properties the art reads and the sizes it was drawn for.
 2. Inline the SVG where it should recolor (CSS variables only reach inline SVG; an \`<img>\` shows the fallback colours) and set the variables to the project's palette.
 3. Keep the SVG's \`<title>\` when the art carries meaning; add \`aria-hidden="true"\` when it is decoration.`

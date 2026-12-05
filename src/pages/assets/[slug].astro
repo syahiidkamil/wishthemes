@@ -28,11 +28,17 @@ const base = `/asset-files/${slug}`;
 const isSvg = formatOf(a.preview) === "svg";
 const svgFiles = isSvg ? await readSvgFiles(slug, a.files.filter((n) => formatOf(n) === "svg")) : [];
 const colorProps = readColorProps(svgFiles);
-// Raster pages size every image (SVGs included) the same way, through sharp.
-const images = isSvg ? [] : await readImageFiles(slug, a.files.filter((n) => isPreviewFormat(formatOf(n))));
+// Raster pages size their raster images through sharp. SVG files in a set with a
+// raster preview (an icon set: 65 glyphs, a symbol sprite with no size of its
+// own, one PNG preview) are listed as files but kept off the stage and unsized.
+const images = isSvg
+  ? []
+  : await readImageFiles(slug, a.files.filter((n) => isPreviewFormat(formatOf(n)) && formatOf(n) !== "svg"));
 // Frame maps belong to raster sheets; an SVG set's JSON is served as-is.
 const frameMaps = isSvg ? [] : await readFrameMaps(slug, a.files.filter((n) => formatOf(n) === "json"), images);
 const previewMap = frameMaps.find((m) => m.image === a.preview);
+// An icon set can be vector art shown through a raster preview.
+const hasVectorFiles = !isSvg && a.files.some((n) => formatOf(n) === "svg");
 const imageOf = new Map(images.map((i) => [i.name, i]));
 const mapOf = new Map(frameMaps.map((m) => [m.name, m]));
 const usageEntry = await getEntry("assetUsage", slug);
@@ -99,10 +105,20 @@ function describe(name: string): string {
               pixelArt={a.kind === "sprite"}
               frameMap={previewMap}
             />
-            <p class="dp-note">
-              Raster art is not recolorable: its colours are baked into the
-              pixels. Use it as drawn, or change the colours in the source file.
-            </p>
+            {
+              hasVectorFiles ? (
+                <p class="dp-note">
+                  The preview is a picture of the set. The SVG files themselves
+                  are vector art that takes its colour from the surrounding text;
+                  usage.md below says how to recolor and size them.
+                </p>
+              ) : (
+                <p class="dp-note">
+                  Raster art is not recolorable: its colours are baked into the
+                  pixels. Use it as drawn, or change the colours in the source file.
+                </p>
+              )
+            }
           </>
         )
       }
