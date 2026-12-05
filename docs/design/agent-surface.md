@@ -85,7 +85,7 @@ One renderer (`src/lib/itemCard.ts`) writes the card for a theme, a component an
 What a card holds, in this order:
 
 1. Title, description, kind, slug, tags, the page for people, the licence.
-2. **What is inside**, for a theme whose `index.md` has an `inside` block: the who-it-suits line (the first paragraph of the body), then the unit with its count and the part names only (`- Views (5): Deals, Contacts, ...`), the colour scheme and what is not included. The per-part descriptions stay on the human page; the agent reads the parts in `index.html`. `INSIDE_CARD_MAX_BYTES` (900) caps the section and `npm run check` asserts it. A theme without `inside` has no section.
+2. **What is inside**, from the theme's `inside` block (required in the schema): the who-it-suits line (the first paragraph of the body), then the unit with its count and the part names only (`- Views (5): Deals, Contacts, ...`), the colour scheme and what is not included. The per-part descriptions stay on the human page; the agent reads the parts in `index.html`. `INSIDE_CARD_MAX_BYTES` (900) caps the section and `npm run check` asserts it.
 3. **Files, in reading order**, as a table: name with its URL, size and token estimate (4 bytes per token, text files only), and what the file is for. The spec is first. A theme's `index.html` row says it is too large to read whole and how to read it in parts.
 4. Photographs, when the theme has them: count, total size, and that they are not MIT, with the link to `PHOTOS.md`.
 5. How to get the files (links, `bundle.zip`, and the CLI commands once it is published).

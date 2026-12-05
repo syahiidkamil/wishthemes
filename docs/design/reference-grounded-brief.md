@@ -191,12 +191,16 @@ the project's MIT licence.
 - `thumbnail.png`: the first 1440x900 viewport.
 - `index.md`: metadata, written last by the orchestrator; a theme is published once it exists.
   Its body opens with one who-it-suits paragraph starting "For " (200 characters at most). Its
-  front matter carries an `inside` block, written after walking the finished page in a browser:
+  front matter carries an `inside` block (required: the build fails without it), written after
+  walking the finished page in a browser:
   - `unit`: views, screens, sections, slides or scenes; `scheme`: light, dark or both.
-  - `parts`: 3 to 12, each a `name` (24 characters at most) and a `what` (120 at most). The name is
-    the theme's own label for that part, as it appears in `index.html` (a nav item, tab or heading;
-    for an unlabelled hero, the page's `<h1>`), never a generic word like "Hero". The `what` says
-    what you can see or do there with testable verbs: no praise, no em dashes.
+  - `parts`: 3 to 12, each a `name` (24 characters at most) and a `what` (120 at most). Parts are
+    content units only (views, screens, sections, slides, scenes). App-wide controls such as an
+    overview, presenter view, full screen, print, theme switch or command palette go in the lede
+    or the description, never in `parts`. The name is the theme's own label for that part, as it
+    appears in `index.html` (a nav item, tab or heading; for an unlabelled hero, the page's `<h1>`),
+    never a generic word like "Hero". The `what` says what you can see or do there with testable
+    verbs: no praise, no em dashes.
   - `notIncluded` (200 at most): what the page fakes or leaves out (backend, sign-in, export,
     placeholder links), so nobody is surprised later.
   `npm run check` fails when a part name is missing from `index.html`, when `scheme: both` has no
