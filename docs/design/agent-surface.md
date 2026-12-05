@@ -52,7 +52,7 @@ flowchart TD
 | Surface | Source | Size (51 items) | Job |
 |---|---|---|---|
 | `/llms.txt` | `src/pages/llms.txt.ts` | 20 KB, limit 30 KB | The index. What the catalog is, how to use the file, which tools are live, then one line per published item linking its card |
-| `/themes/<slug>.md`, `/components/<slug>.md`, `/assets/<slug>.md` | `src/lib/itemCard.ts` | 1.7 to 4.8 KB each | The card. One item: its files in reading order with size and token estimate, photographs and their licence, how to get the files, how to use them |
+| `/themes/<slug>.md`, `/components/<slug>.md`, `/assets/<slug>.md` | `src/lib/itemCard.ts` | 1.7 to 7.4 KB each (theme cards 2.6 to 4.9 KB with 3 of 25 carrying What is inside; re-measure after the backfill) | The card. One item: its files in reading order with size and token estimate, photographs and their licence, how to get the files, how to use them |
 | `/registry.json` 1.4 | `src/pages/registry.json.ts` | 147 KB | Every published item with absolute URLs, `bytes` per file and `markdown` (the card) |
 | `/planned.md` | `src/pages/planned.md.ts` | 13 KB | Every planned item, one line, for an agent that cannot run the CLI |
 | `/backlog.json` | `src/pages/backlog.json.ts` | 57 KB | The planned items as JSON, read by the CLI |
@@ -85,10 +85,13 @@ One renderer (`src/lib/itemCard.ts`) writes the card for a theme, a component an
 What a card holds, in this order:
 
 1. Title, description, kind, slug, tags, the page for people, the licence.
-2. **Files, in reading order**, as a table: name with its URL, size and token estimate (4 bytes per token, text files only), and what the file is for. The spec is first. A theme's `index.html` row says it is too large to read whole and how to read it in parts.
-3. Photographs, when the theme has them: count, total size, and that they are not MIT, with the link to `PHOTOS.md`.
-4. How to get the files (links, `bundle.zip`, and the CLI commands once it is published).
-5. How to use the item, in three steps.
+2. **What is inside**, for a theme whose `index.md` has an `inside` block: the who-it-suits line (the first paragraph of the body), then the unit with its count and the part names only (`- Views (5): Deals, Contacts, ...`), the colour scheme and what is not included. The per-part descriptions stay on the human page; the agent reads the parts in `index.html`. `INSIDE_CARD_MAX_BYTES` (900) caps the section and `npm run check` asserts it. A theme without `inside` has no section.
+3. **Files, in reading order**, as a table: name with its URL, size and token estimate (4 bytes per token, text files only), and what the file is for. The spec is first. A theme's `index.html` row says it is too large to read whole and how to read it in parts.
+4. Photographs, when the theme has them: count, total size, and that they are not MIT, with the link to `PHOTOS.md`.
+5. How to get the files (links, `bundle.zip`, and the CLI commands once it is published).
+6. How to use the item, in three steps. For a theme, step 1 names the `design.md` headings "Do and don't" and "Adaptation boundaries" when the file has them (read from the file, so a theme without them gets no pointer) and says to treat them as constraints.
+
+`inside` is page and card only: it is not in `/registry.json` fields, `/llms.txt` or the CLI output beyond the card text itself.
 
 The CLI's `show <slug>` prints this same text, fetched from the registry's `markdown` URL. One renderer means a fetch-only agent and a shell agent read the same thing.
 
