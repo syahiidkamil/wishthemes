@@ -24,6 +24,23 @@ links:
 featured: true
 date: "2026-12-03"
 backlogId: "T136"
+inside:
+  unit: sections
+  scheme: both
+  parts:
+    - name: "Revenue"
+      what: "Four KPI cells with sparklines over a chart against the previous period. 7D, 30D and 12M also recount them; hover a day."
+    - name: "Top products"
+      what: "The six best sellers by revenue, with product photographs, price, units sold and revenue for the chosen period."
+    - name: "Recent orders"
+      what: "24 orders in five status tabs with counts. Sort, filter, page by 8, and mark orders shipped from a row menu or in bulk."
+    - name: "Sales by category"
+      what: "Five categories in one stacked bar and a sorted list, with amounts and shares that add up to the total."
+    - name: "Low stock"
+      what: "Four items under their reorder point, each with a stock meter and days of cover from the 30 day sales pace."
+    - name: "Activity"
+      what: "Today's and yesterday's events: new orders, a batch shipped, a stock alert and a refund, with relative times."
+  notIncluded: "Only Overview exists: Orders and Inventory jump to their cards, other nav entries, Add product and Reorder do nothing; View, Print and Refund only toast. No backend; orders reset on reload."
 ---
 
 For a small online shop's owner or operations lead: what sold, what needs shipping and what is running out, on one screen.
