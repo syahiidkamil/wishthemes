@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice layout · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  /* Screen only: paper is white. Printing a dark-mode page falls back to the light tokens above. */
+  @media screen {
+    :root[data-theme="dark"] {
+      --wt-bg: #16171A;
+      --wt-surface: #1F2125;
+      --wt-surface-2: #2A2D32;
+      --wt-text: #ECEDEE;
+      --wt-muted: #A3A8B0;
+      --wt-border: #383B42;
+      --wt-border-strong: #757A83;
+      --wt-accent: #7FB0F5;
+      --wt-on-accent: #0E1A2B;
+      --wt-danger: #F2867E;
+      --wt-success: #6FCB9A;
+      --wt-warning: #E3B45A;
+      --wt-focus: #7FB0F5;
+      color-scheme: dark;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-main > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+  @media print {
+    .spec-head, .spec-main > h2, .spec-states > h2, .spec-states > p, .spec-state > h3, .spec-state > p { display: none; }
+  }
+
+  /* component: start */
+  @page { size: auto; margin: 12mm; }
+
+  .wt-inv {
+    container: wt-inv / inline-size;
+    max-width: 46rem;
+    padding: calc(var(--wt-space) * 10);
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-inv *, .wt-inv *::before, .wt-inv *::after { box-sizing: border-box; }
+  .wt-inv :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-inv__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-inv h2, .wt-inv h3, .wt-inv p, .wt-inv dl, .wt-inv dd, .wt-inv address { margin: 0; font-style: normal; }
+
+  .wt-inv__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 6); }
+  .wt-inv__from { min-width: 0; }
+  .wt-inv__org { font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-inv__small { color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+  .wt-inv__id { text-align: right; }
+  .wt-inv__title { font-size: 24px; line-height: 32px; font-weight: 600; }
+  .wt-inv__number { font-family: var(--wt-font-mono); font-size: 13px; line-height: 20px; color: var(--wt-muted); }
+  .wt-inv__status { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 1.5); margin-top: calc(var(--wt-space) * 2); font-weight: 600; }
+  .wt-inv__status svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-inv__status[data-status="paid"] { color: var(--wt-success); }
+  .wt-inv__status[data-status="overdue"] { color: var(--wt-danger); }
+  .wt-inv__status[data-status="draft"] { color: var(--wt-muted); }
+
+  .wt-inv__meta { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: calc(var(--wt-space) * 5); margin-top: calc(var(--wt-space) * 8); padding-block: calc(var(--wt-space) * 5); border-block: 1px solid var(--wt-border); }
+  .wt-inv__meta dt, .wt-inv__label { color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+  .wt-inv__meta dd { font-weight: 500; overflow-wrap: anywhere; }
+  .wt-inv__to dd { font-weight: 400; }
+  .wt-inv__to .wt-inv__org { font-size: 14px; line-height: 20px; }
+
+  .wt-inv__items { width: 100%; margin-top: calc(var(--wt-space) * 6); border-collapse: collapse; }
+  .wt-inv__items th, .wt-inv__items td { padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 2); border-bottom: 1px solid var(--wt-border); text-align: right; vertical-align: top; font-variant-numeric: tabular-nums; }
+  .wt-inv__items th:first-child, .wt-inv__items td:first-child { padding-left: 0; text-align: left; }
+  .wt-inv__items th:last-child, .wt-inv__items td:last-child { padding-right: 0; }
+  .wt-inv__items thead th { border-bottom: 2px solid var(--wt-text); color: var(--wt-muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .wt-inv__items td:first-child { overflow-wrap: anywhere; }
+  .wt-inv__detail { display: block; color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+  .wt-inv__items td:last-child { font-weight: 500; }
+
+  .wt-inv__totals { width: min(20rem, 100%); margin: calc(var(--wt-space) * 4) 0 0 auto; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .wt-inv__totals th, .wt-inv__totals td { padding: calc(var(--wt-space) * 1.5) 0; text-align: right; font-weight: 400; }
+  .wt-inv__totals th { padding-right: calc(var(--wt-space) * 4); text-align: left; color: var(--wt-muted); }
+  .wt-inv__totals .wt-inv__total th, .wt-inv__totals .wt-inv__total td { padding-top: calc(var(--wt-space) * 2.5); border-top: 1px solid var(--wt-border); color: var(--wt-text); font-weight: 600; }
+  .wt-inv__totals .wt-inv__due th, .wt-inv__totals .wt-inv__due td { padding-top: calc(var(--wt-space) * 2.5); border-top: 2px solid var(--wt-text); color: var(--wt-text); font-size: 16px; line-height: 24px; font-weight: 600; }
+
+  .wt-inv__foot { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--wt-space) * 8); margin-top: calc(var(--wt-space) * 8); padding-top: calc(var(--wt-space) * 5); border-top: 1px solid var(--wt-border); }
+  .wt-inv__foot h3 { margin-bottom: var(--wt-space); font-size: 14px; line-height: 20px; font-weight: 600; }
+  .wt-inv__bank { display: grid; grid-template-columns: auto 1fr; gap: 2px calc(var(--wt-space) * 4); }
+  .wt-inv__bank dt { color: var(--wt-muted); }
+  .wt-inv__bank dd { font-family: var(--wt-font-mono); font-size: 13px; overflow-wrap: anywhere; }
+  .wt-inv__terms { color: var(--wt-muted); }
+
+  .wt-inv__actions { display: flex; justify-content: flex-end; margin-top: calc(var(--wt-space) * 6); }
+  .wt-inv__print {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 2);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-inv__print:hover { background: var(--wt-surface-2); }
+  .wt-inv__print svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Under 560px the line items stack: description and amount on one row, the working under it. */
+  @container wt-inv (max-width: 559px) {
+    .wt-inv__meta { grid-template-columns: 1fr 1fr; }
+    .wt-inv__to { grid-column: 1 / -1; }
+    .wt-inv__id { text-align: left; }
+    .wt-inv__foot { grid-template-columns: 1fr; gap: calc(var(--wt-space) * 5); }
+    .wt-inv__items, .wt-inv__items tbody, .wt-inv__items tr, .wt-inv__items td { display: block; }
+    .wt-inv__items thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .wt-inv__items tr { display: grid; grid-template-columns: auto auto minmax(0, auto) 1fr; gap: 2px calc(var(--wt-space) * 4); padding: calc(var(--wt-space) * 3) 0; border-bottom: 1px solid var(--wt-border); }
+    .wt-inv__items td { padding: 0; border: 0; text-align: left; }
+    .wt-inv__items td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; }
+    .wt-inv__items td:nth-child(5) { grid-column: 4; grid-row: 1; text-align: right; }
+    .wt-inv__items td:nth-child(2), .wt-inv__items td:nth-child(3), .wt-inv__items td:nth-child(4) { grid-row: 2; color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+    .wt-inv__items td:nth-child(2) { grid-column: 1; }
+    .wt-inv__items td:nth-child(3) { grid-column: 2; }
+    .wt-inv__items td:nth-child(4) { grid-column: 3; }
+    .wt-inv__items td:nth-child(n+2):nth-child(-n+4)::before { content: attr(data-label) " "; }
+  }
+  @container wt-inv (max-width: 399px) {
+    .wt-inv { padding: calc(var(--wt-space) * 5); }
+  }
+  @media (max-width: 479px) {
+    .wt-inv { padding: calc(var(--wt-space) * 5); }
+  }
+
+  /* Printing: only the invoice, on white, in points, with rules and no fills. Table rows never split and the
+     header row repeats on every page; the totals and the payment block stay together. */
+  .wt-inv-print-root { display: none; }
+  @media print {
+    html[data-wt-printing] body > *:not(.wt-inv-print-root) { display: none !important; }
+    html[data-wt-printing] .wt-inv-print-root { display: block; }
+    .wt-inv { max-width: none; padding: 0; border: 0; border-radius: 0; font-size: 10pt; line-height: 1.4; }
+    .wt-inv__title { font-size: 20pt; line-height: 1.2; }
+    .wt-inv__org { font-size: 12pt; }
+    .wt-inv__actions { display: none; }
+    .wt-inv__items thead { display: table-header-group; }
+    .wt-inv__items tr, .wt-inv__totals, .wt-inv__foot, .wt-inv__head, .wt-inv__meta { break-inside: avoid; }
+    .wt-inv__small, .wt-inv__detail, .wt-inv__terms, .wt-inv__label, .wt-inv__meta dt { font-size: 8.5pt; line-height: 1.3; }
+    /* Tighter than the screen so a short invoice fits one page on Letter (the shorter sheet) as well as A4. */
+    .wt-inv__meta { margin-top: 5mm; padding-block: 3mm; gap: 4mm; }
+    .wt-inv__items { margin-top: 4mm; }
+    .wt-inv__items th, .wt-inv__items td { padding: 1.3mm 1.5mm; }
+    .wt-inv__items th:first-child, .wt-inv__items td:first-child { padding-left: 0; }
+    .wt-inv__items th:last-child, .wt-inv__items td:last-child { padding-right: 0; }
+    .wt-inv__totals { margin-top: 3mm; }
+    .wt-inv__totals th, .wt-inv__totals td { padding-block: 0.6mm; }
+    .wt-inv__totals .wt-inv__total th, .wt-inv__totals .wt-inv__total td, .wt-inv__totals .wt-inv__due th, .wt-inv__totals .wt-inv__due td { padding-top: 1.2mm; }
+    .wt-inv__totals .wt-inv__due th, .wt-inv__totals .wt-inv__due td { font-size: 12pt; line-height: 1.3; }
+    .wt-inv__foot { margin-top: 5mm; padding-top: 3mm; gap: 6mm; }
+    .wt-inv a { color: inherit; text-decoration: none; }
+  }
+  @media (forced-colors: active) {
+    .wt-inv { border-color: CanvasText; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Invoice layout</h1>
+      <p>A document, not a dashboard: who sent it, who it is for, what was supplied, what it adds up to and how to pay. Totals are worked out from the lines in whole pence, status comes from the dates, and it prints on A4 and Letter, over as many pages as it needs, with the header row repeated.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="spec-main" aria-labelledby="main-h">
+      <h2 id="main-h">An invoice that is due</h2>
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <article class="wt-inv" id="inv-main" data-wt-inv data-source="#inv-main-data" data-now="2026-12-05"></article>
+      <script type="application/json" id="inv-main-data">
+        {
+          "currency": "GBP",
+          "number": "INV-2026-0194",
+          "issued": "2026-11-30",
+          "due": "2026-12-14",
+          "reference": "PO 4471",
+          "from": {
+            "name": "Alder Quay Joinery Ltd",
+            "lines": ["7 Alder Quay", "Thornby TH4 2QJ", "accounts@alderquay.example"],
+            "registration": "Company no. XX000271, VAT no. GB 000 0000 00"
+          },
+          "to": { "name": "Linden & Roe Florists", "lines": ["22 Market Row", "Thornby TH1 5AA"] },
+          "lines": [
+            { "description": "Oak shelving, four bays", "detail": "Supplied, fitted and finished in hard-wax oil", "qty": 1, "unit": 1840.00, "vat": 20 },
+            { "description": "Fitting labour, additional days", "qty": 1.5, "unit": 310.00, "vat": 20 },
+            { "description": "Fixings and finishing oil", "qty": 1, "unit": 64.50, "vat": 20 },
+            { "description": "Delivery within 20 miles", "qty": 1, "unit": 45.00, "vat": 20 },
+            { "description": "Trade discount", "detail": "Agreed on quote Q-1182", "qty": 1, "unit": -100.00, "vat": 20 },
+            { "description": "Draught-proofing, shop door", "detail": "Energy-saving materials", "qty": 1, "unit": 220.00, "vat": 5 },
+            { "description": "Printed care leaflets, box of 50", "qty": 1, "unit": 38.00, "vat": 0 }
+          ],
+          "payments": [ { "label": "Deposit received", "date": "2026-11-12", "amount": 1000.00 } ],
+          "bank": { "name": "Alder Quay Joinery Ltd", "sort": "00-00-21", "account": "00418276" },
+          "terms": "Please pay within 14 days of the invoice date. We may charge interest on late payments, as the law allows."
+        }
+      </script>
+      <!-- component: end -->
+    </section>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Status is worked out from the dates and the payments, against a fixed date here (5 December 2026). Each invoice has its own Print button and prints alone.</p>
+
+      <section class="spec-state" aria-labelledby="st-overdue">
+        <h3 id="st-overdue">Overdue</h3>
+        <p>The due date has passed and a balance is left. The status says by how many days, in words and with an icon, not only in red.</p>
+        <article class="wt-inv" id="inv-overdue" data-wt-inv data-source="#inv-overdue-data" data-now="2026-12-05"></article>
+        <script type="application/json" id="inv-overdue-data">
+          {
+            "currency": "GBP", "number": "INV-2026-0187", "issued": "2026-11-17", "due": "2026-12-01", "reference": "PO 4409",
+            "from": { "name": "Alder Quay Joinery Ltd", "lines": ["7 Alder Quay", "Thornby TH4 2QJ", "accounts@alderquay.example"], "registration": "Company no. XX000271, VAT no. GB 000 0000 00" },
+            "to": { "name": "Brindle Cycles", "lines": ["Unit 3, Mill Yard", "Thornby TH2 8DR"] },
+            "lines": [
+              { "description": "Workshop bench, ash top, 2.4 m", "qty": 1, "unit": 1285.00, "vat": 20 },
+              { "description": "Tool wall, birch ply, 8 panels", "detail": "Panels cut and drilled to your drawing", "qty": 8, "unit": 54.40, "vat": 20 }
+            ],
+            "payments": [],
+            "bank": { "name": "Alder Quay Joinery Ltd", "sort": "00-00-21", "account": "00418276" },
+            "terms": "Please pay within 14 days of the invoice date. We may charge interest on late payments, as the law allows."
+          }
+        </script>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-paid">
+        <h3 id="st-paid">Paid</h3>
+        <p>The balance is nil, the payment is listed with its date, and the payment details give way to a thank-you.</p>
+        <article class="wt-inv" id="inv-paid" data-wt-inv data-source="#inv-paid-data" data-now="2026-12-05"></article>
+        <script type="application/json" id="inv-paid-data">
+          {
+            "currency": "GBP", "number": "INV-2026-0192", "issued": "2026-11-23", "due": "2026-12-07",
+            "from": { "name": "Alder Quay Joinery Ltd", "lines": ["7 Alder Quay", "Thornby TH4 2QJ", "accounts@alderquay.example"], "registration": "Company no. XX000271, VAT no. GB 000 0000 00" },
+            "to": { "name": "Ostrander Bakehouse", "lines": ["4 Church Passage", "Thornby TH1 2LB"] },
+            "lines": [
+              { "description": "Proving cabinet doors, set of 6", "qty": 1, "unit": 420.00, "vat": 20 },
+              { "description": "Repair to flour bin lid", "qty": 1, "unit": 35.00, "vat": 20 }
+            ],
+            "payments": [ { "label": "Bank transfer", "date": "2026-12-02", "amount": 546.00 } ],
+            "bank": { "name": "Alder Quay Joinery Ltd", "sort": "00-00-21", "account": "00418276" },
+            "terms": "Thank you for your order."
+          }
+        </script>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-draft">
+        <h3 id="st-draft">Draft</h3>
+        <p>No number and no dates yet. It cannot be mistaken for one that was sent.</p>
+        <article class="wt-inv" id="inv-draft" data-wt-inv data-source="#inv-draft-data" data-now="2026-12-05"></article>
+        <script type="application/json" id="inv-draft-data">
+          {
+            "currency": "GBP", "draft": true,
+            "from": { "name": "Alder Quay Joinery Ltd", "lines": ["7 Alder Quay", "Thornby TH4 2QJ", "accounts@alderquay.example"], "registration": "Company no. XX000271, VAT no. GB 000 0000 00" },
+            "to": { "name": "Fenwick Tool Hire", "lines": ["Depot Road", "Thornby TH3 9PX"] },
+            "lines": [ { "description": "Counter, solid oak, 3.2 m", "detail": "Delivery date to be agreed", "qty": 1, "unit": 2650.00, "vat": 20 } ],
+            "payments": [],
+            "bank": { "name": "Alder Quay Joinery Ltd", "sort": "00-00-21", "account": "00418276" },
+            "terms": "Please pay within 14 days of the invoice date."
+          }
+        </script>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Twenty-eight lines</h3>
+        <p>A long invoice, generated by the specimen from a short list. Printed on A4 or Letter it runs to two pages: the header row repeats, no line is split, and the totals stay together.</p>
+        <article class="wt-inv" id="inv-long" data-wt-inv data-source="#inv-long-data" data-now="2026-12-05"></article>
+        <script type="application/json" id="inv-long-data">{}</script>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>The table becomes a list: description and amount on a row, quantity, price each and VAT under it, labelled.</p>
+        <div class="spec-narrow"><article class="wt-inv" id="inv-narrow" data-wt-inv data-source="#inv-main-data" data-now="2026-12-05"></article></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Specimen only: write the long invoice's data. Prices are chosen so that VAT lands on half pennies.
+  (() => {
+    const names = [
+      ["Floor sander, daily rate", 7, 38.5], ["Edging sander, daily rate", 7, 22.75], ["Dust extractor, daily rate", 7, 14.2],
+      ["Sanding discs, 40 grit, pack of 10", 4, 11.85], ["Sanding discs, 80 grit, pack of 10", 4, 11.85], ["Sanding discs, 120 grit, pack of 10", 3, 12.35],
+      ["Edging discs, assorted, pack of 5", 2, 9.95], ["Dust bags, box of 5", 2, 7.6], ["Hardwax oil, 2.5 litre", 3, 58.4],
+      ["Applicator pads, pack of 3", 3, 5.25], ["Masking tape, 50 m", 6, 3.15], ["Dust sheets, 4 x 5 m", 4, 8.9],
+      ["Skirting board cleaner, 1 litre", 2, 6.45], ["Wood filler, tub", 3, 9.35], ["Filler knife set", 1, 12.95],
+      ["Knee pads, pair", 2, 14.1], ["Ear defenders", 2, 13.75], ["Dust masks, box of 10", 2, 16.2],
+      ["Safety glasses", 2, 4.85], ["Vacuum hire, daily rate", 7, 9.5], ["Delivery to site", 1, 38.0],
+      ["Collection from site", 1, 38.0], ["Damage waiver, per day", 7, 4.15], ["Site induction, one hour", 1, 45.0],
+      ["Out-of-hours return fee", 1, 25.1], ["Fuel for generator, litres", 18, 1.84], ["Training pack, printed", 4, 6.75], ["Gift voucher for the site team", 1, 20.0],
+    ].map(([description, qty, unit], i) => ({ description, qty, unit, vat: i === 26 ? 0 : i === 24 ? 5 : 20 }));
+    document.getElementById("inv-long-data").textContent = JSON.stringify({
+      currency: "GBP", number: "INV-2026-0188", issued: "2026-11-20", due: "2026-12-18", reference: "Hire contract HC-2209",
+      // The hire firm bills the joinery that hired the sanders.
+      from: { name: "Fenwick Tool Hire", lines: ["Depot Road", "Thornby TH3 9PX", "hire@fenwick-tools.example"], registration: "Company no. XX000518, VAT no. GB 000 0000 01" },
+      to: { name: "Alder Quay Joinery Ltd", lines: ["7 Alder Quay", "Thornby TH4 2QJ"] },
+      lines: names, payments: [],
+      bank: { name: "Fenwick Tool Hire", sort: "00-00-18", account: "00005180" },
+      terms: "Please pay within 28 days of the invoice date. We may charge interest on late payments, as the law allows.",
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const DAY_MS = 86400000;
+    const STATUS_ICONS = {
+      paid: ["M5 12l5 5l10 -10"],
+      due: ["M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0", "M12 7v5l3 3"],
+      overdue: ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"],
+      draft: ["M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4", "M13.5 6.5l4 4"],
+    };
+    const PRINTER = ["M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2", "M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4", "M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4"];
+    let printCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (paths) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      paths.forEach((d) => {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      });
+      return svg;
+    };
+
+    /** Whole pence, so the figures on the page always add up. A half penny rounds away from zero. */
+    const pence = (amount) => Math.round(amount * 100);
+    const roundHalfAway = (value) => Math.sign(value) * Math.round(Math.abs(value));
+
+    /**
+     * Worked out from the lines alone. Line amount = quantity x unit price, rounded to the penny. VAT is worked
+     * out once per rate, on the total of the lines at that rate, and rounded to the penny. Then total = net + VAT.
+     */
+    function compute(data) {
+      const lines = data.lines.map((line) => ({ ...line, netP: roundHalfAway(line.qty * pence(line.unit)) }));
+      const byRate = new Map();
+      lines.forEach((line) => byRate.set(line.vat, (byRate.get(line.vat) || 0) + line.netP));
+      const groups = [...byRate.entries()].sort((a, b) => b[0] - a[0]).map(([rate, netP]) => ({ rate, netP, vatP: roundHalfAway((netP * rate) / 100) }));
+      const subtotalP = groups.reduce((sum, group) => sum + group.netP, 0);
+      const vatP = groups.reduce((sum, group) => sum + group.vatP, 0);
+      const totalP = subtotalP + vatP;
+      const payments = (data.payments || []).map((payment) => ({ ...payment, amountP: pence(payment.amount) }));
+      const paidP = payments.reduce((sum, payment) => sum + payment.amountP, 0);
+      return { lines, groups, subtotalP, vatP, totalP, payments, paidP, balanceP: totalP - paidP };
+    }
+
+    class Invoice {
+      constructor(root, data) {
+        this.root = root;
+        this.data = data;
+        const locale = root.dataset.locale || "en-GB";
+        this.money = new Intl.NumberFormat(locale, { style: "currency", currency: data.currency || "GBP" });
+        this.number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+        this.date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+        this.today = Date.parse((root.dataset.now || new Date().toISOString().slice(0, 10)).slice(0, 10));
+        this.sums = compute(data);
+        this.render();
+        root.wtInvoice = this;
+      }
+
+      fmt(pennies) { return (pennies < 0 ? "−" : "") + this.money.format(Math.abs(pennies) / 100); }
+      day(iso) { return this.date.format(new Date(iso + "T00:00:00Z")); }
+
+      status() {
+        const { data, sums } = this;
+        if (data.draft) return { key: "draft", text: "Draft, not sent" };
+        if (sums.balanceP <= 0) {
+          const last = sums.payments.map((p) => p.date).sort().pop();
+          return { key: "paid", text: last ? "Paid on " + this.day(last) : "Paid" };
+        }
+        const days = Math.round((Date.parse(data.due) - this.today) / DAY_MS);
+        if (days < 0) return { key: "overdue", text: "Overdue by " + -days + (days === -1 ? " day" : " days") };
+        if (days === 0) return { key: "due", text: "Due today" };
+        return { key: "due", text: "Due in " + days + (days === 1 ? " day" : " days") };
+      }
+
+      render() {
+        const { data, sums } = this;
+        const uid = "wt-inv-" + (this.root.id || ++printCount);
+        const status = this.status();
+        const head = make("div", "wt-inv__head");
+        const from = make("address", "wt-inv__from");
+        from.append(make("p", "wt-inv__org", data.from.name), ...data.from.lines.map((line) => make("p", "", line)));
+        if (data.from.registration) from.append(make("p", "wt-inv__small", data.from.registration));
+        const id = make("div", "wt-inv__id");
+        const title = make("h2", "wt-inv__title", "Invoice");
+        title.id = uid + "-title";
+        const statusLine = make("p", "wt-inv__status");
+        statusLine.dataset.status = status.key;
+        statusLine.append(icon(STATUS_ICONS[status.key]), make("span", "", status.text));
+        id.append(title, make("p", "wt-inv__number", data.number || "No number yet"), statusLine);
+        head.append(from, id);
+
+        const meta = make("dl", "wt-inv__meta");
+        const to = make("div", "wt-inv__to");
+        to.append(make("dt", "", "Bill to"));
+        const toBody = make("dd");
+        toBody.append(make("address", "", ""));
+        const address = toBody.firstChild;
+        address.append(make("span", "wt-inv__org", data.to.name), ...data.to.lines.flatMap((line) => [make("br"), document.createTextNode(line)]));
+        to.append(toBody);
+        meta.append(to);
+        [["Issued", data.issued && this.day(data.issued)], ["Due", data.due && this.day(data.due)], ["Reference", data.reference]].forEach(([label, value]) => {
+          if (!value && label !== "Issued" && label !== "Due") return;
+          const cell = make("div");
+          cell.append(make("dt", "", label), make("dd", "", value || "Not set"));
+          meta.append(cell);
+        });
+
+        const table = make("table", "wt-inv__items");
+        table.setAttribute("role", "table");
+        table.append(make("caption", "wt-inv__sr", "Items" + (data.number ? " on invoice " + data.number : "")));
+        const headRow = make("tr");
+        headRow.setAttribute("role", "row");
+        ["Description", "Qty", "Unit price", "VAT rate", "Amount"].forEach((label) => {
+          const th = make("th", "", label);
+          th.scope = "col";
+          th.setAttribute("role", "columnheader");
+          headRow.append(th);
+        });
+        const thead = make("thead");
+        thead.setAttribute("role", "rowgroup");
+        thead.append(headRow);
+        const tbody = make("tbody");
+        tbody.setAttribute("role", "rowgroup");
+        sums.lines.forEach((line) => {
+          const tr = make("tr");
+          tr.setAttribute("role", "row");
+          const description = make("td");
+          description.setAttribute("role", "cell");
+          description.append(line.description);
+          if (line.detail) description.append(make("span", "wt-inv__detail", line.detail));
+          const cells = [["Qty", this.number.format(line.qty)], ["Each", this.fmt(pence(line.unit))], ["VAT", line.vat + "%"], ["Amount", this.fmt(line.netP)]];
+          tr.append(description);
+          cells.forEach(([label, text]) => {
+            const td = make("td", "", text);
+            td.dataset.label = label;
+            td.setAttribute("role", "cell");
+            tr.append(td);
+          });
+          tbody.append(tr);
+        });
+        table.append(thead, tbody);
+
+        const totals = make("table", "wt-inv__totals");
+        totals.append(make("caption", "wt-inv__sr", "Totals"));
+        const row = (label, value, className, scope) => {
+          const tr = make("tr", className);
+          const th = make("th", "", label);
+          th.scope = scope || "row";
+          tr.append(th, make("td", "", value));
+          totals.append(tr);
+        };
+        row("Subtotal, before VAT", this.fmt(sums.subtotalP));
+        sums.groups.forEach((group) => row(group.rate ? "VAT at " + group.rate + "%" : "VAT at 0%, zero-rated", this.fmt(group.vatP)));
+        row("Total", this.fmt(sums.totalP), "wt-inv__total");
+        sums.payments.forEach((payment) => row(payment.label + ", " + this.day(payment.date), this.fmt(-payment.amountP)));
+        row(sums.balanceP > 0 ? "Balance due" : "Balance", this.fmt(sums.balanceP), "wt-inv__due");
+
+        const foot = make("div", "wt-inv__foot");
+        const pay = make("section");
+        if (sums.balanceP > 0 && data.bank) {
+          pay.append(make("h3", "", "How to pay"));
+          const bank = make("dl", "wt-inv__bank");
+          [["Account name", data.bank.name], ["Sort code", data.bank.sort], ["Account number", data.bank.account], ["Reference", data.number || "Invoice number"]].forEach(([label, value]) => bank.append(make("dt", "", label), make("dd", "", value)));
+          pay.append(bank);
+        } else {
+          pay.append(make("h3", "", "Payment"), make("p", "", sums.balanceP > 0 ? "No payment details yet." : "Nothing more to pay."));
+        }
+        const terms = make("section");
+        terms.append(make("h3", "", "Terms"), make("p", "wt-inv__terms", data.terms || ""));
+        foot.append(pay, terms);
+
+        const actions = make("div", "wt-inv__actions");
+        const print = make("button", "wt-inv__print");
+        print.type = "button";
+        print.append(icon(PRINTER), "Print or save as PDF");
+        print.addEventListener("click", () => this.print());
+        actions.append(print);
+
+        this.root.setAttribute("aria-labelledby", uid + "-title");
+        this.root.replaceChildren(head, meta, table, totals, foot, actions);
+      }
+
+      /** Print only this invoice: a copy goes into a wrapper the print stylesheet shows while it hides everything else. */
+      beginPrint() {
+        this.endPrint();
+        const wrapper = make("div", "wt-inv-print-root");
+        const copy = this.root.cloneNode(true);
+        copy.removeAttribute("id");
+        copy.removeAttribute("aria-labelledby");
+        copy.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+        wrapper.append(copy);
+        document.body.append(wrapper);
+        document.documentElement.setAttribute("data-wt-printing", "");
+        this.printRoot = wrapper;
+      }
+
+      endPrint() {
+        if (this.printRoot) this.printRoot.remove();
+        this.printRoot = null;
+        document.documentElement.removeAttribute("data-wt-printing");
+      }
+
+      print() {
+        this.beginPrint();
+        addEventListener("afterprint", () => this.endPrint(), { once: true });
+        window.print();
+      }
+    }
+
+    document.querySelectorAll("[data-wt-inv]").forEach((root) => {
+      const source = root.dataset.source && document.querySelector(root.dataset.source);
+      try {
+        new Invoice(root, JSON.parse(source.textContent));
+      } catch (error) {
+        console.error("wt-inv: could not read the invoice data", error);
+      }
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>

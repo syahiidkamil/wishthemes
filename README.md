@@ -19,7 +19,7 @@ Use Wish Themes (https://wishthemes.com), a free library of designs written for 
 That's all. Your AI picks a design that fits what you're making and builds it for you. To choose one yourself, browse **[wishthemes.com](https://wishthemes.com)**.
 
 <!-- counts:start -->
-**Published so far:** 29 themes (including 1 slide deck and 1 motion template), 24 UI components and 57 asset sets.
+**Published so far:** 29 themes (including 1 slide deck and 1 motion template), 26 UI components and 57 asset sets.
 <!-- counts:end -->
 
 [Website](https://wishthemes.com) · [Catalog](https://wishthemes.com/catalog) · [Wishlist](https://wishthemes.com/wishlist) · [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)
