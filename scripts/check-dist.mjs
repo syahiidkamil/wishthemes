@@ -782,7 +782,8 @@ test("every What's inside names parts its index.html has, and its card says the 
     const card = readFileSync(distPathFor(theme.markdown), "utf8");
     const section = cardInside(card);
     if (!inside) {
-      if (section) problems.push(`${theme.slug}: the card has What is inside, the page does not`);
+      // `inside` is required in the schema, so a page without the section is a rendering fault.
+      problems.push(`${theme.slug}: the page has no What's inside section`);
       continue;
     }
     written++;
@@ -798,7 +799,7 @@ test("every What's inside names parts its index.html has, and its card says the 
     }
   }
   t.diagnostic(`${written} of ${r.themes.length} themes have What's inside`);
-  assert.ok(written > 0, "no theme page has a What's inside section");
+  assert.equal(written, r.themes.length, "every theme page has a What's inside section");
   assert.deepEqual(problems, [], "What's inside problems");
 });
 
