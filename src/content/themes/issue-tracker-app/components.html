@@ -1,0 +1,3426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components: Shunt issue tracker</title>
+  <meta name="description" content="The parts of the Shunt issue tracker at Przesiadka, each in the state it is used in: the cycle strip, status track and priority signal, list rows, menus, detail, board cards, timeline, workload, the New issue dialog and the phone layout.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reddit+Sans:wght@400;500;600;700&family=Reddit+Mono:wght@400;500&display=swap">
+  <style>
+/* Shunt's own stylesheet, copied from index.html so every specimen below renders exactly as it does there. */
+
+    :root {
+      /* Colours: no brand hue, no accent token */
+      --ground: #FFFFFF;
+      --on-ground: #1A1D21;
+      --sidebar: #F4F5F7;
+      --on-sidebar: #1A1D21;
+      --hover: #F7F8F9;
+      --selected: #EEF0F3;
+      --on-selected: #1A1D21;
+      --ink: #1A1D21;
+      --ink-2: #40464F;
+      --ink-3: #5E6570;
+      --on-ink: #FFFFFF;
+      --line: #E4E6EA;
+      --line-strong: #80858D;
+      --link: #0B6BCB;
+      --avatar: #E4E6EA;
+      --on-avatar: #40464F;
+      --track-empty: #D5D8DD;
+      --status-done: #1A7F43;
+      --status-todo: #5E6570;
+      --risk: #C22A26;
+      --risk-tint: #FBEAEA;
+      --on-risk-tint: #C22A26;
+      --blocked: #8F5A00;
+      --blocked-tint: #FAF0DC;
+      --on-blocked-tint: #8F5A00;
+      --scrim: rgba(26, 29, 33, 0.30);
+
+      /* Type */
+      --font-sans: 'Reddit Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'Reddit Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+      /* Shape */
+      --radius-xs: 4px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-round: 999px;
+
+      /* Space (4px grid) */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+
+      /* Layout */
+      --sidebar-w: 216px;
+      --sidebar-rail: 56px;
+      --header-h: 52px;
+      --strip-h: 76px;
+      --detail-w: 520px;
+      --detail-w-mid: 420px;
+      --list-min: 440px;
+      --row-h: 40px;
+      --group-h: 32px;
+
+      /* Elevation (floating layers only) */
+      --shadow-float: 0 1px 2px rgba(26, 29, 33, 0.08), 0 8px 24px -8px rgba(26, 29, 33, 0.24);
+
+      /* Motion */
+      --dur-fast: 120ms;
+      --dur-move: 160ms;
+      --dur-chart: 200ms;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 20px;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    a {
+      color: var(--link);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: var(--space-3);
+      top: -48px;
+      z-index: 100;
+      background: var(--ink);
+      color: var(--on-ink);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .skip-link:focus {
+      top: var(--space-3);
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App shell */
+    .app-shell {
+      display: flex;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--ground);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex: 0 0 var(--sidebar-w);
+      background: var(--sidebar);
+      color: var(--on-sidebar);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow-y: auto;
+      user-select: none;
+    }
+
+    .sidebar-brand {
+      padding: var(--space-3) var(--space-3) var(--space-3);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .wordmark {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      height: 24px;
+    }
+
+    .wordmark-name {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 20px;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .workspace-meta {
+      margin-top: var(--space-2);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .workspace-name {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+      color: var(--ink);
+    }
+
+    .workspace-line {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+    }
+
+    .sidebar-nav {
+      padding: var(--space-3) var(--space-2);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1 1 auto;
+      overflow-y: auto;
+    }
+
+    .nav-section-label {
+      margin: var(--space-4) 0 var(--space-1);
+      padding: 0 var(--space-2);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      color: var(--ink-3);
+    }
+
+    .nav-item {
+      height: 36px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: 0 var(--space-2);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      color: var(--ink-2);
+      text-align: left;
+      transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    }
+
+    .nav-item:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .nav-item.is-active {
+      background: var(--selected);
+      color: var(--on-selected);
+      font-weight: 600;
+    }
+
+    .nav-icon {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-3);
+    }
+
+    .nav-item.is-active .nav-icon {
+      color: var(--ink);
+    }
+
+    .nav-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-count {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      flex: 0 0 auto;
+    }
+
+    .nav-item.is-active .nav-count {
+      color: var(--ink-2);
+    }
+
+    .team-key-dot {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--ink-3);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xs);
+    }
+
+    .nav-item.is-active .team-key-dot {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--line);
+      padding: var(--space-3);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex: 0 0 auto;
+    }
+
+    .user-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-role {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+    }
+
+    /* Avatars */
+    .avatar {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      border-radius: var(--radius-round);
+      background: var(--avatar);
+      color: var(--on-avatar);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.01em;
+      user-select: none;
+    }
+
+    .avatar-me {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 10px;
+    }
+
+    .avatar-unassigned {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      border-radius: var(--radius-round);
+      border: 1px dashed var(--line-strong);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main column */
+    .main-col {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ground);
+    }
+
+    /* Header */
+    .app-header {
+      height: var(--header-h);
+      flex: 0 0 var(--header-h);
+      background: var(--ground);
+      border-bottom: 1px solid var(--line);
+      padding: 0 var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-5);
+      min-width: 0;
+      height: 100%;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      flex: 0 0 auto;
+    }
+
+    .view-title {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 22px;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .tab-bar {
+      display: flex;
+      align-items: stretch;
+      gap: var(--space-1);
+      height: 100%;
+    }
+
+    .tab-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 var(--space-3);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      color: var(--ink-2);
+      white-space: nowrap;
+      transition: color var(--dur-fast) var(--ease);
+    }
+
+    .tab-btn:hover {
+      color: var(--ink);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      left: var(--space-2);
+      right: var(--space-2);
+      bottom: 0;
+      height: 2px;
+      background: var(--ink);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex: 0 0 auto;
+    }
+
+    .btn-control {
+      height: 32px;
+      padding: 0 var(--space-3);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--ground);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      white-space: nowrap;
+      transition: background-color var(--dur-fast) var(--ease);
+    }
+
+    .btn-control:hover {
+      background: var(--hover);
+    }
+
+    .btn-primary {
+      height: 32px;
+      padding: 0 var(--space-3);
+      border-radius: var(--radius-sm);
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      white-space: nowrap;
+      transition: opacity var(--dur-fast) var(--ease);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-2);
+      transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+    }
+
+    .btn-icon:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    /* Cycle strip */
+    .cycle-strip {
+      min-height: var(--strip-h);
+      flex: 0 0 auto;
+      background: var(--ground);
+      border-bottom: 1px solid var(--line);
+      padding: var(--space-2) var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    .strip-cell {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      padding: 0 var(--space-4);
+      position: relative;
+      min-width: 0;
+    }
+
+    .strip-cell:first-child {
+      padding-left: 0;
+    }
+
+    .strip-cell:last-child {
+      padding-right: 0;
+    }
+
+    .strip-cell + .strip-cell {
+      border-left: 1px solid var(--line);
+    }
+
+    .strip-cycle-cell {
+      flex: 0 0 auto;
+    }
+
+    .strip-cycle-top {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+
+    .strip-cycle-name {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 20px;
+      color: var(--ink);
+    }
+
+    .strip-team-badge {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      color: var(--ink-2);
+      background: var(--sidebar);
+      padding: 1px 6px;
+      border-radius: var(--radius-xs);
+    }
+
+    .strip-team-badge[hidden] {
+      display: none;
+    }
+
+    .strip-dates {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .strip-label {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      color: var(--ink-3);
+    }
+
+    .day-ticks {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+      height: 18px;
+    }
+
+    .day-tick {
+      width: 6px;
+      height: 14px;
+      border-radius: 1.5px;
+      background: var(--line);
+      flex: 0 0 6px;
+    }
+
+    .day-tick.is-past {
+      background: var(--ink);
+    }
+
+    .day-tick.is-today {
+      background: var(--ink);
+      margin: 0 2px;
+      box-shadow: 0 0 0 1.5px var(--ground), 0 0 0 3px var(--ink);
+    }
+
+    .strip-figure {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 22px;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Each figure cell reads as a phrase: word, number, unit ("Done 57 of 101 pts") */
+    .strip-line {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .strip-word {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      color: var(--ink-2);
+    }
+
+    .strip-of {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .strip-added-inline {
+      display: none;
+    }
+
+    .strip-sub {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .strip-risk-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 2px 8px;
+      margin-left: -8px;
+      border-radius: var(--radius-xs);
+      border: 1px solid transparent;
+      transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+    }
+
+    .strip-risk-btn:hover {
+      background: var(--risk-tint);
+    }
+
+    .strip-risk-btn[aria-pressed="true"] {
+      background: var(--risk-tint);
+      border-color: var(--risk);
+    }
+
+    .strip-risk-count {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 22px;
+      font-variant-numeric: tabular-nums;
+      color: var(--risk);
+    }
+
+    .strip-risk-count.is-zero {
+      color: var(--ink);
+    }
+
+    .strip-burnup-cell {
+      flex: 0 0 auto;
+      gap: 2px;
+    }
+
+    .burnup-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .burnup-readout {
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .burnup-svg {
+      display: block;
+      width: 220px;
+      height: 52px;
+      overflow: visible;
+    }
+
+    .burnup-dot-last {
+      transition: cy var(--dur-chart) var(--ease);
+    }
+
+    .burnup-hit {
+      cursor: pointer;
+    }
+
+    .burnup-hit:focus {
+      outline: none;
+    }
+
+    .burnup-hit:focus-visible .burnup-focus-ring {
+      stroke: var(--ink);
+      stroke-width: 1.5;
+      opacity: 1;
+    }
+
+    /* Main workspace body */
+    .workspace-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tab-panel {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    /* List pane */
+    .list-pane {
+      flex: 1 1 auto;
+      min-width: var(--list-min);
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--ground);
+      overflow: hidden;
+    }
+
+    .filter-banner {
+      height: 36px;
+      flex: 0 0 36px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--line);
+      padding: 0 var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .filter-banner[hidden] {
+      display: none;
+    }
+
+    .filter-banner-text {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .filter-clear-btn {
+      color: var(--link);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 2px 4px;
+      border-radius: var(--radius-xs);
+    }
+
+    .filter-clear-btn:hover {
+      text-decoration: underline;
+    }
+
+    .list-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .issue-group {
+      display: block;
+    }
+
+    .group-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      height: var(--group-h);
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--line);
+      padding: 0 var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .group-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      height: 100%;
+      padding: 0 var(--space-1) 0 0;
+      color: var(--ink);
+    }
+
+    .group-chevron {
+      width: 14px;
+      height: 14px;
+      color: var(--ink-3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--dur-fast) var(--ease);
+    }
+
+    .group-toggle[aria-expanded="false"] .group-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .group-name {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+      color: var(--ink);
+    }
+
+    .group-count {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      margin-left: 2px;
+    }
+
+    .group-points {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .group-rows[hidden] {
+      display: none;
+    }
+
+    /* Issue row */
+    .issue-row {
+      position: relative;
+      height: var(--row-h);
+      padding: 0 var(--space-4);
+      border-bottom: 1px solid var(--line);
+      background: var(--ground);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease);
+    }
+
+    .issue-row:hover {
+      background: var(--hover);
+    }
+
+    .issue-row.is-selected {
+      background: var(--selected);
+    }
+
+    .issue-row.is-selected::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--link);
+    }
+
+    .issue-row.is-moved {
+      animation: rowFadeIn var(--dur-move) var(--ease);
+    }
+
+    @keyframes rowFadeIn {
+      from { opacity: 0.25; }
+      to { opacity: 1; }
+    }
+
+    .row-status-btn {
+      width: 24px;
+      height: 24px;
+      margin-left: -4px;
+      flex: 0 0 24px;
+      border-radius: var(--radius-xs);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .row-status-btn:hover {
+      background: rgba(26, 29, 33, 0.06);
+    }
+
+    .row-id {
+      width: 72px;
+      flex: 0 0 72px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 16px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .row-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .row-title {
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .row-parent-hint {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .row-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex: 0 0 auto;
+      margin-left: var(--space-2);
+    }
+
+    /* Chips & tags */
+    .chip-risk {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: var(--radius-xs);
+      background: var(--risk-tint);
+      color: var(--on-risk-tint);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      white-space: nowrap;
+    }
+
+    .chip-blocked {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: var(--radius-xs);
+      background: var(--blocked-tint);
+      color: var(--on-blocked-tint);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      white-space: nowrap;
+    }
+
+    .chip-carried {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: var(--radius-xs);
+      background: var(--sidebar);
+      color: var(--ink-3);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      white-space: nowrap;
+    }
+
+    .row-blocks-note {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .sub-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .sub-bar {
+      width: 24px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--line);
+      overflow: hidden;
+      display: inline-block;
+    }
+
+    .sub-bar-fill {
+      display: block;
+      height: 100%;
+      background: var(--ink);
+    }
+
+    /* Priority: a railway signal post with two lamps; Urgent lights both, High the top one */
+    .priority-slot {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .signal {
+      display: block;
+      flex: 0 0 auto;
+    }
+
+    .points-box {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xs);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      background: var(--ground);
+    }
+
+    .parent-estimate-note {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .btn-add-cycle {
+      height: 26px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--ground);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .btn-add-cycle:hover {
+      background: var(--ink);
+      color: var(--on-ink);
+      border-color: var(--ink);
+    }
+
+    .empty-list {
+      padding: var(--space-6) var(--space-4);
+      font-size: 14px;
+      color: var(--ink-3);
+    }
+
+    /* Detail pane */
+    .detail-scrim {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: var(--scrim);
+    }
+
+    .detail-scrim.is-open {
+      display: block;
+    }
+
+    .detail-pane {
+      width: var(--detail-w);
+      flex: 0 0 var(--detail-w);
+      background: var(--ground);
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      z-index: 30;
+    }
+
+    .detail-pane.is-closed {
+      display: none;
+    }
+
+    .detail-pane.is-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      height: 100dvh;
+      box-shadow: var(--shadow-float);
+    }
+
+    .detail-header {
+      height: 44px;
+      flex: 0 0 44px;
+      border-bottom: 1px solid var(--line);
+      padding: 0 var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .detail-crumb-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .detail-back-btn {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      padding: 4px 6px;
+      margin-left: -6px;
+      border-radius: var(--radius-xs);
+    }
+
+    .detail-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .detail-crumb {
+      font-size: 12px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .detail-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex: 0 0 auto;
+    }
+
+    .detail-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: var(--space-5) var(--space-6) var(--space-6);
+    }
+
+    .detail-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 28px;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .detail-status-row {
+      margin-top: var(--space-3);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+
+    .status-trigger {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--ground);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .status-trigger:hover {
+      background: var(--hover);
+    }
+
+    .detail-risk-banner {
+      margin-top: var(--space-3);
+      padding: 10px var(--space-3);
+      border-radius: var(--radius-sm);
+      background: var(--risk-tint);
+      color: var(--on-risk-tint);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+    }
+
+    .detail-risk-banner[hidden] {
+      display: none;
+    }
+
+    .inline-issue-link {
+      color: var(--link);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .detail-section {
+      margin-top: var(--space-5);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--line);
+    }
+
+    .detail-section-title {
+      margin: 0 0 var(--space-3);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 18px;
+      color: var(--ink-2);
+    }
+
+    /* Properties grid */
+    .props-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3) var(--space-4);
+    }
+
+    .prop-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .prop-item-full {
+      grid-column: 1 / -1;
+    }
+
+    .prop-key {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      color: var(--ink-3);
+    }
+
+    .prop-val {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .prop-val-muted {
+      color: var(--ink-3);
+    }
+
+    .assignee-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 8px 0 4px;
+      margin-left: -4px;
+      border-radius: var(--radius-xs);
+      font-size: 13px;
+      color: var(--ink);
+      max-width: 100%;
+    }
+
+    .assignee-trigger:hover {
+      background: var(--hover);
+    }
+
+    .branch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .branch-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--ink-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .copy-btn {
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xs);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .copy-btn:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .detail-description {
+      margin: 0;
+      font-size: 14px;
+      line-height: 22px;
+      color: var(--ink);
+    }
+
+    .detail-muted {
+      margin: 0;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--ink-3);
+    }
+
+    /* Sub-issues & relations inside detail */
+    .sub-progress-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-bottom: var(--space-2);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub-progress-track {
+      width: 64px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .sub-progress-fill {
+      display: block;
+      height: 100%;
+      background: var(--ink);
+    }
+
+    .mini-issue-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .mini-issue-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: 8px 10px;
+      background: var(--ground);
+      text-align: left;
+      width: 100%;
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .mini-issue-row + .mini-issue-row {
+      border-top: 1px solid var(--line);
+    }
+
+    .mini-issue-row:hover {
+      background: var(--hover);
+    }
+
+    .mini-issue-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--link);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .mini-issue-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    .mini-issue-status {
+      font-size: 12px;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .relation-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .relation-group + .relation-group {
+      margin-top: var(--space-3);
+    }
+
+    .relation-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    .sc-line {
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--ink-2);
+      margin: 0;
+    }
+
+    /* Activity */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .activity-event {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-2);
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--ink-2);
+    }
+
+    .activity-event-main {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .activity-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: var(--radius-round);
+      background: var(--line-strong);
+      flex: 0 0 6px;
+    }
+
+    .activity-time {
+      font-size: 12px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .comment-card {
+      padding: var(--space-3);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--ground);
+    }
+
+    .comment-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-bottom: 6px;
+    }
+
+    .comment-author {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .comment-body {
+      margin: 0;
+      font-size: 14px;
+      line-height: 22px;
+      color: var(--ink);
+    }
+
+    .comment-composer {
+      margin-top: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .comment-input {
+      width: 100%;
+      min-height: 72px;
+      padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--ground);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 20px;
+      resize: vertical;
+    }
+
+    .comment-input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .comment-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-comment {
+      height: 30px;
+      padding: 0 var(--space-3);
+      border-radius: var(--radius-sm);
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .btn-comment:disabled {
+      background: var(--sidebar);
+      color: var(--ink-3);
+      border: 1px solid var(--line);
+      cursor: not-allowed;
+    }
+
+    /* Board tab */
+    .board-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--ground);
+    }
+
+    .board-columns {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-3);
+      padding: var(--space-4);
+      overflow: hidden;
+    }
+
+    .board-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--sidebar);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .board-col-head {
+      height: 38px;
+      flex: 0 0 38px;
+      padding: 0 var(--space-3);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .board-col-title {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .board-col-stats {
+      font-size: 12px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .board-col-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: var(--space-2);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .board-card {
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: var(--space-3);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+    }
+
+    .board-card:hover {
+      border-color: var(--line-strong);
+    }
+
+    .board-card.is-selected {
+      background: var(--selected);
+      border-color: var(--line-strong);
+    }
+
+    .board-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    .board-card-id-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .board-card-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .board-move-btn {
+      height: 22px;
+      padding: 0 6px;
+      border-radius: var(--radius-xs);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+      border: 1px solid transparent;
+    }
+
+    .tab-bar[hidden] {
+      display: none;
+    }
+
+    /* With a mouse the card drags, so Move is a quiet second path: it appears on hover and on focus,
+       stays in the tab order, and stays shown while its menu is open. Touch keeps it visible. */
+    @media (hover: hover) {
+      .board-move-btn {
+        opacity: 0;
+      }
+
+      .board-card:hover .board-move-btn,
+      .board-card:focus-within .board-move-btn,
+      .board-move-btn[aria-expanded="true"] {
+        opacity: 1;
+      }
+    }
+
+    .board-move-btn:hover {
+      background: var(--hover);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+
+    .board-card-title {
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .board-card-tags {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .board-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      margin-top: 2px;
+    }
+
+    /* Timeline tab */
+    .timeline-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--ground);
+    }
+
+    .timeline-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
+    }
+
+    .timeline-grid {
+      min-width: 960px;
+      width: 100%;
+    }
+
+    .timeline-head {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      display: flex;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--line);
+      height: 36px;
+    }
+
+    .timeline-sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      width: 220px;
+      flex: 0 0 220px;
+      background: var(--ground);
+      border-right: 1px solid var(--line);
+      padding: 0 var(--space-3);
+      display: flex;
+      align-items: center;
+    }
+
+    .timeline-head .timeline-sticky-col {
+      background: var(--sidebar);
+      z-index: 5;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .timeline-weeks {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(11, minmax(0, 1fr));
+      position: relative;
+    }
+
+    .timeline-week-cell {
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+      border-left: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .timeline-week-cell:first-child {
+      border-left: 0;
+    }
+
+    .timeline-body {
+      position: relative;
+    }
+
+    .timeline-row-group {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .timeline-project-row {
+      display: flex;
+      min-height: 56px;
+      position: relative;
+      background: var(--ground);
+    }
+
+    .timeline-project-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      width: 100%;
+      height: 100%;
+      text-align: left;
+      padding: var(--space-2) 0;
+    }
+
+    .timeline-proj-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .timeline-proj-name {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 18px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .timeline-proj-sub {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-track {
+      flex: 1 1 auto;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .timeline-gridlines {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(11, minmax(0, 1fr));
+      pointer-events: none;
+    }
+
+    .timeline-gridline {
+      border-left: 1px solid var(--line);
+    }
+
+    .timeline-gridline:first-child {
+      border-left: 0;
+    }
+
+    .timeline-cycle-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--sidebar);
+      pointer-events: none;
+    }
+
+    .timeline-cycle-label {
+      position: absolute;
+      top: 2px;
+      left: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .timeline-today-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--ink);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .timeline-today-tag {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--on-ink);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 16px;
+      padding: 1px 6px;
+      border-radius: var(--radius-xs);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-bar-wrap {
+      position: absolute;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .timeline-bar {
+      width: 100%;
+      height: 22px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-xs);
+      background: var(--ground);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .timeline-bar-fill {
+      height: 100%;
+      background: var(--ink);
+    }
+
+    .timeline-bar-label {
+      position: absolute;
+      left: calc(100% + 8px);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-bar-label-inside {
+      left: auto;
+      right: 8px;
+      z-index: 1;
+    }
+
+    .timeline-children {
+      background: var(--ground);
+      border-top: 1px solid var(--line);
+    }
+
+    .timeline-children[hidden] {
+      display: none;
+    }
+
+    .timeline-issue-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      height: 36px;
+      padding: 0 var(--space-4) 0 40px;
+      border-top: 1px solid var(--line);
+      width: 100%;
+      text-align: left;
+    }
+
+    .timeline-issue-row:first-child {
+      border-top: 0;
+    }
+
+    .timeline-issue-row:hover {
+      background: var(--hover);
+    }
+
+    /* Workload tab */
+    .workload-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--ground);
+    }
+
+    .workload-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: var(--space-4) var(--space-6) var(--space-6);
+    }
+
+    .workload-inner {
+      max-width: 1080px;
+    }
+
+    .workload-legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      padding-bottom: var(--space-3);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: var(--space-2);
+    }
+
+    .workload-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-4);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .workload-cap-note {
+      font-size: 12px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .workload-table-head {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) 184px;
+      gap: var(--space-4);
+      align-items: center;
+      height: 30px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .workload-head-bar {
+      position: relative;
+      height: 100%;
+    }
+
+    .workload-cap-header-tag {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .workload-team-head {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      padding: 0 var(--space-2);
+      margin-top: var(--space-2);
+      background: var(--sidebar);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .workload-row {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) 184px;
+      gap: var(--space-4);
+      align-items: center;
+      min-height: 48px;
+      padding: 6px var(--space-2);
+      border-bottom: 1px solid var(--line);
+      width: 100%;
+      text-align: left;
+      transition: background-color var(--dur-fast) var(--ease);
+    }
+
+    .workload-row:hover {
+      background: var(--hover);
+    }
+
+    .workload-person {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+
+    .workload-person-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .workload-person-name {
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 18px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .workload-person-done {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .workload-bar-area {
+      position: relative;
+      height: 28px;
+      display: flex;
+      align-items: center;
+    }
+
+    .workload-cap-line {
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      width: 1px;
+      background: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .workload-bar {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 16px;
+      width: 100%;
+    }
+
+    .workload-seg {
+      height: 100%;
+      border-radius: 2px;
+      min-width: 3px;
+    }
+
+    .workload-seg-progress {
+      background: var(--ink);
+    }
+
+    /* Three treatments that stay apart in grey: solid ink, mid grey, outline only */
+    .workload-seg-review {
+      background: var(--line-strong);
+    }
+
+    .workload-seg-todo {
+      background: var(--ground);
+      box-shadow: inset 0 0 0 1px var(--status-todo);
+    }
+
+    .workload-swatch {
+      display: inline-block;
+      width: 16px;
+      height: 10px;
+      border-radius: 2px;
+      flex: 0 0 auto;
+    }
+
+    .workload-figures {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .workload-footer {
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Popover menus */
+    .popover-menu {
+      position: fixed;
+      z-index: 60;
+      width: 240px;
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      padding: var(--space-1);
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+    }
+
+    .popover-menu[hidden] {
+      display: none;
+    }
+
+    .popover-head {
+      padding: 6px 10px 4px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    .popover-item {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: var(--radius-xs);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      text-align: left;
+    }
+
+    .popover-item:hover:not(:disabled) {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .popover-item.is-current {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .popover-item:disabled {
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .popover-item-left {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .popover-item-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .key-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .popover-note {
+      margin-top: var(--space-1);
+      padding: 6px 10px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: var(--space-5);
+      transform: translateX(-50%);
+      z-index: 70;
+      background: var(--ink);
+      color: var(--on-ink);
+      padding: 10px var(--space-4);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      font-size: 13px;
+      line-height: 18px;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast[hidden] {
+      display: none;
+    }
+
+    .toast-undo {
+      color: var(--on-ink);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      padding: 2px 4px;
+      border-radius: var(--radius-xs);
+    }
+
+    .toast-undo:focus-visible {
+      outline: 2px solid var(--on-ink);
+      outline-offset: 2px;
+    }
+
+    /* Dialog shell (present, inert in round 1) */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: var(--scrim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+    }
+
+    .dialog-backdrop[hidden] {
+      display: none;
+    }
+
+    .dialog-panel {
+      width: 100%;
+      max-width: 480px;
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      padding: var(--space-5);
+    }
+
+    .dialog-title {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      color: var(--ink);
+      margin-bottom: var(--space-4);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: var(--space-3);
+      min-width: 0;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      color: var(--ink-2);
+    }
+
+    .field-input {
+      height: 36px;
+      width: 100%;
+      padding: 0 var(--space-3);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--ground);
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .field-input[aria-invalid="true"] {
+      border-color: var(--risk);
+    }
+
+    .field-error {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--risk);
+    }
+
+    .field-error[hidden] {
+      display: none;
+    }
+
+    .field-hint {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--ink-3);
+      margin-bottom: var(--space-4);
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--space-2);
+    }
+
+    /* Board drag: the lifted card follows the pointer, its slot stays as a placeholder */
+    .board-card.is-placeholder {
+      background: var(--sidebar);
+      border-style: dashed;
+    }
+
+    .board-card.is-placeholder > * {
+      visibility: hidden;
+    }
+
+    .board-card.is-ghost {
+      position: fixed;
+      z-index: 95;
+      pointer-events: none;
+      box-shadow: var(--shadow-float);
+      transform: rotate(1deg);
+    }
+
+    .board-col.is-drop-target {
+      outline: 2px dashed var(--ink);
+      outline-offset: -2px;
+    }
+
+    .board-card.is-locked {
+      cursor: default;
+    }
+
+    .nav-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      background: var(--scrim);
+    }
+
+    .nav-scrim[hidden] {
+      display: none;
+    }
+
+    /* Responsive: 1100 to 1279 (rail sidebar + 420px docked detail) */
+    @media (max-width: 1279px) {
+      .sidebar {
+        width: var(--sidebar-rail);
+        flex-basis: var(--sidebar-rail);
+      }
+
+      .sidebar-brand {
+        padding: var(--space-3) 0;
+        display: flex;
+        justify-content: center;
+      }
+
+      .wordmark-name,
+      .workspace-meta,
+      .nav-label,
+      .nav-count,
+      .nav-section-label,
+      .user-meta {
+        display: none;
+      }
+
+      .sidebar-nav {
+        padding: var(--space-3) var(--space-2);
+        align-items: center;
+      }
+
+      .nav-item {
+        width: 36px;
+        justify-content: center;
+        padding: 0;
+      }
+
+      .sidebar-footer {
+        justify-content: center;
+        padding: var(--space-3) 0;
+      }
+
+      .detail-pane {
+        width: var(--detail-w-mid);
+        flex-basis: var(--detail-w-mid);
+      }
+
+      .strip-cell {
+        padding: 0 var(--space-3);
+      }
+    }
+
+    /* Responsive: 900 to 1099 (1024 included: rail stays, detail is overlay sheet, 160px burn-up) */
+    @media (max-width: 1099px) {
+      .detail-pane {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        height: 100dvh;
+        width: var(--detail-w-mid);
+        box-shadow: var(--shadow-float);
+      }
+
+      .cycle-strip {
+        padding: var(--space-2) var(--space-3);
+      }
+
+      .strip-cell {
+        padding: 0 var(--space-2);
+      }
+
+      .strip-dates {
+        font-size: 11px;
+        white-space: normal;
+        max-width: 120px;
+      }
+
+      .strip-sub {
+        font-size: 11px;
+      }
+
+      .burnup-svg {
+        width: 160px;
+        height: 48px;
+      }
+
+      .burnup-readout {
+        display: none;
+      }
+
+      .strip-figure {
+        font-size: 16px;
+        line-height: 20px;
+      }
+
+      .strip-risk-count {
+        font-size: 16px;
+        line-height: 20px;
+      }
+
+      .board-columns {
+        gap: var(--space-2);
+        padding: var(--space-3);
+      }
+    }
+
+    /* Responsive: under 900px (zero overflow baseline; full phone polish in later round) */
+    @media (max-width: 899px) {
+      .sidebar {
+        display: none;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      /* The sidebar returns as a sheet from the left, full labels, 48px rows */
+      .sidebar.is-sheet-open {
+        display: flex;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 90;
+        width: min(300px, 86vw);
+        box-shadow: var(--shadow-float);
+      }
+
+      .sidebar.is-sheet-open .wordmark-name,
+      .sidebar.is-sheet-open .workspace-meta,
+      .sidebar.is-sheet-open .nav-label,
+      .sidebar.is-sheet-open .nav-count,
+      .sidebar.is-sheet-open .nav-section-label,
+      .sidebar.is-sheet-open .user-meta {
+        display: revert;
+      }
+
+      .sidebar.is-sheet-open .nav-item {
+        width: 100%;
+        height: 48px;
+        justify-content: flex-start;
+        padding: 0 var(--space-3);
+      }
+
+      .sidebar.is-sheet-open .sidebar-nav {
+        align-items: stretch;
+      }
+
+      .field-input {
+        height: 48px;
+      }
+
+      .dialog-actions .btn-control,
+      .dialog-actions .btn-primary {
+        min-height: 48px;
+      }
+
+      .dialog-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+
+      /* Phone touch targets: 48px, keeping the drawn size where the glyph is smaller */
+      .mobile-menu-btn {
+        width: 48px;
+        height: 48px;
+      }
+
+      .tab-bar {
+        height: 48px;
+      }
+
+      .tab-bar [role="tab"] {
+        min-height: 48px;
+        min-width: 48px;
+      }
+
+      .btn-control,
+      .btn-primary,
+      .btn-add-cycle,
+      .filter-clear-btn,
+      .group-toggle,
+      .board-move-btn,
+      .assignee-trigger,
+      .btn-comment,
+      .toast-undo,
+      .popover-item,
+      .mini-issue-row,
+      .inline-issue-link,
+      .detail-status-btn {
+        min-height: 48px;
+        min-width: 48px;
+      }
+
+      .row-status-btn {
+        width: 48px;
+        height: 48px;
+        flex-basis: 48px;
+        margin: -12px -12px -12px -16px;
+      }
+
+      .btn-icon,
+      .detail-back-btn {
+        min-width: 48px;
+        min-height: 48px;
+      }
+
+      .burnup-hit {
+        pointer-events: none;
+      }
+
+      .dialog-panel {
+        max-width: none;
+        border-radius: var(--radius-md) var(--radius-md) 0 0;
+        max-height: 100dvh;
+        overflow-y: auto;
+      }
+
+      .app-header {
+        height: auto;
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        padding: var(--space-2) var(--space-3);
+        gap: var(--space-2);
+      }
+
+      .app-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: var(--space-2);
+        row-gap: 0;
+        padding-bottom: 0;
+      }
+
+      .header-left {
+        display: contents;
+      }
+
+      .view-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .mobile-menu-btn {
+        border: 0;
+        margin-left: -12px;
+      }
+
+      #team-filter-btn {
+        border-color: transparent;
+        padding: 0 var(--space-2);
+      }
+
+      #new-issue-btn {
+        width: 48px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      /* The words stay as the button's name for screen readers; the plus is what a thumb needs */
+      #new-issue-btn span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      #new-issue-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .tab-bar {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        height: 36px;
+        overflow-x: auto;
+        border-top: 1px solid var(--line);
+        margin-top: 2px;
+      }
+
+      .header-actions {
+        margin-left: 0;
+        gap: var(--space-1);
+      }
+
+      .cycle-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2) var(--space-3);
+        padding: var(--space-3);
+      }
+
+      .strip-cell,
+      .strip-cell + .strip-cell {
+        border-left: 0;
+        padding: 0;
+      }
+
+      /* 2 x 2: Day, Done, Left, At risk; the top bar already says "Cycle 24" and Added rides under Done */
+      .strip-cycle-cell,
+      .strip-added-cell {
+        display: none;
+      }
+
+      .strip-added-inline {
+        display: inline;
+      }
+
+      .strip-burnup-cell {
+        grid-column: 1 / -1;
+      }
+
+      .strip-sub {
+        white-space: normal;
+      }
+
+      .strip-risk-btn {
+        min-height: 48px;
+      }
+
+      .burnup-svg {
+        width: 100%;
+        height: 48px;
+      }
+
+      .list-pane {
+        min-width: 0;
+      }
+
+      .issue-row {
+        height: auto;
+        min-height: 56px;
+        padding: var(--space-2) var(--space-3);
+        flex-wrap: wrap;
+        gap: 4px var(--space-2);
+      }
+
+      .row-main {
+        flex-basis: 100%;
+        order: 3;
+      }
+
+      .row-title {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+
+      .row-meta {
+        margin-left: auto;
+      }
+
+      .detail-pane {
+        width: 100vw;
+        max-width: 100vw;
+      }
+
+      .detail-back-btn {
+        display: inline-flex;
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+
+      .detail-crumb {
+        display: none;
+      }
+
+      /* The blocker link is a 48px target, which makes the banner's line 48px tall:
+         centre the flag on that line instead of pinning it to the top */
+      .detail-risk-banner {
+        align-items: center;
+        padding: 0 var(--space-3);
+      }
+
+      .board-columns {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: var(--space-3);
+        padding: var(--space-3);
+      }
+
+      .board-col {
+        flex: 0 0 85vw;
+        scroll-snap-align: start;
+      }
+
+      .timeline-sticky-col {
+        width: 128px;
+        flex-basis: 128px;
+        padding: 0 var(--space-2);
+      }
+
+      /* 128px fits the project name on up to two lines once the lead's avatar steps aside */
+      .timeline-project-btn .avatar {
+        display: none;
+      }
+
+      .timeline-project-btn {
+        gap: 4px;
+      }
+
+      .timeline-proj-name {
+        white-space: normal;
+      }
+
+      /* An expanded project's issues stay put while the weeks scroll under them */
+      .timeline-children {
+        position: sticky;
+        left: 0;
+        width: 100vw;
+      }
+
+      .timeline-issue-row {
+        min-height: 48px;
+        padding: 0 var(--space-3) 0 var(--space-6);
+      }
+
+      .timeline-issue-row .mini-issue-status {
+        display: none;
+      }
+
+      .timeline-issue-row > svg {
+        flex: 0 0 auto;
+      }
+
+      .workload-scroll {
+        padding: var(--space-3);
+      }
+
+      .workload-table-head {
+        display: none;
+      }
+
+      .workload-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+      }
+
+      .workload-figures {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  
+  </style>
+  <style>
+    /* The sheet itself: the tracker locks to the window, a reference page scrolls */
+    html, body { height: auto; overflow: visible; }
+    body { background: var(--sidebar); }
+    .c-top { position: sticky; top: 0; z-index: 50; height: var(--header-h); display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-6); background: var(--ground); border-bottom: 1px solid var(--line); }
+    .c-top__name { font-weight: 700; font-size: 15px; letter-spacing: -0.015em; }
+    .c-top__sub { color: var(--ink-3); font-size: 13px; }
+    .c-top a { margin-left: auto; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; }
+    .c-top a:hover { background: var(--hover); }
+    .c-main { max-width: 1280px; margin: 0 auto; padding: 32px var(--space-6) 96px; }
+    .c-intro h1 { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; }
+    .c-intro p { margin-top: 8px; max-width: 72ch; color: var(--ink-2); line-height: 1.55; }
+    .c-intro a { color: var(--link); text-underline-offset: 3px; }
+    .c-toc { margin-top: 20px; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .c-toc a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--ground); color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; }
+    .c-toc a:hover { background: var(--hover); }
+    .c-sec { margin-top: 56px; scroll-margin-top: calc(var(--header-h) + 16px); }
+    .c-sec h2 { font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+    .c-what { margin-top: 6px; max-width: 76ch; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+    .c-row { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+    .c-spec { margin: 0; min-width: 0; max-width: 100%; }
+    .c-cap { margin-bottom: 8px; color: var(--ink-3); font-size: 12px; font-weight: 500; }
+    .c-panel { background: var(--ground); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+    .c-full { flex: 1 1 100%; }
+    .c-full .cycle-strip { overflow-x: auto; }
+    .c-list { width: 720px; max-width: 100%; }
+    .c-list .issue-row { cursor: default; }
+    .c-pane { width: 520px; max-width: 100%; padding: var(--space-5); }
+    .c-pane > * + * { margin-top: var(--space-4); }
+    .c-menu .popover-menu, .c-toast .toast { position: static; transform: none; }
+    .c-toast { padding: 16px; }
+    .c-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 280px)); gap: var(--space-3); padding: var(--space-3); background: var(--sidebar); border: 1px solid var(--line); border-radius: var(--radius-md); }
+    .c-timeline .timeline-scroll { position: static; height: auto; max-height: 560px; overflow: auto; }
+    .c-workload { padding: var(--space-4); }
+    .c-dialog { display: flex; justify-content: center; padding: 28px 16px; background: var(--scrim); border-radius: var(--radius-md); }
+    .c-dialog .dialog-panel { margin: 0; }
+    .c-sw-list { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; list-style: none; padding: 0; }
+    .c-sw { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 12px; background: var(--ground); border: 1px solid var(--line); border-radius: var(--radius-md); }
+    .c-sw__chip { grid-row: 1 / 4; width: 40px; height: 40px; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+    .c-sw__name { font-size: 13px; font-weight: 600; }
+    .c-sw__hex { font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); }
+    .c-sw__use { font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+    .c-type { margin-top: 16px; background: var(--ground); border: 1px solid var(--line); border-radius: var(--radius-md); }
+    .c-type__row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 14px 20px; border-top: 1px solid var(--line); }
+    .c-type__row:first-child { border-top: 0; }
+    .c-type__k { color: var(--ink-3); font-size: 12px; font-weight: 500; }
+    .c-glyphs { list-style: none; padding: 16px 20px; margin: 0; display: grid; gap: 12px; }
+    .c-glyph { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--ink-2); }
+    .c-glyph__mark { width: 24px; display: inline-flex; justify-content: center; }
+    .c-zoom svg { transform: scale(4); transform-origin: left center; }
+    .c-zoom { display: flex; gap: 96px; align-items: center; padding: 40px 32px 40px 24px; }
+    .c-phone { width: min(362px, 100%); height: 782px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--ground); }
+    @media (max-width: 899px) {
+      .c-main { padding: 24px 16px 64px; }
+      .c-cards { grid-template-columns: minmax(0, 1fr); }
+      .c-type__row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .c-pane { padding: var(--space-4); }
+      .c-zoom { gap: 64px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="c-top">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.5h13M1.5 11.5h13M5 4.5l6 7"/></svg>
+    <span class="c-top__name">Shunt</span>
+    <span class="c-top__sub">Components</span>
+    <a href="index.html">Open the tracker</a>
+  </header>
+  <main class="c-main" id="main">
+    <div class="c-intro">
+      <h1>Shunt's parts, in the states they are used in</h1>
+      <p>Every specimen is the tracker's own markup, taken from <a href="index.html">the working page</a> at Przesiadka on Wednesday 9 December 2026 at 10:20, day 8 of Cycle 24. The specimens hold still; the tracker itself, and the phone frame at the end, are the ones to press.</p>
+      <nav class="c-toc" aria-label="Parts on this page"><a href="#c-colour">Colour</a><a href="#c-type">Type</a><a href="#c-glyphs">Status and priority</a><a href="#c-strip">Cycle strip</a><a href="#c-list">List rows</a><a href="#c-menus">Menus</a><a href="#c-detail">Detail</a><a href="#c-board">Board cards</a><a href="#c-timeline">Timeline</a><a href="#c-workload">Workload</a><a href="#c-dialog">New issue</a><a href="#c-phone">Phone</a></nav>
+    </div>
+    
+  <section class="c-sec" id="c-colour" aria-labelledby="c-colour-h">
+    <h2 id="c-colour-h">Colour</h2>
+    <p class="c-what">White and ink with no brand hue. One blue for links and the open issue's bar. Status colour lives only in the track glyph; the words stay ink-2. Red and amber are kept for the two things a lead must act on today.</p>
+    <ul class="c-sw-list"><li class="c-sw"><span class="c-sw__chip" style="background:var(--ground)"></span><span class="c-sw__name">--ground</span><span class="c-sw__hex">#FFFFFF</span><span class="c-sw__use">List, detail, header, strip, cards</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--sidebar)"></span><span class="c-sw__name">--sidebar</span><span class="c-sw__hex">#F4F5F7</span><span class="c-sw__use">Sidebar, group headers, placeholders</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--hover)"></span><span class="c-sw__name">--hover</span><span class="c-sw__hex">#F7F8F9</span><span class="c-sw__use">A row under the pointer</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--selected)"></span><span class="c-sw__name">--selected</span><span class="c-sw__hex">#EEF0F3</span><span class="c-sw__use">The open issue's row, active nav</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--ink)"></span><span class="c-sw__name">--ink</span><span class="c-sw__hex">#1A1D21</span><span class="c-sw__use">Text, New issue, focus ring, In progress</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--ink-2)"></span><span class="c-sw__name">--ink-2</span><span class="c-sw__hex">#40464F</span><span class="c-sw__use">Status words, In review cells</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--ink-3)"></span><span class="c-sw__name">--ink-3</span><span class="c-sw__hex">#5E6570</span><span class="c-sw__use">Ids, captions, signal post</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--line)"></span><span class="c-sw__name">--line</span><span class="c-sw__hex">#E4E6EA</span><span class="c-sw__use">Hairlines that only divide</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--line-strong)"></span><span class="c-sw__name">--line-strong</span><span class="c-sw__hex">#80858D</span><span class="c-sw__use">Control edges, points box, In review bar</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--link)"></span><span class="c-sw__name">--link</span><span class="c-sw__hex">#0B6BCB</span><span class="c-sw__use">Links and the selected row's bar, nothing else</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--track-empty)"></span><span class="c-sw__name">--track-empty</span><span class="c-sw__hex">#D5D8DD</span><span class="c-sw__use">Unfilled cells of the status track</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--status-done)"></span><span class="c-sw__name">--status-done</span><span class="c-sw__hex">#1A7F43</span><span class="c-sw__use">Done cells of the track, never text</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--risk)"></span><span class="c-sw__name">--risk</span><span class="c-sw__hex">#C22A26</span><span class="c-sw__use">At risk flag, word and count</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--risk-tint)"></span><span class="c-sw__name">--risk-tint</span><span class="c-sw__hex">#FBEAEA</span><span class="c-sw__use">Behind At risk</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--blocked)"></span><span class="c-sw__name">--blocked</span><span class="c-sw__hex">#8F5A00</span><span class="c-sw__use">Over by N</span></li>
+<li class="c-sw"><span class="c-sw__chip" style="background:var(--blocked-tint)"></span><span class="c-sw__name">--blocked-tint</span><span class="c-sw__hex">#FAF0DC</span><span class="c-sw__use">Behind Over by N</span></li></ul>
+  </section>
+    
+  <section class="c-sec" id="c-type" aria-labelledby="c-type-h">
+    <h2 id="c-type-h">Type</h2>
+    <p class="c-what">Reddit Sans for the interface, Reddit Mono for ids, branches and key hints. Every figure sets tabular numerals so points line up down a column and do not jump when a move changes them.</p>
+    <div class="c-type">
+      <div class="c-type__row"><span class="c-type__k">detail-title 20/28 600</span><span style="font-size:20px;line-height:28px;font-weight:600;letter-spacing:-0.015em">Night buses missing from routes after 23:00</span></div>
+      <div class="c-type__row"><span class="c-type__k">strip-figure 18/22 600</span><span><span class="strip-word">Done</span> <span class="strip-figure">57</span> <span class="strip-of">of 101 pts</span></span></div>
+      <div class="c-type__row"><span class="c-type__k">body 14/20 400</span><span style="font-size:14px;line-height:20px">Timetable import drops trips that cross midnight</span></div>
+      <div class="c-type__row"><span class="c-type__k">section-heading 13/18 600</span><span style="font-size:13px;line-height:18px;font-weight:600">In progress</span></div>
+      <div class="c-type__row"><span class="c-type__k">issue-id 12/16 mono</span><span style="font-family:var(--font-mono);font-size:12px;line-height:16px;color:var(--ink-3)">FEED-131  pkwiecien/rte-142-night-buses-after-23</span></div>
+      <div class="c-type__row"><span class="c-type__k">caption 12/16 500</span><span style="font-size:12px;line-height:16px;font-weight:500;color:var(--ink-3)">10 pts in 4 sub-issues</span></div>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-glyphs" aria-labelledby="c-glyphs-h">
+    <h2 id="c-glyphs-h">Status track and priority signal</h2>
+    <p class="c-what">Both drawn for Shunt. The track fills one cell per step of the workflow, so a glance down a column reads progress without colour. The signal is a railway post with two lamps: Urgent lights both, High the top one, and lower priorities draw nothing.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">Status track, 15 x 8</figcaption><div class="c-panel"><ul class="c-glyphs"><li class="c-glyph"><span class="c-glyph__mark"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="7" rx="1" stroke="var(--status-todo)" stroke-width="1" stroke-dasharray="2 1.5"/></svg></span><span>Backlog</span></li><li class="c-glyph"><span class="c-glyph__mark"><svg width="15" height="8" viewBox="0 0 15 8" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"/><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/></svg></span><span>Todo</span></li><li class="c-glyph"><span class="c-glyph__mark"><svg width="15" height="8" viewBox="0 0 15 8" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"/><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"/><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/></svg></span><span>In progress</span></li><li class="c-glyph"><span class="c-glyph__mark"><svg width="15" height="8" viewBox="0 0 15 8" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"/><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"/><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"/><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/></svg></span><span>In review</span></li><li class="c-glyph"><span class="c-glyph__mark"><svg width="15" height="8" viewBox="0 0 15 8" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"/><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"/><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"/><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"/></svg></span><span>Done</span></li></ul></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Priority signal, 6 x 14</figcaption><div class="c-panel"><ul class="c-glyphs"><li class="c-glyph"><span class="c-glyph__mark"><svg width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"/><circle cx="3" cy="4" r="2" fill="var(--ink)"/><circle cx="3" cy="10" r="2" fill="var(--ink)"/></svg></span><span>Urgent</span></li><li class="c-glyph"><span class="c-glyph__mark"><svg width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"/><circle cx="3" cy="4" r="2" fill="var(--ink)"/><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"/></svg></span><span>High</span></li><li class="c-glyph"><span class="c-glyph__mark"></span><span>Medium, Low and No priority show nothing</span></li></ul></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">At four times</figcaption><div class="c-panel c-zoom"><svg width="15" height="8" viewBox="0 0 15 8" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"/><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"/><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"/></svg><svg width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"/><circle cx="3" cy="4" r="2" fill="var(--ink)"/><circle cx="3" cy="10" r="2" fill="var(--ink)"/></svg><svg width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"/><circle cx="3" cy="4" r="2" fill="var(--ink)"/><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"/></svg></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-strip" aria-labelledby="c-strip-h">
+    <h2 id="c-strip-h">Cycle strip</h2>
+    <p class="c-what">One row of plain figures that reads as a sentence about the cycle, with the burn-up at the end. At risk is the one button in it: it filters the list to the issues that need a decision today.</p>
+    <div class="c-row">
+      <figure class="c-spec c-full"><figcaption class="c-cap">Day 8, 10:20</figcaption><div class="c-panel"><section class="cycle-strip" aria-label="Cycle summary">
+        <div class="strip-cell strip-cycle-cell">
+          <div class="strip-cycle-top">
+            <span class="strip-cycle-name">Cycle 24</span>
+            <span class="strip-team-badge" id="strip-team-badge-c1" hidden=""></span>
+          </div>
+          <span class="strip-dates" id="strip-dates-c1">Mon 30 Nov to Fri 11 Dec</span>
+        </div>
+
+        <div class="strip-cell">
+          <span class="strip-line"><span class="strip-word">Day</span> <span class="strip-figure" id="strip-day-c1">8</span> <span class="strip-of">of <span id="strip-days-c1">10</span></span></span>
+          <div class="day-ticks" id="strip-day-ticks-c1" aria-hidden="true"><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-today"></span><span class="day-tick"></span><span class="day-tick"></span></div>
+        </div>
+
+        <div class="strip-cell strip-done-cell">
+          <span class="strip-line"><span class="strip-word">Done</span> <span class="strip-figure" id="strip-done-pts-c1">57</span> <span class="strip-of">of <span id="strip-scope-pts-c1">101</span> pts</span></span>
+          <span class="strip-sub"><span id="strip-done-pct-c1">56%</span><span class="strip-added-inline">, <span id="strip-added-inline-c1">3 issues</span> added since the start</span></span>
+        </div>
+
+        <div class="strip-cell strip-left-cell">
+          <span class="strip-line"><span class="strip-word">Left</span> <span class="strip-figure" id="strip-left-pts-c1">44</span> <span class="strip-of">pts</span></span>
+          <span class="strip-sub" id="strip-left-sub-c1">16 issues</span>
+        </div>
+
+        <div class="strip-cell strip-added-cell">
+          <span class="strip-line"><span class="strip-word">Added</span> <span class="strip-figure" id="strip-added-c1">3</span> <span class="strip-of" id="strip-added-unit-c1">issues</span></span>
+          <span class="strip-sub">since the start</span>
+        </div>
+
+        <div class="strip-cell strip-risk-cell">
+          <button type="button" class="strip-risk-btn" id="strip-risk-btn-c1" aria-pressed="false" aria-label="At risk 2. Show only at-risk issues">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.5 2.5v11" stroke="var(--risk)" stroke-width="1.5" stroke-linecap="round"></path>
+              <path d="M3.5 3h8.5l-1.8 2.8L12 8.5H3.5V3z" fill="var(--risk)"></path>
+            </svg>
+            <span class="strip-word">At risk</span>
+            <span class="strip-risk-count" id="strip-risk-count-c1">2</span>
+          </button>
+        </div>
+
+        <div class="strip-cell strip-burnup-cell">
+          <div class="burnup-head">
+            <span class="strip-label">Burn-up</span>
+            <span class="burnup-readout" id="burnup-readout-c1">Wed 9 Dec: 57 of 101 pts</span>
+          </div>
+          <div id="burnup-chart-wrap-c1"><svg class="burnup-svg" viewBox="0 0 220 52" fill="none" role="img" aria-label="Cycle 24 completed and scope points chart"><line x1="6" y1="46.0" x2="212" y2="46.0" stroke="var(--line)" stroke-width="1"></line><line x1="6.0" y1="46.0" x2="212.0" y2="9.3" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 3"></line><line x1="166.2" y1="6" x2="166.2" y2="46.0" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 2"></line><path d="M6.0 11.5 L28.9 11.5 L28.9 11.5 L51.8 11.5 L51.8 11.5 L74.7 11.5 L74.7 10.7 L97.6 10.7 L97.6 10.7 L120.4 10.7 L120.4 10.0 L143.3 10.0 L143.3 9.3 L166.2 9.3 L166.2 9.3" stroke="var(--ink-3)" stroke-width="1.5" stroke-linejoin="miter"></path><path d="M6.0 43.8 L28.9 41.6 L51.8 36.9 L74.7 34.0 L97.6 31.8 L120.4 30.0 L143.3 27.1 L166.2 25.3" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><circle class="" cx="6.0" cy="43.8" r="1.5" fill="var(--ink)"></circle><circle class="" cx="28.9" cy="41.6" r="1.5" fill="var(--ink)"></circle><circle class="" cx="51.8" cy="36.9" r="1.5" fill="var(--ink)"></circle><circle class="" cx="74.7" cy="34.0" r="1.5" fill="var(--ink)"></circle><circle class="" cx="97.6" cy="31.8" r="1.5" fill="var(--ink)"></circle><circle class="" cx="120.4" cy="30.0" r="1.5" fill="var(--ink)"></circle><circle class="" cx="143.3" cy="27.1" r="1.5" fill="var(--ink)"></circle><circle class="burnup-dot-last" cx="166.2" cy="25.3" r="2.2" fill="var(--ink)"></circle><g class="burnup-hit" tabindex="0" role="button" aria-label="Mon 30 Nov: 6 of 95 pts" data-burnup-day="1"><rect x="-4.0" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="6.0" cy="43.8" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Tue 1 Dec: 12 of 95 pts" data-burnup-day="2"><rect x="18.9" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="28.9" cy="41.6" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Wed 2 Dec: 25 of 95 pts" data-burnup-day="3"><rect x="41.8" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="51.8" cy="36.9" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Thu 3 Dec: 33 of 97 pts" data-burnup-day="4"><rect x="64.7" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="74.7" cy="34.0" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Fri 4 Dec: 39 of 97 pts" data-burnup-day="5"><rect x="87.6" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="97.6" cy="31.8" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Mon 7 Dec: 44 of 99 pts" data-burnup-day="6"><rect x="110.4" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="120.4" cy="30.0" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Tue 8 Dec: 52 of 101 pts" data-burnup-day="7"><rect x="133.3" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="143.3" cy="27.1" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Wed 9 Dec: 57 of 101 pts" data-burnup-day="8"><rect x="156.2" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="166.2" cy="25.3" r="5" fill="none" opacity="0"></circle></g></svg></div>
+          <p class="sr-only" id="burnup-sr-c1">Completed and scope points for days 1 to 8. Day 1 (Mon 30 Nov): 6 of 95 pts; Day 2 (Tue 1 Dec): 12 of 95 pts; Day 3 (Wed 2 Dec): 25 of 95 pts; Day 4 (Thu 3 Dec): 33 of 97 pts; Day 5 (Fri 4 Dec): 39 of 97 pts; Day 6 (Mon 7 Dec): 44 of 99 pts; Day 7 (Tue 8 Dec): 52 of 101 pts; Day 8 (Wed 9 Dec): 57 of 101 pts.</p>
+        </div>
+      </section></div></figure>
+      <figure class="c-spec c-full"><figcaption class="c-cap">At risk filter on</figcaption><div class="c-panel"><section class="cycle-strip" aria-label="Cycle summary">
+        <div class="strip-cell strip-cycle-cell">
+          <div class="strip-cycle-top">
+            <span class="strip-cycle-name">Cycle 24</span>
+            <span class="strip-team-badge" id="strip-team-badge-c16" hidden=""></span>
+          </div>
+          <span class="strip-dates" id="strip-dates-c16">Mon 30 Nov to Fri 11 Dec</span>
+        </div>
+
+        <div class="strip-cell">
+          <span class="strip-line"><span class="strip-word">Day</span> <span class="strip-figure" id="strip-day-c16">8</span> <span class="strip-of">of <span id="strip-days-c16">10</span></span></span>
+          <div class="day-ticks" id="strip-day-ticks-c16" aria-hidden="true"><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-today"></span><span class="day-tick"></span><span class="day-tick"></span></div>
+        </div>
+
+        <div class="strip-cell strip-done-cell">
+          <span class="strip-line"><span class="strip-word">Done</span> <span class="strip-figure" id="strip-done-pts-c16">57</span> <span class="strip-of">of <span id="strip-scope-pts-c16">101</span> pts</span></span>
+          <span class="strip-sub"><span id="strip-done-pct-c16">56%</span><span class="strip-added-inline">, <span id="strip-added-inline-c16">3 issues</span> added since the start</span></span>
+        </div>
+
+        <div class="strip-cell strip-left-cell">
+          <span class="strip-line"><span class="strip-word">Left</span> <span class="strip-figure" id="strip-left-pts-c16">44</span> <span class="strip-of">pts</span></span>
+          <span class="strip-sub" id="strip-left-sub-c16">16 issues</span>
+        </div>
+
+        <div class="strip-cell strip-added-cell">
+          <span class="strip-line"><span class="strip-word">Added</span> <span class="strip-figure" id="strip-added-c16">3</span> <span class="strip-of" id="strip-added-unit-c16">issues</span></span>
+          <span class="strip-sub">since the start</span>
+        </div>
+
+        <div class="strip-cell strip-risk-cell">
+          <button type="button" class="strip-risk-btn" id="strip-risk-btn-c16" aria-pressed="true" aria-label="At risk 2. Show all issues">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.5 2.5v11" stroke="var(--risk)" stroke-width="1.5" stroke-linecap="round"></path>
+              <path d="M3.5 3h8.5l-1.8 2.8L12 8.5H3.5V3z" fill="var(--risk)"></path>
+            </svg>
+            <span class="strip-word">At risk</span>
+            <span class="strip-risk-count" id="strip-risk-count-c16">2</span>
+          </button>
+        </div>
+
+        <div class="strip-cell strip-burnup-cell">
+          <div class="burnup-head">
+            <span class="strip-label">Burn-up</span>
+            <span class="burnup-readout" id="burnup-readout-c16">Wed 9 Dec: 57 of 101 pts</span>
+          </div>
+          <div id="burnup-chart-wrap-c16"><svg class="burnup-svg" viewBox="0 0 220 52" fill="none" role="img" aria-label="Cycle 24 completed and scope points chart"><line x1="6" y1="46.0" x2="212" y2="46.0" stroke="var(--line)" stroke-width="1"></line><line x1="6.0" y1="46.0" x2="212.0" y2="9.3" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 3"></line><line x1="166.2" y1="6" x2="166.2" y2="46.0" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 2"></line><path d="M6.0 11.5 L28.9 11.5 L28.9 11.5 L51.8 11.5 L51.8 11.5 L74.7 11.5 L74.7 10.7 L97.6 10.7 L97.6 10.7 L120.4 10.7 L120.4 10.0 L143.3 10.0 L143.3 9.3 L166.2 9.3 L166.2 9.3" stroke="var(--ink-3)" stroke-width="1.5" stroke-linejoin="miter"></path><path d="M6.0 43.8 L28.9 41.6 L51.8 36.9 L74.7 34.0 L97.6 31.8 L120.4 30.0 L143.3 27.1 L166.2 25.3" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><circle class="" cx="6.0" cy="43.8" r="1.5" fill="var(--ink)"></circle><circle class="" cx="28.9" cy="41.6" r="1.5" fill="var(--ink)"></circle><circle class="" cx="51.8" cy="36.9" r="1.5" fill="var(--ink)"></circle><circle class="" cx="74.7" cy="34.0" r="1.5" fill="var(--ink)"></circle><circle class="" cx="97.6" cy="31.8" r="1.5" fill="var(--ink)"></circle><circle class="" cx="120.4" cy="30.0" r="1.5" fill="var(--ink)"></circle><circle class="" cx="143.3" cy="27.1" r="1.5" fill="var(--ink)"></circle><circle class="burnup-dot-last" cx="166.2" cy="25.3" r="2.2" fill="var(--ink)"></circle><g class="burnup-hit" tabindex="0" role="button" aria-label="Mon 30 Nov: 6 of 95 pts" data-burnup-day="1"><rect x="-4.0" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="6.0" cy="43.8" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Tue 1 Dec: 12 of 95 pts" data-burnup-day="2"><rect x="18.9" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="28.9" cy="41.6" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Wed 2 Dec: 25 of 95 pts" data-burnup-day="3"><rect x="41.8" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="51.8" cy="36.9" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Thu 3 Dec: 33 of 97 pts" data-burnup-day="4"><rect x="64.7" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="74.7" cy="34.0" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Fri 4 Dec: 39 of 97 pts" data-burnup-day="5"><rect x="87.6" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="97.6" cy="31.8" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Mon 7 Dec: 44 of 99 pts" data-burnup-day="6"><rect x="110.4" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="120.4" cy="30.0" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Tue 8 Dec: 52 of 101 pts" data-burnup-day="7"><rect x="133.3" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="143.3" cy="27.1" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Wed 9 Dec: 57 of 101 pts" data-burnup-day="8"><rect x="156.2" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="166.2" cy="25.3" r="5" fill="none" opacity="0"></circle></g></svg></div>
+          <p class="sr-only" id="burnup-sr-c16">Completed and scope points for days 1 to 8. Day 1 (Mon 30 Nov): 6 of 95 pts; Day 2 (Tue 1 Dec): 12 of 95 pts; Day 3 (Wed 2 Dec): 25 of 95 pts; Day 4 (Thu 3 Dec): 33 of 97 pts; Day 5 (Fri 4 Dec): 39 of 97 pts; Day 6 (Mon 7 Dec): 44 of 99 pts; Day 7 (Tue 8 Dec): 52 of 101 pts; Day 8 (Wed 9 Dec): 57 of 101 pts.</p>
+        </div>
+      </section><div class="filter-banner" id="list-filter-banner-c17">
+              <span class="filter-banner-text" id="list-filter-text-c17">Showing 2 at risk.</span>
+              <button type="button" class="filter-clear-btn" id="list-filter-clear-c17">Show all</button>
+            </div></div></figure>
+      <figure class="c-spec c-full"><figcaption class="c-cap">After FEED-131 moves to Done: Done 60, Left 41, At risk 1</figcaption><div class="c-panel"><section class="cycle-strip" aria-label="Cycle summary">
+        <div class="strip-cell strip-cycle-cell">
+          <div class="strip-cycle-top">
+            <span class="strip-cycle-name">Cycle 24</span>
+            <span class="strip-team-badge" id="strip-team-badge-c19" hidden=""></span>
+          </div>
+          <span class="strip-dates" id="strip-dates-c19">Mon 30 Nov to Fri 11 Dec</span>
+        </div>
+
+        <div class="strip-cell">
+          <span class="strip-line"><span class="strip-word">Day</span> <span class="strip-figure" id="strip-day-c19">8</span> <span class="strip-of">of <span id="strip-days-c19">10</span></span></span>
+          <div class="day-ticks" id="strip-day-ticks-c19" aria-hidden="true"><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-past"></span><span class="day-tick is-today"></span><span class="day-tick"></span><span class="day-tick"></span></div>
+        </div>
+
+        <div class="strip-cell strip-done-cell">
+          <span class="strip-line"><span class="strip-word">Done</span> <span class="strip-figure" id="strip-done-pts-c19">60</span> <span class="strip-of">of <span id="strip-scope-pts-c19">101</span> pts</span></span>
+          <span class="strip-sub"><span id="strip-done-pct-c19">59%</span><span class="strip-added-inline">, <span id="strip-added-inline-c19">3 issues</span> added since the start</span></span>
+        </div>
+
+        <div class="strip-cell strip-left-cell">
+          <span class="strip-line"><span class="strip-word">Left</span> <span class="strip-figure" id="strip-left-pts-c19">41</span> <span class="strip-of">pts</span></span>
+          <span class="strip-sub" id="strip-left-sub-c19">15 issues</span>
+        </div>
+
+        <div class="strip-cell strip-added-cell">
+          <span class="strip-line"><span class="strip-word">Added</span> <span class="strip-figure" id="strip-added-c19">3</span> <span class="strip-of" id="strip-added-unit-c19">issues</span></span>
+          <span class="strip-sub">since the start</span>
+        </div>
+
+        <div class="strip-cell strip-risk-cell">
+          <button type="button" class="strip-risk-btn" id="strip-risk-btn-c19" aria-pressed="false" aria-label="At risk 1. Show only at-risk issues">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.5 2.5v11" stroke="var(--risk)" stroke-width="1.5" stroke-linecap="round"></path>
+              <path d="M3.5 3h8.5l-1.8 2.8L12 8.5H3.5V3z" fill="var(--risk)"></path>
+            </svg>
+            <span class="strip-word">At risk</span>
+            <span class="strip-risk-count" id="strip-risk-count-c19">1</span>
+          </button>
+        </div>
+
+        <div class="strip-cell strip-burnup-cell">
+          <div class="burnup-head">
+            <span class="strip-label">Burn-up</span>
+            <span class="burnup-readout" id="burnup-readout-c19">Wed 9 Dec: 60 of 101 pts</span>
+          </div>
+          <div id="burnup-chart-wrap-c19"><svg class="burnup-svg" viewBox="0 0 220 52" fill="none" role="img" aria-label="Cycle 24 completed and scope points chart"><line x1="6" y1="46.0" x2="212" y2="46.0" stroke="var(--line)" stroke-width="1"></line><line x1="6.0" y1="46.0" x2="212.0" y2="9.3" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 3"></line><line x1="166.2" y1="6" x2="166.2" y2="46.0" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 2"></line><path d="M6.0 11.5 L28.9 11.5 L28.9 11.5 L51.8 11.5 L51.8 11.5 L74.7 11.5 L74.7 10.7 L97.6 10.7 L97.6 10.7 L120.4 10.7 L120.4 10.0 L143.3 10.0 L143.3 9.3 L166.2 9.3 L166.2 9.3" stroke="var(--ink-3)" stroke-width="1.5" stroke-linejoin="miter"></path><path d="M6.0 43.8 L28.9 41.6 L51.8 36.9 L74.7 34.0 L97.6 31.8 L120.4 30.0 L143.3 27.1 L166.2 24.2" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path><circle class="" cx="6.0" cy="43.8" r="1.5" fill="var(--ink)"></circle><circle class="" cx="28.9" cy="41.6" r="1.5" fill="var(--ink)"></circle><circle class="" cx="51.8" cy="36.9" r="1.5" fill="var(--ink)"></circle><circle class="" cx="74.7" cy="34.0" r="1.5" fill="var(--ink)"></circle><circle class="" cx="97.6" cy="31.8" r="1.5" fill="var(--ink)"></circle><circle class="" cx="120.4" cy="30.0" r="1.5" fill="var(--ink)"></circle><circle class="" cx="143.3" cy="27.1" r="1.5" fill="var(--ink)"></circle><circle class="burnup-dot-last" cx="166.2" cy="24.2" r="2.2" fill="var(--ink)"></circle><g class="burnup-hit" tabindex="0" role="button" aria-label="Mon 30 Nov: 6 of 95 pts" data-burnup-day="1"><rect x="-4.0" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="6.0" cy="43.8" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Tue 1 Dec: 12 of 95 pts" data-burnup-day="2"><rect x="18.9" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="28.9" cy="41.6" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Wed 2 Dec: 25 of 95 pts" data-burnup-day="3"><rect x="41.8" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="51.8" cy="36.9" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Thu 3 Dec: 33 of 97 pts" data-burnup-day="4"><rect x="64.7" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="74.7" cy="34.0" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Fri 4 Dec: 39 of 97 pts" data-burnup-day="5"><rect x="87.6" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="97.6" cy="31.8" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Mon 7 Dec: 44 of 99 pts" data-burnup-day="6"><rect x="110.4" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="120.4" cy="30.0" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Tue 8 Dec: 52 of 101 pts" data-burnup-day="7"><rect x="133.3" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="143.3" cy="27.1" r="5" fill="none" opacity="0"></circle></g><g class="burnup-hit" tabindex="0" role="button" aria-label="Wed 9 Dec: 60 of 101 pts" data-burnup-day="8"><rect x="156.2" y="0" width="20" height="52" fill="transparent"></rect><circle class="burnup-focus-ring" cx="166.2" cy="24.2" r="5" fill="none" opacity="0"></circle></g></svg></div>
+          <p class="sr-only" id="burnup-sr-c19">Completed and scope points for days 1 to 8. Day 1 (Mon 30 Nov): 6 of 95 pts; Day 2 (Tue 1 Dec): 12 of 95 pts; Day 3 (Wed 2 Dec): 25 of 95 pts; Day 4 (Thu 3 Dec): 33 of 97 pts; Day 5 (Fri 4 Dec): 39 of 97 pts; Day 6 (Mon 7 Dec): 44 of 99 pts; Day 7 (Tue 8 Dec): 52 of 101 pts; Day 8 (Wed 9 Dec): 60 of 101 pts.</p>
+        </div>
+      </section></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-list" aria-labelledby="c-list-h">
+    <h2 id="c-list-h">List rows</h2>
+    <p class="c-what">40px rows grouped by status. The open issue gets the selected fill and a blue bar. A parent shows its children's estimate in words instead of a points box, so every column of boxes adds up to its header.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">Group header and rows: at risk and urgent, a blocker, carried over, a parent, a sub-issue, unassigned</figcaption><div class="c-panel c-list"><div class="group-header"><button type="button" class="group-toggle" data-group-toggle="progress" aria-expanded="true"><span class="group-chevron"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></span><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="group-name">In progress</span><span class="group-count">8</span></button><span class="group-points">24 pts</span></div><div class="issue-row is-selected" role="option" tabindex="0" aria-selected="true" data-issue-id="RTE-142"><button type="button" class="row-status-btn" data-status-trigger="RTE-142" aria-label="Status: In progress. Change status for RTE-142" aria-haspopup="menu"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg></button><span class="row-id">RTE-142</span><div class="row-main"><span class="row-title">Night buses missing from routes after 23:00</span></div><div class="row-meta"><span class="chip-risk"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.5v11" stroke="var(--risk)" stroke-width="1.5" stroke-linecap="round"></path><path d="M3.5 3h8.5l-1.8 2.8L12 8.5H3.5V3z" fill="var(--risk)"></path></svg><span>At risk</span></span><span class="priority-slot" role="img" aria-label="Priority urgent" title="Priority urgent"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="2" fill="var(--ink)"></circle></svg></span><span class="points-box" aria-label="5 points">5</span><span class="avatar" title="Paweł Kwiecień" aria-label="Paweł Kwiecień">PK</span></div></div><div class="issue-row" role="option" tabindex="-1" aria-selected="false" data-issue-id="FEED-131"><button type="button" class="row-status-btn" data-status-trigger="FEED-131" aria-label="Status: In progress. Change status for FEED-131" aria-haspopup="menu"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg></button><span class="row-id">FEED-131</span><div class="row-main"><span class="row-title">Timetable import drops trips that cross midnight</span></div><div class="row-meta"><span class="row-blocks-note">Blocks RTE-142</span><span class="priority-slot" role="img" aria-label="Priority urgent" title="Priority urgent"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="2" fill="var(--ink)"></circle></svg></span><span class="points-box" aria-label="3 points">3</span><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span></div></div><div class="issue-row" role="option" tabindex="-1" aria-selected="false" data-issue-id="APP-219"><button type="button" class="row-status-btn" data-status-trigger="APP-219" aria-label="Status: In progress. Change status for APP-219" aria-haspopup="menu"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg></button><span class="row-id">APP-219</span><div class="row-main"><span class="row-title">Live departures board for a stop</span></div><div class="row-meta"><span class="chip-carried">Carried over</span><span class="priority-slot" role="img" aria-label="Priority high" title="Priority high"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></circle></svg></span><span class="points-box" aria-label="5 points">5</span><span class="avatar" title="Ola Mazur" aria-label="Ola Mazur">OM</span></div></div><div class="issue-row" role="option" tabindex="-1" aria-selected="false" data-issue-id="RTE-136"><button type="button" class="row-status-btn" data-status-trigger="RTE-136" aria-label="Status: In progress. Change status for RTE-136" aria-haspopup="menu"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg></button><span class="row-id">RTE-136</span><div class="row-main"><span class="row-title">Step-free routing in the planner</span></div><div class="row-meta"><span class="sub-counter" aria-label="2 of 4 sub-issues done"><span>2/4</span><span class="sub-bar" aria-hidden="true"><span class="sub-bar-fill" style="width:50%"></span></span></span><span class="priority-slot" role="img" aria-label="Priority high" title="Priority high"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></circle></svg></span><span class="parent-estimate-note">10 pts in 4 sub-issues</span><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span></div></div><div class="issue-row" role="option" tabindex="-1" aria-selected="false" data-issue-id="RTE-147"><button type="button" class="row-status-btn" data-status-trigger="RTE-147" aria-label="Status: In progress. Change status for RTE-147" aria-haspopup="menu"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg></button><span class="row-id">RTE-147</span><div class="row-main"><span class="row-title">Reroute when a lift is reported out of order</span><span class="row-parent-hint">in <span class="mono">RTE-136</span></span></div><div class="row-meta"><span class="priority-slot" role="img" aria-label="Priority high" title="Priority high"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></circle></svg></span><span class="points-box" aria-label="3 points">3</span><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span></div></div><div class="issue-row" role="option" tabindex="-1" aria-selected="false" data-issue-id="APP-239"><button type="button" class="row-status-btn" data-status-trigger="APP-239" aria-label="Status: Todo. Change status for APP-239" aria-haspopup="menu"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg></button><span class="row-id">APP-239</span><div class="row-main"><span class="row-title">Route list stays empty on a slow connection</span></div><div class="row-meta"><span class="priority-slot" role="img" aria-label="Priority urgent" title="Priority urgent"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="2" fill="var(--ink)"></circle></svg></span><span class="points-box" aria-label="2 points">2</span><span class="avatar-unassigned" title="Unassigned" aria-label="Unassigned"></span></div></div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Backlog row</figcaption><div class="c-panel c-list"><div class="issue-row is-selected" role="option" tabindex="0" aria-selected="true" data-issue-id="APP-240"><button type="button" class="row-status-btn" data-status-trigger="APP-240" aria-label="Backlog" aria-haspopup="false" disabled=""><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="7" rx="1" stroke="var(--status-todo)" stroke-width="1" stroke-dasharray="2 1.5"></rect></svg></button><span class="row-id">APP-240</span><div class="row-main"><span class="row-title">Next departure widget on the home screen</span></div><div class="row-meta"><span class="priority-slot" aria-hidden="true"></span><span class="points-box" aria-label="5 points">5</span><button type="button" class="btn-add-cycle" data-add-cycle="APP-240">Add to Cycle 24</button></div></div></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-menus" aria-labelledby="c-menus-h">
+    <h2 id="c-menus-h">Menus and the toast</h2>
+    <p class="c-what">One menu shadow, one width. The status menu numbers its choices 1 to 4; a parent's menu explains why it cannot be moved. Every change leaves a toast with Undo for six seconds.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">Move FEED-131</figcaption><div class="c-menu"><div class="popover-menu" id="status-menu-c13" role="menu" aria-label="Move issue status" tabindex="-1" style="left: 228px; top: 447px;"><div class="popover-head">Move to</div><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-move-to="todo" data-key-index="1"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span>Todo</span></span><span class="popover-item-right"><span class="key-hint">1</span></span></button><button type="button" class="popover-item is-current" role="menuitemradio" aria-checked="true" data-move-to="progress" data-key-index="2"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span>In progress</span></span><span class="popover-item-right"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="key-hint">2</span></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-move-to="review" data-key-index="3"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span>In review</span></span><span class="popover-item-right"><span class="key-hint">3</span></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-move-to="done" data-key-index="4"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span>Done</span></span><span class="popover-item-right"><span class="key-hint">4</span></span></button></div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">A parent, RTE-136</figcaption><div class="c-menu"><div class="popover-menu" id="status-menu-c14" role="menu" aria-label="Move issue status" tabindex="-1" style="left: 228px; top: 287px;"><div class="popover-head">Move to</div><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-move-to="todo" data-key-index="1" disabled="" aria-disabled="true"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span>Todo</span></span><span class="popover-item-right"><span class="key-hint">1</span></span></button><button type="button" class="popover-item is-current" role="menuitemradio" aria-checked="true" data-move-to="progress" data-key-index="2" disabled="" aria-disabled="true"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span>In progress</span></span><span class="popover-item-right"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="key-hint">2</span></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-move-to="review" data-key-index="3" disabled="" aria-disabled="true"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span>In review</span></span><span class="popover-item-right"><span class="key-hint">3</span></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-move-to="done" data-key-index="4" disabled="" aria-disabled="true"><span class="popover-item-left"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span>Done</span></span><span class="popover-item-right"><span class="key-hint">4</span></span></button><div class="popover-note">Status follows its 4 sub-issues</div></div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Assignee</figcaption><div class="c-menu"><div class="popover-menu" id="assignee-menu-c15" role="menu" aria-label="Assign to" tabindex="-1" style="left: 941px; top: 443px;"><div class="popover-head">Assign to</div><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to=""><span class="popover-item-left"><span aria-hidden="true"><span class="avatar-unassigned" title="Unassigned" aria-label="Unassigned"></span></span><span>Unassigned</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="ks"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Kinga Sowa" aria-label="Kinga Sowa">KS</span></span><span>Kinga Sowa</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="bn"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Bartek Nowicki" aria-label="Bartek Nowicki">BN</span></span><span>Bartek Nowicki</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="om"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Ola Mazur" aria-label="Ola Mazur">OM</span></span><span>Ola Mazur</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item is-current" role="menuitemradio" aria-checked="true" data-assign-to="pk"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Paweł Kwiecień" aria-label="Paweł Kwiecień">PK</span></span><span>Paweł Kwiecień</span></span><span class="popover-item-right"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="ek"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span></span><span>Ewa Kamińska</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="jw"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Jan Wójcik" aria-label="Jan Wójcik">JW</span></span><span>Jan Wójcik</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="mz"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span></span><span>Marta Zając</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="ip"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Igor Pawlak" aria-label="Igor Pawlak">IP</span></span><span>Igor Pawlak</span></span><span class="popover-item-right"></span></button><button type="button" class="popover-item" role="menuitemradio" aria-checked="false" data-assign-to="ng"><span class="popover-item-left"><span aria-hidden="true"><span class="avatar" title="Natalia Górska" aria-label="Natalia Górska">NG</span></span><span>Natalia Górska</span></span><span class="popover-item-right"></span></button></div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">After a move</figcaption><div class="c-panel c-toast c-menu"><div class="toast" id="toast-c20" role="status">
+    <span id="toast-message-c20">FEED-131 moved to Done.</span>
+    <button type="button" class="toast-undo" id="toast-undo-btn-c20">Undo</button>
+  </div></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-detail" aria-labelledby="c-detail-h">
+    <h2 id="c-detail-h">Detail</h2>
+    <p class="c-what">The open issue's pane: the reason it is at risk in words, its properties, what it is linked to and what happened to it.</p>
+    <div class="c-row">
+      <figure class="c-spec "><figcaption class="c-cap">RTE-142: risk, properties</figcaption><div class="c-panel c-pane"><div class="detail-risk-banner" id="detail-risk-banner-c10"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.5v11" stroke="var(--risk)" stroke-width="1.5" stroke-linecap="round"></path><path d="M3.5 3h8.5l-1.8 2.8L12 8.5H3.5V3z" fill="var(--risk)"></path></svg><span><strong class="risk-word">At risk.</strong> Blocked by <button type="button" class="inline-issue-link" data-open-issue="FEED-131">FEED-131</button>, Feeds team</span></div><div class="props-grid" id="detail-properties-c9"><div class="prop-item"><span class="prop-key">Assignee</span><div class="prop-val"><button type="button" class="assignee-trigger" id="detail-assignee-btn-c9" aria-haspopup="menu" aria-expanded="false" aria-label="Assignee: Paweł Kwiecień"><span class="avatar" title="Paweł Kwiecień" aria-label="Paweł Kwiecień">PK</span><span>Paweł Kwiecień</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button></div></div><div class="prop-item"><span class="prop-key">Estimate</span><span class="prop-val num">5 pts</span></div><div class="prop-item"><span class="prop-key">Priority</span><span class="prop-val"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="2" fill="var(--ink)"></circle></svg><span>Urgent</span></span></div><div class="prop-item"><span class="prop-key">Labels</span><span class="prop-val">Bug</span></div><div class="prop-item"><span class="prop-key">Project</span><span class="prop-val">Night network</span></div><div class="prop-item"><span class="prop-key">Cycle</span><span class="prop-val num">Cycle 24, day 8 of 10</span></div><div class="prop-item prop-item-full"><span class="prop-key">Branch</span><div class="branch-row"><span class="branch-code" title="pkwiecien/rte-142-night-buses-after-23">pkwiecien/rte-142-night-buses-after-23</span><button type="button" class="copy-btn" data-copy-branch="pkwiecien/rte-142-night-buses-after-23">Copy branch name</button></div></div></div></div></figure>
+      <figure class="c-spec "><figcaption class="c-cap">Relations and activity</figcaption><div class="c-panel c-pane"><div id="detail-relations-c11"><div class="relation-group"><span class="relation-label">Blocked by</span><div class="mini-issue-list"><button type="button" class="mini-issue-row" data-open-issue="FEED-131"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="mini-issue-id">FEED-131</span><span class="mini-issue-title">Timetable import drops trips that cross midnight</span><span class="mini-issue-status">In progress</span><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span></button></div></div></div><div class="activity-list" id="detail-activity-c12"><div class="activity-event"><span class="activity-event-main"><span class="activity-dot" aria-hidden="true"></span><span>Added to Cycle 24 on day 1</span></span><span class="activity-time">30 Nov</span></div><div class="comment-card"><div class="comment-head"><span class="comment-author"><span class="avatar" title="Paweł Kwiecień" aria-label="Paweł Kwiecień">PK</span><span>Paweł Kwiecień</span></span><span class="activity-time">8 Dec, 09:12</span></div><p class="comment-body">The trips are not in our graph at all. Blocked until FEED-131 lands; the import skips them before routing sees them.</p></div><div class="comment-card"><div class="comment-head"><span class="comment-author"><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span><span>Marta Zając</span></span><span class="activity-time">8 Dec, 16:48</span></div><p class="comment-body">Found it: departures written as 24:10 or 25:05 are read as invalid times and dropped. Fix goes to review tomorrow morning.</p></div></div></div></figure>
+    </div>
+  </section>
+    
+  <section class="c-sec" id="c-board" aria-labelledby="c-board-h">
+    <h2 id="c-board-h">Board cards</h2>
+    <p class="c-what">Cards carry ids and points, not money. With a mouse they drag between columns; by touch or keyboard the Move button opens the same status menu.</p>
+    <div class="c-row"><div class="c-cards"><article class="board-card" tabindex="0" data-board-card="APP-234"><div class="board-card-top"><span class="board-card-id-wrap"><span class="board-card-id">APP-234</span><span class="priority-slot" role="img" aria-label="Priority high" title="Priority high"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></circle></svg></span></span><button type="button" class="board-move-btn" data-status-trigger="APP-234" aria-label="Move APP-234" aria-haspopup="menu">Move</button></div><div class="board-card-title">Step-free filter in route options</div><div class="board-card-tags"><span class="chip-risk"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.5v11" stroke="var(--risk)" stroke-width="1.5" stroke-linecap="round"></path><path d="M3.5 3h8.5l-1.8 2.8L12 8.5H3.5V3z" fill="var(--risk)"></path></svg><span>At risk</span></span></div><div class="board-card-foot"><span class="avatar" title="Bartek Nowicki" aria-label="Bartek Nowicki">BN</span><span class="points-box" aria-label="5 points">5</span></div></article><article class="board-card is-locked" tabindex="0" data-board-card="RTE-136" title="Status follows its 4 sub-issues"><div class="board-card-top"><span class="board-card-id-wrap"><span class="board-card-id">RTE-136</span><span class="priority-slot" role="img" aria-label="Priority high" title="Priority high"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></circle></svg></span></span><button type="button" class="board-move-btn" data-status-trigger="RTE-136" aria-label="Move RTE-136" aria-haspopup="menu">Move</button></div><div class="board-card-title">Step-free routing in the planner</div><div class="board-card-tags"><span class="sub-counter">2/4<span class="sub-bar" aria-hidden="true"><span class="sub-bar-fill" style="width:50%"></span></span></span></div><div class="board-card-foot"><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span><span class="parent-estimate-note">10 pts in 4 sub-issues</span></div></article><article class="board-card" tabindex="0" data-board-card="RTE-142"><div class="board-card-top"><span class="board-card-id-wrap"><span class="board-card-id">RTE-142</span><span class="priority-slot" role="img" aria-label="Priority urgent" title="Priority urgent"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="2" fill="var(--ink)"></circle></svg></span></span><button type="button" class="board-move-btn" data-status-trigger="RTE-142" aria-label="Move RTE-142" aria-haspopup="menu">Move</button></div><div class="board-card-title">Night buses missing from routes after 23:00</div><div class="board-card-tags"><span class="chip-risk"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.5v11" stroke="var(--risk)" stroke-width="1.5" stroke-linecap="round"></path><path d="M3.5 3h8.5l-1.8 2.8L12 8.5H3.5V3z" fill="var(--risk)"></path></svg><span>At risk</span></span></div><div class="board-card-foot"><span class="avatar" title="Paweł Kwiecień" aria-label="Paweł Kwiecień">PK</span><span class="points-box" aria-label="5 points">5</span></div></article><article class="board-card" tabindex="0" data-board-card="APP-226"><div class="board-card-top"><span class="board-card-id-wrap"><span class="board-card-id">APP-226</span><span class="priority-slot" role="img" aria-label="Priority high" title="Priority high"><svg class="signal" width="6" height="14" viewBox="0 0 6 14" aria-hidden="true"><rect x="0.5" y="0.5" width="5" height="13" rx="2.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></rect><circle cx="3" cy="4" r="2" fill="var(--ink)"></circle><circle cx="3" cy="10" r="1.5" fill="none" stroke="var(--ink-3)" stroke-width="1"></circle></svg></span></span><button type="button" class="board-move-btn" data-status-trigger="APP-226" aria-label="Move APP-226" aria-haspopup="menu">Move</button></div><div class="board-card-title">Saved places lose the home stop after a reinstall</div><div class="board-card-foot"><span class="avatar" title="Ola Mazur" aria-label="Ola Mazur">OM</span><span class="points-box" aria-label="5 points">5</span></div></article></div></div>
+  </section>
+    
+  <section class="c-sec" id="c-timeline" aria-labelledby="c-timeline-h">
+    <h2 id="c-timeline-h">Timeline</h2>
+    <p class="c-what">Projects on rows and weeks on columns, the cycle as a band and today as a line. A bar fills with done points; the two projects today's story runs through start expanded.</p>
+    <div class="c-row"><div class="c-panel c-full c-timeline"><div class="timeline-scroll" id="timeline-scroll-c25"><div class="timeline-grid"><div class="timeline-head"><div class="timeline-sticky-col">Project</div><div class="timeline-weeks"><div class="timeline-week-cell">2 Nov</div><div class="timeline-week-cell">9 Nov</div><div class="timeline-week-cell">16 Nov</div><div class="timeline-week-cell">23 Nov</div><div class="timeline-week-cell">30 Nov</div><div class="timeline-week-cell">7 Dec</div><div class="timeline-week-cell">14 Dec</div><div class="timeline-week-cell">21 Dec</div><div class="timeline-week-cell">28 Dec</div><div class="timeline-week-cell">4 Jan</div><div class="timeline-week-cell">11 Jan</div></div></div><div class="timeline-body"><div class="timeline-row-group"><div class="timeline-project-row"><div class="timeline-sticky-col"><button type="button" class="timeline-project-btn" data-project-toggle="night" aria-expanded="true"><span class="group-chevron" style=""><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></span><span class="avatar" title="Paweł Kwiecień" aria-label="Paweł Kwiecień">PK</span><span class="timeline-proj-meta"><span class="timeline-proj-name">Night network</span><span class="timeline-proj-sub">0 of 13 pts (0%)</span></span></button></div><div class="timeline-track"><div class="timeline-gridlines"><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div></div><div class="timeline-cycle-band" style="left:36.36%;width:15.58%"><span class="timeline-cycle-label">Cycle 24</span></div><div class="timeline-today-line" style="left:48.70%"><span class="timeline-today-tag">Wed 9 Dec</span></div><div class="timeline-bar-wrap" style="left:18.18%;width:42.86%"><div class="timeline-bar" role="img" aria-label="Night network: 0 of 13 points done (0%)"><div class="timeline-bar-fill" style="width:0%"></div></div><span class="timeline-bar-label">0 of 13 pts</span></div></div></div><div class="timeline-children"><button type="button" class="timeline-issue-row" data-open-issue="APP-231"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--ink-2)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">APP-231</span><span class="row-title" style="flex:1 1 auto">Trip card shows arrival on the wrong day after midnight</span><span class="mini-issue-status">In review</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar" title="Bartek Nowicki" aria-label="Bartek Nowicki">BN</span></button><button type="button" class="timeline-issue-row" data-open-issue="APP-237"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">APP-237</span><span class="row-title" style="flex:1 1 auto">Polish and English copy for night routes</span><span class="mini-issue-status">Todo</span><span class="group-points" style="min-width:44px;text-align:right">2 pts</span><span class="avatar" title="Kinga Sowa" aria-label="Kinga Sowa">KS</span></button><button type="button" class="timeline-issue-row" data-open-issue="APP-238"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">APP-238</span><span class="row-title" style="flex:1 1 auto">Last connection tonight banner on the results</span><span class="mini-issue-status">In progress</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar" title="Kinga Sowa" aria-label="Kinga Sowa">KS</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-142"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">RTE-142</span><span class="row-title" style="flex:1 1 auto">Night buses missing from routes after 23:00</span><span class="mini-issue-status">In progress</span><span class="group-points" style="min-width:44px;text-align:right">5 pts</span><span class="avatar" title="Paweł Kwiecień" aria-label="Paweł Kwiecień">PK</span></button></div></div><div class="timeline-row-group"><div class="timeline-project-row"><div class="timeline-sticky-col"><button type="button" class="timeline-project-btn" data-project-toggle="stepfree" aria-expanded="false"><span class="group-chevron" style="transform:rotate(-90deg)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></span><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span><span class="timeline-proj-meta"><span class="timeline-proj-name">Step-free routing</span><span class="timeline-proj-sub">6 of 19 pts (32%)</span></span></button></div><div class="timeline-track"><div class="timeline-gridlines"><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div></div><div class="timeline-cycle-band" style="left:36.36%;width:15.58%"></div><div class="timeline-today-line" style="left:48.70%"></div><div class="timeline-bar-wrap" style="left:0.00%;width:97.40%"><div class="timeline-bar" role="img" aria-label="Step-free routing: 6 of 19 points done (32%)"><div class="timeline-bar-fill" style="width:32%"></div></div><span class="timeline-bar-label timeline-bar-label-inside">6 of 19 pts</span></div></div></div><div class="timeline-children" hidden=""><button type="button" class="timeline-issue-row" data-open-issue="APP-232"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">APP-232</span><span class="row-title" style="flex:1 1 auto">Screen reader reads platform 12/14 as a date</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">1 pt</span><span class="avatar" title="Kinga Sowa" aria-label="Kinga Sowa">KS</span></button><button type="button" class="timeline-issue-row" data-open-issue="APP-234"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">APP-234</span><span class="row-title" style="flex:1 1 auto">Step-free filter in route options</span><span class="mini-issue-status">Todo</span><span class="group-points" style="min-width:44px;text-align:right">5 pts</span><span class="avatar" title="Bartek Nowicki" aria-label="Bartek Nowicki">BN</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-136"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">RTE-136</span><span class="row-title" style="flex:1 1 auto">Step-free routing in the planner</span><span class="mini-issue-status">In progress</span><span class="group-points" style="min-width:44px;text-align:right">10 pts in 4 sub-issues</span><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-145"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">RTE-145</span><span class="row-title" style="flex:1 1 auto">Import ramp and lift flags for each stop</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">2 pts</span><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-146"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">RTE-146</span><span class="row-title" style="flex:1 1 auto">Penalise transfers that need stairs</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar" title="Jan Wójcik" aria-label="Jan Wójcik">JW</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-147"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">RTE-147</span><span class="row-title" style="flex:1 1 auto">Reroute when a lift is reported out of order</span><span class="mini-issue-status">In progress</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-148"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">RTE-148</span><span class="row-title" style="flex:1 1 auto">Explain step-free choices in the route details</span><span class="mini-issue-status">Todo</span><span class="group-points" style="min-width:44px;text-align:right">2 pts</span><span class="avatar" title="Jan Wójcik" aria-label="Jan Wójcik">JW</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-152"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="7" rx="1" stroke="var(--status-todo)" stroke-width="1" stroke-dasharray="2 1.5"></rect></svg><span class="row-id">RTE-152</span><span class="row-title" style="flex:1 1 auto">Fewer transfers for travellers with a pram</span><span class="mini-issue-status">Backlog</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar-unassigned" title="Unassigned" aria-label="Unassigned"></span></button></div></div><div class="timeline-row-group"><div class="timeline-project-row"><div class="timeline-sticky-col"><button type="button" class="timeline-project-btn" data-project-toggle="fares" aria-expanded="false"><span class="group-chevron" style="transform:rotate(-90deg)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></span><span class="avatar" title="Ola Mazur" aria-label="Ola Mazur">OM</span><span class="timeline-proj-meta"><span class="timeline-proj-name">Fares by zone</span><span class="timeline-proj-sub">5 of 5 pts (100%)</span></span></button></div><div class="timeline-track"><div class="timeline-gridlines"><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div></div><div class="timeline-cycle-band" style="left:36.36%;width:15.58%"></div><div class="timeline-today-line" style="left:48.70%"></div><div class="timeline-bar-wrap" style="left:27.27%;width:24.68%"><div class="timeline-bar" role="img" aria-label="Fares by zone: 5 of 5 points done (100%)"><div class="timeline-bar-fill" style="width:100%"></div></div><span class="timeline-bar-label">5 of 5 pts</span></div></div></div><div class="timeline-children" hidden=""><button type="button" class="timeline-issue-row" data-open-issue="APP-228"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">APP-228</span><span class="row-title" style="flex:1 1 auto">Show the ticket zone on each leg of a trip</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">2 pts</span><span class="avatar" title="Ola Mazur" aria-label="Ola Mazur">OM</span></button><button type="button" class="timeline-issue-row" data-open-issue="RTE-141"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">RTE-141</span><span class="row-title" style="flex:1 1 auto">Fare estimate for routes that cross a zone boundary</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar" title="Jan Wójcik" aria-label="Jan Wójcik">JW</span></button></div></div><div class="timeline-row-group"><div class="timeline-project-row"><div class="timeline-sticky-col"><button type="button" class="timeline-project-btn" data-project-toggle="import" aria-expanded="true"><span class="group-chevron" style=""><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></span><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span><span class="timeline-proj-meta"><span class="timeline-proj-name">Import v3</span><span class="timeline-proj-sub">10 of 16 pts (63%)</span></span></button></div><div class="timeline-track"><div class="timeline-gridlines"><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div><div class="timeline-gridline"></div></div><div class="timeline-cycle-band" style="left:36.36%;width:15.58%"></div><div class="timeline-today-line" style="left:48.70%"></div><div class="timeline-bar-wrap" style="left:9.09%;width:57.14%"><div class="timeline-bar" role="img" aria-label="Import v3: 10 of 16 points done (63%)"><div class="timeline-bar-fill" style="width:63%"></div></div><span class="timeline-bar-label">10 of 16 pts</span></div></div></div><div class="timeline-children"><button type="button" class="timeline-issue-row" data-open-issue="FEED-127"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">FEED-127</span><span class="row-title" style="flex:1 1 auto">Import report lists dropped trips and the reason</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">2 pts</span><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span></button><button type="button" class="timeline-issue-row" data-open-issue="FEED-128"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">FEED-128</span><span class="row-title" style="flex:1 1 auto">Check stop coordinates against the stop register</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar" title="Igor Pawlak" aria-label="Igor Pawlak">IP</span></button><button type="button" class="timeline-issue-row" data-open-issue="FEED-131"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--ink)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">FEED-131</span><span class="row-title" style="flex:1 1 auto">Timetable import drops trips that cross midnight</span><span class="mini-issue-status">In progress</span><span class="group-points" style="min-width:44px;text-align:right">3 pts</span><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span></button><button type="button" class="timeline-issue-row" data-open-issue="FEED-132"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--status-done)"></rect></svg><span class="row-id">FEED-132</span><span class="row-title" style="flex:1 1 auto">Nightly import down from 41 to under 15 minutes</span><span class="mini-issue-status">Done</span><span class="group-points" style="min-width:44px;text-align:right">5 pts</span><span class="avatar" title="Marta Zając" aria-label="Marta Zając">MZ</span></button><button type="button" class="timeline-issue-row" data-open-issue="FEED-135"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0" y="0" width="3" height="8" rx="1" fill="var(--status-todo)"></rect><rect x="4" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="8" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect><rect x="12" y="0" width="3" height="8" rx="1" fill="var(--track-empty)"></rect></svg><span class="row-id">FEED-135</span><span class="row-title" style="flex:1 1 auto">Duplicate stop ids after the tram extension</span><span class="mini-issue-status">Todo</span><span class="group-points" style="min-width:44px;text-align:right">2 pts</span><span class="avatar" title="Natalia Górska" aria-label="Natalia Górska">NG</span></button><button type="button" class="timeline-issue-row" data-open-issue="FEED-137"><svg width="15" height="8" viewBox="0 0 15 8" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="7" rx="1" stroke="var(--status-todo)" stroke-width="1" stroke-dasharray="2 1.5"></rect></svg><span class="row-id">FEED-137</span><span class="row-title" style="flex:1 1 auto">Archive feeds older than 90 days</span><span class="mini-issue-status">Backlog</span><span class="group-points" style="min-width:44px;text-align:right">1 pt</span><span class="avatar-unassigned" title="Unassigned" aria-label="Unassigned"></span></button></div></div></div></div></div></div></div>
+  </section>
+    
+  <section class="c-sec" id="c-workload" aria-labelledby="c-workload-h">
+    <h2 id="c-workload-h">Workload</h2>
+    <p class="c-what">Open points per person against a capacity line of 6: two points a day for the three days left. Three treatments keep In progress, In review and Todo apart without hue.</p>
+    <div class="c-row"><div class="c-panel c-full c-workload"><div class="workload-legend"><span class="legend-item"><span class="workload-swatch workload-seg-progress"></span><span>In progress</span></span><span class="legend-item"><span class="workload-swatch workload-seg-review"></span><span>In review</span></span><span class="legend-item"><span class="workload-swatch workload-seg-todo"></span><span>Todo</span></span></div><button type="button" class="workload-row" data-workload-person="bn" aria-label="Bartek Nowicki: 8 of 6 pts open (3 In review, 5 Todo), Over by 2. Done 5 pts. Filter list by Bartek Nowicki"><span class="workload-person"><span class="avatar" title="Bartek Nowicki" aria-label="Bartek Nowicki">BN</span><span class="workload-person-meta"><span class="workload-person-name">Bartek Nowicki</span><span class="workload-person-done">Done 5 pts</span></span></span><span class="workload-bar-area"><span class="workload-cap-line" style="left:60.00%" aria-hidden="true"></span><span class="workload-bar" aria-hidden="true"><span class="workload-seg workload-seg-review" style="width:30.00%" title="In review: 3 pts"></span><span class="workload-seg workload-seg-todo" style="width:50.00%" title="Todo: 5 pts"></span></span></span><span class="workload-figures"><span>8 of 6 pts</span><span class="chip-blocked">Over by 2</span></span></button><button type="button" class="workload-row" data-workload-person="ek" aria-label="Ewa Kamińska: 5 of 6 pts open (3 In progress, 2 In review). Done 5 pts. Filter list by Ewa Kamińska"><span class="workload-person"><span class="avatar" title="Ewa Kamińska" aria-label="Ewa Kamińska">EK</span><span class="workload-person-meta"><span class="workload-person-name">Ewa Kamińska</span><span class="workload-person-done">Done 5 pts</span></span></span><span class="workload-bar-area"><span class="workload-cap-line" style="left:60.00%" aria-hidden="true"></span><span class="workload-bar" aria-hidden="true"><span class="workload-seg workload-seg-progress" style="width:30.00%" title="In progress: 3 pts"></span><span class="workload-seg workload-seg-review" style="width:20.00%" title="In review: 2 pts"></span></span></span><span class="workload-figures"><span>5 of 6 pts</span></span></button><button type="button" class="workload-row" data-workload-person="jw" aria-label="Jan Wójcik: 2 of 6 pts open (2 Todo). Done 9 pts. Filter list by Jan Wójcik"><span class="workload-person"><span class="avatar" title="Jan Wójcik" aria-label="Jan Wójcik">JW</span><span class="workload-person-meta"><span class="workload-person-name">Jan Wójcik</span><span class="workload-person-done">Done 9 pts</span></span></span><span class="workload-bar-area"><span class="workload-cap-line" style="left:60.00%" aria-hidden="true"></span><span class="workload-bar" aria-hidden="true"><span class="workload-seg workload-seg-todo" style="width:20.00%" title="Todo: 2 pts"></span></span></span><span class="workload-figures"><span>2 of 6 pts</span></span></button></div></div>
+  </section>
+    
+  <section class="c-sec" id="c-dialog" aria-labelledby="c-dialog-h">
+    <h2 id="c-dialog-h">New issue</h2>
+    <p class="c-what">Title is required and says so under the field. The line above the buttons names the id the issue will get. Creating goes through the same history as a move, so Undo takes it out again.</p>
+    <div class="c-row"><figure class="c-spec "><figcaption class="c-cap">Submitted with an empty title</figcaption><div class="c-dialog"><form class="dialog-panel" id="new-issue-form-c27" role="dialog" aria-labelledby="new-issue-dialog-title-c27" novalidate="">
+      <h2 class="dialog-title" id="new-issue-dialog-title-c27">New issue</h2>
+      <div class="field">
+        <label class="field-label" for="ni-title-c27">Title</label>
+        <input class="field-input" id="ni-title-c27" name="title" type="text" autocomplete="off" aria-describedby="ni-title-error-c27" aria-invalid="true" value="">
+        <p class="field-error" id="ni-title-error-c27">Give the issue a title</p>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="ni-team-c27">Team</label>
+          <select class="field-input" id="ni-team-c27" name="team">
+            <option value="APP" selected="">App</option>
+            <option value="RTE">Routing</option>
+            <option value="FEED">Feeds</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="ni-status-c27">Status</label>
+          <select class="field-input" id="ni-status-c27" name="status">
+            <option value="todo" selected="">Todo</option>
+            <option value="progress">In progress</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="ni-points-c27">Estimate</label>
+          <select class="field-input" id="ni-points-c27" name="points">
+            <option value="1">1 pt</option>
+            <option value="2" selected="">2 pts</option>
+            <option value="3">3 pts</option>
+            <option value="5">5 pts</option>
+            <option value="8">8 pts</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="ni-assignee-c27">Assignee</label>
+          <select class="field-input" id="ni-assignee-c27" name="assignee">
+            <option value="" selected="">Unassigned</option>
+            <optgroup label="App">
+              <option value="ks">Kinga Sowa</option>
+              <option value="bn">Bartek Nowicki</option>
+              <option value="om">Ola Mazur</option>
+            </optgroup>
+            <optgroup label="Routing">
+              <option value="pk">Paweł Kwiecień</option>
+              <option value="ek">Ewa Kamińska</option>
+              <option value="jw">Jan Wójcik</option>
+            </optgroup>
+            <optgroup label="Feeds">
+              <option value="mz">Marta Zając</option>
+              <option value="ip">Igor Pawlak</option>
+              <option value="ng">Natalia Górska</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <p class="field-hint" id="ni-id-hint-c27">It becomes APP-242 in Cycle 24, added on day 8.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-control" id="ni-cancel-c27">Cancel</button>
+        <button type="submit" class="btn-primary">Create issue</button>
+      </div>
+    </form></div></figure></div>
+  </section>
+    
+  <section class="c-sec" id="c-phone" aria-labelledby="c-phone-h">
+    <h2 id="c-phone-h">Phone</h2>
+    <p class="c-what">Below 900 px the sidebar becomes a sheet behind the menu button, the strip a 2 x 2 grid, rows 56px with the title on its own line, and the open issue a full-screen sheet. This frame is the working tracker at 360 px.</p>
+    <div class="c-row"><iframe class="c-phone" src="index.html" title="The tracker at 360 pixels wide" loading="lazy"></iframe></div>
+  </section>
+  </main>
+</body>
+</html>
