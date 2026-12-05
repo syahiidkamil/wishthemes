@@ -1,0 +1,4689 @@
+<!DOCTYPE html>
+<html lang="en-DE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Members, Settings, Wortlaut</title>
+  <meta name="description" content="Account and workspace settings shell for Wortlaut, a transcription and subtitling service.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SUSE:wght@400;500;600;700&family=SUSE+Mono:wght@400;500&display=swap">
+  <!-- Icons: Lucide style (ISC licence), inline SVG. Wortlaut speech-bracket mark drawn for this theme. -->
+  <style>
+    :root {
+      /* Palette (neutral identity; colour is status only) */
+      --ground: #F6F6F4;
+      --surface: #FFFFFF;
+      --surface-2: #ECECE8;
+      --ink: #161616;
+      --ink-2: #404040;
+      --ink-3: #606060;
+      --on-ink: #FFFFFF;
+      --on-ground: #161616;   /* the on-* pairs that design.md names: ink on each ground it sits on */
+      --on-surface: #161616;
+      --on-surface-2: #161616;
+      --on-warn-tint: #8F5A00;
+      --on-fail-tint: #C22A26;
+      --line: #E2E2DE;
+      --line-strong: #7F7F7A;
+      --ok: #1A7F43;
+      --warn: #8F5A00;
+      --warn-tint: #FBF0DA;
+      --fail: #C22A26;
+      --fail-tint: #FBE9E8;
+      --neutral: #5E6570;
+
+      /* Typography */
+      --font-sans: SUSE, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'SUSE Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+      /* Shape */
+      --radius-control: 8px;
+      --radius-panel: 12px;
+      --radius-dialog: 14px;
+      --radius-pill: 999px;
+
+      /* Space (4px grid) */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+      --space-24: 96px;
+
+      /* Layout */
+      --topbar-h: 60px;
+      --container-w: 1120px;
+      --nav-w: 208px;
+      --layout-gap: 48px;
+      --row-label-w: 200px;
+      --control-h: 40px;
+      --control-h-sm: 32px;
+      --dialog-w: 560px;
+      --dialog-sm-w: 460px;
+      --signin-w: 360px;
+
+      /* Elevation (dialogs and menus only) */
+      --shadow-float: 0 1px 2px rgba(22, 22, 22, 0.06), 0 16px 40px -12px rgba(22, 22, 22, 0.28);
+
+      /* Motion */
+      --dur-fast: 120ms;
+      --dur-meter: 400ms;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      font-weight: 400;
+      min-height: 100vh;
+      overflow-x: clip;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    h1, h2, h3, p, ul, ol, dl, dd {
+      margin: 0;
+    }
+
+    /* Accessible focus ring (2px ink, 2px offset) */
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    [tabindex="-1"]:focus,
+    [tabindex="-1"]:focus-visible {
+      outline: none; /* headings receive focus on route change; they are not controls */
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 200;
+      background: var(--ink);
+      color: var(--on-ink);
+      padding: 8px 14px;
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      left: 16px;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      width: 100%;
+    }
+
+    .topbar-inner {
+      max-width: var(--container-w);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1;
+      height: var(--control-h);
+      padding: 0 4px 0 0;
+      border-radius: var(--radius-control);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .topbar-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--line);
+      flex-shrink: 0;
+    }
+
+    .ws-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: var(--control-h);
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      max-width: 220px;
+    }
+
+    .ws-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .ws-btn[aria-expanded="true"] {
+      background: var(--surface-2);
+    }
+
+    .ws-btn {
+      min-width: 0;
+    }
+
+    .ws-btn-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: var(--space-3);
+    }
+
+    .topbar-link {
+      display: inline-flex;
+      align-items: center;
+      height: var(--control-h);
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .topbar-link:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .mobile-product-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: var(--control-h);
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .mobile-product-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .avatar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: var(--control-h);
+      padding: 0 8px 0 4px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .avatar-btn:hover,
+    .avatar-btn[aria-expanded="true"] {
+      background: var(--surface-2);
+    }
+
+    .avatar-ink {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      background: var(--ink);
+      color: var(--on-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .avatar-name {
+      white-space: nowrap;
+    }
+
+    /* Main settings container */
+    .shell {
+      max-width: var(--container-w);
+      margin: 0 auto;
+      padding: var(--space-4) var(--space-6) 80px;
+    }
+
+    .page-head {
+      margin-bottom: var(--space-5);
+    }
+
+    .page-head h1 {
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .page-head-sub {
+      margin-top: var(--space-1);
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink-3);
+    }
+
+    .shell-grid {
+      display: grid;
+      grid-template-columns: var(--nav-w) minmax(0, 1fr);
+      gap: var(--layout-gap);
+      align-items: start;
+    }
+
+    /* Section list */
+    .section-nav {
+      position: sticky;
+      top: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .section-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: var(--control-h);
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid transparent;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .section-link:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .section-link[aria-current="page"] {
+      background: var(--surface);
+      border-color: var(--line);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .section-link svg {
+      flex-shrink: 0;
+      color: var(--ink-3);
+    }
+
+    .section-link[aria-current="page"] svg {
+      color: var(--ink);
+    }
+
+    /* Content column & view header */
+    .view-col {
+      min-width: 0;
+    }
+
+    .view-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+
+    .view-head-text {
+      min-width: 0;
+    }
+
+    .view-head h2 {
+      font-size: 22px;
+      line-height: 1.3;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .view-sub {
+      margin-top: var(--space-1);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+    }
+
+    .panel + .panel {
+      margin-top: var(--space-6);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-4) var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-head h3 {
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .panel-block {
+      padding: var(--space-5);
+    }
+
+    .panel-block + .panel-block {
+      border-top: 1px solid var(--line);
+    }
+
+    /* Buttons & controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: var(--control-h);
+      padding: 0 16px;
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--on-ink);
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #2C2C2C;
+      border-color: #2C2C2C;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+
+    .btn-sm {
+      height: var(--control-h-sm);
+      padding: 0 12px;
+      font-size: 13.5px;
+    }
+
+    .btn:disabled,
+    .btn[aria-disabled="true"] {
+      background: var(--surface-2);
+      color: var(--ink-3);
+      border-color: var(--line);
+      cursor: not-allowed;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .text-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: var(--control-h-sm);
+      padding: 4px 8px;
+      margin: -4px -8px;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .text-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .link-btn {
+      display: inline;
+      padding: 2px 2px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink);
+      font-size: inherit;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      color: var(--ink-2);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--control-h);
+      height: var(--control-h);
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover,
+    .icon-btn[aria-expanded="true"] {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .input,
+    .select {
+      height: var(--control-h);
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.4;
+      width: 100%;
+    }
+
+    .input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .input[aria-invalid="true"] {
+      border-color: var(--fail);
+    }
+
+    .select {
+      appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23404040' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      cursor: pointer;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+
+    .field-error {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--fail);
+    }
+
+    .field-error svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Tags & status */
+    .tag-quiet {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      color: var(--ink-3);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .status-warn {
+      background: var(--warn-tint);
+      color: var(--warn);
+    }
+
+    .status-fail {
+      background: var(--fail-tint);
+      color: var(--fail);
+    }
+
+    /* Settings rows (three-column anatomy) */
+    .settings-row {
+      display: grid;
+      grid-template-columns: var(--row-label-w) minmax(0, 1fr) auto;
+      gap: var(--space-4);
+      align-items: center;
+      padding: var(--space-4) var(--space-5);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .settings-row + .settings-row {
+      border-top: 1px solid var(--line);
+    }
+
+    .settings-row-top {
+      align-items: start;
+    }
+
+    .row-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .row-value {
+      min-width: 0;
+      color: var(--ink);
+    }
+
+    .row-caption {
+      margin-top: 2px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--ink-3);
+    }
+
+    .row-action {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inline-edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .inline-edit-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-edit-controls .input {
+      max-width: 300px;
+      height: var(--control-h-sm);
+    }
+
+    .settings-select {
+      width: auto;
+      min-width: 160px;
+      height: 36px;
+    }
+
+    /* End-of-view destructive row (no red box, no "Danger zone" heading) */
+    .end-action-section {
+      margin-top: var(--space-8);
+      padding-top: var(--space-6);
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-6);
+    }
+
+    .end-action-text {
+      max-width: 560px;
+    }
+
+    .end-action-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .end-action-desc {
+      margin-top: 4px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    /* Members view */
+    .members-toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 240px;
+      max-width: 360px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .search-wrap .input {
+      padding-left: 36px;
+    }
+
+    .role-filter-wrap {
+      flex: 0 0 auto;
+      min-width: 176px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .data-table th {
+      text-align: left;
+      padding: 12px var(--space-5);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .data-table th:first-child {
+      border-top-left-radius: var(--radius-panel);
+    }
+
+    .data-table th:last-child {
+      border-top-right-radius: var(--radius-panel);
+    }
+
+    .data-table td {
+      padding: 8px var(--space-5);
+      border-top: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:first-child td {
+      border-top: 0;
+    }
+
+    .members-table tbody tr {
+      height: 56px;
+    }
+
+    .members-table td.col-actions,
+    .members-table th.col-actions {
+      width: 56px;
+      padding-left: 4px;
+      padding-right: 12px;
+      text-align: right;
+    }
+
+    .members-table td.col-role,
+    .members-table th.col-role {
+      width: 170px;
+    }
+
+    .members-table td.col-active,
+    .members-table th.col-active {
+      width: 150px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .member-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .member-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .member-avatar-empty {
+      background: transparent;
+      border: 1px dashed var(--line-strong);
+    }
+
+    .member-ident {
+      min-width: 0;
+    }
+
+    .member-primary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .member-name {
+      font-weight: 500;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .member-email {
+      font-size: 13px;
+      color: var(--ink-3);
+      word-break: break-word;
+    }
+
+    .role-cell-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .row-expired .member-name,
+    .row-expired .role-name,
+    .row-expired .col-active {
+      font-weight: 400;
+      color: var(--ink-3);
+    }
+
+    .empty-state {
+      padding: var(--space-8) var(--space-5);
+      text-align: center;
+    }
+
+    .empty-state p {
+      color: var(--ink-2);
+      font-size: 14px;
+      margin-bottom: var(--space-4);
+    }
+
+    /* Roles matrix */
+    .scroll-hint {
+      display: none;
+      font-size: 12.5px;
+      color: var(--ink-3);
+      margin-bottom: var(--space-2);
+    }
+
+    .matrix-scroll {
+      position: relative; /* contains the absolutely positioned .sr-only spans, which otherwise widen the page */
+      overflow-x: auto;
+      border-radius: var(--radius-panel);
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums lining-nums;
+      min-width: 800px;
+    }
+
+    .matrix-table thead th {
+      background: var(--surface);
+      padding: 14px 12px;
+      text-align: center;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      font-weight: 600;
+      color: var(--ink);
+      transition: background var(--dur-fast) var(--ease);
+    }
+
+    .matrix-table thead th[data-col-idx] {
+      width: 108px;
+      min-width: 100px;
+    }
+
+    .matrix-table thead th.col-hover {
+      background: var(--surface-2);
+    }
+
+    .matrix-table thead th.matrix-task-col {
+      text-align: left;
+      padding-left: var(--space-5);
+      vertical-align: bottom;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .matrix-task-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      min-width: 260px;
+      border-right: 1px solid var(--line);
+    }
+
+    .matrix-table thead th.matrix-task-col {
+      z-index: 3;
+    }
+
+    .matrix-role-name {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .matrix-count-link {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      border-radius: 3px;
+    }
+
+    .matrix-count-link:hover {
+      color: var(--ink);
+    }
+
+    .matrix-seat-note {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-3);
+    }
+
+    .matrix-group-row th {
+      background: var(--surface-2);
+      padding: 8px var(--space-5);
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .matrix-group-row:first-child th {
+      border-top: 0;
+    }
+
+    .matrix-group-label {
+      position: sticky;
+      left: var(--space-5);
+      display: inline-block;
+    }
+
+    .matrix-task-row th {
+      text-align: left;
+      font-weight: 400;
+      color: var(--ink);
+      padding: 11px 16px 11px var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .matrix-task-row td {
+      text-align: center;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .matrix-table tbody tr:last-child th,
+    .matrix-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .matrix-task-row:hover th,
+    .matrix-task-row:hover td {
+      background: var(--ground);
+    }
+
+    .matrix-tick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      vertical-align: middle;
+    }
+
+    .matrix-fn {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+      margin-left: 2px;
+      vertical-align: super;
+      line-height: 1;
+    }
+
+    .matrix-footer {
+      margin-top: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .footnotes-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px var(--space-5);
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .footnotes-key {
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-right: 4px;
+    }
+
+    .matrix-plan-note {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    /* Billing view */
+    .plan-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .plan-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .plan-rate {
+      margin-top: 2px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    .meters-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+    }
+
+    .meter-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meter-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .meter-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .meter-meta {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 6px;
+      background: var(--line);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--ink);
+      border-radius: var(--radius-pill);
+      transform-origin: left center;
+      transition: width var(--dur-meter) var(--ease);
+    }
+
+    .meter-fill-animate {
+      animation: meter-grow var(--dur-meter) var(--ease) both;
+    }
+
+    @keyframes meter-grow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .meter-caption {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    /* Next invoice block */
+    .next-inv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .next-inv-left {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .next-inv-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .next-inv-total {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .invoice-lines-box {
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--line);
+    }
+
+    .lines-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .lines-table td {
+      padding: 5px 0;
+    }
+
+    .lines-table td:last-child {
+      text-align: right;
+      white-space: nowrap;
+      padding-left: var(--space-4);
+    }
+
+    .lines-table tr.lines-subtotal td {
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-2);
+    }
+
+    .lines-table tr.lines-vat td {
+      color: var(--ink-2);
+    }
+
+    .lines-table tr.lines-total td {
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Invoices table */
+    .invoices-table th.num,
+    .invoices-table td.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .invoices-table td.gross-col {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .inv-num-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inv-expand-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    .inv-expand-btn:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .inv-expand-spacer {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .inv-detail-row td {
+      background: var(--ground);
+      padding: 12px var(--space-5);
+      border-top: 1px solid var(--line);
+    }
+
+    .inv-detail-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .inv-detail-list td {
+      border: 0;
+      padding: 3px 0;
+      background: transparent;
+    }
+
+    .inv-detail-list td:last-child {
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 16px;
+    }
+
+    .inv-mobile-meta {
+      display: none;
+    }
+
+    /* Security view */
+    .status-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .status-inline svg {
+      color: var(--neutral);
+    }
+
+    .sessions-table td:last-child,
+    .sessions-table th:last-child {
+      text-align: right;
+      width: 110px;
+    }
+
+    .session-where {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-5);
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .switch-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .switch-note {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: var(--radius-pill);
+      background: var(--ink-2);
+      transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+    }
+
+    .switch[aria-checked="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .switch[aria-checked="true"]::after {
+      transform: translateX(20px);
+      background: var(--on-ink);
+    }
+
+    /* Floating menus */
+    .menu-portal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    .menu-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+    }
+
+    .menu {
+      position: fixed;
+      min-width: 224px;
+      max-width: min(300px, calc(100vw - 16px));
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow-float);
+      padding: 6px;
+      pointer-events: auto;
+      animation: float-in var(--dur-fast) var(--ease) both;
+    }
+
+    .menu-head {
+      padding: 8px 10px;
+    }
+
+    .menu-head-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .menu-head-sub {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.35;
+      word-break: break-all;
+    }
+
+    .menu-sep {
+      height: 1px;
+      background: var(--line);
+      margin: 4px -6px;
+    }
+
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-item:hover:not([aria-disabled="true"]),
+    .menu-item:focus-visible:not([aria-disabled="true"]) {
+      background: var(--surface-2);
+    }
+
+    .menu-item[aria-disabled="true"] {
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .menu-item-meta {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .menu-reason {
+      padding: 8px 10px 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-3);
+      border-top: 1px solid var(--line);
+      margin-top: 4px;
+    }
+
+    /* Dialogs */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(22, 22, 22, 0.44);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-6) var(--space-4);
+      animation: fade-in var(--dur-fast) var(--ease) both;
+    }
+
+    .dialog {
+      width: min(var(--dialog-w), 100%);
+      max-height: calc(100vh - 48px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-dialog);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: dialog-rise var(--dur-fast) var(--ease) both;
+    }
+
+    .dialog-sm {
+      width: min(var(--dialog-sm-w), 100%);
+    }
+
+    .dialog-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog-title {
+      font-size: 17px;
+      line-height: 1.35;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .dialog-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: var(--space-4) var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .dialog-body-text {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .dialog-footer {
+      flex-shrink: 0;
+      padding: var(--space-4) var(--space-5);
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dialog-footer-note {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .dialog-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Role picker (radio list + consequence strip) */
+    .role-fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0;
+    }
+
+    .role-fieldset legend {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+      padding: 0;
+    }
+
+    .role-list {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .role-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 14px;
+      cursor: pointer;
+      background: var(--surface);
+    }
+
+    .role-option + .role-option {
+      border-top: 1px solid var(--line);
+    }
+
+    .role-option:hover {
+      background: var(--ground);
+    }
+
+    .role-option.is-selected {
+      background: var(--ground);
+    }
+
+    .role-radio {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      flex-shrink: 0;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+    }
+
+    .role-radio:checked {
+      border-color: var(--ink);
+    }
+
+    .role-radio:checked::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: var(--radius-pill);
+      background: var(--ink);
+    }
+
+    .role-option-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .role-option-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .role-option-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .role-option-seat {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .role-option-blurb {
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-2);
+    }
+
+    /* Consequence strip (the quiet decision) */
+    .consequence-strip {
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .consequence-see {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .consequence-cannot {
+      color: var(--ink-2);
+    }
+
+    .consequence-seat {
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .seat-freed-note {
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    /* Seat panel (shared between Invite, Change role and Add seats) */
+    .seat-panel {
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .seat-panel-lead {
+      font-size: 15px;
+      line-height: 1.4;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .seat-panel-sub {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .stepper-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stepper-btn {
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .stepper-btn:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+
+    .stepper-btn:disabled {
+      border-color: var(--line);
+      background: var(--surface-2);
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .stepper-val {
+      min-width: 34px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .quote-table th {
+      font-weight: 400;
+      text-align: left;
+      color: var(--ink-2);
+      padding: 2px 0;
+    }
+
+    .quote-two {
+      table-layout: fixed;
+    }
+
+    .quote-two thead th {
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+      vertical-align: bottom;
+      padding: 0 0 6px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .quote-two thead th:first-child {
+      width: 22%;
+    }
+
+    .quote-th-sub {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .quote-two td {
+      text-align: right;
+      padding-left: 12px;
+    }
+
+    .quote-two tr.quote-strong th,
+    .quote-two tr.quote-strong td {
+      font-weight: 600;
+      color: var(--ink);
+      border-top: 1px solid var(--line);
+      padding-top: 5px;
+    }
+
+    .quote-minutes {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .quote-minutes span:first-child {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-caption {
+      caption-side: top;
+      text-align: left;
+      padding: 0 0 4px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table tr.quote-group td {
+      padding: 10px 0 3px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table tr.quote-group:first-child td {
+      padding-top: 0;
+    }
+
+    .quote-table td {
+      padding: 2px 0;
+      color: var(--ink-2);
+    }
+
+    .quote-table td:last-child {
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 12px;
+    }
+
+    .quote-table tr.quote-strong td {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table tr.quote-rule td {
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* Sign-in view */
+    .signin-main {
+      max-width: var(--signin-w);
+      margin: var(--space-24) auto var(--space-12);
+      padding: 0 var(--space-4);
+    }
+
+    .signin-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: var(--space-5);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .signin-main h1 {
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: var(--space-6);
+    }
+
+    .signin-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .signin-sent {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    .signin-sent strong {
+      color: var(--ink);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .code-input {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 500;
+      text-align: center;
+      height: 44px;
+    }
+
+    .signin-secondary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .signin-note {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .signin-divider {
+      height: 1px;
+      background: var(--line);
+      margin: var(--space-6) 0;
+    }
+
+    .signin-alts {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .signin-sso-btn {
+      justify-content: center;
+      height: var(--control-h);
+      margin: 0;
+    }
+
+    .signin-footer {
+      margin-top: var(--space-12);
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .signin-footer button {
+      border: 0;
+      background: transparent;
+      padding: 4px 2px;
+      color: var(--ink-3);
+      cursor: pointer;
+      font-size: 12.5px;
+      border-radius: 4px;
+    }
+
+    .signin-footer button:hover {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Toast region */
+    .toast-region {
+      position: fixed;
+      right: var(--space-6);
+      bottom: var(--space-6);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: min(400px, calc(100vw - 32px));
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-float);
+      font-size: 14px;
+      line-height: 1.4;
+      animation: toast-in var(--dur-fast) var(--ease) both;
+    }
+
+    .toast-icon-ok {
+      color: var(--ok);
+      flex-shrink: 0;
+    }
+
+    .toast-icon-info {
+      color: var(--neutral);
+      flex-shrink: 0;
+    }
+
+    /* Animations */
+    @keyframes fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes dialog-rise {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive: 1024 */
+    @media (max-width: 1120px) {
+      .shell-grid {
+        grid-template-columns: 192px minmax(0, 1fr);
+        gap: var(--space-8);
+      }
+    }
+
+    @media (max-width: 1023px) {
+      .avatar-name {
+        display: none;
+      }
+      .avatar-btn {
+        padding-right: 4px;
+      }
+    }
+
+    /* Responsive: under 800px */
+    @media (max-width: 799px) {
+      .topbar-nav {
+        display: none;
+      }
+      .mobile-product-btn {
+        display: inline-flex;
+      }
+      .ws-btn {
+        max-width: 148px;
+      }
+      .shell {
+        padding: var(--space-6) var(--space-4) 64px;
+      }
+      .page-head {
+        margin-bottom: var(--space-5);
+      }
+      .shell-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-5);
+      }
+      .section-nav {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        gap: 6px;
+        padding-bottom: 4px;
+        margin: 0 -4px;
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+      .section-link {
+        scroll-snap-align: start;
+      }
+      .scroll-hint {
+        display: block;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .mobile-product-btn span {
+        display: none;
+      }
+      .mobile-product-btn {
+        padding: 0 11px;
+      }
+    }
+
+    /* Touch targets on narrow viewports */
+    @media (max-width: 760px) {
+      .btn,
+      .input,
+      .select,
+      .section-link,
+      .icon-btn,
+      .ws-btn,
+      .mobile-product-btn,
+      .avatar-btn {
+        min-height: 44px;
+      }
+      .icon-btn {
+        min-width: 44px;
+      }
+      .stepper-btn {
+        width: 44px;
+        height: 44px;
+      }
+    }
+
+    /* Responsive: under 600px (360px phone layout) */
+    @media (max-width: 600px) {
+      .topbar-inner {
+        padding: 0 var(--space-4);
+        gap: var(--space-2);
+      }
+      .brand-word {
+        font-size: 15px;
+      }
+      .topbar-sep {
+        display: none;
+      }
+      .ws-btn {
+        max-width: 124px;
+        padding: 0 6px;
+      }
+      .view-head {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .view-head .btn-primary {
+        width: 100%;
+      }
+      .members-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .search-wrap {
+        max-width: none;
+        flex: 0 0 auto;
+      }
+      .topbar-left {
+        flex: 1 1 auto;
+      }
+      .role-filter-wrap {
+        width: 100%;
+      }
+
+      /* Members table becomes a list */
+      .members-table thead {
+        display: none;
+      }
+      .members-table,
+      .members-table tbody,
+      .members-table tr,
+      .members-table td {
+        display: block;
+        width: 100%;
+      }
+      .members-table tbody tr {
+        height: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "user actions"
+          "role active";
+        gap: 6px 8px;
+        padding: 14px var(--space-4);
+        border-top: 1px solid var(--line);
+      }
+      .members-table tbody tr:first-child {
+        border-top: 0;
+      }
+      .members-table td {
+        border: 0;
+        padding: 0;
+        min-width: 0;
+      }
+      .members-table td.col-user {
+        grid-area: user;
+      }
+      .members-table td.col-actions {
+        grid-area: actions;
+        width: auto;
+        padding: 0;
+        align-self: start;
+      }
+      .members-table td.col-role {
+        grid-area: role;
+        width: auto;
+        padding-left: 44px;
+      }
+      .members-table td.col-active {
+        grid-area: active;
+        width: auto;
+        font-size: 13px;
+        color: var(--ink-3);
+        align-self: center;
+      }
+      .member-name,
+      .member-email {
+        overflow-wrap: anywhere;
+      }
+      .inv-expand-spacer {
+        display: none;
+      }
+
+      /* Settings rows stack */
+      .settings-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: var(--space-4);
+      }
+      .row-action {
+        justify-self: start;
+        margin-top: 4px;
+      }
+      .settings-select {
+        width: 100%;
+      }
+      .end-action-section {
+        flex-direction: column;
+        gap: var(--space-4);
+      }
+      .end-action-section .btn {
+        width: 100%;
+      }
+      .plan-top {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .plan-top .btn {
+        width: 100%;
+      }
+
+      /* Invoices table becomes two-line rows */
+      .invoices-table thead {
+        display: none;
+      }
+      .invoices-table,
+      .invoices-table tbody {
+        display: block;
+        width: 100%;
+      }
+      .invoices-table tr.inv-main-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "num gross"
+          "date pdf";
+        gap: 4px 12px;
+        padding: 14px var(--space-4);
+        border-top: 1px solid var(--line);
+      }
+      .invoices-table tr.inv-main-row:first-child {
+        border-top: 0;
+      }
+      .invoices-table tr.inv-main-row td {
+        display: block;
+        border: 0;
+        padding: 0;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-num {
+        grid-area: num;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-gross {
+        grid-area: gross;
+        text-align: right;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-date {
+        grid-area: date;
+        font-size: 13px;
+        color: var(--ink-3);
+      }
+      .invoices-table tr.inv-main-row td.inv-col-net,
+      .invoices-table tr.inv-main-row td.inv-col-vat {
+        display: none;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-pdf {
+        grid-area: pdf;
+        text-align: right;
+      }
+      .inv-mobile-meta {
+        display: inline;
+        margin-left: 6px;
+        color: var(--ink-3);
+      }
+      .invoices-table tr.inv-detail-row,
+      .invoices-table tr.inv-detail-row td {
+        display: block;
+        width: 100%;
+      }
+
+      /* Sessions table stacks cleanly */
+      .sessions-table thead {
+        display: none;
+      }
+      .sessions-table,
+      .sessions-table tbody,
+      .sessions-table tr,
+      .sessions-table td {
+        display: block;
+        width: 100%;
+      }
+      .sessions-table tbody tr {
+        padding: 14px var(--space-4);
+        border-top: 1px solid var(--line);
+      }
+      .sessions-table tbody tr:first-child {
+        border-top: 0;
+      }
+      .sessions-table td {
+        border: 0;
+        padding: 0;
+      }
+      .sessions-table td + td {
+        margin-top: 4px;
+      }
+      .sessions-table td:last-child {
+        text-align: left;
+        width: auto;
+        margin-top: 8px;
+      }
+
+      /* Matrix sticky task column narrower on 360px */
+      .matrix-task-col {
+        min-width: 176px;
+        max-width: 190px;
+      }
+      .matrix-task-row th,
+      .matrix-table thead th.matrix-task-col {
+        padding-left: var(--space-4);
+      }
+
+      /* Dialogs become bottom sheets */
+      .dialog-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .dialog,
+      .dialog-sm {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100vh - 24px);
+        border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+        border-bottom: 0;
+      }
+      .dialog-footer-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .dialog-footer-actions .btn {
+        width: 100%;
+      }
+
+      /* Sign-in spacing */
+      .signin-main {
+        margin: var(--space-12) auto var(--space-8);
+      }
+
+      /* Toast full width */
+      .toast-region {
+        left: var(--space-4);
+        right: var(--space-4);
+        bottom: var(--space-4);
+        max-width: none;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header id="topbar" class="topbar"></header>
+  <div id="app"></div>
+  <div id="menu-portal" class="menu-portal" aria-hidden="true"></div>
+  <div id="dialog-portal"></div>
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+/* WORTLAUT MODEL START */
+// One source for every figure and name in the Wortlaut settings shell. Money is integer cents.
+// Dates are ISO strings. "Now" is fixed: Saturday 5 December 2026, 09:40, Hamburg. Nothing here
+// reads the clock, so the thumbnail, the review and the tests all see the same page.
+const WORTLAUT = {
+  now: "2026-12-05T09:40",
+  currentUser: "m1",           // the person looking at the page; her row carries a "You" tag
+  product: "Wortlaut",
+  workspace: {
+    name: "Kaltwasser Film",
+    slug: "kaltwasser-film",
+    region: "Frankfurt, Germany",
+    language: "German",
+    format: "SRT",
+    projects: 41,
+    transcripts: 318,
+  },
+  plan: {
+    name: "Team",
+    seatNetCents: 2400,        // per seat per month, net of VAT
+    vatPercent: 19,
+    minutesPerSeat: 600,       // included minutes per seat per cycle, pooled; a new seat brings all 600
+    cycle: { start: "2026-12-01", end: "2026-12-31" },
+    nextInvoiceDate: "2027-01-01",
+    nextCycleLabel: "1 to 31 Jan 2027",
+  },
+  roles: [
+    { id: "owner",    name: "Owner",    seat: true,  blurb: "Everything, including billing and deleting the workspace." },
+    { id: "admin",    name: "Admin",    seat: true,  blurb: "Runs the workspace and the people in it. Cannot see billing." },
+    { id: "editor",   name: "Editor",   seat: true,  blurb: "Uploads media, edits transcripts and subtitles. Cannot see billing or members." },
+    { id: "reviewer", name: "Reviewer", seat: false, blurb: "Reads, comments and approves subtitle versions. No seat needed." },
+    { id: "billing",  name: "Billing",  seat: false, blurb: "Sees invoices and payment details, and nothing else. No seat needed." },
+  ],
+  // What a visitor to Roles sees: tasks down, roles across. true is a tick, a string key is a tick with a footnote.
+  footnotes: {
+    a: "Approved versions only.",
+    b: "Own projects only.",
+    c: "Cannot change or remove an Owner.",
+  },
+  groups: [
+    { id: "projects", name: "Projects and transcripts" },
+    { id: "people",   name: "Workspace and people" },
+    { id: "billing",  name: "Billing" },
+    { id: "security", name: "Security" },
+  ],
+  tasks: [
+    { id: "view_projects",   group: "projects", name: "View projects and transcripts",              roles: { owner: true, admin: true, editor: true, reviewer: true } },
+    { id: "upload",          group: "projects", name: "Upload media and order transcripts",         roles: { owner: true, admin: true, editor: true } },
+    { id: "edit_subs",       group: "projects", name: "Edit transcripts and subtitles",             roles: { owner: true, admin: true, editor: true } },
+    { id: "comment",         group: "projects", name: "Comment on transcripts",                     roles: { owner: true, admin: true, editor: true, reviewer: true } },
+    { id: "approve",         group: "projects", name: "Approve a subtitle version",                 roles: { owner: true, admin: true, reviewer: true } },
+    { id: "export",          group: "projects", name: "Export SRT, VTT and burned-in video",        roles: { owner: true, admin: true, editor: true, reviewer: "a" } },
+    { id: "delete_project",  group: "projects", name: "Delete a project",                           roles: { owner: true, admin: true, editor: "b" } },
+    { id: "glossary",        group: "people",   name: "Manage glossaries and speaker names",        roles: { owner: true, admin: true, editor: true } },
+    { id: "integrations",    group: "people",   name: "Connect storage and integrations",           roles: { owner: true, admin: true } },
+    { id: "edit_workspace",  group: "people",   name: "Edit workspace name, language and export format",   roles: { owner: true, admin: true } },
+    { id: "invite_members",  group: "people",   name: "Invite and remove members",                  roles: { owner: true, admin: true } },
+    { id: "change_roles",    group: "people",   name: "Change roles",                               roles: { owner: true, admin: "c" } },
+    { id: "view_invoices",   group: "billing",  name: "See invoices and download PDFs",             roles: { owner: true, billing: true } },
+    { id: "billing_details", group: "billing",  name: "Change payment method and billing details",  roles: { owner: true, billing: true } },
+    { id: "seats",           group: "billing",  name: "Add seats",                                  roles: { owner: true } },
+    { id: "cancel_plan",     group: "billing",  name: "Cancel the plan",                            roles: { owner: true } },
+    { id: "signin_rules",    group: "security", name: "Set sign-in rules (passkey, single sign-on)", roles: { owner: true, admin: true } },
+    { id: "sessions",        group: "security", name: "Sign out other people's sessions",           roles: { owner: true, admin: true } },
+    { id: "audit",           group: "security", name: "View the audit log",                         roles: { owner: true, admin: true } },
+    { id: "delete_workspace", group: "security", name: "Delete the workspace",                      roles: { owner: true } },
+  ],
+  // The four things the owner worries about when choosing a role, each tied to one task above.
+  areas: [
+    { label: "Projects and transcripts", task: "view_projects" },
+    { label: "Members and roles",        task: "invite_members" },
+    { label: "Billing and invoices",     task: "view_invoices" },
+    { label: "Security settings",        task: "audit" },
+  ],
+  // The four things people do with projects, each tied to one task above. Shown as "Cannot do" for a role that can see projects.
+  actions: [
+    { label: "Upload media",                   task: "upload" },
+    { label: "Edit transcripts and subtitles", task: "edit_subs" },
+    { label: "Approve subtitle versions",      task: "approve" },
+    { label: "Delete a project",               task: "delete_project" },
+  ],
+  members: [
+    { id: "m1",  name: "Sabine Köhler",     email: "sabine.koehler@kaltwasser-film.example",   role: "owner",    status: "active",  lastActive: "2026-12-05T09:40" },
+    { id: "m2",  name: "Jonas Brüggemann",  email: "jonas.brueggemann@kaltwasser-film.example", role: "admin",    status: "active",  lastActive: "2026-12-04T17:48" },
+    { id: "m3",  name: "Lena Fröhlich",     email: "lena.froehlich@kaltwasser-film.example",   role: "editor",   status: "active",  lastActive: "2026-12-05T09:21" },
+    { id: "m4",  name: "Jörg Meißner",      email: "joerg.meissner@kaltwasser-film.example",   role: "editor",   status: "active",  lastActive: "2026-12-03T13:15" },
+    { id: "m5",  name: "Nilay Aksoy",       email: "nilay.aksoy@kaltwasser-film.example",      role: "editor",   status: "active",  lastActive: "2026-12-02T10:30" },
+    { id: "m6",  name: "Mateusz Nowak",     email: "mateusz.nowak@kaltwasser-film.example",    role: "editor",   status: "active",  lastActive: "2026-11-27T09:00" },
+    { id: "m7",  name: "Björn Lüdemann",    email: "b.luedemann@nordlicht-medien.example",     role: "reviewer", status: "active",  lastActive: "2026-11-19T16:20" },
+    { id: "m8",  name: "Matthias Schäfer",  email: "m.schaefer@steuerbuero-wendt.example",     role: "billing",  status: "active",  lastActive: "2026-11-03T08:55" },
+    { id: "m9",  name: null,                email: "imke.gruenewald@kaltwasser-film.example",  role: "editor",   status: "invited", lastActive: null, invitedAt: "2026-12-03", expiresAt: "2026-12-10" },
+    { id: "m10", name: null,                email: "t.ostermann@studio-ostermann.example",     role: "reviewer", status: "expired", lastActive: null, invitedAt: "2026-11-21", expiresAt: "2026-11-28" },
+  ],
+  usage: { minutesUsed: 1148 },
+  billing: {
+    seatsBought: 7,
+    pendingLines: [],          // proration lines that go on the next invoice
+    customerNumber: "K0412",
+    payment: { type: "SEPA direct debit", ibanLast4: "4821", mandate: "WL-M-0412-01", signed: "2026-06-24" },
+    backupCard: { type: "Card", last4: "4417", expires: "08/2028" },
+    company: {
+      name: "Kaltwasser Film GmbH", street: "Schellfischgang 3", zip: "22765", city: "Hamburg", country: "Germany",
+      vatId: "DE 311 487 906", email: "buchhaltung@kaltwasser-film.example",
+    },
+    supplier: {
+      name: "Wortlaut Software GmbH", street: "Hafenrandweg 14", zip: "20457", city: "Hamburg", country: "Germany",
+      vatId: "DE 289 640 175",
+    },
+    invoices: [
+      { no: 1, date: "2026-07-01", lines: [{ desc: "Team plan, 6 seats, 1 to 31 Jul 2026", net: 14400 }] },
+      { no: 2, date: "2026-08-01", lines: [{ desc: "Team plan, 6 seats, 1 to 31 Aug 2026", net: 14400 }] },
+      { no: 3, date: "2026-09-01", lines: [{ desc: "Team plan, 6 seats, 1 to 30 Sep 2026", net: 14400 }] },
+      { no: 4, date: "2026-10-01", lines: [{ desc: "Team plan, 7 seats, 1 to 31 Oct 2026", net: 16800 }, { desc: "1 seat added 17 Sep: 14 of 30 days", net: 1120 }] },
+      { no: 5, date: "2026-11-01", lines: [{ desc: "Team plan, 7 seats, 1 to 30 Nov 2026", net: 16800 }] },
+      { no: 6, date: "2026-12-01", lines: [{ desc: "Team plan, 7 seats, 1 to 31 Dec 2026", net: 16800 }] },
+    ],
+    // For components.html: the same service sold to a business in another EU state. The recipient owes the VAT.
+    euSample: {
+      customerNumber: "K0731", no: 4, date: "2026-12-01",
+      customer: { name: "Zonnewei Studio's B.V.", street: "Vlietkade 26", zip: "3011 AK", city: "Rotterdam", country: "Netherlands", vatId: "NL 8123 45 679 B01" },
+      lines: [{ desc: "Team plan, 3 seats, 1 to 31 Dec 2026", net: 7200 }],
+      note: "Steuerschuldnerschaft des Leistungsempfängers",
+    },
+  },
+  security: {
+    emailCode: true,
+    passkey: true,
+    sso: { enabled: false, domain: "kaltwasser-film.example" },
+    requireStrong: false,
+    passkeys: [{ name: "Work laptop, Hamburg", added: "2026-06-22" }],
+    sessions: [
+      { where: "This laptop, Hamburg", last: "2026-12-05T09:40", current: true },
+      { where: "Phone, Hamburg",       last: "2026-12-04T22:10", current: false },
+      { where: "Laptop, Berlin",       last: "2026-11-18T13:02", current: false },
+    ],
+  },
+};
+
+const Wort = (() => {
+  const MS = 86400000;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const utc = (iso) => Date.parse(iso.length > 10 ? iso + ":00Z" : iso + "T00:00:00Z");
+  const dayNo = (iso) => Math.floor(utc(iso) / MS);
+
+  const vat = (S, net) => Math.floor((net * S.plan.vatPercent + 50) / 100);   // half up
+  const group = (n) => String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const money = (c) => (c < 0 ? "-" : "") + "€" + group(Math.trunc(Math.abs(c) / 100)) + "." + String(Math.abs(c) % 100).padStart(2, "0");
+  const num = (n) => group(n);
+  const date = (iso) => { const d = new Date(utc(iso)); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  const weekday = (iso) => WEEKDAYS[new Date(utc(iso)).getUTCDay()];
+
+  const totals = (S, lines) => {
+    const net = lines.reduce((s, l) => s + l.net, 0), v = vat(S, net);
+    return { net, vat: v, gross: net + v };
+  };
+  // Business in another EU state: the recipient owes the VAT, so the invoice carries none.
+  const reverseCharge = (lines) => { const net = lines.reduce((s, l) => s + l.net, 0); return { net, vat: 0, gross: net }; };
+  const cycleDays = (S) => dayNo(S.plan.cycle.end) - dayNo(S.plan.cycle.start) + 1;
+  const daysLeft = (S) => dayNo(S.plan.cycle.end) - dayNo(S.now) + 1;          // today counts
+  const prorate = (S, seats) => {                                               // net, half up, rounded once
+    const a = seats * S.plan.seatNetCents * daysLeft(S), b = cycleDays(S);
+    return Math.floor((2 * a + b) / (2 * b));
+  };
+
+  const people = (S) => S.members.filter((m) => m.status !== "expired");
+  const roleOf = (S, id) => S.roles.find((r) => r.id === id);
+  const seatsInUse = (S) => people(S).filter((m) => roleOf(S, m.role).seat).length;
+  const freeSeats = (S) => S.billing.seatsBought - seatsInUse(S);
+  const roleCounts = (S) => Object.fromEntries(S.roles.map((r) => [r.id, people(S).filter((m) => m.role === r.id).length]));
+  const minutes = (S) => {
+    const pool = S.billing.seatsBought * S.plan.minutesPerSeat;
+    return { used: S.usage.minutesUsed, pool, pct: Math.round((S.usage.minutesUsed / pool) * 1000) / 10 };
+  };
+
+  // What the next invoice would be, optionally with extra seats bought today.
+  const nextInvoice = (S, extraSeats = 0) => {
+    const seats = S.billing.seatsBought + extraSeats;
+    const lines = [{ desc: `Team plan, ${seats} seats, ${S.plan.nextCycleLabel}`, net: seats * S.plan.seatNetCents }, ...S.billing.pendingLines];
+    if (extraSeats) lines.push({ desc: `${extraSeats} seat${extraSeats > 1 ? "s" : ""} added ${date(S.now).slice(0, -5)}: ${daysLeft(S)} of ${cycleDays(S)} days`, net: prorate(S, extraSeats) });
+    return { date: S.plan.nextInvoiceDate, lines, ...totals(S, lines) };
+  };
+
+  // What adding n seats costs, shown before it is confirmed. Everything derives from S.
+  const quote = (S, n) => {
+    const net = prorate(S, n), v = vat(S, net);
+    const month = n * S.plan.seatNetCents, mv = vat(S, month);
+    const before = nextInvoice(S, 0), after = nextInvoice(S, n);
+    return {
+      seats: n, daysLeft: daysLeft(S), cycleDays: cycleDays(S),
+      restLabel: `${date(S.now).split(" ")[0]} to ${date(S.plan.cycle.end).slice(0, -5)}`,   // "5 to 31 Dec"
+      net, vat: v, gross: net + v,
+      monthlyNet: month, monthlyVat: mv, monthlyGross: month + mv,
+      minutesAdded: n * S.plan.minutesPerSeat,
+      before, after, deltaGross: after.gross - before.gross,
+    };
+  };
+  const addSeats = (S, n) => {
+    const line = nextInvoice(S, n).lines.at(-1);
+    S.billing.seatsBought += n;
+    S.billing.pendingLines.push(line);
+    return line;
+  };
+
+  const can = (S, roleId, taskId) => S.tasks.find((t) => t.id === taskId).roles[roleId] || false;
+  const roleSummary = (S, roleId) => ({
+    sees: S.areas.filter((a) => can(S, roleId, a.task)).map((a) => a.label),
+    cannot: S.areas.filter((a) => !can(S, roleId, a.task)).map((a) => a.label),
+  });
+
+  // The two lines under the role picker. Owner has nothing to hide; Billing sees one thing and nothing else.
+  const roleSentence = (S, roleId) => {
+    const { sees, cannot } = roleSummary(S, roleId);
+    const seat = roleOf(S, roleId).seat ? `Takes a seat: ${money(S.plan.seatNetCents)} net a month.` : "No seat needed.";
+    const lacks = can(S, roleId, "view_projects") ? S.actions.filter((a) => !can(S, roleId, a.task)).map((a) => a.label) : [];
+    const doNot = lacks.length ? `Cannot do: ${lacks.join(", ")}.` : null;
+    if (!cannot.length) return { see: "Can see everything, including billing.", cannot: null, doNot, seat };
+    if (sees.length === 1 && sees[0] === "Billing and invoices") return { see: `Can see: ${sees[0]}.`, cannot: "Cannot see: everything else.", doNot, seat };
+    return { see: `Can see: ${sees.join(", ")}.`, cannot: `Cannot see: ${cannot.join(", ")}.`, doNot, seat };
+  };
+  // What the Remove (or Revoke invite) dialog says, built from the person's role so it is true for each of them.
+  const removalNotice = (S, id) => {
+    const m = S.members.find((x) => x.id === id), role = roleOf(S, m.role);
+    if (m.status !== "active") {
+      const held = role.seat && m.status === "invited" ? " The seat held for it becomes free, and this cycle's charge stays." : "";
+      return { title: `Revoke the invite for ${m.email}?`, action: "Revoke invite", body: (m.status === "expired" ? "The invite has already expired. This removes it from the list." : "The invite link stops working.") + held };
+    }
+    const who = m.name || m.email;
+    const keeps = can(S, m.role, "edit_subs") ? " The transcripts edited by this member stay in the workspace." : "";
+    const seat = role.seat ? " The seat becomes free, and this cycle's charge stays." : "";
+    return { title: `Remove ${who}?`, action: "Remove from workspace", body: `${who} loses access to ${roleSummary(S, m.role).sees.join(", ")}.${keeps}${seat}` };
+  };
+
+  const ownerCount = (S) => people(S).filter((m) => m.role === "owner").length;
+  const canChangeRole = (S, id, roleId) => {
+    const m = S.members.find((x) => x.id === id);
+    if (m.role === "owner" && roleId !== "owner" && ownerCount(S) === 1) return { ok: false, reason: `${m.name} is the only Owner. Make someone else Owner first.` };
+    const needsSeat = roleOf(S, roleId).seat && !roleOf(S, m.role).seat;
+    if (needsSeat && freeSeats(S) < 1) return { ok: false, needsSeat: true, reason: "This role takes a seat and none is free." };
+    return { ok: true, needsSeat };
+  };
+  const setRole = (S, id, roleId) => { const r = canChangeRole(S, id, roleId); if (r.ok) S.members.find((x) => x.id === id).role = roleId; return r; };
+  const canRemove = (S, id) => {
+    const m = S.members.find((x) => x.id === id);
+    if (m.role === "owner" && ownerCount(S) === 1) return { ok: false, reason: `${m.name} is the only Owner. Make someone else Owner first.` };
+    return { ok: true };
+  };
+  const remove = (S, id) => { const r = canRemove(S, id); if (r.ok) S.members = S.members.filter((x) => x.id !== id); return r; };
+  const nextId = (S) => "m" + (Math.max(...S.members.map((m) => parseInt(m.id.slice(1), 10))) + 1);   // never reused after a removal
+  const invite = (S, email, roleId) => {
+    if (S.members.some((m) => m.email === email && m.status !== "expired")) return { ok: false, reason: "That address is already in the workspace." };
+    if (roleOf(S, roleId).seat && freeSeats(S) < 1) return { ok: false, needsSeat: true, reason: "No free seat." };
+    const member = { id: nextId(S), name: null, email, role: roleId, status: "invited", lastActive: null, invitedAt: S.now.slice(0, 10), expiresAt: new Date(utc(S.now.slice(0, 10)) + 7 * MS).toISOString().slice(0, 10) };
+    S.members = S.members.filter((m) => m.email !== email).concat(member);
+    return { ok: true, member };
+  };
+
+  const relTime = (S, iso) => {
+    if (!iso) return "Not yet";
+    const mins = Math.floor((utc(S.now) - utc(iso)) / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return `${mins} minute${mins > 1 ? "s" : ""} ago`;
+    const d = dayNo(S.now) - dayNo(iso);
+    if (d === 0) { const h = Math.floor(mins / 60); return `${h} hour${h > 1 ? "s" : ""} ago`; }
+    if (d === 1) return "Yesterday";
+    if (d < 7) return `${d} days ago`;
+    const w = Math.floor(d / 7);
+    return `${w} week${w > 1 ? "s" : ""} ago`;
+  };
+  const initials = (m) => m.name ? m.name.split(" ").map((p) => p[0]).slice(0, 2).join("") : "";
+  const invoiceNumber = (S, no, customer = S.billing.customerNumber) => `WL-${customer}-${String(no).padStart(4, "0")}`;
+
+  return { vat, money, num, date, weekday, totals, reverseCharge, cycleDays, daysLeft, prorate, people, roleOf, seatsInUse, freeSeats, roleCounts, minutes,
+    nextInvoice, quote, addSeats, can, roleSummary, roleSentence, removalNotice, canChangeRole, setRole, canRemove, remove, invite, relTime, initials, invoiceNumber, dayNo };
+})();
+/* WORTLAUT MODEL END */
+
+(() => {
+  const S = structuredClone(WORTLAUT);
+
+  const ROUTES = ["general", "members", "roles", "billing", "security", "signin"];
+  const SECTIONS = [
+    { id: "general",  label: "General",  icon: "sliders" },
+    { id: "members",  label: "Members",  icon: "users" },
+    { id: "roles",    label: "Roles",    icon: "shield" },
+    { id: "billing",  label: "Billing",  icon: "receipt" },
+    { id: "security", label: "Security", icon: "lock" },
+  ];
+  const PRODUCT_LINKS = ["Projects", "Glossaries", "Exports"];
+  const LANGUAGES = ["German", "English", "French", "Dutch"];
+  const FORMATS = ["SRT", "VTT"];
+  const ROLE_ORDER = Object.fromEntries(S.roles.map((r, i) => [r.id, i]));
+  const STATUS_ORDER = { active: 0, invited: 1, expired: 2 };
+
+  const currentUser = () => S.members.find((m) => m.id === S.currentUser) || S.members[0];
+
+  // Single mutable UI state object
+  const state = {
+    route: "members",
+    search: "",
+    roleFilter: "all",
+    openMenu: null,             // { kind, id, triggerEl }
+    dialog: null,               // { type, ...fields, returnFocusEl }
+    showNextInvoiceLines: false,
+    expandedInvoices: new Set(),
+    billingAnimated: false,
+    editingField: null,         // "workspaceName" | "billingEmail" | "vatId" | null
+    editingValue: "",
+    editingError: "",
+    signin: {
+      mode: "code",             // "code" | "sso"
+      step: "email",            // "email" | "code"
+      email: currentUser().email,
+      code: "",
+      error: "",
+    },
+    toast: null,
+    toastTimer: null,
+  };
+
+  // DOM anchors
+  const $topbar = document.getElementById("topbar");
+  const $app = document.getElementById("app");
+  const $menuPortal = document.getElementById("menu-portal");
+  const $dialogPortal = document.getElementById("dialog-portal");
+  const $toastRegion = document.getElementById("toast-region");
+
+  // Utilities
+  const esc = (v) => String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+  const shortDate = (iso) => Wort.date(iso).slice(0, -5); // "5 Dec", "10 Dec", "1 Jan"
+
+  const cycleLabel = () => {
+    const a = Wort.date(S.plan.cycle.start).split(" ");
+    const b = Wort.date(S.plan.cycle.end).split(" ");
+    if (a[1] === b[1] && a[2] === b[2]) return `${a[0]} to ${b[0]} ${b[1]} ${b[2]}`;
+    return `${Wort.date(S.plan.cycle.start)} to ${Wort.date(S.plan.cycle.end)}`;
+  };
+
+  const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+  const validDeVat = (s) => /^DE\s*(?:\d\s*){9}$/i.test(s.trim());
+
+  // Inline SVG icons (Lucide style, ISC licence) + Wortlaut mark
+  const markSvg = () => `
+    <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="4" y="3" width="3.5" height="14" rx="1" fill="currentColor"/>
+      <rect x="11" y="6" width="3.5" height="9" rx="1" fill="currentColor"/>
+    </svg>`;
+
+  const icon = (name, size = 16) => {
+    const paths = {
+      sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+      receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+      lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      chevronDown: '<path d="m6 9 6 6 6-6"/>',
+      chevronRight: '<path d="m9 18 6-6-6-6"/>',
+      search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
+      clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+      alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y2="16"/>',
+      x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+      minus: '<path d="M5 12h14"/>',
+      menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+      info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+      checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || ""}</svg>`;
+  };
+
+  // Toasts
+  const showToast = (message, kind = "info") => {
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toast = { message, kind };
+    renderToast();
+    state.toastTimer = setTimeout(() => {
+      state.toast = null;
+      renderToast();
+    }, 5000);
+  };
+
+  const renderToast = () => {
+    if (!state.toast) {
+      $toastRegion.innerHTML = "";
+      return;
+    }
+    const isOk = state.toast.kind === "ok";
+    $toastRegion.innerHTML = `
+      <div class="toast" role="status">
+        <span class="${isOk ? "toast-icon-ok" : "toast-icon-info"}">${icon(isOk ? "checkCircle" : "info", 16)}</span>
+        <span>${esc(state.toast.message)}</span>
+      </div>`;
+  };
+
+  // Hash routing
+  const routeFromHash = () => {
+    const raw = (location.hash || "").replace(/^#\/?/, "").split("?")[0].toLowerCase();
+    return ROUTES.includes(raw) ? raw : "members";
+  };
+
+  const updateTitle = () => {
+    if (state.route === "signin") {
+      document.title = `Sign in, ${S.product}`;
+      return;
+    }
+    const sec = SECTIONS.find((s) => s.id === state.route);
+    document.title = `${sec ? sec.label : "Members"}, Settings, ${S.product}`;
+  };
+
+  // On a phone the section list scrolls inside itself. Bring the current tab into view, sideways only so the page
+  // does not jump; used after every navigation and on the first load, so #/security opened directly is not off screen.
+  const revealCurrentTab = () => {
+    if (state.route === "signin" || window.innerWidth >= 800) return;
+    const cur = $app.querySelector('.section-link[aria-current="page"]');
+    const nav = cur && cur.parentElement;
+    if (!nav) return;
+    const n = nav.getBoundingClientRect(), c = cur.getBoundingClientRect();
+    if (c.left < n.left) nav.scrollLeft -= n.left - c.left + 8;
+    else if (c.right > n.right) nav.scrollLeft += c.right - n.right + 8;
+  };
+
+  const navigate = (route, focusHeading = true) => {
+    if (!ROUTES.includes(route)) route = "members";
+    closeMenu(false);
+    if (state.dialog) closeDialog(false);
+    state.editingField = null;
+    state.editingError = "";
+    const changed = state.route !== route;
+    state.route = route;
+    if (route === "billing" && changed) state.billingAnimated = false;
+    if (location.hash !== `#/${route}`) {
+      history.replaceState(null, "", `#/${route}`);
+    }
+    updateTitle();
+    renderAll();
+    if (focusHeading) {
+      const h = $app.querySelector("h2[tabindex='-1'], h1[tabindex='-1']");
+      if (h) h.focus({ preventScroll: true });
+    }
+    revealCurrentTab();
+  };
+
+  // Top bar
+  const renderTopbar = () => {
+    if (state.route === "signin") {
+      $topbar.innerHTML = `
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <a class="brand" href="#/signin" aria-label="${esc(S.product)}">
+              ${markSvg()}
+              <span class="brand-word">${esc(S.product)}</span>
+            </a>
+          </div>
+        </div>`;
+      return;
+    }
+    const me = currentUser();
+    const firstName = me.name ? me.name.split(" ")[0] : me.email;
+    const wsOpen = state.openMenu?.kind === "workspace";
+    const prodOpen = state.openMenu?.kind === "mobile-product";
+    const userOpen = state.openMenu?.kind === "user";
+
+    $topbar.innerHTML = `
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <a class="brand" href="#/members">
+            ${markSvg()}
+            <span class="brand-word">${esc(S.product)}</span>
+          </a>
+          <span class="topbar-sep" aria-hidden="true"></span>
+          <button type="button" class="ws-btn" id="ws-switcher-btn" data-menu="workspace" aria-haspopup="menu" aria-expanded="${wsOpen}">
+            <span class="ws-btn-label">${esc(S.workspace.name)}</span>
+            ${icon("chevronDown", 14)}
+          </button>
+          <nav class="topbar-nav" aria-label="Product">
+            ${PRODUCT_LINKS.map((label) => `<button type="button" class="topbar-link" data-action="stub-toast" data-msg="${esc(label)} is not part of this theme.">${esc(label)}</button>`).join("")}
+          </nav>
+        </div>
+        <div class="topbar-right">
+          <button type="button" class="mobile-product-btn" id="mobile-product-btn" data-menu="mobile-product" aria-haspopup="menu" aria-expanded="${prodOpen}" aria-label="Product links">
+            ${icon("menu", 16)}
+            <span>Menu</span>
+          </button>
+          <button type="button" class="avatar-btn" id="user-menu-btn" data-menu="user" aria-haspopup="menu" aria-expanded="${userOpen}" aria-label="Account menu for ${esc(me.name || me.email)}">
+            <span class="avatar-ink" aria-hidden="true">${esc(Wort.initials(me))}</span>
+            <span class="avatar-name">${esc(firstName)}</span>
+            ${icon("chevronDown", 14)}
+          </button>
+        </div>
+      </div>`;
+  };
+
+  // Sorted and filtered members
+  const visibleMembers = () => {
+    const q = state.search.trim().toLowerCase();
+    const sorted = [...S.members].sort((a, b) => {
+      const sd = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
+      if (sd !== 0) return sd;
+      const rd = ROLE_ORDER[a.role] - ROLE_ORDER[b.role];
+      if (rd !== 0) return rd;
+      return parseInt(a.id.slice(1), 10) - parseInt(b.id.slice(1), 10);
+    });
+    return sorted.filter((m) => {
+      if (state.roleFilter !== "all") {
+        if (m.status === "expired" || m.role !== state.roleFilter) return false;
+      }
+      if (q) {
+        const hay = `${m.name || ""} ${m.email}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  };
+
+  // Members table panel (separated so typing in search keeps input focus intact)
+  const renderMembersTableMarkup = () => {
+    const rows = visibleMembers();
+    if (rows.length === 0) {
+      const q = state.search.trim();
+      const msg = q
+        ? `No one matches "${esc(q)}".`
+        : `No members with the ${esc(Wort.roleOf(S, state.roleFilter)?.name || "")} role.`;
+      const btnLabel = q ? "Clear search" : "Show all roles";
+      return `
+        <div class="panel">
+          <div class="empty-state">
+            <p>${msg}</p>
+            <button type="button" class="btn btn-outline btn-sm" data-action="clear-member-filters">${btnLabel}</button>
+          </div>
+        </div>`;
+    }
+
+    const bodyRows = rows.map((m) => {
+      const role = Wort.roleOf(S, m.role);
+      const isMe = m.id === S.currentUser;
+      const isInvited = m.status === "invited";
+      const isExpired = m.status === "expired";
+      const isActive = m.status === "active";
+      const menuOpen = state.openMenu?.kind === "member" && state.openMenu?.id === m.id;
+
+      let avatarHtml;
+      if (isActive) {
+        avatarHtml = `<span class="member-avatar" aria-hidden="true">${esc(Wort.initials(m))}</span>`;
+      } else {
+        avatarHtml = `<span class="member-avatar member-avatar-empty" aria-hidden="true"></span>`;
+      }
+
+      let identHtml;
+      if (isActive) {
+        identHtml = `
+          <div class="member-ident">
+            <div class="member-primary">
+              <span class="member-name">${esc(m.name)}</span>
+              ${isMe ? '<span class="tag-quiet">You</span>' : ""}
+            </div>
+            <div class="member-email">${esc(m.email)}</div>
+          </div>`;
+      } else if (isInvited) {
+        identHtml = `
+          <div class="member-ident">
+            <div class="member-primary">
+              <span class="member-name">${esc(m.email)}</span>
+              <span class="status-tag status-warn" title="Invite expires ${esc(shortDate(m.expiresAt))}">${icon("clock", 12)} Invited</span>
+            </div>
+          </div>`;
+      } else {
+        identHtml = `
+          <div class="member-ident">
+            <div class="member-primary">
+              <span class="member-name">${esc(m.email)}</span>
+              <span class="status-tag status-fail" title="Invite expired ${esc(shortDate(m.expiresAt))}">${icon("alert", 12)} Expired</span>
+            </div>
+          </div>`;
+      }
+
+      const showSeatTag = role.seat && !isExpired;
+      const whoLabel = m.name || m.email;
+
+      return `
+        <tr class="${isExpired ? "row-expired" : ""}">
+          <td class="col-user">
+            <div class="member-cell">
+              ${avatarHtml}
+              ${identHtml}
+            </div>
+          </td>
+          <td class="col-role">
+            <span class="role-cell-inner">
+              <span class="role-name">${esc(role.name)}</span>
+              ${showSeatTag ? '<span class="tag-quiet">Seat</span>' : ""}
+            </span>
+          </td>
+          <td class="col-active tnum">${esc(Wort.relTime(S, m.lastActive))}</td>
+          <td class="col-actions">
+            <button type="button" class="icon-btn" data-menu="member" data-member-id="${esc(m.id)}" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="Actions for ${esc(whoLabel)}">
+              ${icon("dots", 16)}
+            </button>
+          </td>
+        </tr>`;
+    }).join("");
+
+    return `
+      <div class="panel">
+        <table class="data-table members-table">
+          <caption class="sr-only">Workspace members</caption>
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col" class="col-role">Role</th>
+              <th scope="col" class="col-active">Last active</th>
+              <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      </div>`;
+  };
+
+  // 4.1 Members view
+  const renderMembersView = () => {
+    const count = Wort.people(S).length;
+    const used = Wort.seatsInUse(S);
+    const bought = S.billing.seatsBought;
+    const rCounts = Wort.roleCounts(S);
+
+    return `
+      <div class="view-head">
+        <div class="view-head-text">
+          <h2 tabindex="-1">Members</h2>
+          <p class="view-sub tnum">
+            <span>${Wort.num(count)} ${count === 1 ? "person" : "people"}. ${Wort.num(used)} of ${Wort.num(bought)} seats in use.</span>
+            <button type="button" class="link-btn" data-action="open-add-seats" style="margin-left: 6px;">Add seats</button>
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary" data-action="open-invite">Invite member</button>
+      </div>
+      <div class="members-toolbar">
+        <div class="search-wrap">
+          ${icon("search", 16)}
+          <input type="search" id="member-search" class="input" placeholder="Search name or email" aria-label="Search name or email" value="${esc(state.search)}">
+        </div>
+        <div class="role-filter-wrap">
+          <select id="role-filter" class="select tnum" aria-label="Filter by role">
+            <option value="all"${state.roleFilter === "all" ? " selected" : ""}>All roles (${Wort.num(count)})</option>
+            ${S.roles.map((r) => `<option value="${esc(r.id)}"${state.roleFilter === r.id ? " selected" : ""}>${esc(r.name)} (${Wort.num(rCounts[r.id])})</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div id="members-table-region">
+        ${renderMembersTableMarkup()}
+      </div>`;
+  };
+
+  // 4.2 Roles view
+  const renderRolesView = () => {
+    const rCounts = Wort.roleCounts(S);
+    const roleHeaders = S.roles.map((r, i) => {
+      const c = rCounts[r.id];
+      return `
+        <th scope="col" data-col-idx="${i}">
+          <span class="matrix-role-name">${esc(r.name)}</span>
+          <a href="#/members" class="matrix-count-link tnum" data-action="filter-role" data-role="${esc(r.id)}">${Wort.num(c)} ${c === 1 ? "person" : "people"}</a>
+          <span class="matrix-seat-note">${r.seat ? "Takes a seat" : "No seat"}</span>
+        </th>`;
+    }).join("");
+
+    const groupRows = S.groups.map((g) => {
+      const tasks = S.tasks.filter((t) => t.group === g.id);
+      const taskRows = tasks.map((t) => {
+        const cells = S.roles.map((r, i) => {
+          const val = Wort.can(S, r.id, t.id);
+          if (val === true) {
+            return `<td data-col-idx="${i}"><span class="matrix-tick">${icon("check", 16)}</span><span class="sr-only">Allowed</span></td>`;
+          }
+          if (typeof val === "string") {
+            return `<td data-col-idx="${i}"><span class="matrix-tick">${icon("check", 16)}</span><sup class="matrix-fn">${esc(val)}</sup><span class="sr-only">Allowed (${esc(S.footnotes[val])})</span></td>`;
+          }
+          return `<td data-col-idx="${i}"><span class="sr-only">Not allowed</span></td>`;
+        }).join("");
+        return `
+          <tr class="matrix-task-row">
+            <th scope="row" class="matrix-task-col">${esc(t.name)}</th>
+            ${cells}
+          </tr>`;
+      }).join("");
+      return `
+        <tr class="matrix-group-row">
+          <th scope="colgroup" colspan="${S.roles.length + 1}"><span class="matrix-group-label">${esc(g.name)}</span></th>
+        </tr>
+        ${taskRows}`;
+    }).join("");
+
+    const footnotes = Object.entries(S.footnotes).map(([k, txt]) =>
+      `<li><span class="footnotes-key">${esc(k)}.</span>${esc(txt)}</li>`
+    ).join("");
+
+    return `
+      <div class="view-head">
+        <div class="view-head-text">
+          <h2 tabindex="-1">Roles</h2>
+          <p class="view-sub tnum">Five roles, fixed in the ${esc(S.plan.name)} plan. ${Wort.num(S.tasks.length)} tasks.</p>
+        </div>
+      </div>
+      <p class="scroll-hint">Scroll for more roles</p>
+      <div class="panel">
+        <div class="matrix-scroll">
+          <table class="matrix-table" id="roles-matrix">
+            <caption class="sr-only">Permissions by role</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="matrix-task-col">Task</th>
+                ${roleHeaders}
+              </tr>
+            </thead>
+            <tbody>${groupRows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="matrix-footer">
+        <ol class="footnotes-list">${footnotes}</ol>
+        <p class="matrix-plan-note">Roles cannot be edited in the ${esc(S.plan.name)} plan.</p>
+      </div>`;
+  };
+
+  // 4.3 Billing view
+  const renderBillingView = () => {
+    const used = Wort.seatsInUse(S);
+    const bought = S.billing.seatsBought;
+    const free = Wort.freeSeats(S);
+    const seatPct = Math.min(100, Math.round((used / bought) * 1000) / 10);
+    const mi = Wort.minutes(S);
+    const ni = Wort.nextInvoice(S);
+    const animClass = state.billingAnimated ? "" : " meter-fill-animate";
+    const co = S.billing.company;
+    const pay = S.billing.payment;
+    const card = S.billing.backupCard;
+
+    const nextLinesHtml = state.showNextInvoiceLines ? `
+      <div class="invoice-lines-box">
+        <table class="lines-table">
+          <tbody>
+            ${ni.lines.map((l) => `<tr><td>${esc(l.desc)}</td><td>${esc(Wort.money(l.net))}</td></tr>`).join("")}
+            <tr class="lines-subtotal"><td>Net</td><td>${esc(Wort.money(ni.net))}</td></tr>
+            <tr class="lines-vat"><td>VAT ${S.plan.vatPercent}%</td><td>${esc(Wort.money(ni.vat))}</td></tr>
+            <tr class="lines-total"><td>Total</td><td>${esc(Wort.money(ni.gross))}</td></tr>
+          </tbody>
+        </table>
+      </div>` : "";
+
+    const renderBillingEditableRow = (fieldKey, label, displayHtml, monoField) => {
+      if (state.editingField === fieldKey) {
+        return `
+          <div class="settings-row settings-row-top">
+            <div class="row-label"><label for="edit-${fieldKey}">${esc(label)}</label></div>
+            <div class="row-value">
+              <form class="inline-edit-form" data-inline-save="${fieldKey}" novalidate>
+                <div class="inline-edit-controls">
+                  <input id="edit-${fieldKey}" class="input${monoField ? " mono" : ""}" type="text" value="${esc(state.editingValue)}" aria-invalid="${state.editingError ? "true" : "false"}">
+                  <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                  <button type="button" class="btn btn-outline btn-sm" data-action="cancel-inline-edit">Cancel</button>
+                </div>
+                ${state.editingError ? `<div class="field-error" role="alert">${icon("alert", 14)}<span>${esc(state.editingError)}</span></div>` : ""}
+              </form>
+            </div>
+            <div class="row-action"></div>
+          </div>`;
+      }
+      return `
+        <div class="settings-row">
+          <div class="row-label">${esc(label)}</div>
+          <div class="row-value">${displayHtml}</div>
+          <div class="row-action">
+            <button type="button" class="text-btn" data-action="start-inline-edit" data-field="${fieldKey}">Edit</button>
+          </div>
+        </div>`;
+    };
+
+    const invoicesDesc = [...S.billing.invoices].reverse();
+    const invoiceRowsHtml = invoicesDesc.map((inv) => {
+      const t = Wort.totals(S, inv.lines);
+      const invNo = Wort.invoiceNumber(S, inv.no);
+      const hasMulti = inv.lines.length > 1;
+      const isExpanded = state.expandedInvoices.has(inv.no);
+      const expandBtn = hasMulti
+        ? `<button type="button" class="inv-expand-btn" data-action="toggle-invoice" data-inv-no="${inv.no}" aria-expanded="${isExpanded}" aria-label="${isExpanded ? "Hide" : "Show"} lines for invoice ${esc(invNo)}">${icon(isExpanded ? "chevronDown" : "chevronRight", 15)}</button>`
+        : '<span class="inv-expand-spacer" aria-hidden="true"></span>';
+
+      const detailRow = hasMulti && isExpanded ? `
+        <tr class="inv-detail-row">
+          <td colspan="6">
+            <table class="inv-detail-list tnum">
+              <tbody>
+                ${inv.lines.map((l) => `<tr><td>${esc(l.desc)}</td><td>${esc(Wort.money(l.net))}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </td>
+        </tr>` : "";
+
+      return `
+        <tr class="inv-main-row">
+          <td class="inv-col-num">
+            <span class="inv-num-cell">
+              ${expandBtn}
+              <span class="mono">${esc(invNo)}</span>
+            </span>
+          </td>
+          <td class="inv-col-date tnum">
+            ${esc(Wort.date(inv.date))}
+            <span class="inv-mobile-meta tnum">${esc(Wort.money(t.net))} + ${esc(Wort.money(t.vat))} VAT</span>
+          </td>
+          <td class="num inv-col-net">${esc(Wort.money(t.net))}</td>
+          <td class="num inv-col-vat">${esc(Wort.money(t.vat))}</td>
+          <td class="num gross-col inv-col-gross">${esc(Wort.money(t.gross))}</td>
+          <td class="num inv-col-pdf">
+            <button type="button" class="text-btn" data-action="stub-toast" data-msg="PDF export is not part of this theme.">PDF</button>
+          </td>
+        </tr>
+        ${detailRow}`;
+    }).join("");
+
+    return `
+      <div class="view-head">
+        <div class="view-head-text">
+          <h2 tabindex="-1">Billing</h2>
+          <p class="view-sub">Invoices go to ${esc(co.email)}.</p>
+        </div>
+      </div>
+
+      <section class="panel" aria-label="Plan and seats">
+        <div class="panel-block">
+          <div class="plan-top">
+            <div>
+              <h3 class="plan-name">${esc(S.plan.name)} plan</h3>
+              <p class="plan-rate tnum">${esc(Wort.money(S.plan.seatNetCents))} per seat per month, plus ${S.plan.vatPercent}% VAT</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-action="open-add-seats">Add seats</button>
+          </div>
+        </div>
+        <div class="panel-block">
+          <div class="meters-stack">
+            <div class="meter-block">
+              <div class="meter-head">
+                <span class="meter-title tnum">${Wort.num(used)} of ${Wort.num(bought)} seats in use</span>
+                <span class="meter-meta tnum">${free > 0 ? `${Wort.num(free)} free ${free === 1 ? "seat" : "seats"}.` : "No free seat."}</span>
+              </div>
+              <div class="meter-track" role="progressbar" aria-label="Seats in use" aria-valuenow="${used}" aria-valuemin="0" aria-valuemax="${bought}">
+                <div class="meter-fill${animClass}" style="width: ${seatPct}%;"></div>
+              </div>
+            </div>
+            <div class="meter-block">
+              <div class="meter-head">
+                <span class="meter-title tnum">${Wort.num(mi.used)} of ${Wort.num(mi.pool)} minutes transcribed this cycle</span>
+                <span class="meter-meta tnum">${mi.pct}%</span>
+              </div>
+              <div class="meter-track" role="progressbar" aria-label="Minutes transcribed this cycle" aria-valuenow="${mi.used}" aria-valuemin="0" aria-valuemax="${mi.pool}">
+                <div class="meter-fill${animClass}" style="width: ${Math.min(100, mi.pct)}%;"></div>
+              </div>
+              <p class="meter-caption tnum">Cycle ${esc(cycleLabel())}. Resets on ${esc(shortDate(S.plan.nextInvoiceDate))}. Each seat includes ${Wort.num(S.plan.minutesPerSeat)} minutes.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel-block">
+          <div class="next-inv-row">
+            <div class="next-inv-left">
+              <span class="row-label">Next invoice</span>
+              <span class="tnum" style="font-size:14px; font-weight:500;">${esc(Wort.date(ni.date))}</span>
+            </div>
+            <div class="next-inv-right">
+              <span class="next-inv-total tnum">${esc(Wort.money(ni.gross))} including ${S.plan.vatPercent}% VAT</span>
+              <button type="button" class="text-btn" data-action="toggle-next-invoice" aria-expanded="${state.showNextInvoiceLines}">
+                ${state.showNextInvoiceLines ? "Hide lines" : "Show lines"}
+              </button>
+            </div>
+          </div>
+          ${nextLinesHtml}
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Payment method">
+        <div class="panel-head">
+          <h3>Payment method</h3>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">${esc(pay.type)}</div>
+          <div class="row-value">IBAN ending <span class="mono">${esc(pay.ibanLast4)}</span>, mandate <span class="mono">${esc(pay.mandate)}</span>, signed <span class="tnum">${esc(Wort.date(pay.signed))}</span></div>
+          <div class="row-action">
+            <button type="button" class="text-btn" data-action="stub-toast" data-msg="Changing the payment method is not part of this theme.">Change</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">Backup</div>
+          <div class="row-value">${esc(card.type)} ending <span class="mono">${esc(card.last4)}</span>, expires <span class="tnum">${esc(card.expires)}</span></div>
+          <div class="row-action">
+            <button type="button" class="text-btn" data-action="stub-toast" data-msg="Changing the backup card is not part of this theme.">Change</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Billing details">
+        <div class="panel-head">
+          <h3>Billing details</h3>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">Company</div>
+          <div class="row-value">${esc(co.name)}</div>
+          <div class="row-action"></div>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">Address</div>
+          <div class="row-value">${esc(co.street)}, ${esc(co.zip)} ${esc(co.city)}, ${esc(co.country)}</div>
+          <div class="row-action"></div>
+        </div>
+        ${renderBillingEditableRow("billingEmail", "Billing email", esc(co.email), false)}
+        ${renderBillingEditableRow("vatId", "VAT number (USt-IdNr.)", `<span class="mono">${esc(co.vatId)}</span>`, true)}
+      </section>
+
+      <section class="panel" aria-label="Invoices">
+        <div class="panel-head">
+          <h3>Invoices</h3>
+        </div>
+        <table class="data-table invoices-table">
+          <caption class="sr-only">Past invoices</caption>
+          <thead>
+            <tr>
+              <th scope="col">Number</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="num">Net</th>
+              <th scope="col" class="num">VAT ${S.plan.vatPercent}%</th>
+              <th scope="col" class="num">Gross</th>
+              <th scope="col" class="num">PDF</th>
+            </tr>
+          </thead>
+          <tbody>${invoiceRowsHtml}</tbody>
+        </table>
+      </section>
+
+      <section class="end-action-section" aria-label="Cancel plan">
+        <div class="end-action-text">
+          <h3 class="end-action-title">Cancel plan</h3>
+          <p class="end-action-desc tnum">The plan ends with the paid term. From ${esc(Wort.date(S.plan.nextInvoiceDate))} the workspace is read only. Your ${Wort.num(S.workspace.projects)} projects and ${Wort.num(S.workspace.transcripts)} transcripts stay for 90 days.</p>
+        </div>
+        <button type="button" class="btn btn-outline" data-action="open-cancel-plan">Cancel plan</button>
+      </section>`;
+  };
+
+  // 4.4 General view
+  const renderGeneralView = () => {
+    const ws = S.workspace;
+    const peopleCount = Wort.people(S).length;
+    let nameRow;
+    if (state.editingField === "workspaceName") {
+      nameRow = `
+        <div class="settings-row settings-row-top">
+          <div class="row-label"><label for="edit-workspaceName">Workspace name</label></div>
+          <div class="row-value">
+            <form class="inline-edit-form" data-inline-save="workspaceName" novalidate>
+              <div class="inline-edit-controls">
+                <input id="edit-workspaceName" class="input" type="text" value="${esc(state.editingValue)}" aria-invalid="${state.editingError ? "true" : "false"}">
+                <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                <button type="button" class="btn btn-outline btn-sm" data-action="cancel-inline-edit">Cancel</button>
+              </div>
+              ${state.editingError ? `<div class="field-error" role="alert">${icon("alert", 14)}<span>${esc(state.editingError)}</span></div>` : ""}
+            </form>
+          </div>
+          <div class="row-action"></div>
+        </div>`;
+    } else {
+      nameRow = `
+        <div class="settings-row">
+          <div class="row-label">Workspace name</div>
+          <div class="row-value">${esc(ws.name)}</div>
+          <div class="row-action">
+            <button type="button" class="text-btn" data-action="start-inline-edit" data-field="workspaceName">Edit</button>
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="view-head">
+        <div class="view-head-text">
+          <h2 tabindex="-1">General</h2>
+          <p class="view-sub">Workspace defaults for ${esc(ws.name)}.</p>
+        </div>
+      </div>
+
+      <section class="panel" aria-label="Workspace settings">
+        ${nameRow}
+        <div class="settings-row">
+          <div class="row-label">Workspace address</div>
+          <div class="row-value"><span class="mono">${esc(ws.slug)}.wortlaut.example</span></div>
+          <div class="row-action"></div>
+        </div>
+        <div class="settings-row">
+          <div class="row-label"><label for="general-lang">Default language</label></div>
+          <div class="row-value">
+            <select id="general-lang" class="select settings-select" data-action="set-language">
+              ${LANGUAGES.map((l) => `<option value="${esc(l)}"${ws.language === l ? " selected" : ""}>${esc(l)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row-action"></div>
+        </div>
+        <div class="settings-row">
+          <div class="row-label"><label for="general-format">Default export format</label></div>
+          <div class="row-value">
+            <select id="general-format" class="select settings-select" data-action="set-format">
+              ${FORMATS.map((f) => `<option value="${esc(f)}"${ws.format === f ? " selected" : ""}>${esc(f)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="row-action"></div>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">Data region</div>
+          <div class="row-value">
+            <div>${esc(ws.region)}</div>
+            <div class="row-caption">Fixed when the workspace was created</div>
+          </div>
+          <div class="row-action"></div>
+        </div>
+      </section>
+
+      <section class="end-action-section" aria-label="Delete workspace">
+        <div class="end-action-text">
+          <h3 class="end-action-title">Delete workspace</h3>
+          <p class="end-action-desc tnum">Deletes ${Wort.num(ws.projects)} projects, ${Wort.num(ws.transcripts)} transcripts and the access of ${Wort.num(peopleCount)} ${peopleCount === 1 ? "person" : "people"}. This cannot be undone.</p>
+        </div>
+        <button type="button" class="btn btn-outline" data-action="open-delete-workspace">Delete workspace</button>
+      </section>`;
+  };
+
+  // 4.5 Security view
+  const renderSecurityView = () => {
+    const me = currentUser();
+    const sec = S.security;
+    const pk = sec.passkeys[0];
+    const otherSessions = sec.sessions.filter((s) => !s.current).length;
+
+    const sessionRows = sec.sessions.map((s, idx) => `
+      <tr>
+        <td>
+          <span class="session-where">
+            <span>${esc(s.where)}</span>
+            ${s.current ? '<span class="tag-quiet">This session</span>' : ""}
+          </span>
+        </td>
+        <td class="tnum" style="color: var(--ink-2);">${esc(Wort.relTime(S, s.last))}</td>
+        <td>
+          ${s.current ? "" : `<button type="button" class="text-btn" data-action="signout-session" data-idx="${idx}">Sign out</button>`}
+        </td>
+      </tr>`).join("");
+
+    return `
+      <div class="view-head">
+        <div class="view-head-text">
+          <h2 tabindex="-1">Security</h2>
+          <p class="view-sub">Sign-in methods and sessions for ${esc(me.email)}.</p>
+        </div>
+      </div>
+
+      <section class="panel" aria-label="Your account">
+        <div class="panel-head">
+          <h3>Your account</h3>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">Email code</div>
+          <div class="row-value">
+            <div class="status-inline">${icon("checkCircle", 15)}<span>${sec.emailCode ? "On" : "Off"}</span></div>
+            <div class="row-caption">Sent to the address of the account</div>
+          </div>
+          <div class="row-action"></div>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">Passkeys</div>
+          <div class="row-value">
+            ${pk ? `${sec.passkeys.length} passkey: ${esc(pk.name)}, added <span class="tnum">${esc(Wort.date(pk.added))}</span>` : "None added"}
+          </div>
+          <div class="row-action">
+            <button type="button" class="text-btn" data-action="stub-toast" data-msg="Adding a passkey is not part of this theme.">Add passkey</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="row-label">Single sign-on</div>
+          <div class="row-value">
+            <div>${sec.sso.enabled ? "On" : "Not set up"}</div>
+            <div class="row-caption mono">${esc(sec.sso.domain)}</div>
+          </div>
+          <div class="row-action">
+            <button type="button" class="text-btn" data-action="stub-toast" data-msg="Single sign-on setup is not part of this theme.">Set up single sign-on</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Your sessions">
+        <div class="panel-head">
+          <h3>Your sessions</h3>
+          ${otherSessions > 0 ? '<button type="button" class="text-btn" data-action="open-signout-all">Sign out of all other sessions</button>' : ""}
+        </div>
+        <table class="data-table sessions-table">
+          <caption class="sr-only">Active sessions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Where</th>
+              <th scope="col">Last active</th>
+              <th scope="col"><span class="sr-only">Action</span></th>
+            </tr>
+          </thead>
+          <tbody>${sessionRows}</tbody>
+        </table>
+      </section>
+
+      <section class="panel" aria-label="Workspace sign-in rules">
+        <div class="panel-head">
+          <h3>Workspace sign-in rules</h3>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div id="strong-signin-label" class="switch-label">Require a passkey or single sign-on for everyone</div>
+            ${sec.requireStrong ? '<p class="switch-note">Everyone without a passkey will be asked to add one at their next sign-in.</p>' : ""}
+          </div>
+          <button type="button" role="switch" class="switch" aria-checked="${sec.requireStrong}" aria-labelledby="strong-signin-label" data-action="toggle-strong-signin"></button>
+        </div>
+      </section>`;
+  };
+
+  // 4.6 Sign-in view
+  const renderSigninView = () => {
+    const si = state.signin;
+    let formHtml;
+
+    if (si.mode === "sso") {
+      formHtml = `
+        <form class="signin-form" id="signin-sso-form" novalidate>
+          <div>
+            <label class="field-label" for="signin-sso-email">Work email</label>
+            <input id="signin-sso-email" class="input" type="email" autocomplete="email" placeholder="name@company.example" value="${esc(si.email)}" aria-invalid="${si.error ? "true" : "false"}">
+            ${si.error ? `<div class="field-error" role="alert">${icon("alert", 14)}<span>${esc(si.error)}</span></div>` : ""}
+          </div>
+          <p class="signin-note">You will continue to your company's sign-in page.</p>
+          <button type="submit" class="btn btn-primary btn-full">Continue</button>
+          <button type="button" class="text-btn signin-sso-btn" data-action="signin-mode-code">Use an email code instead</button>
+        </form>`;
+    } else if (si.step === "code") {
+      formHtml = `
+        <form class="signin-form" id="signin-code-form" novalidate>
+          <p class="signin-sent">We sent a six digit code to <strong>${esc(si.email)}</strong>.</p>
+          <div>
+            <label class="field-label" for="signin-code">Sign-in code</label>
+            <input id="signin-code" class="input code-input" type="text" maxlength="6" autocomplete="one-time-code" inputmode="numeric" placeholder="000000" value="${esc(si.code)}" aria-invalid="${si.error ? "true" : "false"}">
+            ${si.error ? `<div class="field-error" role="alert">${icon("alert", 14)}<span>${esc(si.error)}</span></div>` : ""}
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Sign in</button>
+          <div class="signin-secondary-row">
+            <button type="button" class="link-btn" data-action="signin-back-email" style="font-size:13.5px;">Use a different email</button>
+            <span class="signin-note">In this theme any six digits work.</span>
+          </div>
+        </form>`;
+    } else {
+      formHtml = `
+        <form class="signin-form" id="signin-email-form" novalidate>
+          <div>
+            <label class="field-label" for="signin-email">Email</label>
+            <input id="signin-email" class="input" type="email" autocomplete="email" placeholder="name@company.example" value="${esc(si.email)}" aria-invalid="${si.error ? "true" : "false"}">
+            ${si.error ? `<div class="field-error" role="alert">${icon("alert", 14)}<span>${esc(si.error)}</span></div>` : ""}
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Send sign-in code</button>
+        </form>`;
+    }
+
+    return `
+      <main id="main-content" class="signin-main">
+        <h1 tabindex="-1">Sign in to ${esc(S.product)}</h1>
+        ${formHtml}
+        <div class="signin-divider"></div>
+        <div class="signin-alts">
+          <button type="button" class="btn btn-outline btn-full" data-action="stub-toast" data-msg="Passkey sign-in is not connected in this theme.">Sign in with a passkey</button>
+          ${si.mode !== "sso" ? '<button type="button" class="text-btn signin-sso-btn" data-action="signin-mode-sso">Sign in with single sign-on</button>' : ""}
+        </div>
+        <footer class="signin-footer" aria-label="Legal">
+          <button type="button" data-action="stub-toast" data-msg="Terms is not part of this theme.">Terms</button>
+          <button type="button" data-action="stub-toast" data-msg="Privacy is not part of this theme.">Privacy</button>
+          <button type="button" data-action="stub-toast" data-msg="Imprint is not part of this theme.">Imprint</button>
+        </footer>
+      </main>`;
+  };
+
+  // Main shell render
+  const renderApp = () => {
+    if (state.route === "signin") {
+      $app.innerHTML = renderSigninView();
+      return;
+    }
+
+    let viewHtml = "";
+    if (state.route === "members") viewHtml = renderMembersView();
+    else if (state.route === "roles") viewHtml = renderRolesView();
+    else if (state.route === "billing") viewHtml = renderBillingView();
+    else if (state.route === "general") viewHtml = renderGeneralView();
+    else if (state.route === "security") viewHtml = renderSecurityView();
+
+    $app.innerHTML = `
+      <main id="main-content" class="shell">
+        <div class="page-head">
+          <h1>Settings</h1>
+          <p class="page-head-sub">${esc(S.workspace.name)}, ${esc(S.plan.name)} plan</p>
+        </div>
+        <div class="shell-grid">
+          <nav class="section-nav" aria-label="Settings sections">
+            ${SECTIONS.map((sec) => `
+              <a class="section-link" href="#/${sec.id}" ${state.route === sec.id ? 'aria-current="page"' : ""}>
+                ${icon(sec.icon, 16)}
+                <span>${esc(sec.label)}</span>
+              </a>`).join("")}
+          </nav>
+          <div class="view-col">
+            ${viewHtml}
+          </div>
+        </div>
+      </main>`;
+
+    if (state.route === "billing") {
+      state.billingAnimated = true;
+    }
+  };
+
+  // Shared role picker + consequence strip + seat panel (used by Invite, Change role, Add seats)
+  const renderConsequenceStripMarkup = (roleId) => {
+    const rs = Wort.roleSentence(S, roleId);
+    return `
+      <div class="consequence-strip" id="consequence-strip" aria-live="polite">
+        <div class="consequence-see">${esc(rs.see)}</div>
+        ${rs.cannot !== null ? `<div class="consequence-cannot">${esc(rs.cannot)}</div>` : ""}
+        ${rs.doNot !== null ? `<div class="consequence-cannot">${esc(rs.doNot)}</div>` : ""}
+        <div class="consequence-seat tnum">${esc(rs.seat)}</div>
+      </div>`;
+  };
+
+  const renderRolePickerMarkup = (selectedRole) => `
+    <fieldset class="role-fieldset">
+      <legend>Role</legend>
+      <div class="role-list" role="radiogroup" aria-label="Role">
+        ${S.roles.map((r) => `
+          <label class="role-option${selectedRole === r.id ? " is-selected" : ""}">
+            <input class="role-radio" type="radio" name="dialog-role" value="${esc(r.id)}" ${selectedRole === r.id ? "checked" : ""}>
+            <span class="role-option-main">
+              <span class="role-option-top">
+                <span class="role-option-name">${esc(r.name)}</span>
+                <span class="role-option-seat">${r.seat ? "Takes a seat" : "No seat"}</span>
+              </span>
+              <span class="role-option-blurb">${esc(r.blurb)}</span>
+            </span>
+          </label>`).join("")}
+      </div>
+    </fieldset>`;
+
+  const renderSeatPanelMarkup = (seatsToAdd) => {
+    const q = Wort.quote(S, seatsToAdd);
+    const used = Wort.seatsInUse(S);
+    const bought = S.billing.seatsBought;
+    const free = Wort.freeSeats(S);
+    const mi = Wort.minutes(S);
+    const nextShort = shortDate(q.after.date);
+    const subLine = free < 1
+      ? `No free seat. Your plan has ${Wort.num(bought)} seats and all ${Wort.num(used)} are in use.`
+      : `Your plan has ${Wort.num(bought)} seats and ${Wort.num(used)} are in use.`;
+
+    return `
+      <div class="seat-panel" id="seat-panel" aria-live="polite">
+        <div>
+          <div class="seat-panel-lead tnum">Your ${esc(nextShort)} invoice goes from ${esc(Wort.money(q.before.gross))} to ${esc(Wort.money(q.after.gross))} (+${esc(Wort.money(q.deltaGross))}).</div>
+          <div class="seat-panel-sub tnum">${esc(subLine)}</div>
+        </div>
+        <div class="stepper-row">
+          <span class="stepper-label">Seats to add</span>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" data-action="step-seats" data-delta="-1" aria-label="Decrease seats" ${seatsToAdd <= 1 ? "disabled" : ""}>${icon("minus", 16)}</button>
+            <span class="stepper-val tnum" aria-live="polite">${Wort.num(seatsToAdd)}</span>
+            <button type="button" class="stepper-btn" data-action="step-seats" data-delta="1" aria-label="Increase seats" ${seatsToAdd >= 10 ? "disabled" : ""}>${icon("plus", 16)}</button>
+          </div>
+        </div>
+        <table class="quote-table quote-two">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Amount</span></th>
+              <th scope="col">Rest of December<span class="quote-th-sub">${Wort.num(q.daysLeft)} of ${Wort.num(q.cycleDays)} days, ${esc(q.restLabel)}</span></th>
+              <th scope="col">Every month after</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Net</th><td>${esc(Wort.money(q.net))}</td><td>${esc(Wort.money(q.monthlyNet))}</td></tr>
+            <tr><th scope="row">VAT ${S.plan.vatPercent}%</th><td>${esc(Wort.money(q.vat))}</td><td>${esc(Wort.money(q.monthlyVat))}</td></tr>
+            <tr class="quote-strong"><th scope="row">Gross</th><td>${esc(Wort.money(q.gross))}</td><td>${esc(Wort.money(q.monthlyGross))}</td></tr>
+          </tbody>
+        </table>
+        <p class="quote-minutes tnum"><span>Included minutes</span><span>${Wort.num(mi.pool)} becomes ${Wort.num(mi.pool + q.minutesAdded)}</span></p>
+        <table class="quote-table">
+          <caption class="quote-caption">Next invoice, ${esc(Wort.date(q.after.date))}</caption>
+          <tbody>
+            ${q.after.lines.map((l) => `<tr><td>${esc(l.desc)}</td><td>${esc(Wort.money(l.net))}</td></tr>`).join("")}
+            <tr class="quote-rule"><td>Net</td><td>${esc(Wort.money(q.after.net))}</td></tr>
+            <tr><td>VAT ${S.plan.vatPercent}%</td><td>${esc(Wort.money(q.after.vat))}</td></tr>
+            <tr class="quote-strong quote-rule"><td>Total</td><td>${esc(Wort.money(q.after.gross))}</td></tr>
+          </tbody>
+        </table>
+      </div>`;
+  };
+
+  // Menus (rendered in fixed portal so overflow panels never clip them)
+  const renderMenu = () => {
+    if (!state.openMenu) {
+      $menuPortal.innerHTML = "";
+      $menuPortal.setAttribute("aria-hidden", "true");
+      return;
+    }
+
+    const { kind, id, triggerEl } = state.openMenu;
+    let menuContent = "";
+
+    if (kind === "workspace") {
+      menuContent = `
+        <button type="button" class="menu-item" role="menuitemradio" aria-checked="true" data-action="close-menu">
+          <span>
+            <span style="display:block;font-weight:500;">${esc(S.workspace.name)}</span>
+            <span class="menu-item-meta">${esc(S.plan.name)} plan</span>
+          </span>
+          ${icon("check", 15)}
+        </button>
+        <div class="menu-sep" role="separator"></div>
+        <button type="button" class="menu-item" role="menuitem" data-action="stub-toast" data-msg="Creating a workspace is not part of this theme.">Create a workspace</button>`;
+    } else if (kind === "mobile-product") {
+      menuContent = PRODUCT_LINKS.map((label) =>
+        `<button type="button" class="menu-item" role="menuitem" data-action="stub-toast" data-msg="${esc(label)} is not part of this theme.">${esc(label)}</button>`
+      ).join("");
+    } else if (kind === "user") {
+      const me = currentUser();
+      menuContent = `
+        <div class="menu-head">
+          <div class="menu-head-name">${esc(me.name)}</div>
+          <div class="menu-head-sub">${esc(me.email)}</div>
+        </div>
+        <div class="menu-sep" role="separator"></div>
+        <button type="button" class="menu-item" role="menuitem" data-action="go-settings">Settings</button>
+        <button type="button" class="menu-item" role="menuitem" data-action="stub-toast" data-msg="Your profile is not part of this theme.">Your profile</button>
+        <div class="menu-sep" role="separator"></div>
+        <button type="button" class="menu-item" role="menuitem" data-action="go-signin">Sign out</button>`;
+    } else if (kind === "member") {
+      const m = S.members.find((x) => x.id === id);
+      if (!m) {
+        closeMenu(false);
+        return;
+      }
+      if (m.status === "active") {
+        const remCheck = Wort.canRemove(S, m.id);
+        const roleCheck = m.role === "owner" ? Wort.canChangeRole(S, m.id, "admin") : { ok: true };
+        const locked = !remCheck.ok || !roleCheck.ok;
+        const reason = remCheck.reason || roleCheck.reason || "";
+        menuContent = `
+          <button type="button" class="menu-item" role="menuitem" ${!roleCheck.ok ? 'aria-disabled="true"' : `data-action="open-change-role" data-member-id="${esc(m.id)}"`}>Change role</button>
+          <button type="button" class="menu-item" role="menuitem" ${!remCheck.ok ? 'aria-disabled="true"' : `data-action="open-remove" data-member-id="${esc(m.id)}"`}>Remove from workspace</button>
+          ${locked && reason ? `<div class="menu-reason">${esc(reason)}</div>` : ""}`;
+      } else if (m.status === "invited") {
+        menuContent = `
+          <button type="button" class="menu-item" role="menuitem" data-action="open-change-role" data-member-id="${esc(m.id)}">Change role</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="resend-invite" data-member-id="${esc(m.id)}">Resend invite</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-action="open-remove" data-member-id="${esc(m.id)}">Revoke invite</button>`;
+      } else {
+        menuContent = `
+          <button type="button" class="menu-item" role="menuitem" data-action="resend-invite" data-member-id="${esc(m.id)}">Resend invite</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="open-remove" data-member-id="${esc(m.id)}">Revoke invite</button>`;
+      }
+    }
+
+    $menuPortal.setAttribute("aria-hidden", "false");
+    $menuPortal.innerHTML = `
+      <div class="menu-backdrop" data-action="close-menu"></div>
+      <div class="menu" role="menu" id="active-menu">${menuContent}</div>`;
+
+    const menuEl = document.getElementById("active-menu");
+    if (menuEl && triggerEl) {
+      const rect = triggerEl.getBoundingClientRect();
+      const mw = menuEl.offsetWidth || 230;
+      const mh = menuEl.offsetHeight || 120;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      let left = kind === "workspace" ? rect.left : rect.right - mw;
+      left = Math.max(8, Math.min(left, vw - mw - 8));
+      let top = rect.bottom + 6;
+      if (top + mh > vh - 8 && rect.top - mh - 6 > 8) {
+        top = rect.top - mh - 6;
+      }
+      menuEl.style.left = `${Math.round(left)}px`;
+      menuEl.style.top = `${Math.round(top)}px`;
+
+      const firstItem = menuEl.querySelector('[role="menuitem"], [role="menuitemradio"]');
+      if (firstItem) firstItem.focus({ preventScroll: true });
+    }
+  };
+
+  const syncMenuExpanded = () => {
+    document.querySelectorAll("[data-menu]").forEach((btn) => {
+      const match = Boolean(
+        state.openMenu &&
+        btn.dataset.menu === state.openMenu.kind &&
+        (btn.dataset.memberId || null) === (state.openMenu.id || null)
+      );
+      btn.setAttribute("aria-expanded", String(match));
+    });
+  };
+
+  const openMenu = (kind, triggerEl, id = null) => {
+    if (state.openMenu && state.openMenu.kind === kind && state.openMenu.id === id) {
+      closeMenu(true);
+      return;
+    }
+    state.openMenu = { kind, id, triggerEl };
+    syncMenuExpanded();
+    renderMenu();
+  };
+
+  const closeMenu = (restoreFocus = true) => {
+    if (!state.openMenu) return;
+    const prev = state.openMenu.triggerEl;
+    state.openMenu = null;
+    syncMenuExpanded();
+    renderMenu();
+    if (restoreFocus && prev && document.contains(prev)) {
+      prev.focus({ preventScroll: true });
+    }
+  };
+
+  // Dialogs
+  const selectorForFocus = (el) => {
+    if (!el) return null;
+    if (el.id) return `#${el.id}`;
+    if (el.dataset?.menu === "member" && el.dataset?.memberId) {
+      return `[data-menu="member"][data-member-id="${el.dataset.memberId}"]`;
+    }
+    if (el.dataset?.action) return `[data-action="${el.dataset.action}"]`;
+    return null;
+  };
+
+  const openDialog = (config, triggerEl) => {
+    const opener = triggerEl || document.activeElement;
+    closeMenu(false);
+    state.dialog = {
+      ...config,
+      returnFocusEl: opener,
+      returnFocusSelector: selectorForFocus(opener),
+    };
+    document.body.style.overflow = "hidden";
+    renderDialog(true);
+  };
+
+  const closeDialog = (restoreFocus = true, rerender = false) => {
+    if (!state.dialog) return;
+    const prev = state.dialog.returnFocusEl;
+    const sel = state.dialog.returnFocusSelector;
+    state.dialog = null;
+    document.body.style.overflow = "";
+    $dialogPortal.innerHTML = "";
+    if (rerender) renderAll();
+    if (restoreFocus) {
+      if (prev && document.contains(prev)) {
+        prev.focus({ preventScroll: true });
+      } else if (sel) {
+        const nextEl = document.querySelector(sel) || $app.querySelector("h2[tabindex='-1'], h1[tabindex='-1']");
+        if (nextEl) nextEl.focus({ preventScroll: true });
+      }
+    }
+  };
+
+  const dialogFooterMarkup = (note, cancelLabel, primaryLabel, primaryAction, primaryDisabled = false, cancelFirstFocus = false) => `
+    <div class="dialog-footer">
+      ${note ? `<div class="dialog-footer-note">${esc(note)}</div>` : ""}
+      <div class="dialog-footer-actions">
+        <button type="button" class="btn btn-outline"${cancelFirstFocus ? ' data-initial-focus="true"' : ""} data-action="close-dialog">${esc(cancelLabel)}</button>
+        <button type="button" class="btn btn-primary" data-action="${esc(primaryAction)}" ${primaryDisabled ? "disabled" : ""}>${esc(primaryLabel)}</button>
+      </div>
+    </div>`;
+
+  const renderDialog = (focusInitial = false) => {
+    const d = state.dialog;
+    if (!d) {
+      $dialogPortal.innerHTML = "";
+      return;
+    }
+
+    let title = "";
+    let bodyHtml = "";
+    let footerHtml = "";
+    let small = false;
+
+    if (d.type === "invite") {
+      title = "Invite member";
+      const role = Wort.roleOf(S, d.role);
+      const needsSeat = role.seat && Wort.freeSeats(S) < 1;
+      const primaryLabel = needsSeat
+        ? (d.seats === 1 ? "Add seat and send invite" : `Add ${d.seats} seats and send invite`)
+        : "Send invite";
+      const note = needsSeat ? `Charged on your invoice of ${Wort.date(S.plan.nextInvoiceDate)}.` : "";
+
+      bodyHtml = `
+        <div>
+          <label class="field-label" for="invite-email">Email</label>
+          <input id="invite-email" class="input" type="email" autocomplete="email" placeholder="name@company.example" value="${esc(d.email)}" aria-invalid="${d.error ? "true" : "false"}">
+          <div id="invite-email-error" aria-live="polite">
+            ${d.error ? `<div class="field-error">${icon("alert", 14)}<span>${esc(d.error)}</span></div>` : ""}
+          </div>
+        </div>
+        ${renderRolePickerMarkup(d.role)}
+        <div id="dialog-dynamic-region" style="display:flex;flex-direction:column;gap:16px;">
+          ${renderConsequenceStripMarkup(d.role)}
+          ${needsSeat ? renderSeatPanelMarkup(d.seats) : ""}
+        </div>`;
+      footerHtml = dialogFooterMarkup(note, "Cancel", primaryLabel, "confirm-invite");
+    } else if (d.type === "add-seats") {
+      title = "Add seats";
+      const note = `Charged on your invoice of ${Wort.date(S.plan.nextInvoiceDate)}.`;
+      bodyHtml = `<div id="dialog-dynamic-region">${renderSeatPanelMarkup(d.seats)}</div>`;
+      footerHtml = dialogFooterMarkup(note, "Cancel", "Add seats", "confirm-add-seats");
+    } else if (d.type === "change-role") {
+      const m = S.members.find((x) => x.id === d.memberId);
+      if (!m) { closeDialog(false); return; }
+      title = `Change role for ${m.name || m.email}`;
+      const check = Wort.canChangeRole(S, m.id, d.role);
+      const unchanged = d.role === m.role;
+      const freed = !unchanged && Wort.roleOf(S, m.role).seat && !Wort.roleOf(S, d.role).seat;
+      const needsSeat = Boolean(check.needsSeat);
+      const primaryLabel = needsSeat
+        ? (d.seats === 1 ? "Add seat and save role" : `Add ${d.seats} seats and save role`)
+        : "Save role";
+      const note = needsSeat ? `Charged on your invoice of ${Wort.date(S.plan.nextInvoiceDate)}.` : "";
+      const blockedReason = (!check.ok && !needsSeat) ? check.reason : "";
+
+      bodyHtml = `
+        ${renderRolePickerMarkup(d.role)}
+        <div id="dialog-dynamic-region" style="display:flex;flex-direction:column;gap:16px;">
+          ${renderConsequenceStripMarkup(d.role)}
+          ${freed ? '<div class="seat-freed-note">The seat becomes free. The charge for this cycle stays.</div>' : ""}
+          ${needsSeat ? renderSeatPanelMarkup(d.seats) : ""}
+          ${blockedReason ? `<div class="field-error" role="alert">${icon("alert", 14)}<span>${esc(blockedReason)}</span></div>` : ""}
+        </div>`;
+      footerHtml = dialogFooterMarkup(note, "Cancel", primaryLabel, "confirm-change-role", unchanged || Boolean(blockedReason));
+    } else if (d.type === "remove") {
+      small = true;
+      const notice = Wort.removalNotice(S, d.memberId);
+      title = notice.title;
+      bodyHtml = `<p class="dialog-body-text">${esc(notice.body)}</p>`;
+      footerHtml = dialogFooterMarkup("", "Cancel", notice.action, "confirm-remove", false, true);
+    } else if (d.type === "cancel-plan") {
+      small = true;
+      title = `Cancel the ${S.plan.name} plan?`;
+      bodyHtml = `<p class="dialog-body-text tnum">The plan ends with the paid term. From ${esc(Wort.date(S.plan.nextInvoiceDate))} the workspace is read only. Your ${Wort.num(S.workspace.projects)} projects and ${Wort.num(S.workspace.transcripts)} transcripts stay for 90 days.</p>`;
+      footerHtml = dialogFooterMarkup("", "Keep plan", "Cancel plan", "confirm-cancel-plan", false, true);
+    } else if (d.type === "delete-workspace") {
+      small = true;
+      const ws = S.workspace;
+      const peopleCount = Wort.people(S).length;
+      title = `Delete ${ws.name}?`;
+      const matches = d.confirmText === ws.name;
+      bodyHtml = `
+        <p class="dialog-body-text tnum">Deletes ${Wort.num(ws.projects)} projects, ${Wort.num(ws.transcripts)} transcripts and the access of ${Wort.num(peopleCount)} ${peopleCount === 1 ? "person" : "people"}. This cannot be undone.</p>
+        <div>
+          <label class="field-label" for="delete-confirm-input">Type "${esc(ws.name)}" to confirm</label>
+          <input id="delete-confirm-input" class="input" type="text" autocomplete="off" value="${esc(d.confirmText || "")}" placeholder="${esc(ws.name)}">
+        </div>`;
+      footerHtml = dialogFooterMarkup("", "Cancel", "Delete workspace", "confirm-delete-workspace", !matches, true);
+    } else if (d.type === "signout-all") {
+      small = true;
+      const count = S.security.sessions.filter((s) => !s.current).length;
+      title = "Sign out of all other sessions?";
+      bodyHtml = `<p class="dialog-body-text tnum">This signs out ${Wort.num(count)} other ${count === 1 ? "session" : "sessions"}. Your current session stays signed in.</p>`;
+      footerHtml = dialogFooterMarkup("", "Cancel", "Sign out of all other sessions", "confirm-signout-all", false, true);
+    }
+
+    $dialogPortal.innerHTML = `
+      <div class="dialog-backdrop" id="dialog-backdrop">
+        <div class="dialog${small ? " dialog-sm" : ""}" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <div class="dialog-header">
+            <h2 class="dialog-title" id="dialog-title">${esc(title)}</h2>
+            <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Close dialog">${icon("x", 18)}</button>
+          </div>
+          <div class="dialog-body" id="dialog-body">${bodyHtml}</div>
+          <div id="dialog-footer-wrap">${footerHtml}</div>
+        </div>
+      </div>`;
+
+    if (focusInitial) {
+      const dlg = $dialogPortal.querySelector(".dialog");
+      const target =
+        dlg.querySelector('[data-initial-focus="true"]') ||
+        dlg.querySelector("#invite-email") ||
+        dlg.querySelector("input:not([disabled]), button:not([disabled])");
+      if (target) target.focus({ preventScroll: true });
+    }
+  };
+
+  // When a seat is needed, bring the strip and the seat panel under it into view together: the strip answers
+  // "what can they see" and the panel answers "what will it cost", and the owner reads them as one.
+  const revealStrip = (needsSeat, fallbackId) => {
+    const body = document.getElementById("dialog-body");
+    const strip = document.getElementById(needsSeat ? "consequence-strip" : (fallbackId || "consequence-strip"));
+    if (!body || !strip) return;
+    if (needsSeat) body.scrollTop += strip.getBoundingClientRect().top - body.getBoundingClientRect().top - 12;
+    else strip.scrollIntoView({ block: "nearest" });
+  };
+
+  // In-place dynamic update for Invite / Change role / Add seats (preserves radio/stepper focus + scrolls strip/seat panel into view)
+  const updateDialogDynamic = (scrollTargetId = null) => {
+    const d = state.dialog;
+    if (!d) return;
+    const region = document.getElementById("dialog-dynamic-region");
+    const footerWrap = document.getElementById("dialog-footer-wrap");
+    if (!region || !footerWrap) return;
+
+    if (d.type === "invite") {
+      const role = Wort.roleOf(S, d.role);
+      const needsSeat = role.seat && Wort.freeSeats(S) < 1;
+      region.innerHTML = `
+        ${renderConsequenceStripMarkup(d.role)}
+        ${needsSeat ? renderSeatPanelMarkup(d.seats) : ""}`;
+      const primaryLabel = needsSeat
+        ? (d.seats === 1 ? "Add seat and send invite" : `Add ${d.seats} seats and send invite`)
+        : "Send invite";
+      const note = needsSeat ? `Charged on your invoice of ${Wort.date(S.plan.nextInvoiceDate)}.` : "";
+      footerWrap.innerHTML = dialogFooterMarkup(note, "Cancel", primaryLabel, "confirm-invite");
+      $dialogPortal.querySelectorAll(".role-option").forEach((el) => {
+        const input = el.querySelector("input");
+        el.classList.toggle("is-selected", input && input.value === d.role);
+      });
+      revealStrip(needsSeat, scrollTargetId);
+    } else if (d.type === "add-seats") {
+      region.innerHTML = renderSeatPanelMarkup(d.seats);
+      const note = `Charged on your invoice of ${Wort.date(S.plan.nextInvoiceDate)}.`;
+      footerWrap.innerHTML = dialogFooterMarkup(note, "Cancel", "Add seats", "confirm-add-seats");
+    } else if (d.type === "change-role") {
+      const m = S.members.find((x) => x.id === d.memberId);
+      if (!m) return;
+      const check = Wort.canChangeRole(S, m.id, d.role);
+      const unchanged = d.role === m.role;
+      const freed = !unchanged && Wort.roleOf(S, m.role).seat && !Wort.roleOf(S, d.role).seat;
+      const needsSeat = Boolean(check.needsSeat);
+      const blockedReason = (!check.ok && !needsSeat) ? check.reason : "";
+      region.innerHTML = `
+        ${renderConsequenceStripMarkup(d.role)}
+        ${freed ? '<div class="seat-freed-note">The seat becomes free. The charge for this cycle stays.</div>' : ""}
+        ${needsSeat ? renderSeatPanelMarkup(d.seats) : ""}
+        ${blockedReason ? `<div class="field-error" role="alert">${icon("alert", 14)}<span>${esc(blockedReason)}</span></div>` : ""}`;
+      const primaryLabel = needsSeat
+        ? (d.seats === 1 ? "Add seat and save role" : `Add ${d.seats} seats and save role`)
+        : "Save role";
+      const note = needsSeat ? `Charged on your invoice of ${Wort.date(S.plan.nextInvoiceDate)}.` : "";
+      footerWrap.innerHTML = dialogFooterMarkup(note, "Cancel", primaryLabel, "confirm-change-role", unchanged || Boolean(blockedReason));
+      $dialogPortal.querySelectorAll(".role-option").forEach((el) => {
+        const input = el.querySelector("input");
+        el.classList.toggle("is-selected", input && input.value === d.role);
+      });
+      revealStrip(needsSeat, scrollTargetId);
+    }
+  };
+
+  const renderAll = () => {
+    renderTopbar();
+    renderApp();
+    if (state.openMenu) renderMenu();
+    if (state.dialog) renderDialog(false);
+    renderToast();
+  };
+
+  // Event delegation: clicks
+  document.addEventListener("click", (e) => {
+    const backdrop = e.target.closest("#dialog-backdrop");
+    if (backdrop && e.target === backdrop) {
+      closeDialog(true);
+      return;
+    }
+
+    const menuTrigger = e.target.closest("[data-menu]");
+    if (menuTrigger) {
+      e.preventDefault();
+      openMenu(menuTrigger.dataset.menu, menuTrigger, menuTrigger.dataset.memberId || null);
+      return;
+    }
+
+    const actionEl = e.target.closest("[data-action]");
+    if (!actionEl) return;
+    if (actionEl.getAttribute("aria-disabled") === "true" || actionEl.disabled) return;
+
+    const action = actionEl.dataset.action;
+
+    if (action === "close-menu") {
+      closeMenu(true);
+    } else if (action === "close-dialog") {
+      closeDialog(true);
+    } else if (action === "stub-toast") {
+      const wasMenu = Boolean(state.openMenu);
+      if (wasMenu) closeMenu(true);
+      showToast(actionEl.dataset.msg || "This action is not part of this theme.");
+    } else if (action === "go-settings") {
+      closeMenu(false);
+      navigate("members", true);
+    } else if (action === "go-signin") {
+      closeMenu(false);
+      state.signin = { mode: "code", step: "email", email: currentUser().email, code: "", error: "" };
+      navigate("signin", true);
+    } else if (action === "open-invite") {
+      openDialog({ type: "invite", email: "", role: "editor", seats: 1, error: "" }, actionEl);
+    } else if (action === "open-add-seats") {
+      openDialog({ type: "add-seats", seats: 1 }, actionEl);
+    } else if (action === "open-change-role") {
+      const m = S.members.find((x) => x.id === actionEl.dataset.memberId);
+      const opener = state.openMenu?.triggerEl || actionEl;
+      if (m) openDialog({ type: "change-role", memberId: m.id, role: m.role, seats: 1 }, opener);
+    } else if (action === "open-remove") {
+      const opener = state.openMenu?.triggerEl || actionEl;
+      openDialog({ type: "remove", memberId: actionEl.dataset.memberId }, opener);
+    } else if (action === "resend-invite") {
+      const m = S.members.find((x) => x.id === actionEl.dataset.memberId);
+      const opener = state.openMenu?.triggerEl || actionEl;
+      closeMenu(false);
+      if (!m) return;
+      if (m.status === "expired") {
+        const res = Wort.invite(S, m.email, m.role);
+        if (res.ok) {
+          renderAll();
+          showToast(`Invite sent to ${m.email}.`, "ok");
+        } else if (res.needsSeat) {
+          openDialog({ type: "invite", email: m.email, role: m.role, seats: 1, error: "" }, opener);
+        } else {
+          showToast(res.reason);
+        }
+      } else {
+        showToast(`Invite resent to ${m.email}.`, "ok");
+      }
+    } else if (action === "step-seats") {
+      if (!state.dialog) return;
+      const delta = parseInt(actionEl.dataset.delta, 10);
+      const next = Math.max(1, Math.min(10, (state.dialog.seats || 1) + delta));
+      if (next !== state.dialog.seats) {
+        state.dialog.seats = next;
+        updateDialogDynamic();
+        const refocusBtn = $dialogPortal.querySelector(`[data-action="step-seats"][data-delta="${delta}"]`);
+        if (refocusBtn && !refocusBtn.disabled) {
+          refocusBtn.focus({ preventScroll: true });
+        } else {
+          const otherBtn = $dialogPortal.querySelector('[data-action="step-seats"]:not(:disabled)');
+          if (otherBtn) otherBtn.focus({ preventScroll: true });
+        }
+      }
+    } else if (action === "confirm-invite") {
+      const d = state.dialog;
+      if (!d || d.type !== "invite") return;
+      const email = (d.email || "").trim();
+      const setErr = (msg) => {
+        d.error = msg;
+        const inp = document.getElementById("invite-email");
+        const errBox = document.getElementById("invite-email-error");
+        if (inp) {
+          inp.setAttribute("aria-invalid", "true");
+          inp.focus();
+        }
+        if (errBox) {
+          errBox.innerHTML = `<div class="field-error">${icon("alert", 14)}<span>${esc(msg)}</span></div>`;
+        }
+      };
+      if (!validEmail(email)) {
+        setErr("Enter an email address like name@company.example");
+        return;
+      }
+      if (S.members.some((m) => m.email.toLowerCase() === email.toLowerCase() && m.status !== "expired")) {
+        setErr("That address is already in the workspace.");
+        return;
+      }
+      const role = Wort.roleOf(S, d.role);
+      const needsSeat = role.seat && Wort.freeSeats(S) < 1;
+      if (needsSeat) {
+        Wort.addSeats(S, d.seats);
+      }
+      const res = Wort.invite(S, email, d.role);
+      if (!res.ok) {
+        setErr(res.reason);
+        return;
+      }
+      const seatCount = d.seats;
+      closeDialog(true, true);
+      showToast(
+        needsSeat
+          ? `Invite sent to ${email}. ${seatCount === 1 ? "Seat added." : `${seatCount} seats added.`}`
+          : `Invite sent to ${email}.`,
+        "ok"
+      );
+    } else if (action === "confirm-add-seats") {
+      const d = state.dialog;
+      if (!d || d.type !== "add-seats") return;
+      const n = d.seats || 1;
+      Wort.addSeats(S, n);
+      const ni = Wort.nextInvoice(S);
+      closeDialog(true, true);
+      showToast(`${n === 1 ? "1 seat added." : `${n} seats added.`} Next invoice is ${Wort.money(ni.gross)}.`, "ok");
+    } else if (action === "confirm-change-role") {
+      const d = state.dialog;
+      if (!d || d.type !== "change-role") return;
+      const m = S.members.find((x) => x.id === d.memberId);
+      if (!m) { closeDialog(true); return; }
+      const check = Wort.canChangeRole(S, m.id, d.role);
+      if (check.needsSeat) {
+        Wort.addSeats(S, d.seats);
+      }
+      const res = Wort.setRole(S, m.id, d.role);
+      if (!res.ok) {
+        updateDialogDynamic();
+        return;
+      }
+      const roleName = Wort.roleOf(S, d.role).name;
+      const who = m.name || m.email;
+      const added = Boolean(check.needsSeat);
+      const count = d.seats;
+      closeDialog(true, true);
+      showToast(
+        added
+          ? `${who} is now ${roleName}. ${count === 1 ? "Seat added." : `${count} seats added.`}`
+          : `${who} is now ${roleName}.`,
+        "ok"
+      );
+    } else if (action === "confirm-remove") {
+      const d = state.dialog;
+      if (!d || d.type !== "remove") return;
+      const m = S.members.find((x) => x.id === d.memberId);
+      if (!m) { closeDialog(true); return; }
+      const wasActive = m.status === "active";
+      const who = m.name || m.email;
+      const res = Wort.remove(S, m.id);
+      if (!res.ok) {
+        showToast(res.reason);
+        return;
+      }
+      closeDialog(true, true);
+      showToast(wasActive ? `${who} removed from workspace.` : `Invite revoked for ${m.email}.`, "ok");
+    } else if (action === "clear-member-filters") {
+      state.search = "";
+      state.roleFilter = "all";
+      renderAll();
+      const inp = document.getElementById("member-search");
+      if (inp) inp.focus();
+    } else if (action === "filter-role") {
+      e.preventDefault();
+      state.roleFilter = actionEl.dataset.role || "all";
+      state.search = "";
+      navigate("members", true);
+    } else if (action === "toggle-next-invoice") {
+      state.showNextInvoiceLines = !state.showNextInvoiceLines;
+      renderApp();
+      const btn = $app.querySelector('[data-action="toggle-next-invoice"]');
+      if (btn) btn.focus({ preventScroll: true });
+    } else if (action === "toggle-invoice") {
+      const no = parseInt(actionEl.dataset.invNo, 10);
+      if (state.expandedInvoices.has(no)) state.expandedInvoices.delete(no);
+      else state.expandedInvoices.add(no);
+      renderApp();
+      const btn = $app.querySelector(`[data-action="toggle-invoice"][data-inv-no="${no}"]`);
+      if (btn) btn.focus({ preventScroll: true });
+    } else if (action === "start-inline-edit") {
+      const field = actionEl.dataset.field;
+      state.editingField = field;
+      state.editingError = "";
+      if (field === "workspaceName") state.editingValue = S.workspace.name;
+      else if (field === "billingEmail") state.editingValue = S.billing.company.email;
+      else if (field === "vatId") state.editingValue = S.billing.company.vatId;
+      renderApp();
+      const inp = document.getElementById(`edit-${field}`);
+      if (inp) { inp.focus(); inp.select(); }
+    } else if (action === "cancel-inline-edit") {
+      const field = state.editingField;
+      state.editingField = null;
+      state.editingError = "";
+      renderApp();
+      const btn = $app.querySelector(`[data-action="start-inline-edit"][data-field="${field}"]`);
+      if (btn) btn.focus({ preventScroll: true });
+    } else if (action === "open-cancel-plan") {
+      openDialog({ type: "cancel-plan" }, actionEl);
+    } else if (action === "confirm-cancel-plan") {
+      closeDialog(true);
+      showToast("Plan cancellation is not enabled in this theme.");
+    } else if (action === "open-delete-workspace") {
+      openDialog({ type: "delete-workspace", confirmText: "" }, actionEl);
+    } else if (action === "confirm-delete-workspace") {
+      closeDialog(true);
+      showToast("Deleting the workspace is not enabled in this theme.");
+    } else if (action === "toggle-strong-signin") {
+      S.security.requireStrong = !S.security.requireStrong;
+      renderApp();
+      const sw = $app.querySelector('[data-action="toggle-strong-signin"]');
+      if (sw) sw.focus({ preventScroll: true });
+      showToast(
+        S.security.requireStrong
+          ? "Strong sign-in required for everyone."
+          : "Strong sign-in rule turned off.",
+        "ok"
+      );
+    } else if (action === "signout-session") {
+      const idx = parseInt(actionEl.dataset.idx, 10);
+      const removed = S.security.sessions[idx];
+      if (removed && !removed.current) {
+        S.security.sessions.splice(idx, 1);
+        renderApp();
+        showToast(`Signed out of ${removed.where}.`, "ok");
+      }
+    } else if (action === "open-signout-all") {
+      openDialog({ type: "signout-all" }, actionEl);
+    } else if (action === "confirm-signout-all") {
+      S.security.sessions = S.security.sessions.filter((s) => s.current);
+      closeDialog(true, true);
+      showToast("Signed out of all other sessions.", "ok");
+    } else if (action === "signin-mode-sso") {
+      state.signin.mode = "sso";
+      state.signin.error = "";
+      renderApp();
+      const inp = document.getElementById("signin-sso-email");
+      if (inp) inp.focus();
+    } else if (action === "signin-mode-code") {
+      state.signin.mode = "code";
+      state.signin.step = "email";
+      state.signin.error = "";
+      renderApp();
+      const inp = document.getElementById("signin-email");
+      if (inp) inp.focus();
+    } else if (action === "signin-back-email") {
+      state.signin.step = "email";
+      state.signin.code = "";
+      state.signin.error = "";
+      renderApp();
+      const inp = document.getElementById("signin-email");
+      if (inp) inp.focus();
+    }
+  });
+
+  // Input and change listeners
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id === "member-search") {
+      state.search = t.value;
+      const region = document.getElementById("members-table-region");
+      if (region) region.innerHTML = renderMembersTableMarkup();
+    } else if (t.id === "invite-email" && state.dialog?.type === "invite") {
+      state.dialog.email = t.value;
+      if (state.dialog.error) {
+        state.dialog.error = "";
+        t.setAttribute("aria-invalid", "false");
+        const errBox = document.getElementById("invite-email-error");
+        if (errBox) errBox.innerHTML = "";
+      }
+    } else if (t.id === "delete-confirm-input" && state.dialog?.type === "delete-workspace") {
+      state.dialog.confirmText = t.value;
+      const btn = $dialogPortal.querySelector('[data-action="confirm-delete-workspace"]');
+      if (btn) btn.disabled = t.value !== S.workspace.name;
+    } else if (t.id === "signin-email" || t.id === "signin-sso-email") {
+      state.signin.email = t.value;
+    } else if (t.id === "signin-code") {
+      state.signin.code = t.value;
+    } else if (state.editingField && t.id === `edit-${state.editingField}`) {
+      state.editingValue = t.value;
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.id === "role-filter") {
+      state.roleFilter = t.value;
+      const region = document.getElementById("members-table-region");
+      if (region) region.innerHTML = renderMembersTableMarkup();
+    } else if (t.name === "dialog-role" && state.dialog) {
+      state.dialog.role = t.value;
+      state.dialog.seats = 1;
+      updateDialogDynamic("consequence-strip");
+    } else if (t.dataset.action === "set-language") {
+      S.workspace.language = t.value;
+      showToast(`Default language set to ${t.value}.`, "ok");
+    } else if (t.dataset.action === "set-format") {
+      S.workspace.format = t.value;
+      showToast(`Default export format set to ${t.value}.`, "ok");
+    }
+  });
+
+  // Form submissions (inline edits and sign-in)
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+
+    if (form.dataset.inlineSave) {
+      e.preventDefault();
+      const field = form.dataset.inlineSave;
+      const val = state.editingValue.trim();
+
+      if (field === "workspaceName") {
+        if (!val) {
+          state.editingError = "Enter a workspace name.";
+          renderApp();
+          document.getElementById("edit-workspaceName")?.focus();
+          return;
+        }
+        S.workspace.name = val;
+        state.editingField = null;
+        state.editingError = "";
+        renderAll();
+        showToast("Workspace name saved.", "ok");
+      } else if (field === "billingEmail") {
+        if (!validEmail(val)) {
+          state.editingError = "Enter an email address like buchhaltung@company.example.";
+          renderApp();
+          document.getElementById("edit-billingEmail")?.focus();
+          return;
+        }
+        S.billing.company.email = val;
+        state.editingField = null;
+        state.editingError = "";
+        renderAll();
+        showToast("Billing email saved.", "ok");
+      } else if (field === "vatId") {
+        if (!validDeVat(val)) {
+          state.editingError = "German VAT numbers start with DE followed by nine digits (spaces allowed).";
+          renderApp();
+          document.getElementById("edit-vatId")?.focus();
+          return;
+        }
+        const digits = val.replace(/\D/g, "");
+        S.billing.company.vatId = `DE ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 9)}`;
+        state.editingField = null;
+        state.editingError = "";
+        renderAll();
+        showToast("VAT number saved.", "ok");
+      }
+      return;
+    }
+
+    if (form.id === "signin-email-form") {
+      e.preventDefault();
+      const email = state.signin.email.trim();
+      if (!validEmail(email)) {
+        state.signin.error = "Enter an email address like name@company.example";
+        renderApp();
+        document.getElementById("signin-email")?.focus();
+        return;
+      }
+      state.signin.email = email;
+      state.signin.step = "code";
+      state.signin.code = "";
+      state.signin.error = "";
+      renderApp();
+      document.getElementById("signin-code")?.focus();
+    } else if (form.id === "signin-code-form") {
+      e.preventDefault();
+      const code = state.signin.code.trim();
+      if (!/^\d{6}$/.test(code)) {
+        state.signin.error = "Enter a six digit code.";
+        renderApp();
+        document.getElementById("signin-code")?.focus();
+        return;
+      }
+      state.signin.step = "email";
+      state.signin.code = "";
+      state.signin.error = "";
+      navigate("members", true);
+      showToast(`Signed in as ${currentUser().name}.`, "ok");
+    } else if (form.id === "signin-sso-form") {
+      e.preventDefault();
+      const email = state.signin.email.trim();
+      if (!validEmail(email)) {
+        state.signin.error = "Enter your work email address.";
+        renderApp();
+        document.getElementById("signin-sso-email")?.focus();
+        return;
+      }
+      state.signin.error = "";
+      renderApp();
+      showToast("Single sign-on is not connected in this theme.");
+    }
+  });
+
+  // Keyboard handling (Escape, dialog focus trap, menu arrow navigation, inline edit Escape)
+  document.addEventListener("keydown", (e) => {
+    // Active floating menu
+    if (state.openMenu) {
+      const menuEl = document.getElementById("active-menu");
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMenu(true);
+        return;
+      }
+      if (e.key === "Tab") {
+        closeMenu(false);
+        return;
+      }
+      if (menuEl && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End")) {
+        const items = [...menuEl.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')];
+        if (!items.length) return;
+        e.preventDefault();
+        const cur = items.indexOf(document.activeElement);
+        let next = 0;
+        if (e.key === "ArrowDown") next = cur < 0 ? 0 : (cur + 1) % items.length;
+        else if (e.key === "ArrowUp") next = cur <= 0 ? items.length - 1 : cur - 1;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = items.length - 1;
+        items[next].focus();
+        return;
+      }
+    }
+
+    // Active dialog
+    if (state.dialog) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeDialog(true);
+        return;
+      }
+      if (e.key === "Enter" && e.target.id === "invite-email") {
+        e.preventDefault();
+        $dialogPortal.querySelector('[data-action="confirm-invite"]')?.click();
+        return;
+      }
+      if (e.key === "Enter" && e.target.id === "delete-confirm-input") {
+        e.preventDefault();
+        const btn = $dialogPortal.querySelector('[data-action="confirm-delete-workspace"]');
+        if (btn && !btn.disabled) btn.click();
+        return;
+      }
+      if (e.key === "Tab") {
+        const dlg = $dialogPortal.querySelector(".dialog");
+        if (!dlg) return;
+        const focusables = [...dlg.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )].filter((el) => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+
+    // Inline edit Escape
+    if (state.editingField && e.key === "Escape") {
+      e.preventDefault();
+      const field = state.editingField;
+      state.editingField = null;
+      state.editingError = "";
+      renderApp();
+      const btn = $app.querySelector(`[data-action="start-inline-edit"][data-field="${field}"]`);
+      if (btn) btn.focus({ preventScroll: true });
+    }
+  });
+
+  // Roles matrix column-head hover highlight
+  document.addEventListener("mouseover", (e) => {
+    const cell = e.target.closest("#roles-matrix tbody td[data-col-idx]");
+    if (!cell) return;
+    const idx = cell.dataset.colIdx;
+    document.querySelectorAll("#roles-matrix thead th.col-hover").forEach((th) => th.classList.remove("col-hover"));
+    const th = document.querySelector(`#roles-matrix thead th[data-col-idx="${idx}"]`);
+    if (th) th.classList.add("col-hover");
+  });
+
+  document.addEventListener("mouseout", (e) => {
+    const matrix = e.target.closest("#roles-matrix");
+    if (!matrix) return;
+    if (!e.relatedTarget || !e.relatedTarget.closest("#roles-matrix tbody td[data-col-idx]")) {
+      document.querySelectorAll("#roles-matrix thead th.col-hover").forEach((th) => th.classList.remove("col-hover"));
+    }
+  });
+
+  // Close menus on resize/scroll so fixed coordinates never drift
+  window.addEventListener("resize", () => {
+    if (state.openMenu) closeMenu(false);
+  });
+  window.addEventListener("scroll", () => {
+    if (state.openMenu) closeMenu(false);
+  }, { passive: true });
+
+  // Hash navigation
+  window.addEventListener("hashchange", () => {
+    const next = routeFromHash();
+    if (next !== state.route) {
+      navigate(next, true);
+    }
+  });
+
+  // Initial boot
+  state.route = routeFromHash();
+  if (!location.hash) {
+    history.replaceState(null, "", `#/${state.route}`);
+  }
+  updateTitle();
+  renderAll();
+  revealCurrentTab();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(revealCurrentTab);
+})();
+  </script>
+</body>
+</html>

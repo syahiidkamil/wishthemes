@@ -1,0 +1,3192 @@
+<!DOCTYPE html>
+<html lang="en-DE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components, Wortlaut settings shell</title>
+  <meta name="description" content="The parts of the Wortlaut settings shell on one sheet: top bar, section list, members table, role picker with its consequence strip, seat panel, matrix, meters, invoices, dialogs and the German invoice documents.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=SUSE:wght@400;500;600;700&family=SUSE+Mono:wght@400;500&display=swap">
+  <style>
+    :root {
+      /* Palette (neutral identity; colour is status only) */
+      --ground: #F6F6F4;
+      --surface: #FFFFFF;
+      --surface-2: #ECECE8;
+      --ink: #161616;
+      --ink-2: #404040;
+      --ink-3: #606060;
+      --on-ink: #FFFFFF;
+      --on-ground: #161616;   /* the on-* pairs that design.md names: ink on each ground it sits on */
+      --on-surface: #161616;
+      --on-surface-2: #161616;
+      --on-warn-tint: #8F5A00;
+      --on-fail-tint: #C22A26;
+      --line: #E2E2DE;
+      --line-strong: #7F7F7A;
+      --ok: #1A7F43;
+      --warn: #8F5A00;
+      --warn-tint: #FBF0DA;
+      --fail: #C22A26;
+      --fail-tint: #FBE9E8;
+      --neutral: #5E6570;
+
+      /* Typography */
+      --font-sans: SUSE, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'SUSE Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+      /* Shape */
+      --radius-control: 8px;
+      --radius-panel: 12px;
+      --radius-dialog: 14px;
+      --radius-pill: 999px;
+
+      /* Space (4px grid) */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+      --space-24: 96px;
+
+      /* Layout */
+      --topbar-h: 60px;
+      --container-w: 1120px;
+      --nav-w: 208px;
+      --layout-gap: 48px;
+      --row-label-w: 200px;
+      --control-h: 40px;
+      --control-h-sm: 32px;
+      --dialog-w: 560px;
+      --dialog-sm-w: 460px;
+      --signin-w: 360px;
+
+      /* Elevation (dialogs and menus only) */
+      --shadow-float: 0 1px 2px rgba(22, 22, 22, 0.06), 0 16px 40px -12px rgba(22, 22, 22, 0.28);
+
+      /* Motion */
+      --dur-fast: 120ms;
+      --dur-meter: 400ms;
+      --ease: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      font-weight: 400;
+      min-height: 100vh;
+      overflow-x: clip;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    h1, h2, h3, p, ul, ol, dl, dd {
+      margin: 0;
+    }
+
+    /* Accessible focus ring (2px ink, 2px offset) */
+    :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    [tabindex="-1"]:focus,
+    [tabindex="-1"]:focus-visible {
+      outline: none; /* headings receive focus on route change; they are not controls */
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      z-index: 200;
+      background: var(--ink);
+      color: var(--on-ink);
+      padding: 8px 14px;
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      left: 16px;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: var(--topbar-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      width: 100%;
+    }
+
+    .topbar-inner {
+      max-width: var(--container-w);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-width: 0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1;
+      height: var(--control-h);
+      padding: 0 4px 0 0;
+      border-radius: var(--radius-control);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .topbar-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--line);
+      flex-shrink: 0;
+    }
+
+    .ws-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: var(--control-h);
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      max-width: 220px;
+    }
+
+    .ws-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .ws-btn[aria-expanded="true"] {
+      background: var(--surface-2);
+    }
+
+    .ws-btn {
+      min-width: 0;
+    }
+
+    .ws-btn-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: var(--space-3);
+    }
+
+    .topbar-link {
+      display: inline-flex;
+      align-items: center;
+      height: var(--control-h);
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .topbar-link:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .mobile-product-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: var(--control-h);
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .mobile-product-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .avatar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: var(--control-h);
+      padding: 0 8px 0 4px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-pill);
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .avatar-btn:hover,
+    .avatar-btn[aria-expanded="true"] {
+      background: var(--surface-2);
+    }
+
+    .avatar-ink {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      background: var(--ink);
+      color: var(--on-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .avatar-name {
+      white-space: nowrap;
+    }
+
+    /* Main settings container */
+    .shell {
+      max-width: var(--container-w);
+      margin: 0 auto;
+      padding: var(--space-4) var(--space-6) 80px;
+    }
+
+    .page-head {
+      margin-bottom: var(--space-5);
+    }
+
+    .page-head h1 {
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .page-head-sub {
+      margin-top: var(--space-1);
+      font-size: 14px;
+      line-height: 1.4;
+      color: var(--ink-3);
+    }
+
+    .shell-grid {
+      display: grid;
+      grid-template-columns: var(--nav-w) minmax(0, 1fr);
+      gap: var(--layout-gap);
+      align-items: start;
+    }
+
+    /* Section list */
+    .section-nav {
+      position: sticky;
+      top: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .section-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: var(--control-h);
+      padding: 0 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid transparent;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .section-link:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .section-link[aria-current="page"] {
+      background: var(--surface);
+      border-color: var(--line);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .section-link svg {
+      flex-shrink: 0;
+      color: var(--ink-3);
+    }
+
+    .section-link[aria-current="page"] svg {
+      color: var(--ink);
+    }
+
+    /* Content column & view header */
+    .view-col {
+      min-width: 0;
+    }
+
+    .view-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+
+    .view-head-text {
+      min-width: 0;
+    }
+
+    .view-head h2 {
+      font-size: 22px;
+      line-height: 1.3;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .view-sub {
+      margin-top: var(--space-1);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+    }
+
+    .panel + .panel {
+      margin-top: var(--space-6);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: var(--space-4) var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-head h3 {
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .panel-block {
+      padding: var(--space-5);
+    }
+
+    .panel-block + .panel-block {
+      border-top: 1px solid var(--line);
+    }
+
+    /* Buttons & controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: var(--control-h);
+      padding: 0 16px;
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--on-ink);
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #2C2C2C;
+      border-color: #2C2C2C;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+
+    .btn-sm {
+      height: var(--control-h-sm);
+      padding: 0 12px;
+      font-size: 13.5px;
+    }
+
+    .btn:disabled,
+    .btn[aria-disabled="true"] {
+      background: var(--surface-2);
+      color: var(--ink-3);
+      border-color: var(--line);
+      cursor: not-allowed;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .text-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: var(--control-h-sm);
+      padding: 4px 8px;
+      margin: -4px -8px;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .text-btn:hover {
+      background: var(--surface-2);
+    }
+
+    .link-btn {
+      display: inline;
+      padding: 2px 2px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink);
+      font-size: inherit;
+      font-weight: 500;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      color: var(--ink-2);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--control-h);
+      height: var(--control-h);
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover,
+    .icon-btn[aria-expanded="true"] {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .input,
+    .select {
+      height: var(--control-h);
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.4;
+      width: 100%;
+    }
+
+    .input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .input[aria-invalid="true"] {
+      border-color: var(--fail);
+    }
+
+    .select {
+      appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23404040' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      cursor: pointer;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+
+    .field-error {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--fail);
+    }
+
+    .field-error svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Tags & status */
+    .tag-quiet {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      color: var(--ink-3);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .status-warn {
+      background: var(--warn-tint);
+      color: var(--warn);
+    }
+
+    .status-fail {
+      background: var(--fail-tint);
+      color: var(--fail);
+    }
+
+    /* Settings rows (three-column anatomy) */
+    .settings-row {
+      display: grid;
+      grid-template-columns: var(--row-label-w) minmax(0, 1fr) auto;
+      gap: var(--space-4);
+      align-items: center;
+      padding: var(--space-4) var(--space-5);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .settings-row + .settings-row {
+      border-top: 1px solid var(--line);
+    }
+
+    .settings-row-top {
+      align-items: start;
+    }
+
+    .row-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .row-value {
+      min-width: 0;
+      color: var(--ink);
+    }
+
+    .row-caption {
+      margin-top: 2px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--ink-3);
+    }
+
+    .row-action {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .inline-edit-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .inline-edit-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-edit-controls .input {
+      max-width: 300px;
+      height: var(--control-h-sm);
+    }
+
+    .settings-select {
+      width: auto;
+      min-width: 160px;
+      height: 36px;
+    }
+
+    /* End-of-view destructive row (no red box, no "Danger zone" heading) */
+    .end-action-section {
+      margin-top: var(--space-8);
+      padding-top: var(--space-6);
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-6);
+    }
+
+    .end-action-text {
+      max-width: 560px;
+    }
+
+    .end-action-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .end-action-desc {
+      margin-top: 4px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    /* Members view */
+    .members-toolbar {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 240px;
+      max-width: 360px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .search-wrap .input {
+      padding-left: 36px;
+    }
+
+    .role-filter-wrap {
+      flex: 0 0 auto;
+      min-width: 176px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .data-table th {
+      text-align: left;
+      padding: 12px var(--space-5);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .data-table th:first-child {
+      border-top-left-radius: var(--radius-panel);
+    }
+
+    .data-table th:last-child {
+      border-top-right-radius: var(--radius-panel);
+    }
+
+    .data-table td {
+      padding: 8px var(--space-5);
+      border-top: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:first-child td {
+      border-top: 0;
+    }
+
+    .members-table tbody tr {
+      height: 56px;
+    }
+
+    .members-table td.col-actions,
+    .members-table th.col-actions {
+      width: 56px;
+      padding-left: 4px;
+      padding-right: 12px;
+      text-align: right;
+    }
+
+    .members-table td.col-role,
+    .members-table th.col-role {
+      width: 170px;
+    }
+
+    .members-table td.col-active,
+    .members-table th.col-active {
+      width: 150px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .member-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .member-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .member-avatar-empty {
+      background: transparent;
+      border: 1px dashed var(--line-strong);
+    }
+
+    .member-ident {
+      min-width: 0;
+    }
+
+    .member-primary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .member-name {
+      font-weight: 500;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .member-email {
+      font-size: 13px;
+      color: var(--ink-3);
+      word-break: break-word;
+    }
+
+    .role-cell-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .row-expired .member-name,
+    .row-expired .role-name,
+    .row-expired .col-active {
+      font-weight: 400;
+      color: var(--ink-3);
+    }
+
+    .empty-state {
+      padding: var(--space-8) var(--space-5);
+      text-align: center;
+    }
+
+    .empty-state p {
+      color: var(--ink-2);
+      font-size: 14px;
+      margin-bottom: var(--space-4);
+    }
+
+    /* Roles matrix */
+    .scroll-hint {
+      display: none;
+      font-size: 12.5px;
+      color: var(--ink-3);
+      margin-bottom: var(--space-2);
+    }
+
+    .matrix-scroll {
+      position: relative; /* contains the absolutely positioned .sr-only spans, which otherwise widen the page */
+      overflow-x: auto;
+      border-radius: var(--radius-panel);
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 14px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums lining-nums;
+      min-width: 800px;
+    }
+
+    .matrix-table thead th {
+      background: var(--surface);
+      padding: 14px 12px;
+      text-align: center;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      font-weight: 600;
+      color: var(--ink);
+      transition: background var(--dur-fast) var(--ease);
+    }
+
+    .matrix-table thead th[data-col-idx] {
+      width: 108px;
+      min-width: 100px;
+    }
+
+    .matrix-table thead th.col-hover {
+      background: var(--surface-2);
+    }
+
+    .matrix-table thead th.matrix-task-col {
+      text-align: left;
+      padding-left: var(--space-5);
+      vertical-align: bottom;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .matrix-task-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      min-width: 260px;
+      border-right: 1px solid var(--line);
+    }
+
+    .matrix-table thead th.matrix-task-col {
+      z-index: 3;
+    }
+
+    .matrix-role-name {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .matrix-count-link {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      border-radius: 3px;
+    }
+
+    .matrix-count-link:hover {
+      color: var(--ink);
+    }
+
+    .matrix-seat-note {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-3);
+    }
+
+    .matrix-group-row th {
+      background: var(--surface-2);
+      padding: 8px var(--space-5);
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .matrix-group-row:first-child th {
+      border-top: 0;
+    }
+
+    .matrix-group-label {
+      position: sticky;
+      left: var(--space-5);
+      display: inline-block;
+    }
+
+    .matrix-task-row th {
+      text-align: left;
+      font-weight: 400;
+      color: var(--ink);
+      padding: 11px 16px 11px var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .matrix-task-row td {
+      text-align: center;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .matrix-table tbody tr:last-child th,
+    .matrix-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .matrix-task-row:hover th,
+    .matrix-task-row:hover td {
+      background: var(--ground);
+    }
+
+    .matrix-tick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      vertical-align: middle;
+    }
+
+    .matrix-fn {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+      margin-left: 2px;
+      vertical-align: super;
+      line-height: 1;
+    }
+
+    .matrix-footer {
+      margin-top: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .footnotes-list {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px var(--space-5);
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .footnotes-key {
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-right: 4px;
+    }
+
+    .matrix-plan-note {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    /* Billing view */
+    .plan-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .plan-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .plan-rate {
+      margin-top: 2px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    .meters-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+    }
+
+    .meter-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meter-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .meter-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .meter-meta {
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 6px;
+      background: var(--line);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--ink);
+      border-radius: var(--radius-pill);
+      transform-origin: left center;
+      transition: width var(--dur-meter) var(--ease);
+    }
+
+    .meter-fill-animate {
+      animation: meter-grow var(--dur-meter) var(--ease) both;
+    }
+
+    @keyframes meter-grow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .meter-caption {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    /* Next invoice block */
+    .next-inv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .next-inv-left {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .next-inv-right {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .next-inv-total {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .invoice-lines-box {
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--line);
+    }
+
+    .lines-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .lines-table td {
+      padding: 5px 0;
+    }
+
+    .lines-table td:last-child {
+      text-align: right;
+      white-space: nowrap;
+      padding-left: var(--space-4);
+    }
+
+    .lines-table tr.lines-subtotal td {
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-2);
+    }
+
+    .lines-table tr.lines-vat td {
+      color: var(--ink-2);
+    }
+
+    .lines-table tr.lines-total td {
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Invoices table */
+    .invoices-table th.num,
+    .invoices-table td.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .invoices-table td.gross-col {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .inv-num-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inv-expand-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    .inv-expand-btn:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .inv-expand-spacer {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .inv-detail-row td {
+      background: var(--ground);
+      padding: 12px var(--space-5);
+      border-top: 1px solid var(--line);
+    }
+
+    .inv-detail-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .inv-detail-list td {
+      border: 0;
+      padding: 3px 0;
+      background: transparent;
+    }
+
+    .inv-detail-list td:last-child {
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 16px;
+    }
+
+    .inv-mobile-meta {
+      display: none;
+    }
+
+    /* Security view */
+    .status-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .status-inline svg {
+      color: var(--neutral);
+    }
+
+    .sessions-table td:last-child,
+    .sessions-table th:last-child {
+      text-align: right;
+      width: 110px;
+    }
+
+    .session-where {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-5);
+      padding: var(--space-4) var(--space-5);
+    }
+
+    .switch-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .switch-note {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: var(--radius-pill);
+      background: var(--ink-2);
+      transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+    }
+
+    .switch[aria-checked="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .switch[aria-checked="true"]::after {
+      transform: translateX(20px);
+      background: var(--on-ink);
+    }
+
+    /* Floating menus */
+    .menu-portal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    .menu-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+    }
+
+    .menu {
+      position: fixed;
+      min-width: 224px;
+      max-width: min(300px, calc(100vw - 16px));
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow-float);
+      padding: 6px;
+      pointer-events: auto;
+      animation: float-in var(--dur-fast) var(--ease) both;
+    }
+
+    .menu-head {
+      padding: 8px 10px;
+    }
+
+    .menu-head-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .menu-head-sub {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      line-height: 1.35;
+      word-break: break-all;
+    }
+
+    .menu-sep {
+      height: 1px;
+      background: var(--line);
+      margin: 4px -6px;
+    }
+
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .menu-item:hover:not([aria-disabled="true"]),
+    .menu-item:focus-visible:not([aria-disabled="true"]) {
+      background: var(--surface-2);
+    }
+
+    .menu-item[aria-disabled="true"] {
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .menu-item-meta {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .menu-reason {
+      padding: 8px 10px 6px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-3);
+      border-top: 1px solid var(--line);
+      margin-top: 4px;
+    }
+
+    /* Dialogs */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(22, 22, 22, 0.44);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-6) var(--space-4);
+      animation: fade-in var(--dur-fast) var(--ease) both;
+    }
+
+    .dialog {
+      width: min(var(--dialog-w), 100%);
+      max-height: calc(100vh - 48px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-dialog);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: dialog-rise var(--dur-fast) var(--ease) both;
+    }
+
+    .dialog-sm {
+      width: min(var(--dialog-sm-w), 100%);
+    }
+
+    .dialog-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-5);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog-title {
+      font-size: 17px;
+      line-height: 1.35;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .dialog-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: var(--space-4) var(--space-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .dialog-body-text {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .dialog-footer {
+      flex-shrink: 0;
+      padding: var(--space-4) var(--space-5);
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .dialog-footer-note {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .dialog-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Role picker (radio list + consequence strip) */
+    .role-fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0;
+    }
+
+    .role-fieldset legend {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+      padding: 0;
+    }
+
+    .role-list {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .role-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 14px;
+      cursor: pointer;
+      background: var(--surface);
+    }
+
+    .role-option + .role-option {
+      border-top: 1px solid var(--line);
+    }
+
+    .role-option:hover {
+      background: var(--ground);
+    }
+
+    .role-option.is-selected {
+      background: var(--ground);
+    }
+
+    .role-radio {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin: 2px 0 0;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--line-strong);
+      background: var(--surface);
+      flex-shrink: 0;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+    }
+
+    .role-radio:checked {
+      border-color: var(--ink);
+    }
+
+    .role-radio:checked::after {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: var(--radius-pill);
+      background: var(--ink);
+    }
+
+    .role-option-main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .role-option-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .role-option-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .role-option-seat {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .role-option-blurb {
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-2);
+    }
+
+    /* Consequence strip (the quiet decision) */
+    .consequence-strip {
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .consequence-see {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .consequence-cannot {
+      color: var(--ink-2);
+    }
+
+    .consequence-seat {
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+
+    .seat-freed-note {
+      background: var(--ground);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    /* Seat panel (shared between Invite, Change role and Add seats) */
+    .seat-panel {
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: var(--space-4);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .seat-panel-lead {
+      font-size: 15px;
+      line-height: 1.4;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .seat-panel-sub {
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .stepper-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stepper-btn {
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .stepper-btn:hover:not(:disabled) {
+      background: var(--surface-2);
+    }
+
+    .stepper-btn:disabled {
+      border-color: var(--line);
+      background: var(--surface-2);
+      color: var(--ink-3);
+      cursor: not-allowed;
+    }
+
+    .stepper-val {
+      min-width: 34px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .quote-table th {
+      font-weight: 400;
+      text-align: left;
+      color: var(--ink-2);
+      padding: 2px 0;
+    }
+
+    .quote-two {
+      table-layout: fixed;
+    }
+
+    .quote-two thead th {
+      font-weight: 600;
+      color: var(--ink);
+      text-align: right;
+      vertical-align: bottom;
+      padding: 0 0 6px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .quote-two thead th:first-child {
+      width: 22%;
+    }
+
+    .quote-th-sub {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .quote-two td {
+      text-align: right;
+      padding-left: 12px;
+    }
+
+    .quote-two tr.quote-strong th,
+    .quote-two tr.quote-strong td {
+      font-weight: 600;
+      color: var(--ink);
+      border-top: 1px solid var(--line);
+      padding-top: 5px;
+    }
+
+    .quote-minutes {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-3);
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .quote-minutes span:first-child {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-caption {
+      caption-side: top;
+      text-align: left;
+      padding: 0 0 4px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table tr.quote-group td {
+      padding: 10px 0 3px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table tr.quote-group:first-child td {
+      padding-top: 0;
+    }
+
+    .quote-table td {
+      padding: 2px 0;
+      color: var(--ink-2);
+    }
+
+    .quote-table td:last-child {
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 12px;
+    }
+
+    .quote-table tr.quote-strong td {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .quote-table tr.quote-rule td {
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* Sign-in view */
+    .signin-main {
+      max-width: var(--signin-w);
+      margin: var(--space-24) auto var(--space-12);
+      padding: 0 var(--space-4);
+    }
+
+    .signin-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: var(--space-5);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .signin-main h1 {
+      font-size: 26px;
+      line-height: 1.25;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: var(--space-6);
+    }
+
+    .signin-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .signin-sent {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    .signin-sent strong {
+      color: var(--ink);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .code-input {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 500;
+      text-align: center;
+      height: 44px;
+    }
+
+    .signin-secondary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+
+    .signin-note {
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .signin-divider {
+      height: 1px;
+      background: var(--line);
+      margin: var(--space-6) 0;
+    }
+
+    .signin-alts {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .signin-sso-btn {
+      justify-content: center;
+      height: var(--control-h);
+      margin: 0;
+    }
+
+    .signin-footer {
+      margin-top: var(--space-12);
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+
+    .signin-footer button {
+      border: 0;
+      background: transparent;
+      padding: 4px 2px;
+      color: var(--ink-3);
+      cursor: pointer;
+      font-size: 12.5px;
+      border-radius: 4px;
+    }
+
+    .signin-footer button:hover {
+      color: var(--ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Toast region */
+    .toast-region {
+      position: fixed;
+      right: var(--space-6);
+      bottom: var(--space-6);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      max-width: min(400px, calc(100vw - 32px));
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      box-shadow: var(--shadow-float);
+      font-size: 14px;
+      line-height: 1.4;
+      animation: toast-in var(--dur-fast) var(--ease) both;
+    }
+
+    .toast-icon-ok {
+      color: var(--ok);
+      flex-shrink: 0;
+    }
+
+    .toast-icon-info {
+      color: var(--neutral);
+      flex-shrink: 0;
+    }
+
+    /* Animations */
+    @keyframes fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes dialog-rise {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes float-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive: 1024 */
+    @media (max-width: 1120px) {
+      .shell-grid {
+        grid-template-columns: 192px minmax(0, 1fr);
+        gap: var(--space-8);
+      }
+    }
+
+    @media (max-width: 1023px) {
+      .avatar-name {
+        display: none;
+      }
+      .avatar-btn {
+        padding-right: 4px;
+      }
+    }
+
+    /* Responsive: under 800px */
+    @media (max-width: 799px) {
+      .topbar-nav {
+        display: none;
+      }
+      .mobile-product-btn {
+        display: inline-flex;
+      }
+      .ws-btn {
+        max-width: 148px;
+      }
+      .shell {
+        padding: var(--space-6) var(--space-4) 64px;
+      }
+      .page-head {
+        margin-bottom: var(--space-5);
+      }
+      .shell-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-5);
+      }
+      .section-nav {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        gap: 6px;
+        padding-bottom: 4px;
+        margin: 0 -4px;
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+      .section-link {
+        scroll-snap-align: start;
+      }
+      .scroll-hint {
+        display: block;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .mobile-product-btn span {
+        display: none;
+      }
+      .mobile-product-btn {
+        padding: 0 11px;
+      }
+    }
+
+    /* Touch targets on narrow viewports */
+    @media (max-width: 760px) {
+      .btn,
+      .input,
+      .select,
+      .section-link,
+      .icon-btn,
+      .ws-btn,
+      .mobile-product-btn,
+      .avatar-btn {
+        min-height: 44px;
+      }
+      .icon-btn {
+        min-width: 44px;
+      }
+      .stepper-btn {
+        width: 44px;
+        height: 44px;
+      }
+    }
+
+    /* Responsive: under 600px (360px phone layout) */
+    @media (max-width: 600px) {
+      .topbar-inner {
+        padding: 0 var(--space-4);
+        gap: var(--space-2);
+      }
+      .brand-word {
+        font-size: 15px;
+      }
+      .topbar-sep {
+        display: none;
+      }
+      .ws-btn {
+        max-width: 124px;
+        padding: 0 6px;
+      }
+      .view-head {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .view-head .btn-primary {
+        width: 100%;
+      }
+      .members-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .search-wrap {
+        max-width: none;
+        flex: 0 0 auto;
+      }
+      .topbar-left {
+        flex: 1 1 auto;
+      }
+      .role-filter-wrap {
+        width: 100%;
+      }
+
+      /* Members table becomes a list */
+      .members-table thead {
+        display: none;
+      }
+      .members-table,
+      .members-table tbody,
+      .members-table tr,
+      .members-table td {
+        display: block;
+        width: 100%;
+      }
+      .members-table tbody tr {
+        height: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "user actions"
+          "role active";
+        gap: 6px 8px;
+        padding: 14px var(--space-4);
+        border-top: 1px solid var(--line);
+      }
+      .members-table tbody tr:first-child {
+        border-top: 0;
+      }
+      .members-table td {
+        border: 0;
+        padding: 0;
+        min-width: 0;
+      }
+      .members-table td.col-user {
+        grid-area: user;
+      }
+      .members-table td.col-actions {
+        grid-area: actions;
+        width: auto;
+        padding: 0;
+        align-self: start;
+      }
+      .members-table td.col-role {
+        grid-area: role;
+        width: auto;
+        padding-left: 44px;
+      }
+      .members-table td.col-active {
+        grid-area: active;
+        width: auto;
+        font-size: 13px;
+        color: var(--ink-3);
+        align-self: center;
+      }
+      .member-name,
+      .member-email {
+        overflow-wrap: anywhere;
+      }
+      .inv-expand-spacer {
+        display: none;
+      }
+
+      /* Settings rows stack */
+      .settings-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: var(--space-4);
+      }
+      .row-action {
+        justify-self: start;
+        margin-top: 4px;
+      }
+      .settings-select {
+        width: 100%;
+      }
+      .end-action-section {
+        flex-direction: column;
+        gap: var(--space-4);
+      }
+      .end-action-section .btn {
+        width: 100%;
+      }
+      .plan-top {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .plan-top .btn {
+        width: 100%;
+      }
+
+      /* Invoices table becomes two-line rows */
+      .invoices-table thead {
+        display: none;
+      }
+      .invoices-table,
+      .invoices-table tbody {
+        display: block;
+        width: 100%;
+      }
+      .invoices-table tr.inv-main-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "num gross"
+          "date pdf";
+        gap: 4px 12px;
+        padding: 14px var(--space-4);
+        border-top: 1px solid var(--line);
+      }
+      .invoices-table tr.inv-main-row:first-child {
+        border-top: 0;
+      }
+      .invoices-table tr.inv-main-row td {
+        display: block;
+        border: 0;
+        padding: 0;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-num {
+        grid-area: num;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-gross {
+        grid-area: gross;
+        text-align: right;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-date {
+        grid-area: date;
+        font-size: 13px;
+        color: var(--ink-3);
+      }
+      .invoices-table tr.inv-main-row td.inv-col-net,
+      .invoices-table tr.inv-main-row td.inv-col-vat {
+        display: none;
+      }
+      .invoices-table tr.inv-main-row td.inv-col-pdf {
+        grid-area: pdf;
+        text-align: right;
+      }
+      .inv-mobile-meta {
+        display: inline;
+        margin-left: 6px;
+        color: var(--ink-3);
+      }
+      .invoices-table tr.inv-detail-row,
+      .invoices-table tr.inv-detail-row td {
+        display: block;
+        width: 100%;
+      }
+
+      /* Sessions table stacks cleanly */
+      .sessions-table thead {
+        display: none;
+      }
+      .sessions-table,
+      .sessions-table tbody,
+      .sessions-table tr,
+      .sessions-table td {
+        display: block;
+        width: 100%;
+      }
+      .sessions-table tbody tr {
+        padding: 14px var(--space-4);
+        border-top: 1px solid var(--line);
+      }
+      .sessions-table tbody tr:first-child {
+        border-top: 0;
+      }
+      .sessions-table td {
+        border: 0;
+        padding: 0;
+      }
+      .sessions-table td + td {
+        margin-top: 4px;
+      }
+      .sessions-table td:last-child {
+        text-align: left;
+        width: auto;
+        margin-top: 8px;
+      }
+
+      /* Matrix sticky task column narrower on 360px */
+      .matrix-task-col {
+        min-width: 176px;
+        max-width: 190px;
+      }
+      .matrix-task-row th,
+      .matrix-table thead th.matrix-task-col {
+        padding-left: var(--space-4);
+      }
+
+      /* Dialogs become bottom sheets */
+      .dialog-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .dialog,
+      .dialog-sm {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100vh - 24px);
+        border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+        border-bottom: 0;
+      }
+      .dialog-footer-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .dialog-footer-actions .btn {
+        width: 100%;
+      }
+
+      /* Sign-in spacing */
+      .signin-main {
+        margin: var(--space-12) auto var(--space-8);
+      }
+
+      /* Toast full width */
+      .toast-region {
+        left: var(--space-4);
+        right: var(--space-4);
+        bottom: var(--space-4);
+        max-width: none;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  
+    /* Components sheet only */
+    .cs-main { max-width: 1120px; margin: 0 auto; padding: 48px 24px 96px; }
+    .cs-main > header { margin-bottom: 40px; }
+    .cs-main h1 { font-size: 28px; line-height: 34px; font-weight: 600; }
+    .cs-lede { margin-top: 8px; color: var(--ink-2); max-width: 70ch; }
+    .cs { margin-bottom: 56px; min-width: 0; }
+    .cs > h2 { font-size: 18px; line-height: 24px; font-weight: 600; margin-bottom: 4px; }
+    .cs-note { color: var(--ink-3); font-size: 13.5px; max-width: 72ch; margin-bottom: 14px; }
+    .cs-frame { position: relative; background: var(--ground); border: 1px dashed var(--line-strong); border-radius: var(--radius-panel); padding: 20px; overflow-x: auto; min-width: 0; }
+    .cs-frame.flush { padding: 0; }
+    .cs-row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; margin-bottom: 16px; }
+    .cs-row:last-child { margin-bottom: 0; }
+    .cs-top { align-items: flex-start; }
+    .cs-field { min-width: 240px; flex: 1 1 240px; max-width: 320px; }
+    .cs-cols { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+    .cs-cols > * { flex: 1 1 380px; min-width: 0; }
+    .cs-narrow { max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+    .cs-stack { gap: 12px; }
+    .cs-cap { font-size: 12.5px; color: var(--ink-3); margin: 0 0 4px; }
+    .cs-gap { margin-top: 16px; }
+    .cs-switch { min-width: 320px; flex: 1 1 320px; }
+    .cs-bar { border: 1px solid var(--line); border-radius: var(--radius-control); }
+    .cs-nav { position: static; max-width: 208px; }
+    .cs-end { margin-top: 16px; }
+    .cs .menu { position: static; animation: none; }
+    .cs .toast { position: static; animation: none; }
+    .cs .dialog-backdrop { position: static; inset: auto; padding: 0; background: transparent; animation: none; z-index: auto; }
+    .cs .dialog { animation: none; max-height: none; }
+    .cs .signin-main { margin: 0; padding: 0; width: 100%; }
+    .cs-signin-title { font-size: 22px; line-height: 28px; font-weight: 600; margin-bottom: 16px; }
+    .cs .signin-main { max-width: none; }
+
+    /* German invoice document: the one part that is not interface */
+    .inv-doc { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 28px; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 2px rgba(22,22,22,.06); }
+    .inv-doc-head { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .inv-doc-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; margin-bottom: 6px; }
+    .inv-doc-addr, .inv-doc-to { color: var(--ink-2); margin: 0; }
+    .inv-doc-meta { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-size: 12.5px; }
+    .inv-doc-meta > div { display: contents; }
+    .inv-doc-meta dt { color: var(--ink-3); }
+    .inv-doc-meta dd { margin: 0; text-align: right; }
+    .inv-doc-title { font-size: 16px; line-height: 22px; font-weight: 600; }
+    .inv-doc-table, .inv-doc-sum { width: 100%; border-collapse: collapse; }
+    .inv-doc-table th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 12px; padding: 0 0 6px; border-bottom: 1px solid var(--ink); }
+    .inv-doc-table th:nth-child(n+2), .inv-doc-table td:nth-child(n+2) { text-align: right; white-space: nowrap; padding-left: 12px; }
+    .inv-doc-table td { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .inv-doc-sum { max-width: 300px; margin-left: auto; }
+    .inv-doc-sum th { text-align: left; font-weight: 400; color: var(--ink-2); padding: 3px 0; }
+    .inv-doc-sum td { text-align: right; padding: 3px 0; white-space: nowrap; }
+    .inv-doc-total th, .inv-doc-total td { font-weight: 600; color: var(--ink); border-top: 1px solid var(--ink); padding-top: 6px; }
+    .inv-doc-note { margin: 0; padding: 10px 12px; background: var(--surface-2); border-radius: 6px; }
+    .inv-doc-pay { margin: 0; color: var(--ink-2); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#cs-main">Skip to content</a>
+  <main class="cs-main" id="cs-main">
+    <header>
+      <h1>Wortlaut components</h1>
+      <p class="cs-lede">Every part of the settings shell, drawn with the same tokens and class names as <code>index.html</code>, from the same model. Nothing here is typed twice: counts, names, amounts and dates are read from <code>WORTLAUT</code>.</p>
+    </header>
+
+    <section class="cs" aria-labelledby="h-c-topbar">
+      <h2 id="h-c-topbar">Top bar</h2>
+      <p class="cs-note">60px, white, one hairline. The wordmark, the workspace switcher, three product links and the avatar menu. Settings is not a link here: it is where you are.</p>
+      <div class="cs-frame flush" id="c-topbar"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-nav">
+      <h2 id="h-c-nav">Section list</h2>
+      <p class="cs-note">Five links, 40px tall, a 16px icon each. The current one is a white pill with a hairline edge and weight 600, and carries aria-current.</p>
+      <div class="cs-frame" id="c-nav"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-controls">
+      <h2 id="h-c-controls">Buttons, fields and the one switch</h2>
+      <p class="cs-note">Primary is ink on white, outline is a 1px strong edge, the text button is plain ink. A field error is an icon and a sentence. The switch is used once, for a policy that is truly on or off.</p>
+      <div class="cs-frame" id="c-controls"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-tags">
+      <h2 id="h-c-tags">Tags</h2>
+      <p class="cs-note">The quiet tag is a grey pill; colour only appears for status, and always with a glyph and a word.</p>
+      <div class="cs-frame" id="c-tags"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-rows">
+      <h2 id="h-c-rows">Settings rows, and a last row that deletes</h2>
+      <p class="cs-note">Label at the left, value in the middle, action at the right. The destructive row is last, outlined in ink, and its confirmation names what is lost.</p>
+      <div class="cs-frame" id="c-rows"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-members">
+      <h2 id="h-c-members">Members table</h2>
+      <p class="cs-note">56px rows. An invited person has no name yet, so the email stands as the name beside an Invited tag; an expired invite sits last in ink-3. The table becomes a list under 600px.</p>
+      <div class="cs-frame" id="c-members"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-menus">
+      <h2 id="h-c-menus">Row menus</h2>
+      <p class="cs-note">A real menu button menu. For the only Owner both entries are aria-disabled and the reason is plain text under them, not a tooltip.</p>
+      <div class="cs-frame" id="c-menus"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-picker">
+      <h2 id="h-c-picker">Role picker and the consequence strip</h2>
+      <p class="cs-note">The quiet decision of this theme: choosing a role says what it can see, what it cannot, and what it costs, from the same matrix the Roles view shows.</p>
+      <div class="cs-frame" id="c-picker"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-seat">
+      <h2 id="h-c-seat">Seat panel</h2>
+      <p class="cs-note">Leads with the change on the invoice. The two columns are the rest of this cycle, prorated by day, and every month after. Everything is computed from one object.</p>
+      <div class="cs-frame" id="c-seat"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-meters">
+      <h2 id="h-c-meters">Meters and the next invoice</h2>
+      <p class="cs-note">A 6px bar with the number beside it. The next invoice opens to its lines, then net, VAT and total.</p>
+      <div class="cs-frame" id="c-meters"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-invoices">
+      <h2 id="h-c-invoices">Invoice list</h2>
+      <p class="cs-note">Net, VAT and gross as separate columns, gross in weight 600. A row with more than one line expands to show where its net comes from.</p>
+      <div class="cs-frame" id="c-invoices"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-matrix">
+      <h2 id="h-c-matrix">Permission matrix (two of four groups)</h2>
+      <p class="cs-note">Tasks down, roles across, a tick, a lettered tick or a blank. Group rows are full width on surface-2; the first column is sticky; cells are not focusable.</p>
+      <div class="cs-frame" id="c-matrix"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-dialogs">
+      <h2 id="h-c-dialogs">Dialogs</h2>
+      <p class="cs-note">The text of a removal comes from the person's role, so it is true for each of them. Top to bottom: an Editor, the Billing role (no seat sentence), an invited person, and the delete confirmation with its disabled button.</p>
+      <div class="cs-frame" id="c-dialogs"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-toasts">
+      <h2 id="h-c-toasts">Toasts</h2>
+      <p class="cs-note">One polite live region, five seconds, an icon and a sentence.</p>
+      <div class="cs-frame" id="c-toasts"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-signin">
+      <h2 id="h-c-signin">Sign in</h2>
+      <p class="cs-note">A plain form on the ground: email, then a six digit code. No card, no split screen, no illustration.</p>
+      <div class="cs-frame" id="c-signin"></div>
+    </section>
+
+    <section class="cs" aria-labelledby="h-c-docs">
+      <h2 id="h-c-docs">Invoice documents, in German</h2>
+      <p class="cs-note">Left: a domestic invoice at 19 percent. Right: the same service sold to a company in another EU state. No German VAT is charged, both VAT numbers appear and the legal sentence is on it (section 14a of the Umsatzsteuergesetz). Numbers are German: 1.234,56 €.</p>
+      <div class="cs-frame" id="c-docs"></div>
+    </section>
+  </main>
+  <script>
+/* WORTLAUT MODEL START */
+// One source for every figure and name in the Wortlaut settings shell. Money is integer cents.
+// Dates are ISO strings. "Now" is fixed: Saturday 5 December 2026, 09:40, Hamburg. Nothing here
+// reads the clock, so the thumbnail, the review and the tests all see the same page.
+const WORTLAUT = {
+  now: "2026-12-05T09:40",
+  currentUser: "m1",           // the person looking at the page; her row carries a "You" tag
+  product: "Wortlaut",
+  workspace: {
+    name: "Kaltwasser Film",
+    slug: "kaltwasser-film",
+    region: "Frankfurt, Germany",
+    language: "German",
+    format: "SRT",
+    projects: 41,
+    transcripts: 318,
+  },
+  plan: {
+    name: "Team",
+    seatNetCents: 2400,        // per seat per month, net of VAT
+    vatPercent: 19,
+    minutesPerSeat: 600,       // included minutes per seat per cycle, pooled; a new seat brings all 600
+    cycle: { start: "2026-12-01", end: "2026-12-31" },
+    nextInvoiceDate: "2027-01-01",
+    nextCycleLabel: "1 to 31 Jan 2027",
+  },
+  roles: [
+    { id: "owner",    name: "Owner",    seat: true,  blurb: "Everything, including billing and deleting the workspace." },
+    { id: "admin",    name: "Admin",    seat: true,  blurb: "Runs the workspace and the people in it. Cannot see billing." },
+    { id: "editor",   name: "Editor",   seat: true,  blurb: "Uploads media, edits transcripts and subtitles. Cannot see billing or members." },
+    { id: "reviewer", name: "Reviewer", seat: false, blurb: "Reads, comments and approves subtitle versions. No seat needed." },
+    { id: "billing",  name: "Billing",  seat: false, blurb: "Sees invoices and payment details, and nothing else. No seat needed." },
+  ],
+  // What a visitor to Roles sees: tasks down, roles across. true is a tick, a string key is a tick with a footnote.
+  footnotes: {
+    a: "Approved versions only.",
+    b: "Own projects only.",
+    c: "Cannot change or remove an Owner.",
+  },
+  groups: [
+    { id: "projects", name: "Projects and transcripts" },
+    { id: "people",   name: "Workspace and people" },
+    { id: "billing",  name: "Billing" },
+    { id: "security", name: "Security" },
+  ],
+  tasks: [
+    { id: "view_projects",   group: "projects", name: "View projects and transcripts",              roles: { owner: true, admin: true, editor: true, reviewer: true } },
+    { id: "upload",          group: "projects", name: "Upload media and order transcripts",         roles: { owner: true, admin: true, editor: true } },
+    { id: "edit_subs",       group: "projects", name: "Edit transcripts and subtitles",             roles: { owner: true, admin: true, editor: true } },
+    { id: "comment",         group: "projects", name: "Comment on transcripts",                     roles: { owner: true, admin: true, editor: true, reviewer: true } },
+    { id: "approve",         group: "projects", name: "Approve a subtitle version",                 roles: { owner: true, admin: true, reviewer: true } },
+    { id: "export",          group: "projects", name: "Export SRT, VTT and burned-in video",        roles: { owner: true, admin: true, editor: true, reviewer: "a" } },
+    { id: "delete_project",  group: "projects", name: "Delete a project",                           roles: { owner: true, admin: true, editor: "b" } },
+    { id: "glossary",        group: "people",   name: "Manage glossaries and speaker names",        roles: { owner: true, admin: true, editor: true } },
+    { id: "integrations",    group: "people",   name: "Connect storage and integrations",           roles: { owner: true, admin: true } },
+    { id: "edit_workspace",  group: "people",   name: "Edit workspace name, language and export format",   roles: { owner: true, admin: true } },
+    { id: "invite_members",  group: "people",   name: "Invite and remove members",                  roles: { owner: true, admin: true } },
+    { id: "change_roles",    group: "people",   name: "Change roles",                               roles: { owner: true, admin: "c" } },
+    { id: "view_invoices",   group: "billing",  name: "See invoices and download PDFs",             roles: { owner: true, billing: true } },
+    { id: "billing_details", group: "billing",  name: "Change payment method and billing details",  roles: { owner: true, billing: true } },
+    { id: "seats",           group: "billing",  name: "Add seats",                                  roles: { owner: true } },
+    { id: "cancel_plan",     group: "billing",  name: "Cancel the plan",                            roles: { owner: true } },
+    { id: "signin_rules",    group: "security", name: "Set sign-in rules (passkey, single sign-on)", roles: { owner: true, admin: true } },
+    { id: "sessions",        group: "security", name: "Sign out other people's sessions",           roles: { owner: true, admin: true } },
+    { id: "audit",           group: "security", name: "View the audit log",                         roles: { owner: true, admin: true } },
+    { id: "delete_workspace", group: "security", name: "Delete the workspace",                      roles: { owner: true } },
+  ],
+  // The four things the owner worries about when choosing a role, each tied to one task above.
+  areas: [
+    { label: "Projects and transcripts", task: "view_projects" },
+    { label: "Members and roles",        task: "invite_members" },
+    { label: "Billing and invoices",     task: "view_invoices" },
+    { label: "Security settings",        task: "audit" },
+  ],
+  // The four things people do with projects, each tied to one task above. Shown as "Cannot do" for a role that can see projects.
+  actions: [
+    { label: "Upload media",                   task: "upload" },
+    { label: "Edit transcripts and subtitles", task: "edit_subs" },
+    { label: "Approve subtitle versions",      task: "approve" },
+    { label: "Delete a project",               task: "delete_project" },
+  ],
+  members: [
+    { id: "m1",  name: "Sabine Köhler",     email: "sabine.koehler@kaltwasser-film.example",   role: "owner",    status: "active",  lastActive: "2026-12-05T09:40" },
+    { id: "m2",  name: "Jonas Brüggemann",  email: "jonas.brueggemann@kaltwasser-film.example", role: "admin",    status: "active",  lastActive: "2026-12-04T17:48" },
+    { id: "m3",  name: "Lena Fröhlich",     email: "lena.froehlich@kaltwasser-film.example",   role: "editor",   status: "active",  lastActive: "2026-12-05T09:21" },
+    { id: "m4",  name: "Jörg Meißner",      email: "joerg.meissner@kaltwasser-film.example",   role: "editor",   status: "active",  lastActive: "2026-12-03T13:15" },
+    { id: "m5",  name: "Nilay Aksoy",       email: "nilay.aksoy@kaltwasser-film.example",      role: "editor",   status: "active",  lastActive: "2026-12-02T10:30" },
+    { id: "m6",  name: "Mateusz Nowak",     email: "mateusz.nowak@kaltwasser-film.example",    role: "editor",   status: "active",  lastActive: "2026-11-27T09:00" },
+    { id: "m7",  name: "Björn Lüdemann",    email: "b.luedemann@nordlicht-medien.example",     role: "reviewer", status: "active",  lastActive: "2026-11-19T16:20" },
+    { id: "m8",  name: "Matthias Schäfer",  email: "m.schaefer@steuerbuero-wendt.example",     role: "billing",  status: "active",  lastActive: "2026-11-03T08:55" },
+    { id: "m9",  name: null,                email: "imke.gruenewald@kaltwasser-film.example",  role: "editor",   status: "invited", lastActive: null, invitedAt: "2026-12-03", expiresAt: "2026-12-10" },
+    { id: "m10", name: null,                email: "t.ostermann@studio-ostermann.example",     role: "reviewer", status: "expired", lastActive: null, invitedAt: "2026-11-21", expiresAt: "2026-11-28" },
+  ],
+  usage: { minutesUsed: 1148 },
+  billing: {
+    seatsBought: 7,
+    pendingLines: [],          // proration lines that go on the next invoice
+    customerNumber: "K0412",
+    payment: { type: "SEPA direct debit", ibanLast4: "4821", mandate: "WL-M-0412-01", signed: "2026-06-24" },
+    backupCard: { type: "Card", last4: "4417", expires: "08/2028" },
+    company: {
+      name: "Kaltwasser Film GmbH", street: "Schellfischgang 3", zip: "22765", city: "Hamburg", country: "Germany",
+      vatId: "DE 311 487 906", email: "buchhaltung@kaltwasser-film.example",
+    },
+    supplier: {
+      name: "Wortlaut Software GmbH", street: "Hafenrandweg 14", zip: "20457", city: "Hamburg", country: "Germany",
+      vatId: "DE 289 640 175",
+    },
+    invoices: [
+      { no: 1, date: "2026-07-01", lines: [{ desc: "Team plan, 6 seats, 1 to 31 Jul 2026", net: 14400 }] },
+      { no: 2, date: "2026-08-01", lines: [{ desc: "Team plan, 6 seats, 1 to 31 Aug 2026", net: 14400 }] },
+      { no: 3, date: "2026-09-01", lines: [{ desc: "Team plan, 6 seats, 1 to 30 Sep 2026", net: 14400 }] },
+      { no: 4, date: "2026-10-01", lines: [{ desc: "Team plan, 7 seats, 1 to 31 Oct 2026", net: 16800 }, { desc: "1 seat added 17 Sep: 14 of 30 days", net: 1120 }] },
+      { no: 5, date: "2026-11-01", lines: [{ desc: "Team plan, 7 seats, 1 to 30 Nov 2026", net: 16800 }] },
+      { no: 6, date: "2026-12-01", lines: [{ desc: "Team plan, 7 seats, 1 to 31 Dec 2026", net: 16800 }] },
+    ],
+    // For components.html: the same service sold to a business in another EU state. The recipient owes the VAT.
+    euSample: {
+      customerNumber: "K0731", no: 4, date: "2026-12-01",
+      customer: { name: "Zonnewei Studio's B.V.", street: "Vlietkade 26", zip: "3011 AK", city: "Rotterdam", country: "Netherlands", vatId: "NL 8123 45 679 B01" },
+      lines: [{ desc: "Team plan, 3 seats, 1 to 31 Dec 2026", net: 7200 }],
+      note: "Steuerschuldnerschaft des Leistungsempfängers",
+    },
+  },
+  security: {
+    emailCode: true,
+    passkey: true,
+    sso: { enabled: false, domain: "kaltwasser-film.example" },
+    requireStrong: false,
+    passkeys: [{ name: "Work laptop, Hamburg", added: "2026-06-22" }],
+    sessions: [
+      { where: "This laptop, Hamburg", last: "2026-12-05T09:40", current: true },
+      { where: "Phone, Hamburg",       last: "2026-12-04T22:10", current: false },
+      { where: "Laptop, Berlin",       last: "2026-11-18T13:02", current: false },
+    ],
+  },
+};
+
+const Wort = (() => {
+  const MS = 86400000;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const utc = (iso) => Date.parse(iso.length > 10 ? iso + ":00Z" : iso + "T00:00:00Z");
+  const dayNo = (iso) => Math.floor(utc(iso) / MS);
+
+  const vat = (S, net) => Math.floor((net * S.plan.vatPercent + 50) / 100);   // half up
+  const group = (n) => String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const money = (c) => (c < 0 ? "-" : "") + "€" + group(Math.trunc(Math.abs(c) / 100)) + "." + String(Math.abs(c) % 100).padStart(2, "0");
+  const num = (n) => group(n);
+  const date = (iso) => { const d = new Date(utc(iso)); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  const weekday = (iso) => WEEKDAYS[new Date(utc(iso)).getUTCDay()];
+
+  const totals = (S, lines) => {
+    const net = lines.reduce((s, l) => s + l.net, 0), v = vat(S, net);
+    return { net, vat: v, gross: net + v };
+  };
+  // Business in another EU state: the recipient owes the VAT, so the invoice carries none.
+  const reverseCharge = (lines) => { const net = lines.reduce((s, l) => s + l.net, 0); return { net, vat: 0, gross: net }; };
+  const cycleDays = (S) => dayNo(S.plan.cycle.end) - dayNo(S.plan.cycle.start) + 1;
+  const daysLeft = (S) => dayNo(S.plan.cycle.end) - dayNo(S.now) + 1;          // today counts
+  const prorate = (S, seats) => {                                               // net, half up, rounded once
+    const a = seats * S.plan.seatNetCents * daysLeft(S), b = cycleDays(S);
+    return Math.floor((2 * a + b) / (2 * b));
+  };
+
+  const people = (S) => S.members.filter((m) => m.status !== "expired");
+  const roleOf = (S, id) => S.roles.find((r) => r.id === id);
+  const seatsInUse = (S) => people(S).filter((m) => roleOf(S, m.role).seat).length;
+  const freeSeats = (S) => S.billing.seatsBought - seatsInUse(S);
+  const roleCounts = (S) => Object.fromEntries(S.roles.map((r) => [r.id, people(S).filter((m) => m.role === r.id).length]));
+  const minutes = (S) => {
+    const pool = S.billing.seatsBought * S.plan.minutesPerSeat;
+    return { used: S.usage.minutesUsed, pool, pct: Math.round((S.usage.minutesUsed / pool) * 1000) / 10 };
+  };
+
+  // What the next invoice would be, optionally with extra seats bought today.
+  const nextInvoice = (S, extraSeats = 0) => {
+    const seats = S.billing.seatsBought + extraSeats;
+    const lines = [{ desc: `Team plan, ${seats} seats, ${S.plan.nextCycleLabel}`, net: seats * S.plan.seatNetCents }, ...S.billing.pendingLines];
+    if (extraSeats) lines.push({ desc: `${extraSeats} seat${extraSeats > 1 ? "s" : ""} added ${date(S.now).slice(0, -5)}: ${daysLeft(S)} of ${cycleDays(S)} days`, net: prorate(S, extraSeats) });
+    return { date: S.plan.nextInvoiceDate, lines, ...totals(S, lines) };
+  };
+
+  // What adding n seats costs, shown before it is confirmed. Everything derives from S.
+  const quote = (S, n) => {
+    const net = prorate(S, n), v = vat(S, net);
+    const month = n * S.plan.seatNetCents, mv = vat(S, month);
+    const before = nextInvoice(S, 0), after = nextInvoice(S, n);
+    return {
+      seats: n, daysLeft: daysLeft(S), cycleDays: cycleDays(S),
+      restLabel: `${date(S.now).split(" ")[0]} to ${date(S.plan.cycle.end).slice(0, -5)}`,   // "5 to 31 Dec"
+      net, vat: v, gross: net + v,
+      monthlyNet: month, monthlyVat: mv, monthlyGross: month + mv,
+      minutesAdded: n * S.plan.minutesPerSeat,
+      before, after, deltaGross: after.gross - before.gross,
+    };
+  };
+  const addSeats = (S, n) => {
+    const line = nextInvoice(S, n).lines.at(-1);
+    S.billing.seatsBought += n;
+    S.billing.pendingLines.push(line);
+    return line;
+  };
+
+  const can = (S, roleId, taskId) => S.tasks.find((t) => t.id === taskId).roles[roleId] || false;
+  const roleSummary = (S, roleId) => ({
+    sees: S.areas.filter((a) => can(S, roleId, a.task)).map((a) => a.label),
+    cannot: S.areas.filter((a) => !can(S, roleId, a.task)).map((a) => a.label),
+  });
+
+  // The two lines under the role picker. Owner has nothing to hide; Billing sees one thing and nothing else.
+  const roleSentence = (S, roleId) => {
+    const { sees, cannot } = roleSummary(S, roleId);
+    const seat = roleOf(S, roleId).seat ? `Takes a seat: ${money(S.plan.seatNetCents)} net a month.` : "No seat needed.";
+    const lacks = can(S, roleId, "view_projects") ? S.actions.filter((a) => !can(S, roleId, a.task)).map((a) => a.label) : [];
+    const doNot = lacks.length ? `Cannot do: ${lacks.join(", ")}.` : null;
+    if (!cannot.length) return { see: "Can see everything, including billing.", cannot: null, doNot, seat };
+    if (sees.length === 1 && sees[0] === "Billing and invoices") return { see: `Can see: ${sees[0]}.`, cannot: "Cannot see: everything else.", doNot, seat };
+    return { see: `Can see: ${sees.join(", ")}.`, cannot: `Cannot see: ${cannot.join(", ")}.`, doNot, seat };
+  };
+  // What the Remove (or Revoke invite) dialog says, built from the person's role so it is true for each of them.
+  const removalNotice = (S, id) => {
+    const m = S.members.find((x) => x.id === id), role = roleOf(S, m.role);
+    if (m.status !== "active") {
+      const held = role.seat && m.status === "invited" ? " The seat held for it becomes free, and this cycle's charge stays." : "";
+      return { title: `Revoke the invite for ${m.email}?`, action: "Revoke invite", body: (m.status === "expired" ? "The invite has already expired. This removes it from the list." : "The invite link stops working.") + held };
+    }
+    const who = m.name || m.email;
+    const keeps = can(S, m.role, "edit_subs") ? " The transcripts edited by this member stay in the workspace." : "";
+    const seat = role.seat ? " The seat becomes free, and this cycle's charge stays." : "";
+    return { title: `Remove ${who}?`, action: "Remove from workspace", body: `${who} loses access to ${roleSummary(S, m.role).sees.join(", ")}.${keeps}${seat}` };
+  };
+
+  const ownerCount = (S) => people(S).filter((m) => m.role === "owner").length;
+  const canChangeRole = (S, id, roleId) => {
+    const m = S.members.find((x) => x.id === id);
+    if (m.role === "owner" && roleId !== "owner" && ownerCount(S) === 1) return { ok: false, reason: `${m.name} is the only Owner. Make someone else Owner first.` };
+    const needsSeat = roleOf(S, roleId).seat && !roleOf(S, m.role).seat;
+    if (needsSeat && freeSeats(S) < 1) return { ok: false, needsSeat: true, reason: "This role takes a seat and none is free." };
+    return { ok: true, needsSeat };
+  };
+  const setRole = (S, id, roleId) => { const r = canChangeRole(S, id, roleId); if (r.ok) S.members.find((x) => x.id === id).role = roleId; return r; };
+  const canRemove = (S, id) => {
+    const m = S.members.find((x) => x.id === id);
+    if (m.role === "owner" && ownerCount(S) === 1) return { ok: false, reason: `${m.name} is the only Owner. Make someone else Owner first.` };
+    return { ok: true };
+  };
+  const remove = (S, id) => { const r = canRemove(S, id); if (r.ok) S.members = S.members.filter((x) => x.id !== id); return r; };
+  const nextId = (S) => "m" + (Math.max(...S.members.map((m) => parseInt(m.id.slice(1), 10))) + 1);   // never reused after a removal
+  const invite = (S, email, roleId) => {
+    if (S.members.some((m) => m.email === email && m.status !== "expired")) return { ok: false, reason: "That address is already in the workspace." };
+    if (roleOf(S, roleId).seat && freeSeats(S) < 1) return { ok: false, needsSeat: true, reason: "No free seat." };
+    const member = { id: nextId(S), name: null, email, role: roleId, status: "invited", lastActive: null, invitedAt: S.now.slice(0, 10), expiresAt: new Date(utc(S.now.slice(0, 10)) + 7 * MS).toISOString().slice(0, 10) };
+    S.members = S.members.filter((m) => m.email !== email).concat(member);
+    return { ok: true, member };
+  };
+
+  const relTime = (S, iso) => {
+    if (!iso) return "Not yet";
+    const mins = Math.floor((utc(S.now) - utc(iso)) / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return `${mins} minute${mins > 1 ? "s" : ""} ago`;
+    const d = dayNo(S.now) - dayNo(iso);
+    if (d === 0) { const h = Math.floor(mins / 60); return `${h} hour${h > 1 ? "s" : ""} ago`; }
+    if (d === 1) return "Yesterday";
+    if (d < 7) return `${d} days ago`;
+    const w = Math.floor(d / 7);
+    return `${w} week${w > 1 ? "s" : ""} ago`;
+  };
+  const initials = (m) => m.name ? m.name.split(" ").map((p) => p[0]).slice(0, 2).join("") : "";
+  const invoiceNumber = (S, no, customer = S.billing.customerNumber) => `WL-${customer}-${String(no).padStart(4, "0")}`;
+
+  return { vat, money, num, date, weekday, totals, reverseCharge, cycleDays, daysLeft, prorate, people, roleOf, seatsInUse, freeSeats, roleCounts, minutes,
+    nextInvoice, quote, addSeats, can, roleSummary, roleSentence, removalNotice, canChangeRole, setRole, canRemove, remove, invite, relTime, initials, invoiceNumber, dayNo };
+})();
+/* WORTLAUT MODEL END */
+
+(() => {
+  const esc = (v) => String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+  const shortDate = (iso) => Wort.date(iso).slice(0, -5); // "5 Dec", "10 Dec", "1 Jan"
+
+  const cycleLabel = () => {
+    const a = Wort.date(S.plan.cycle.start).split(" ");
+    const b = Wort.date(S.plan.cycle.end).split(" ");
+    if (a[1] === b[1] && a[2] === b[2]) return `${a[0]} to ${b[0]} ${b[1]} ${b[2]}`;
+    return `${Wort.date(S.plan.cycle.start)} to ${Wort.date(S.plan.cycle.end)}`;
+  };
+
+  const validEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
+  const validDeVat = (s) => /^DE\s*(?:\d\s*){9}$/i.test(s.trim());
+
+  // Inline SVG icons (Lucide style, ISC licence) + Wortlaut mark
+  const markSvg = () => `
+    <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="4" y="3" width="3.5" height="14" rx="1" fill="currentColor"/>
+      <rect x="11" y="6" width="3.5" height="9" rx="1" fill="currentColor"/>
+    </svg>`;
+
+  const icon = (name, size = 16) => {
+    const paths = {
+      sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+      users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+      receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+      lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      chevronDown: '<path d="m6 9 6 6 6-6"/>',
+      chevronRight: '<path d="m9 18 6-6-6-6"/>',
+      search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+      check: '<path d="M20 6 9 17l-5-5"/>',
+      clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+      alert: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y2="16"/>',
+      x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+      minus: '<path d="M5 12h14"/>',
+      menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
+      info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+      checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    };
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || ""}</svg>`;
+  };
+
+
+/* Components sheet: every part is drawn with the same classes as index.html, from the same model. */
+const S = structuredClone(WORTLAUT);
+const put = (id, html) => { document.getElementById(id).innerHTML = html; };
+const me = S.members.find((m) => m.id === S.currentUser);
+const role = (id) => Wort.roleOf(S, id);
+
+/* German invoice document formatting: 1.234,56 € and 1. Dezember 2026 */
+const eur = (c) => (c < 0 ? "-" : "") + String(Math.trunc(Math.abs(c) / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + String(Math.abs(c) % 100).padStart(2, "0") + " €";
+const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const datum = (iso) => `${+iso.slice(8, 10)}. ${MONATE[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
+
+/* 1. Top bar */
+put("c-topbar", `
+  <header class="topbar cs-bar"><div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="#c-topbar">${markSvg()}<span class="brand-word">${esc(S.product)}</span></a>
+      <span class="topbar-sep" aria-hidden="true"></span>
+      <button type="button" class="ws-btn"><span class="ws-btn-label">${esc(S.workspace.name)}</span>${icon("chevronDown", 14)}</button>
+      <nav class="topbar-nav" aria-label="Product">
+        ${["Projects", "Glossaries", "Exports"].map((l) => `<button type="button" class="topbar-link">${l}</button>`).join("")}
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="avatar-btn" aria-label="Account menu for ${esc(me.name)}"><span class="avatar-ink" aria-hidden="true">${esc(Wort.initials(me))}</span><span class="avatar-name">${esc(me.name.split(" ")[0])}</span>${icon("chevronDown", 14)}</button>
+    </div>
+  </div></header>`);
+
+/* 2. Section list */
+put("c-nav", `
+  <nav class="section-nav cs-nav" aria-label="Settings sections">
+    ${[["General", "sliders"], ["Members", "users"], ["Roles", "shield"], ["Billing", "receipt"], ["Security", "lock"]].map(([l, i]) => `
+      <a class="section-link" href="#c-nav" ${l === "Members" ? 'aria-current="page"' : ""}>${icon(i, 16)}<span>${l}</span></a>`).join("")}
+  </nav>`);
+
+/* 3. Controls */
+put("c-controls", `
+  <div class="cs-row">
+    <button type="button" class="btn btn-primary">Invite member</button>
+    <button type="button" class="btn btn-outline">Cancel plan</button>
+    <button type="button" class="btn btn-primary" disabled>Save role</button>
+    <button type="button" class="btn btn-outline btn-sm">Clear search</button>
+    <button type="button" class="text-btn">Edit</button>
+    <button type="button" class="link-btn">Add seats</button>
+  </div>
+  <div class="cs-row">
+    <div class="cs-field"><label class="field-label" for="cx-email">Email</label><input id="cx-email" class="input" type="email" placeholder="name@company.example"></div>
+    <div class="cs-field"><label class="field-label" for="cx-bad">Email, with an error</label><input id="cx-bad" class="input" type="email" value="femke.brandt@" aria-invalid="true">
+      <div class="field-error" role="alert">${icon("alert", 14)}<span>Enter an email address like name@company.example</span></div></div>
+    <div class="cs-field"><label class="field-label" for="cx-sel">Default export format</label><select id="cx-sel" class="select settings-select"><option>SRT</option><option>VTT</option></select></div>
+  </div>
+  <div class="cs-row">
+    <div class="switch-row cs-switch"><div><div id="cx-sw" class="switch-label">Require a passkey or single sign-on for everyone</div></div><button type="button" role="switch" class="switch" aria-checked="false" aria-labelledby="cx-sw"></button></div>
+  </div>`);
+
+/* 4. Tags */
+put("c-tags", `
+  <div class="cs-row">
+    <span class="tag-quiet">Seat</span><span class="tag-quiet">You</span><span class="tag-quiet">This session</span>
+    <span class="status-tag status-warn">${icon("clock", 12)} Invited</span>
+    <span class="status-tag status-fail">${icon("alert", 12)} Expired</span>
+  </div>`);
+
+/* 5. Settings rows */
+const ws = S.workspace;
+put("c-rows", `
+  <section class="panel">
+    <div class="panel-head"><h3>Workspace settings</h3></div>
+    <div class="settings-row"><div class="row-label">Workspace name</div><div class="row-value">${esc(ws.name)}</div><div class="row-action"><button type="button" class="text-btn">Edit</button></div></div>
+    <div class="settings-row"><div class="row-label">Workspace address</div><div class="row-value"><span class="mono">${esc(ws.slug)}.wortlaut.example</span></div><div class="row-action"></div></div>
+    <div class="settings-row"><div class="row-label">Data region</div><div class="row-value"><div>${esc(ws.region)}</div><div class="row-caption">Fixed when the workspace was created</div></div><div class="row-action"></div></div>
+  </section>
+  <section class="end-action-section cs-end">
+    <div class="end-action-text"><h3 class="end-action-title">Delete workspace</h3>
+    <p class="end-action-desc tnum">Deletes ${Wort.num(ws.projects)} projects, ${Wort.num(ws.transcripts)} transcripts and the access of ${Wort.num(Wort.people(S).length)} people. This cannot be undone.</p></div>
+    <button type="button" class="btn btn-outline">Delete workspace</button>
+  </section>`);
+
+/* 6. Members */
+const memberRow = (m) => {
+  const r = role(m.role), act = m.status === "active", inv = m.status === "invited", exp = m.status === "expired";
+  const avatar = act ? `<span class="member-avatar" aria-hidden="true">${esc(Wort.initials(m))}</span>` : `<span class="member-avatar member-avatar-empty" aria-hidden="true"></span>`;
+  const ident = act
+    ? `<div class="member-primary"><span class="member-name">${esc(m.name)}</span>${m.id === S.currentUser ? '<span class="tag-quiet">You</span>' : ""}</div><div class="member-email">${esc(m.email)}</div>`
+    : `<div class="member-primary"><span class="member-name">${esc(m.email)}</span><span class="status-tag ${inv ? "status-warn" : "status-fail"}">${icon(inv ? "clock" : "alert", 12)} ${inv ? "Invited" : "Expired"}</span></div>`;
+  return `<tr class="${exp ? "row-expired" : ""}">
+    <td class="col-user"><div class="member-cell">${avatar}<div class="member-ident">${ident}</div></div></td>
+    <td class="col-role"><span class="role-cell-inner"><span class="role-name">${esc(r.name)}</span>${r.seat && !exp ? '<span class="tag-quiet">Seat</span>' : ""}</span></td>
+    <td class="col-active tnum">${esc(Wort.relTime(S, m.lastActive))}</td>
+    <td class="col-actions"><button type="button" class="icon-btn" aria-haspopup="menu" aria-label="Actions for ${esc(m.name || m.email)}">${icon("dots", 16)}</button></td></tr>`;
+};
+put("c-members", `
+  <div class="members-toolbar">
+    <div class="search-wrap">${icon("search", 16)}<input type="search" class="input" placeholder="Search name or email" aria-label="Search name or email"></div>
+    <div class="role-filter-wrap"><select class="select tnum" aria-label="Filter by role"><option>All roles (${Wort.num(Wort.people(S).length)})</option></select></div>
+  </div>
+  <div class="panel"><table class="data-table members-table"><caption class="sr-only">Workspace members</caption>
+    <thead><tr><th scope="col">User</th><th scope="col" class="col-role">Role</th><th scope="col" class="col-active">Last active</th><th scope="col" class="col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>${["m1", "m4", "m7", "m9", "m10"].map((id) => memberRow(S.members.find((m) => m.id === id))).join("")}</tbody></table></div>
+  <div class="panel cs-gap"><div class="empty-state"><p>No one matches "xyz".</p><button type="button" class="btn btn-outline btn-sm">Clear search</button></div></div>`);
+
+/* 7. Row menus */
+const ownerCheck = Wort.canRemove(S, "m1");
+put("c-menus", `
+  <div class="cs-row cs-top">
+    <div class="menu" role="menu" aria-label="Actions for ${esc(S.members.find((m) => m.id === "m4").name)}">
+      <button type="button" class="menu-item" role="menuitem">Change role</button>
+      <button type="button" class="menu-item" role="menuitem">Remove from workspace</button></div>
+    <div class="menu" role="menu" aria-label="Actions for the only Owner">
+      <button type="button" class="menu-item" role="menuitem" aria-disabled="true">Change role</button>
+      <button type="button" class="menu-item" role="menuitem" aria-disabled="true">Remove from workspace</button>
+      <div class="menu-reason">${esc(ownerCheck.reason)}</div></div>
+    <div class="menu" role="menu" aria-label="Actions for the invited member">
+      <button type="button" class="menu-item" role="menuitem">Change role</button>
+      <button type="button" class="menu-item" role="menuitem">Resend invite</button>
+      <div class="menu-sep" role="separator"></div>
+      <button type="button" class="menu-item" role="menuitem">Revoke invite</button></div>
+  </div>`);
+
+/* 8. Role picker and the consequence strip */
+const strip = (rid) => { const rs = Wort.roleSentence(S, rid); return `<div class="consequence-strip"><div class="consequence-see">${esc(rs.see)}</div>${rs.cannot !== null ? `<div class="consequence-cannot">${esc(rs.cannot)}</div>` : ""}${rs.doNot !== null ? `<div class="consequence-cannot">${esc(rs.doNot)}</div>` : ""}<div class="consequence-seat tnum">${esc(rs.seat)}</div></div>`; };
+const picker = (sel) => `<fieldset class="role-fieldset"><legend>Role</legend><div class="role-list" role="radiogroup" aria-label="Role">${S.roles.map((r) => `
+  <label class="role-option${sel === r.id ? " is-selected" : ""}"><input class="role-radio" type="radio" name="cx-role" value="${r.id}" ${sel === r.id ? "checked" : ""}>
+  <span class="role-option-main"><span class="role-option-top"><span class="role-option-name">${esc(r.name)}</span><span class="role-option-seat">${r.seat ? "Takes a seat" : "No seat"}</span></span><span class="role-option-blurb">${esc(r.blurb)}</span></span></label>`).join("")}</div></fieldset>`;
+put("c-picker", `<div class="cs-cols"><div class="cs-narrow">${picker("editor")}${strip("editor")}</div>
+  <div class="cs-narrow cs-stack"><p class="cs-cap">The strip for each other role</p>${["owner", "admin", "reviewer", "billing"].map((r) => `<div><p class="cs-cap">${esc(role(r).name)}</p>${strip(r)}</div>`).join("")}</div></div>`);
+
+/* 9. Seat panel */
+const q = Wort.quote(S, 1), mi = Wort.minutes(S);
+put("c-seat", `<div class="cs-narrow"><div class="seat-panel">
+  <div><div class="seat-panel-lead tnum">Your ${esc(Wort.date(q.after.date).slice(0, -5))} invoice goes from ${esc(Wort.money(q.before.gross))} to ${esc(Wort.money(q.after.gross))} (+${esc(Wort.money(q.deltaGross))}).</div>
+  <div class="seat-panel-sub tnum">No free seat. Your plan has ${S.billing.seatsBought} seats and all ${Wort.seatsInUse(S)} are in use.</div></div>
+  <div class="stepper-row"><span class="stepper-label">Seats to add</span><div class="stepper"><button type="button" class="stepper-btn" aria-label="Decrease seats" disabled>${icon("minus", 16)}</button><span class="stepper-val tnum">1</span><button type="button" class="stepper-btn" aria-label="Increase seats">${icon("plus", 16)}</button></div></div>
+  <table class="quote-table quote-two"><thead><tr><th scope="col"><span class="sr-only">Amount</span></th><th scope="col">Rest of December<span class="quote-th-sub">${q.daysLeft} of ${q.cycleDays} days, ${esc(q.restLabel)}</span></th><th scope="col">Every month after</th></tr></thead><tbody>
+    <tr><th scope="row">Net</th><td>${esc(Wort.money(q.net))}</td><td>${esc(Wort.money(q.monthlyNet))}</td></tr>
+    <tr><th scope="row">VAT ${S.plan.vatPercent}%</th><td>${esc(Wort.money(q.vat))}</td><td>${esc(Wort.money(q.monthlyVat))}</td></tr>
+    <tr class="quote-strong"><th scope="row">Gross</th><td>${esc(Wort.money(q.gross))}</td><td>${esc(Wort.money(q.monthlyGross))}</td></tr></tbody></table>
+  <p class="quote-minutes tnum"><span>Included minutes</span><span>${Wort.num(mi.pool)} becomes ${Wort.num(mi.pool + q.minutesAdded)}</span></p>
+  <table class="quote-table"><caption class="quote-caption">Next invoice, ${esc(Wort.date(q.after.date))}</caption><tbody>
+    ${q.after.lines.map((l) => `<tr><td>${esc(l.desc)}</td><td>${esc(Wort.money(l.net))}</td></tr>`).join("")}
+    <tr class="quote-rule"><td>Net</td><td>${esc(Wort.money(q.after.net))}</td></tr><tr><td>VAT ${S.plan.vatPercent}%</td><td>${esc(Wort.money(q.after.vat))}</td></tr>
+    <tr class="quote-strong quote-rule"><td>Total</td><td>${esc(Wort.money(q.after.gross))}</td></tr></tbody></table></div></div>`);
+
+/* 10. Meters and the next invoice */
+const used = Wort.seatsInUse(S), bought = S.billing.seatsBought, ni = Wort.nextInvoice(S);
+put("c-meters", `<section class="panel"><div class="panel-block"><div class="meters-stack">
+  <div class="meter-block"><div class="meter-head"><span class="meter-title tnum">${used} of ${bought} seats in use</span><span class="meter-meta tnum">No free seat.</span></div>
+    <div class="meter-track" role="progressbar" aria-label="Seats in use" aria-valuenow="${used}" aria-valuemin="0" aria-valuemax="${bought}"><div class="meter-fill" style="width:${(used / bought) * 100}%"></div></div></div>
+  <div class="meter-block"><div class="meter-head"><span class="meter-title tnum">${Wort.num(mi.used)} of ${Wort.num(mi.pool)} minutes transcribed this cycle</span><span class="meter-meta tnum">${mi.pct}%</span></div>
+    <div class="meter-track" role="progressbar" aria-label="Minutes transcribed this cycle" aria-valuenow="${mi.used}" aria-valuemin="0" aria-valuemax="${mi.pool}"><div class="meter-fill" style="width:${mi.pct}%"></div></div>
+    <p class="meter-caption tnum">Cycle ${cycleLabel()}. Resets on ${esc(shortDate(S.plan.nextInvoiceDate))}. Each seat includes ${S.plan.minutesPerSeat} minutes.</p></div></div></div>
+  <div class="panel-block"><div class="next-inv-row"><div class="next-inv-left"><span class="row-label">Next invoice</span><span class="tnum" style="font-size:14px;font-weight:500;">${esc(Wort.date(ni.date))}</span></div>
+    <div class="next-inv-right"><span class="next-inv-total tnum">${esc(Wort.money(ni.gross))} including ${S.plan.vatPercent}% VAT</span><button type="button" class="text-btn" aria-expanded="true">Hide lines</button></div></div>
+    <div class="invoice-lines-box"><table class="lines-table"><tbody>${ni.lines.map((l) => `<tr><td>${esc(l.desc)}</td><td>${esc(Wort.money(l.net))}</td></tr>`).join("")}
+      <tr class="lines-subtotal"><td>Net</td><td>${esc(Wort.money(ni.net))}</td></tr><tr class="lines-vat"><td>VAT ${S.plan.vatPercent}%</td><td>${esc(Wort.money(ni.vat))}</td></tr><tr class="lines-total"><td>Total</td><td>${esc(Wort.money(ni.gross))}</td></tr></tbody></table></div></div></section>`);
+
+/* 11. Invoice list */
+const invRow = (inv, open) => {
+  const t = Wort.totals(S, inv.lines), no = Wort.invoiceNumber(S, inv.no), multi = inv.lines.length > 1;
+  return `<tr class="inv-main-row"><td class="inv-col-num"><span class="inv-num-cell">${multi ? `<button type="button" class="inv-expand-btn" aria-expanded="${open}" aria-label="${open ? "Hide" : "Show"} lines for invoice ${no}">${icon(open ? "chevronDown" : "chevronRight", 15)}</button>` : '<span class="inv-expand-spacer" aria-hidden="true"></span>'}<span class="mono">${no}</span></span></td>
+    <td class="inv-col-date tnum">${esc(Wort.date(inv.date))}<span class="inv-mobile-meta tnum">${esc(Wort.money(t.net))} + ${esc(Wort.money(t.vat))} VAT</span></td>
+    <td class="num inv-col-net">${esc(Wort.money(t.net))}</td><td class="num inv-col-vat">${esc(Wort.money(t.vat))}</td><td class="num gross-col inv-col-gross">${esc(Wort.money(t.gross))}</td>
+    <td class="num inv-col-pdf"><button type="button" class="text-btn">PDF</button></td></tr>
+    ${multi && open ? `<tr class="inv-detail-row"><td colspan="6"><table class="inv-detail-list tnum"><tbody>${inv.lines.map((l) => `<tr><td>${esc(l.desc)}</td><td>${esc(Wort.money(l.net))}</td></tr>`).join("")}</tbody></table></td></tr>` : ""}`;
+};
+const invs = [...S.billing.invoices].reverse();
+put("c-invoices", `<section class="panel"><div class="panel-head"><h3>Invoices</h3></div><table class="data-table invoices-table"><caption class="sr-only">Past invoices</caption>
+  <thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col" class="num">Net</th><th scope="col" class="num">VAT ${S.plan.vatPercent}%</th><th scope="col" class="num">Gross</th><th scope="col" class="num">PDF</th></tr></thead>
+  <tbody>${invRow(invs[0], false)}${invRow(invs[2], true)}${invRow(invs[3], false)}</tbody></table></section>`);
+
+/* 12. Matrix excerpt */
+const mHead = S.roles.map((r, i) => { const c = Wort.roleCounts(S)[r.id]; return `<th scope="col" data-col-idx="${i}"><span class="matrix-role-name">${esc(r.name)}</span><a href="#c-matrix" class="matrix-count-link tnum">${c} ${c === 1 ? "person" : "people"}</a><span class="matrix-seat-note">${r.seat ? "Takes a seat" : "No seat"}</span></th>`; }).join("");
+const mRows = ["projects", "billing"].map((gid) => `<tr class="matrix-group-row"><th scope="colgroup" colspan="${S.roles.length + 1}"><span class="matrix-group-label">${esc(S.groups.find((g) => g.id === gid).name)}</span></th></tr>` +
+  S.tasks.filter((t) => t.group === gid).map((t) => `<tr class="matrix-task-row"><th scope="row" class="matrix-task-col">${esc(t.name)}</th>${S.roles.map((r, i) => { const v = Wort.can(S, r.id, t.id);
+    return v === true ? `<td data-col-idx="${i}"><span class="matrix-tick">${icon("check", 16)}</span><span class="sr-only">Allowed</span></td>`
+      : typeof v === "string" ? `<td data-col-idx="${i}"><span class="matrix-tick">${icon("check", 16)}</span><sup class="matrix-fn">${v}</sup><span class="sr-only">Allowed (${esc(S.footnotes[v])})</span></td>`
+      : `<td data-col-idx="${i}"><span class="sr-only">Not allowed</span></td>`; }).join("")}</tr>`).join("")).join("");
+put("c-matrix", `<div class="panel"><div class="matrix-scroll"><table class="matrix-table"><caption class="sr-only">Permissions by role (two groups)</caption><thead><tr><th scope="col" class="matrix-task-col">Task</th>${mHead}</tr></thead><tbody>${mRows}</tbody></table></div></div>
+  <div class="matrix-footer"><ol class="footnotes-list">${Object.entries(S.footnotes).map(([k, t]) => `<li><span class="footnotes-key">${k}.</span>${esc(t)}</li>`).join("")}</ol><p class="matrix-plan-note">Roles cannot be edited in the ${esc(S.plan.name)} plan.</p></div>`);
+
+/* 13. Dialogs (static, inside frames) */
+const dlg = (title, body, footer, small) => `<div class="dialog-backdrop"><div class="dialog${small ? " dialog-sm" : ""}" role="dialog" aria-modal="false" aria-label="${esc(title)}">
+  <div class="dialog-header"><h3 class="dialog-title">${esc(title)}</h3><button type="button" class="icon-btn" aria-label="Close dialog">${icon("x", 18)}</button></div>
+  <div class="dialog-body">${body}</div>${footer}</div></div>`;
+const foot = (note, a, b, dis) => `<div class="dialog-footer">${note ? `<div class="dialog-footer-note">${esc(note)}</div>` : ""}<div class="dialog-footer-actions"><button type="button" class="btn btn-outline">${esc(a)}</button><button type="button" class="btn btn-primary" ${dis ? "disabled" : ""}>${esc(b)}</button></div></div>`;
+const rn = (id) => Wort.removalNotice(S, id);
+put("c-dialogs", `<div class="cs-cols">
+  ${dlg(rn("m4").title, `<p class="dialog-body-text">${esc(rn("m4").body)}</p>`, foot("", "Cancel", rn("m4").action), true)}
+  ${dlg(rn("m8").title, `<p class="dialog-body-text">${esc(rn("m8").body)}</p>`, foot("", "Cancel", rn("m8").action), true)}
+  ${dlg(rn("m9").title, `<p class="dialog-body-text">${esc(rn("m9").body)}</p>`, foot("", "Cancel", rn("m9").action), true)}
+  ${dlg("Delete " + ws.name + "?", `<p class="dialog-body-text tnum">Deletes ${ws.projects} projects, ${ws.transcripts} transcripts and the access of ${Wort.people(S).length} people. This cannot be undone.</p><div><label class="field-label" for="cx-del">Type "${esc(ws.name)}" to confirm</label><input id="cx-del" class="input" type="text" autocomplete="off" placeholder="${esc(ws.name)}"></div>`, foot("", "Cancel", "Delete workspace", true), true)}
+</div>`);
+
+/* 14. Toasts */
+put("c-toasts", `<div class="cs-row"><div class="toast" role="status"><span class="toast-icon-ok">${icon("checkCircle", 16)}</span><span>Invite sent to femke.brandt@cutraum-brandt.example. Seat added.</span></div>
+  <div class="toast" role="status"><span class="toast-icon-info">${icon("info", 16)}</span><span>Projects is not part of this theme.</span></div></div>`);
+
+/* 15. Sign in */
+put("c-signin", `<div class="cs-cols"><div class="cs-narrow"><div class="signin-main cs-signin"><h3 class="cs-signin-title">Sign in to ${esc(S.product)}</h3>
+  <form class="signin-form" novalidate><div><label class="field-label" for="cx-si">Email</label><input id="cx-si" class="input" type="email" placeholder="name@company.example"></div><button type="submit" class="btn btn-primary btn-full">Send sign-in code</button></form>
+  <div class="signin-divider"></div><div class="signin-alts"><button type="button" class="btn btn-outline btn-full">Sign in with a passkey</button><button type="button" class="text-btn signin-sso-btn">Sign in with single sign-on</button></div></div></div>
+  <div class="cs-narrow"><div class="signin-main cs-signin"><h3 class="cs-signin-title">Sign in to ${esc(S.product)}</h3>
+  <form class="signin-form" novalidate><p class="signin-sent">We sent a six digit code to <strong>${esc(me.email)}</strong>.</p><div><label class="field-label" for="cx-code">Sign-in code</label><input id="cx-code" class="input code-input" type="text" maxlength="6" autocomplete="one-time-code" inputmode="numeric" placeholder="000000"></div>
+  <button type="submit" class="btn btn-primary btn-full">Sign in</button><div class="signin-secondary-row"><button type="button" class="link-btn" style="font-size:13.5px;">Use a different email</button><span class="signin-note">In this theme any six digits work.</span></div></form></div></div></div>`);
+
+/* 16. Invoice documents in German: a domestic one at 19 percent, and one to another EU state with no VAT */
+const doc = (kind) => {
+  const sup = S.billing.supplier;
+  let cust, no, date, lines, t, tax, due;
+  if (kind === "de") {
+    const inv = S.billing.invoices[5]; cust = { ...S.billing.company }; no = Wort.invoiceNumber(S, inv.no); date = inv.date; lines = inv.lines; t = Wort.totals(S, lines);
+    tax = `<tr><th scope="row">Umsatzsteuer ${S.plan.vatPercent} %</th><td>${eur(t.vat)}</td></tr>`;
+    due = "Der Betrag wird per SEPA-Lastschrift (Mandat " + S.billing.payment.mandate + ") eingezogen.";
+  } else {
+    const e = S.billing.euSample; cust = { ...e.customer }; no = Wort.invoiceNumber(S, e.no, e.customerNumber); date = e.date; lines = e.lines; t = Wort.reverseCharge(lines);
+    tax = `<tr><th scope="row">Umsatzsteuer</th><td>${eur(0)}</td></tr>`;
+    due = "Zahlbar innerhalb von 14 Tagen per Überweisung.";
+  }
+  const seats = (l) => Math.round(l.net / S.plan.seatNetCents);
+  const cid = kind === "de" ? S.billing.customerNumber : S.billing.euSample.customerNumber;
+  return `<article class="inv-doc" aria-label="Rechnung ${no}">
+    <header class="inv-doc-head"><div><div class="inv-doc-brand">${markSvg()}<span>${esc(S.product)}</span></div>
+      <p class="inv-doc-addr">${esc(sup.name)}<br>${esc(sup.street)}, ${esc(sup.zip)} ${esc(sup.city)}<br>USt-IdNr. <span class="mono">${esc(sup.vatId)}</span></p></div>
+      <dl class="inv-doc-meta"><div><dt>Rechnungsnummer</dt><dd class="mono">${no}</dd></div><div><dt>Rechnungsdatum</dt><dd>${datum(date)}</dd></div><div><dt>Kundennummer</dt><dd class="mono">${cid}</dd></div><div><dt>Leistungszeitraum</dt><dd>${datum("2026-12-01")} bis ${datum("2026-12-31")}</dd></div></dl></header>
+    <p class="inv-doc-to">${esc(cust.name)}<br>${esc(cust.street)}<br>${esc(cust.zip)} ${esc(cust.city)}<br>${kind === "de" ? "Deutschland" : "Niederlande"}<br>USt-IdNr. <span class="mono">${esc(cust.vatId)}</span></p>
+    <h3 class="inv-doc-title">Rechnung ${no}</h3>
+    <table class="inv-doc-table"><thead><tr><th scope="col">Leistung</th><th scope="col">Menge</th><th scope="col">Einzelpreis (netto)</th><th scope="col">Betrag (netto)</th></tr></thead><tbody>
+      ${lines.map((l) => `<tr><td>${esc(l.desc.replace("Team plan", "Tarif Team").replace("seats", "Plätze").replace(/(\d+) to (\d+) Dec 2026/, "$1. bis $2. Dezember 2026"))}</td><td>${seats(l)}</td><td>${eur(S.plan.seatNetCents)}</td><td>${eur(l.net)}</td></tr>`).join("")}</tbody></table>
+    <table class="inv-doc-sum"><tbody><tr><th scope="row">Summe netto</th><td>${eur(t.net)}</td></tr>${tax}<tr class="inv-doc-total"><th scope="row">Gesamtbetrag</th><td>${eur(t.gross)}</td></tr></tbody></table>
+    ${kind === "eu" ? `<p class="inv-doc-note"><strong>${esc(S.billing.euSample.note)}.</strong> Die Umsatzsteuer schuldet der Leistungsempfänger.</p>` : ""}
+    <p class="inv-doc-pay">${esc(due)}</p></article>`;
+};
+put("c-docs", `<div class="cs-cols">${doc("de")}${doc("eu")}</div>`);
+
+})();
+  </script>
+</body>
+</html>

@@ -19,7 +19,7 @@ Use Wish Themes (https://wishthemes.com), a free library of designs written for 
 That's all. Your AI picks a design that fits what you're making and builds it for you. To choose one yourself, browse **[wishthemes.com](https://wishthemes.com)**.
 
 <!-- counts:start -->
-**Published so far:** 32 themes (including 1 slide deck and 1 motion template), 69 UI components and 57 asset sets.
+**Published so far:** 33 themes (including 1 slide deck and 1 motion template), 69 UI components and 57 asset sets.
 <!-- counts:end -->
 
 [Website](https://wishthemes.com) · [Catalog](https://wishthemes.com/catalog) · [Wishlist](https://wishthemes.com/wishlist) · [Contributing](CONTRIBUTING.md) · [MIT licence](LICENSE)
@@ -83,6 +83,7 @@ Every brand, person and company in a theme is invented. The photographs are real
 <tr>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/hr-saas-landing"><img src="src/content/themes/hr-saas-landing/thumbnail.png" alt="Tussock: HR Software Landing Page"></a><br><b>Tussock</b><br>HR Software Landing Page</td>
 <td width="33%" valign="top"><a href="https://wishthemes.com/themes/real-estate-agency-site"><img src="src/content/themes/real-estate-agency-site/thumbnail.png" alt="Vang & Holm: Real Estate Agency Site"></a><br><b>Vang & Holm</b><br>Real Estate Agency Site</td>
+<td width="33%" valign="top"><a href="https://wishthemes.com/themes/saas-settings-shell"><img src="src/content/themes/saas-settings-shell/thumbnail.png" alt="Wortlaut: SaaS Settings Shell"></a><br><b>Wortlaut</b><br>SaaS Settings Shell</td>
 </tr>
 </table>
 <!-- themes:end -->
