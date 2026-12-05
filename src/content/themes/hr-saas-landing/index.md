@@ -23,6 +23,25 @@ links:
   preview: "/themes/hr-saas-landing/preview"
   source: "https://github.com/syahiidkamil/wishthemes/tree/main/src/content/themes/hr-saas-landing"
 date: "2026-12-05"
+inside:
+  unit: sections
+  scheme: light
+  parts:
+    - name: "Tussock"
+      what: "Two photographs beside a leave request: approve it, with five seconds to undo, or send Hannah a question."
+    - name: "Product"
+      what: "Four tabs: search and filter people, pick leave dates that skip holidays, tick 11 starter tasks, check 7 pay changes."
+    - name: "Customers"
+      what: "Westwind Freight: a photograph, the head of people's quote and results for leave approval, payroll queries, agreements."
+    - name: "Security"
+      what: "Eight rows: where data lives, privacy, the Holidays Act, the 2028 leave law, records, sign-in, assurance and uptime."
+    - name: "Pricing"
+      what: "Set head count from 50 to 500 by slider or field; Core and Plus show the monthly sum, the rate drop after 250 and GST."
+    - name: "Common questions"
+      what: "Five questions that open and close on click, from running payroll to Mondayised public holidays."
+    - name: "Book a demo"
+      what: "Form that flags each empty field and moves focus to the first, then confirms in place with the email given."
+  notIncluded: "Sign-in, the HR app and a backend. Sign in jumps to the demo form, every tab runs on one demo company in the page script, and the forms confirm in the page only."
 ---
 
 For an HR or payroll product that sells to a head of people and wants the product itself, with real numbers, to make the case.

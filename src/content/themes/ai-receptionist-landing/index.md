@@ -25,6 +25,25 @@ links:
 featured: true
 date: "2026-12-03"
 backlogId: "T003"
+inside:
+  unit: sections
+  scheme: dark
+  parts:
+    - name: "Hollin"
+      what: "Clinic photograph under a call card: the transcript plays, then books Biscuit into the diary. Replay runs it again."
+    - name: "How it works"
+      what: "Four numbered set-up steps, from forwarding the line to the Monday text, three with the time they take."
+    - name: "Product"
+      what: "Five cells: read a logged call, pick a vet, day and slot, add urgent words, test a phrase, switch the week view, reply."
+    - name: "Customers"
+      what: "Ashgrove Animal Clinic's story: a photograph, the practice manager's quote and three results since switching."
+    - name: "What practice owners say"
+      what: "Three quotes from practice owners and managers, each with a portrait, name and practice."
+    - name: "Pricing"
+      what: "Three plans in pounds. Switch Monthly to Yearly and each price drops, with the yearly total shown below it."
+    - name: "FAQ"
+      what: "Six questions that expand to their answers, beside a phone number to ring."
+  notIncluded: "Sign-up, log-in and the product dashboard. The sample call is a text transcript with no audio, calls and diary are fixed in the page script, and Book a demo and most footer links are placeholders."
 ---
 
 For an AI product that does one job for one trade, where the page has to show the product doing that job and keep the tone calm.
