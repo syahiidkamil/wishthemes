@@ -18,11 +18,13 @@ sources:
     url: "https://www.w3.org/TR/WCAG22/#dfn-relative-luminance"
 ---
 
-Muted text is fine as long as people can read it. A secondary grey for dates, captions and table heads can stay quiet and still pass WCAG 2.2 AA, as long as you measure it against every background it actually sits on. Most failures are not a bad grey. They are a good grey that was tested on white and then placed on an off-white panel.
+A grey for dates and captions gets approved on a white card. A month later the same grey shows up on an off-white sidebar, and someone on a dim laptop can no longer read when an invoice is due. Nobody changed the grey. They changed what it sits on.
+
+Muted text can stay quiet and still pass WCAG 2.2 AA, as long as you measure each grey against every background it actually sits on.
 
 ![The programme section of Joinery 2027, the conference site theme, with talk descriptions and speaker roles in muted grey on a cool off-white ground](cover.png)
 
-## The numbers you need
+## WCAG 2.2 AA asks 4.5:1 for text and 3:1 for controls
 
 WCAG 2.2 sets these minimums at level AA. They are ratios between the relative luminance of two colours, from 1:1 (no difference) to 21:1 (black on white).
 
@@ -37,7 +39,7 @@ The pixel sizes come from W3C's own explanation of the criterion: 18 point and 1
 
 A threshold is a threshold. 4.39:1 looks close to 4.5:1 on a calculator, and it is still a fail.
 
-## Where grey goes wrong: the off-white
+## A grey that passes on white can fail on off-white
 
 Here is the classic failure. A light grey, `#9CA3AF`, reads as elegant on a designer's bright screen. On white it measures 2.54:1. On a panel only a shade off white, `#F9FAFB`, it drops to 2.43:1. Neither is close.
 
@@ -62,7 +64,7 @@ The catalog's themes deal with this by measuring pairs, not colours. [Joinery 20
 
 Three numbers for one grey, and the lowest one is the one that matters. The theme then measured the rendered page as well: a script read the computed colour of 54 elements in each mode against the real background behind them, and the lowest text ratio was 4.85.
 
-## Accents as text are greys in disguise
+## Coloured text needs the same check
 
 The same problem hits coloured text, because bright colours are light colours.
 
@@ -71,17 +73,15 @@ The same problem hits coloured text, because bright colours are light colours.
 - [Crossfoot](/themes/accounting-dashboard)'s yellow highlighter is 1.38:1 on its paper. It is never text; it is only ever a fill with ink on top.
 - [Brimwell Coffee](/themes/coffee-subscription-store)'s cobalt reads well on white, but on its dark ink it is 2.65:1, so the theme forbids that pairing outright.
 
-## Dark mode is a second measurement
+## Measure dark mode separately
 
 Inverting a light palette does not carry the ratios across. Measure dark mode as its own set of pairs. [Plover](/themes/web-analytics-dashboard), a dark-first analytics dashboard, picks its faintest ink so that it measures 4.85:1 on `surface-3`, the brightest of its raised surfaces and so the worst one that text sits on. The light scheme has its own value for the same token.
 
-## Lines are not text, but some lines matter
+## Dividers can be faint; control edges need 3:1
 
 Hairlines that only separate rows can sit far below 3:1. Ferrule's row divider (`#E4E7EC`) is 1.24:1 on white, and that is fine, because nothing depends on seeing it. A checkbox edge is different: it is how you find the control, so 1.4.11 applies. Ferrule draws those with a separate `line-control` grey at 3.34:1.
 
-Crossfoot's `design.md` records the same split. Its rules measure 1.26:1 and 1.64:1 on paper and are dividers only; control edges take a darker token, because a hairline rule is below 3:1 on purpose and a control's edge must not be.
-
-## How to measure
+## Measure pairs with a short formula
 
 Any contrast checker will do, but the formula is short enough to keep in your project:
 
@@ -108,6 +108,10 @@ Then work through it in this order:
 3. Fix the token, not the instance. If a grey fails on one panel, either darken the grey or rule that it never goes there, and write the rule down.
 4. Measure the rendered page too. Tokens drift: someone sets an opacity, a panel gets a tint. Reading computed colours from the browser catches what the token table cannot.
 
-## What to tell your agent
+## Give your agent the measured table
 
-An agent will happily put `text-gray-400` on a grey card. Give it the measured table and a rule, for example: "Muted text is `#626B7D`. It may sit on `#FFFFFF`, `#F7F8FA` or `#EEF0F4` and nowhere else. Every text pair must measure at least 4.5:1; check before you finish." The catalog's `design.md` files carry tables like this for that reason, so the agent rebuilding a page starts from numbers someone already checked.
+An agent will happily put `text-gray-400` on a grey card. Give it the measured table and a rule, for example: "Muted text is `#626B7D`. It may sit on `#FFFFFF`, `#F7F8FA` or `#EEF0F4` and nowhere else. Every text pair must measure at least 4.5:1; check before you finish."
+
+## Test your palest text in two minutes
+
+Open your page in Chrome, right-click the palest text you can find and choose Inspect. In the Styles pane, click the swatch next to its `color`: the picker shows the contrast ratio against the background behind it. Then hover a row, open a menu or select a card, and check the same text on each of those grounds. Anything under 4.5:1 fails, however close it looks.

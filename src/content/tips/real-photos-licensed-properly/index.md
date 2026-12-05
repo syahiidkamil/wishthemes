@@ -22,21 +22,21 @@ sources:
     url: "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia"
 ---
 
-If a real site in your category would show a photograph, show a real photograph, not a drawing standing in for one. Then license it properly: know what its licence asks for, give the credit it asks for, and write it all down in one file next to the images. This post is practical guidance from how the catalog works, not legal advice. For anything with real money or risk behind it, ask a lawyer.
+A client asks where the photograph on their new home page came from. You remember a search and a free site, in a tab you closed months ago, and nothing else.
+
+If a real site in your category would show a photograph, show a real one, and license it properly: know what its licence asks for, give the credit it asks for, and write it all down in one file next to the images. This post is practical guidance from how the catalog works, not legal advice. For anything with real money or risk behind it, ask a lawyer.
 
 ![The first screen of Vang & Holm, the estate agency theme, with a real street photograph of a red brick apartment block in Copenhagen](cover.png)
 
-## Why a photograph, not a drawing
+## A photograph carries details nobody invents
 
-Drawing is what you reach for when you do not want to go looking. That is exactly why it reads as generated: a flat illustration of people around a laptop could belong to any product, and visitors have seen it a thousand times. A photograph carries things nobody invents, like the light on a particular afternoon, a real street, the texture of a brick.
+A flat illustration of people around a laptop could belong to any product, and visitors have seen it a thousand times. A photograph carries the light of a particular afternoon, a real street, the texture of a brick.
 
 [Vang & Holm](/themes/real-estate-agency-site), an estate agency site, opens on a red brick block on Egilsgade in Copenhagen, and its one accent colour is sampled from that brick. [Tove Brandel](/themes/photographer-portfolio), a photographer's portfolio, is all photographs, chosen from one photographer so the page reads as one body of work. Neither would survive a swap to illustration.
 
-There are places where photographs do not belong, and those matter too. [Ferrule CRM](/themes/crm-dashboard) shows a face only where a person would really have uploaded one: all six members of the sales team, and 5 of the 26 contacts. The other 21 get initials, because customers do not send you their headshot. Adding photos to a screen that would not have them in a real product is decoration.
+There are places where photographs do not belong, and those matter too. [Ferrule CRM](/themes/crm-dashboard) shows a face only where a person would really have uploaded one: all six members of the sales team, and 5 of the 26 contacts. The other 21 get initials, because customers do not send you their headshot.
 
-## The licences you will meet
-
-Most free photographs worth using come under one of a few Creative Commons tools. These are the ones the catalog accepts.
+## The catalog accepts CC0, Public Domain Mark and CC BY
 
 | Licence | What it asks of you | Credit |
 |---|---|---|
@@ -48,7 +48,7 @@ Other Creative Commons licences add conditions. NC rules out commercial use, whi
 
 Two warnings that catch people. First, CC0 deals with copyright and nothing else. The CC0 deed says plainly that it does not affect publicity or privacy rights. A CC0 portrait of a private person at a party does not mean that person agreed to appear as your customer. For portraits, the catalog uses only stock photographs of adult models, who posed knowing the picture would stand for someone. Second, a licence is tied to its version. Many photographs on Flickr and Wikimedia Commons are CC BY 2.0, and Creative Commons' own guidance notes that licences of version 3.0 and earlier require the title in the credit when the creator supplied one.
 
-## What a good credit contains
+## A credit names title, author, source, licence and changes
 
 Creative Commons recommends a short formula, TASL:
 
@@ -61,7 +61,7 @@ Add a fifth item when you changed the image: a note of what you did, such as "cr
 
 On the page itself, a short line is enough when it points to the full record. Vang & Holm's footer reads: "Street photographs by Fred Romero, CC BY 2.0", with the licence linked. The full credit lives in a file.
 
-## The PHOTOS.md habit
+## Keep a PHOTOS.md next to the images
 
 Every catalog theme with photographs ships a `PHOTOS.md` next to the images. It opens by saying the photographs are not covered by the theme's MIT licence, says which licences apply, then has one row per file:
 
@@ -72,17 +72,16 @@ Every catalog theme with photographs ships a `PHOTOS.md` next to the images. It 
 
 That table is a shortened excerpt from Vang & Holm's file. Whoever adopts the theme can see what each image allows, check a doubt against its source in a minute, and find the changes CC BY asks you to note.
 
-Tove Brandel's `PHOTOS.md` adds something worth copying: honesty about what the page pretends. It states in bold that Tove Brandel is an invented photographer who did not take any of the photographs, that thirteen of them are by one real Flickr photographer under CC BY 2.0, and that the page's captions are invented while the place names are real. The footer gives the short version: whose photographs, which licence, and that the name is invented.
+Tove Brandel's `PHOTOS.md` adds something worth copying: honesty about what the page pretends. It states in bold that Tove Brandel is an invented photographer who did not take any of the photographs, and that thirteen of them are by one real Flickr photographer under CC BY 2.0. The footer gives the short version: whose photographs, which licence, and that the name is invented.
 
-## Where to look
+## Where to find openly licensed photographs
 
 - **Wikimedia Commons** states the licence and author on every file page, and its guide to reusing content outside Wikimedia explains how to credit them.
-- **Openverse** searches openly licensed images across many collections and lets you filter by licence.
 - **Stock libraries that publish under CC0**, such as StockSnap and the public domain set on rawpixel, are where the catalog finds portraits of models.
 
 Sites with their own licence, rather than Creative Commons, set their own terms. They are not CC0 by another name.
 
-## A checklist before you ship
+## Check these six things before you ship
 
 1. Every image is a real photograph, or there is a reason it is not.
 2. Each licence is CC0, Public Domain Mark or CC BY, read from the source page, not from memory.
@@ -90,3 +89,7 @@ Sites with their own licence, rather than Creative Commons, set their own terms.
 4. `PHOTOS.md` has a row per file: file, subject, creator, licence, source, changes. Add the title for CC BY images that have one.
 5. A visible credit line on the page for every CC BY image, linking the licence.
 6. If you give the theme to an AI coding agent, tell it to keep the credit line and `PHOTOS.md` in step when it swaps an image. Agents delete footers they think are boilerplate.
+
+## Test one image in two minutes
+
+Pick any photograph on your page. Without opening your browser history, can you name who took it, the page it came from and its licence? Now open the file that is meant to say so. If the answer is not written down next to the images, start the `PHOTOS.md` today, beginning with that photograph.

@@ -7,19 +7,21 @@ themes: ["mobile-app-landing", "crm-dashboard", "real-estate-agency-site", "hote
 cover: "cover.png"
 ---
 
-Pick one accent colour, write down what it means, and spend it in a handful of places. Everything else on the page is ink, grey and the ground. When the accent shows up on every heading, icon and badge, it stops meaning anything, and the button you most want pressed sinks into the crowd.
+You open your landing page after a week away. The headline has an orange word, the feature icons are orange, two badges are orange, and so is the button you most want pressed. It takes you a second to find that button, and a visitor will not spend the second.
+
+Pick one accent colour, write down what it means, and spend it in a handful of places. Everything else on the page is ink, grey and the ground.
 
 ![The first screen of Lacet, the mobile app landing theme: a pale grey-green page where orange appears only on the Get the app button, the dot in the logo and the marker on the elevation profile](cover.png)
 
-## Why one is enough
+## One saturated colour gets the first glance
 
 On a page made of neutrals, a single saturated colour is the loudest thing on screen. The eye goes there before it reads a word. That is the whole trick, and it only works while the colour is scarce. Each extra use is one more thing competing for that first glance. Add a second accent and the page now has two answers to "where do I look?", which is the same as having none.
 
 Restraint keeps a page legible without making it dull. The themes below have plenty of colour; they are calm because they are strict about one.
 
-## Two ways to spend it
+## The accent can be the button or a marker
 
-There are two honest patterns, and the catalog uses both.
+The catalog uses two patterns.
 
 **The accent is the action.** The primary button wears the accent, and the accent appears in very few other places, so the button is the brightest object on screen.
 
@@ -40,22 +42,19 @@ There are two honest patterns, and the catalog uses both.
 | [Vang & Holm](/themes/real-estate-agency-site) | Brick `#C73B23` | New chip, saved heart and counter, hero dot | Buttons, headings, prices |
 | [Fanlight](/themes/hotel-software-landing) | Pine `#2C5A49` | Direct bookings and small controls, inside the product pictures | The site's own buttons, decoration |
 
-## And sometimes none
+## A page of photographs may need no accent
 
 [Tove Brandel](/themes/photographer-portfolio), a photographer's portfolio, has no accent at all. Availability is an ink dot, the current nav link an ink underline, the chosen chip an ink border. The only hue in the interface is the error red, and it shows up only when a field is wrong. On a page made of photographs, the photographs are the colour, and anything else would argue with them.
 
-## How to decide where yours goes
-
-You can do this in ten minutes with your current page open.
+## Decide where yours goes in five steps
 
 1. **Write the meaning in one sentence.** "Orange means do this now." "Brick means new or saved." If you cannot write the sentence, you have a decoration, not an accent.
 2. **List every place it appears.** Search your CSS for the hex value and the variable name. Anything on the list that does not fit the sentence goes back to ink or grey.
 3. **Choose the button pattern.** If your accent is dark enough to carry white text, the first pattern is simple. If it is light (orange, yellow, mint), measure the label: white on Lacet's orange is 3.23:1 and fails, so its labels are dark ink at 4.94:1. Or use the second pattern and keep the button ink.
 4. **Keep status colours apart.** Red, amber and green mean something already. Do not let your accent double as one of them, and keep them small.
-5. **Do the squint test.** Blur a screenshot, or step back from the screen until you cannot read it. The first coloured thing you see should be the thing you want clicked.
-6. **One primary button per view.** Everything else is a secondary button or a text link.
+5. **One primary button per view.** Everything else is a secondary button or a text link.
 
-## Telling your coding agent
+## Write the rule where your agent reads it
 
 Agents spread colour. Ask for "a modern landing page" and the accent ends up on icons, headings, card borders and three buttons per section. Put the rule where the agent will read it before it writes any markup, in your `design.md` or your prompt:
 
@@ -67,4 +66,6 @@ Never use the accent for text, icons, headings, borders or backgrounds.
 Status colours (error, warning, success) are separate tokens.
 ```
 
-Each of the five themes above states its accent's job in its own `design.md`. Open one of the five above, read the rule, then search the page for the hex value. Seeing how few hits there are is the fastest way to learn how little colour a page needs.
+## Squint at your first screen to test it
+
+Take a screenshot of the first screen of your page and blur it, or step back until you cannot read the words. The first coloured thing you see should be the thing you want clicked. If two things above the fold wear the accent and only one is that action, move the other back to ink. Then search your CSS for the accent's hex value: every hit should fit your one-sentence meaning.

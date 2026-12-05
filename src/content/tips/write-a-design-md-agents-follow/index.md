@@ -10,17 +10,19 @@ sources:
     url: "https://github.com/google-labs-code/design.md"
 ---
 
-An AI coding agent rebuilds a look from what you write down, and it fills every gap with the most common answer. "Clean, modern, minimal" gets you the default page everyone has seen. A `design.md` that works leaves no gaps: exact token values, a full type scale, spacing as numbers, components with states, rules it can test, and a working page to check against.
+You hand your coding agent a design file and ask for a settings page. It comes back in the right blue, with a grey you never chose, buttons 4px taller than yours, and a hover state you never designed. Everything it got wrong was something the file left out, so the agent filled the gap with the most common answer.
+
+A `design.md` that works leaves no gaps: exact token values, a full type scale, spacing as numbers, components with states, rules it can test, and a working page to check against.
 
 ![The components sheet of Ferrule CRM, the CRM dashboard theme, with colour tokens named by job and their hex values](cover.png)
 
-## Two layers: values and reasons
+## A token stores a value; the file says when to use it
 
 The catalog uses the open DESIGN.md format from Google's `design.md` repository. A YAML front matter block holds the tokens (colours, typography, radii, spacing, components) and is normative; the Markdown below says how to apply them.
 
-Tokens alone tell an agent that `ink-3` is `#626B7D`; they do not tell it which panels `ink-3` may sit on, or why it exists at all. Prose alone gives it adjectives. [Ferrule CRM](/themes/crm-dashboard)'s file states the contract in its first paragraph: the front matter is normative and equals the CSS custom properties in `index.html`. In the HTML, `--accent` really is `#1F4FD6`.
+A token stores a value: `ink-3` is `#626B7D`. The prose around it says when to use it: which panels `ink-3` may sit on, and why it exists. Prose alone gives an agent adjectives; tokens alone give it values with no rules. [Ferrule CRM](/themes/crm-dashboard)'s file states the contract in its first paragraph: the front matter is normative and equals the CSS custom properties in `index.html`. In the HTML, `--accent` really is `#1F4FD6`.
 
-## Colours named by job, with every value
+## Name colours by job and give every value
 
 Name colours for what they do, not what they look like. An agent told "use blue-600" will use it everywhere. An agent told "`accent` means state or data" has a rule to follow.
 
@@ -40,15 +42,15 @@ colors:
 
 Notice the pairs. Every fill that carries text has an `on-` partner, so the agent never has to guess what goes on top. Notice also `line` versus `line-control`: one is a hairline that only separates, the other is the edge of a checkbox and is dark enough to find. The prose adds the dark values and a measured contrast table for every text and ground pair. An agent that sees "`ink-3` on `surface-3`: 4.70" knows that pairing was checked.
 
-## A type scale with nothing left out
+## Give every text style all its properties
 
 For each text style, give the family with its fallbacks, the size, weight, line height and letter spacing, and name it by role. Ferrule has thirteen named styles, from `page-title` (22px, 700, 28px line) through `body` (14px, 400, 20px line) to `caption` (12px, 400, 16px line). Then come the rules numbers cannot carry: hierarchy comes from weight and three inks, not from many sizes; tabular figures wherever money, counts or dates sit in a column; and do not track Public Sans tighter than about -0.02em, because the semibold starts to clot. Only someone who looked at the rendered page would know that last one.
 
-## Spacing and layout as numbers
+## Write spacing and layout as numbers
 
 "Generous whitespace" means nothing to a model. Numbers do. Ferrule's `spacing` and `layout` groups give a 28px gutter, a 12px gap, a 244px sidebar, a 60px top bar, 212px board columns, a 560px drawer, and the breakpoints where things change: the sidebar becomes a drawer below 1024px, table rows stack into cards below 640px. Its Responsive section even says which table column goes first.
 
-## Components with their states
+## Describe each component with its states
 
 A button is not one thing. It is a resting state, hover, focus, pressed and disabled, and an agent will invent whichever ones you leave out. Describe each component from tokens, and include the states:
 
@@ -70,7 +72,7 @@ Only `backgroundColor` and `width` are on the spec's list of component propertie
 
 The references in curly braces matter: a component built from tokens changes when the token changes, and an agent cannot sneak a new grey in. Behaviour goes in prose. Ferrule spells out the board's keyboard model: arrow keys move between cards, Space lifts one, left and right move it, Space drops, Escape cancels, and every move is announced.
 
-## Rules the agent can test itself against
+## Write rules a reviewer could check
 
 A Do and don't section is where taste becomes checkable. Good rules are specific enough that a reviewer could point at a violation. From the catalog:
 
@@ -81,29 +83,20 @@ A Do and don't section is where taste becomes checkable. Good rules are specific
 
 Tell an agent to "keep it consistent" instead, and it will agree, then ignore you.
 
-## Say what may change, and what is missing
+## Say what may change and what is not included
 
 Agents adapting a theme need to know where the edges are. Lacet ends with an Adaptation boundaries section in three parts: what is safe to change (the brand, copy, prices, the accent hue as long as ink on it stays at 4.5:1), what to keep (one accent with two roles, phones drawn as HTML rather than images, numbers in tabular figures), and what the theme does not include (sign in, route detail, the app itself). Vang & Holm's says the same kind of thing: this is a home page, and listing detail and search results with a map are not included.
 
 That last part prevents a quiet failure. Without it, an agent asked for a listing page invents one in a style that half matches; with it, the agent reuses the existing cards and forms.
 
-## The page is the ground truth
+## Ship the page and say that it wins
 
 Ship a working page beside the file and tell the agent which one wins. In every catalog theme, `index.html` is the full design and `design.md` documents it. [Crossfoot](/themes/accounting-dashboard)'s file even records what measuring found: its stronger rule line is 1.64:1 on paper, so control edges take a darker token. When the agent is unsure, it can open the page and read the computed style rather than guess.
 
 The spec's lint command (`npx @google/design.md lint DESIGN.md`) catches broken token references and checks contrast. Run it after every edit.
 
-## A short checklist
+## Test your file against one component
 
-| Section | It must contain |
-|---|---|
-| Front matter | Every colour, type style, radius, spacing value and component, with real values |
-| Intent | Who uses it, what they came to do, the direction in a few words |
-| Colour | What each colour means, dark values, a measured contrast table |
-| Typography | Family and why, sizes by role, figure style, limits |
-| Layout and responsive | Widths, gutters, breakpoints, what changes at each |
-| Components | Every component with its states and keyboard behaviour |
-| Do and don't | Specific, checkable rules |
-| Adaptation boundaries | Safe to change, keep, not included |
+Pick one component on your page, say a secondary button on hover. Search your `design.md` for it. Can you find its background, text colour, radius, padding and hover state as values, not adjectives? If you had to open the CSS to answer, so will your agent, and it will guess instead.
 
-Then hand it over with one sentence: "Read `design.md` and open `index.html` before writing any UI; use only the tokens in the front matter, and check your work against the Do and don't list."
+When the file passes, hand it over with one sentence: "Read `design.md` and open `index.html` before writing any UI; use only the tokens in the front matter, and check your work against the Do and don't list."
