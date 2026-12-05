@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topbar with command palette · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    /* Derived from the table above, not a new colour: the layer behind a modal. */
+    --wt-scrim: color-mix(in srgb, var(--wt-text) 45%, transparent);
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    --wt-scrim: color-mix(in srgb, var(--wt-bg) 72%, transparent);
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 960px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-frame { border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+  .spec-ran { margin: calc(var(--wt-space) * 4) 0 0; color: var(--wt-muted); font-family: var(--wt-font-mono); font-size: 13px; }
+  .spec-pane { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4); color: var(--wt-muted); }
+  .spec-pane h2 { margin: 0 0 var(--wt-space); color: var(--wt-text); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-pane p { margin: 0; max-width: 60ch; }
+  .spec-switch { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 36px; margin-top: calc(var(--wt-space) * 3); color: var(--wt-text); cursor: pointer; }
+  .spec-switch input { width: 16px; height: 16px; margin: 0; accent-color: var(--wt-accent); }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  /* ===== Topbar ===== */
+  .wt-tb {
+    container: wt-tb / inline-size;
+    position: relative;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-tb *, .wt-tb *::before, .wt-tb *::after { box-sizing: border-box; }
+  .wt-tb [hidden] { display: none !important; }
+  .wt-tb :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-tb__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .wt-tb__bar { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); min-height: 56px; padding: 0 calc(var(--wt-space) * 4); border-bottom: 1px solid var(--wt-border); }
+  .wt-tb__brand { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); margin-right: calc(var(--wt-space) * 2); color: var(--wt-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .wt-tb__mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--wt-radius-sm); background: var(--wt-text); color: var(--wt-bg); font-size: 14px; font-weight: 700; }
+  .wt-tb__nav { display: flex; align-items: center; gap: var(--wt-space); margin: 0; padding: 0; list-style: none; }
+  .wt-tb__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border-radius: var(--wt-radius);
+    color: var(--wt-muted);
+    text-decoration: none;
+    transition: background-color var(--wt-duration), color var(--wt-duration);
+  }
+  .wt-tb__link:hover { background: var(--wt-surface-2); color: var(--wt-text); }
+  .wt-tb__link[aria-current="page"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--wt-accent); }
+  .wt-tb__spacer { flex: 1 1 auto; }
+  .wt-tb__right { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); }
+
+  .wt-tb__icon {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--wt-radius);
+    background: transparent;
+    color: var(--wt-text);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-tb__icon:hover { background: var(--wt-surface-2); }
+  .wt-tb__icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-tb__badge { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--wt-accent); color: var(--wt-on-accent); font-size: 11px; line-height: 16px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+  .wt-tb__avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--wt-surface-2); color: var(--wt-text); font-size: 12px; font-weight: 600; }
+
+  /* The search trigger looks like a field and opens the palette. */
+  .wt-tb__search {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 2);
+    min-width: 15rem;
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 2) 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-muted);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--wt-duration);
+  }
+  .wt-tb__search:hover { border-color: var(--wt-text); color: var(--wt-text); }
+  .wt-tb__search svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-tb__search-text { flex: 1; }
+  .wt-kbd {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 calc(var(--wt-space) * 1.5);
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius-sm);
+    background: var(--wt-surface);
+    color: var(--wt-muted);
+    font: 12px/1 var(--wt-font-mono);
+    white-space: nowrap;
+  }
+
+  /* Narrow: the links fold behind a Menu button, and the search trigger becomes an icon. */
+  .wt-tb__menu-btn { display: none; }
+  @container wt-tb (max-width: 719px) {
+    .wt-tb__bar { gap: calc(var(--wt-space) * 2); padding: 0 calc(var(--wt-space) * 3); }
+    .wt-tb__menu-btn { display: inline-grid; }
+    .wt-tb__icon { width: 44px; height: 44px; }
+    .wt-tb__brand-name { display: none; }
+    .wt-tb__nav { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; flex-direction: column; align-items: stretch; padding: var(--wt-space) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3); border-bottom: 1px solid var(--wt-border); background: var(--wt-bg); box-shadow: 0 2px 8px color-mix(in srgb, var(--wt-text) 12%, transparent); }
+    .wt-tb__nav[hidden] { display: none; }
+    .wt-tb__link { min-height: 44px; }
+    .wt-tb__search { min-width: 0; width: 44px; height: 44px; padding: 0; justify-content: center; border-color: transparent; }
+    .wt-tb__search-text, .wt-tb__search .wt-kbd { display: none; }
+    .wt-tb__search svg { width: 18px; height: 18px; }
+  }
+
+  /* ===== Command palette: a modal dialog holding a combobox and a listbox ===== */
+  .wt-cp { color: var(--wt-text); font: 14px/20px var(--wt-font); }
+  .wt-cp *, .wt-cp *::before, .wt-cp *::after { box-sizing: border-box; }
+  .wt-cp [hidden] { display: none !important; }
+  dialog.wt-cp {
+    width: min(40rem, calc(100% - 32px));
+    max-height: min(32rem, 80vh);
+    margin: 12vh auto auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-surface);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--wt-text) 12%, transparent);
+  }
+  /* --wt-scrim darkens in both themes: the text colour at 45% in light, the background colour at 72% in dark (see the token blocks). */
+  dialog.wt-cp::backdrop { background: var(--wt-scrim); }
+  .wt-cp--inline { max-width: 40rem; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-surface); box-shadow: 0 2px 8px color-mix(in srgb, var(--wt-text) 12%, transparent); }
+  .wt-cp__panel { display: flex; flex-direction: column; max-height: inherit; }
+  .wt-cp--inline .wt-cp__panel { max-height: 26rem; }
+  .wt-cp__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .wt-cp__field { position: relative; flex: none; border-bottom: 1px solid var(--wt-border); }
+  .wt-cp__field svg { position: absolute; top: 50%; left: calc(var(--wt-space) * 4); width: 18px; height: 18px; margin-top: -9px; pointer-events: none; fill: none; stroke: var(--wt-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-cp__input { width: 100%; height: 52px; padding: 0 calc(var(--wt-space) * 4) 0 calc(var(--wt-space) * 12); border: 0; background: transparent; color: var(--wt-text); font: inherit; font-size: 16px; }
+  .wt-cp__input::placeholder { color: var(--wt-muted); }
+  .wt-cp__input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+  .wt-cp__list { flex: 1 1 auto; min-height: 0; margin: 0; padding: calc(var(--wt-space) * 2); overflow-y: auto; overscroll-behavior: contain; }
+  .wt-cp__group + .wt-cp__group { margin-top: calc(var(--wt-space) * 2); }
+  .wt-cp__label { padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 2) var(--wt-space); color: var(--wt-muted); font-size: 12px; line-height: 16px; font-weight: 600; }
+  .wt-cp__option {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 3);
+    min-height: 40px;
+    padding: 0 calc(var(--wt-space) * 2.5);
+    border-radius: var(--wt-radius-sm);
+    cursor: pointer;
+  }
+  .wt-cp__option[aria-selected="true"] { background: var(--wt-surface-2); box-shadow: inset 2px 0 0 var(--wt-accent); }
+  .wt-cp__option[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; }
+  .wt-cp__option svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-cp__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wt-cp__name b { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  .wt-cp__hint { flex: none; color: var(--wt-muted); font-size: 13px; white-space: nowrap; }
+  .wt-cp__empty { margin: 0; padding: calc(var(--wt-space) * 10) calc(var(--wt-space) * 4); color: var(--wt-muted); text-align: center; }
+  .wt-cp__empty strong { color: var(--wt-text); font-weight: 600; overflow-wrap: anywhere; }
+  .wt-cp__foot { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); flex: none; padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); border-top: 1px solid var(--wt-border); color: var(--wt-muted); font-size: 13px; }
+  .wt-cp__foot span { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 1.5); }
+
+  @media (max-width: 559px) {
+    dialog.wt-cp { width: calc(100% - 16px); margin-top: 8px; max-height: calc(100vh - 16px); }
+    /* A hint that explains or describes (a reason, a customer and an amount) drops under the name and wraps, so it is never cut.
+       A key hint stays beside the name: it is short. */
+    .wt-cp__option { flex-wrap: wrap; row-gap: 0; min-height: 44px; padding-block: calc(var(--wt-space) * 1.5); }
+    .wt-cp__hint:not(.wt-cp__hint--keys) { flex: 1 0 100%; padding-inline-start: calc(18px + var(--wt-space) * 3); line-height: 16px; white-space: normal; overflow-wrap: anywhere; }
+    .wt-cp__foot { display: none; }
+  }
+  @media (forced-colors: active) {
+    .wt-cp__option[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Topbar with command palette</h1>
+      <p>An application header with a search trigger that opens a command palette: a modal dialog holding a combobox and a list of pages, actions and records. Press Control+K (Command+K on a Mac) or the slash key from anywhere.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="spec-frame">
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <header class="wt-tb" id="main-topbar" data-wt-topbar>
+        <div class="wt-tb__bar">
+          <button type="button" class="wt-tb__icon wt-tb__menu-btn" data-menu-button aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l16 0"/><path d="M4 12l16 0"/><path d="M4 18l16 0"/></svg></button>
+          <a class="wt-tb__brand" href="/"><span class="wt-tb__mark" aria-hidden="true">H</span><span class="wt-tb__brand-name">Harbour Row</span></a>
+          <nav aria-label="Primary" class="wt-tb__navwrap" data-nav-wrap>
+            <ul class="wt-tb__nav" data-nav>
+              <li><a class="wt-tb__link" href="/dashboard/">Dashboard</a></li>
+              <li><a class="wt-tb__link" href="/invoices/" aria-current="page">Invoices</a></li>
+              <li><a class="wt-tb__link" href="/customers/">Customers</a></li>
+              <li><a class="wt-tb__link" href="/reports/">Reports</a></li>
+            </ul>
+          </nav>
+          <span class="wt-tb__spacer"></span>
+          <div class="wt-tb__right">
+            <button type="button" class="wt-tb__search" data-palette-trigger="#main-palette" aria-haspopup="dialog" aria-label="Search or jump to" aria-keyshortcuts="Control+K Meta+K">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>
+              <span class="wt-tb__search-text">Search or jump to</span>
+              <kbd class="wt-kbd" data-shortcut-hint aria-hidden="true">Ctrl K</kbd>
+            </button>
+            <button type="button" class="wt-tb__icon" aria-label="Notifications, 3 unread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg><span class="wt-tb__badge" aria-hidden="true">3</span></button>
+            <a class="wt-tb__icon" href="/account/" aria-label="Account: Imre Kovacs"><span class="wt-tb__avatar" aria-hidden="true">IK</span></a>
+          </div>
+        </div>
+      </header>
+
+      <dialog class="wt-cp" id="main-palette" aria-label="Command palette" data-wt-palette data-commands="#palette-commands" data-global-shortcut></dialog>
+      <!-- component: end -->
+      <div class="spec-pane">
+        <h2>Invoices</h2>
+        <p>Fourteen open invoices, £6,908.20 outstanding. Press Control+K, or the slash key, to open the palette from anywhere on this page. Outside a text field, G then D, I, C, R or S goes to a page, C creates an invoice and Shift C adds a customer.</p>
+        <label class="spec-switch"><input type="checkbox" id="shortcuts-toggle" checked> Single-key shortcuts on</label>
+      </div>
+    </div>
+    <p class="spec-ran" role="status" id="ran">Last command: none yet</p>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>The palette is a modal dialog, so it cannot sit open on the page. These examples are the same palette in its inline form: the same combobox and list, the same keys, no dialog around them. Type, use the arrow keys, press Enter.</p>
+
+      <section class="spec-state" aria-labelledby="st-open">
+        <h3 id="st-open">Open, nothing typed</h3>
+        <p>Recent items first, then the pages, actions and records. One command is unavailable and says why.</p>
+        <div class="wt-cp wt-cp--inline" data-wt-palette data-commands="#palette-commands" data-label="Command palette, empty"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-query">
+        <h3 id="st-query">With a query</h3>
+        <p>"inv" matches by word start first, then anywhere. The matched letters are underlined and bold, and a record is found by its name or its keywords.</p>
+        <div class="wt-cp wt-cp--inline" data-wt-palette data-commands="#palette-commands" data-query="inv" data-label="Command palette, query"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-none">
+        <h3 id="st-none">No results</h3>
+        <p>The list is replaced by a message that repeats what was typed.</p>
+        <div class="wt-cp wt-cp--inline" data-wt-palette data-commands="#palette-commands" data-query="zzzq" data-label="Command palette, no results"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-topbar">
+        <h3 id="st-topbar">Topbar in a narrow container, 340px</h3>
+        <p>The links fold behind a Menu button, and the search trigger becomes an icon button that still opens the palette. Targets grow to 44px.</p>
+        <div class="spec-narrow spec-frame">
+          <header class="wt-tb" data-wt-topbar>
+            <div class="wt-tb__bar">
+              <button type="button" class="wt-tb__icon wt-tb__menu-btn" data-menu-button aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l16 0"/><path d="M4 12l16 0"/><path d="M4 18l16 0"/></svg></button>
+              <a class="wt-tb__brand" href="/"><span class="wt-tb__mark" aria-hidden="true">H</span><span class="wt-tb__brand-name">Harbour Row</span></a>
+              <nav aria-label="Primary, narrow" class="wt-tb__navwrap" data-nav-wrap>
+                <ul class="wt-tb__nav" data-nav>
+                  <li><a class="wt-tb__link" href="/dashboard/">Dashboard</a></li>
+                  <li><a class="wt-tb__link" href="/invoices/" aria-current="page">Invoices</a></li>
+                  <li><a class="wt-tb__link" href="/customers/">Customers</a></li>
+                  <li><a class="wt-tb__link" href="/reports/">Reports</a></li>
+                </ul>
+              </nav>
+              <span class="wt-tb__spacer"></span>
+              <div class="wt-tb__right">
+                <button type="button" class="wt-tb__search" data-palette-trigger="#narrow-palette" aria-haspopup="dialog" aria-label="Search or jump to" aria-keyshortcuts="Control+K Meta+K">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>
+                  <span class="wt-tb__search-text">Search or jump to</span>
+                  <kbd class="wt-kbd" data-shortcut-hint aria-hidden="true">Ctrl K</kbd>
+                </button>
+                <button type="button" class="wt-tb__icon" aria-label="Notifications, 3 unread"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/></svg><span class="wt-tb__badge" aria-hidden="true">3</span></button>
+                <a class="wt-tb__icon" href="/account/" aria-label="Account: Imre Kovacs"><span class="wt-tb__avatar" aria-hidden="true">IK</span></a>
+              </div>
+            </div>
+          </header>
+          <dialog class="wt-cp" id="narrow-palette" aria-label="Command palette, narrow" data-wt-palette data-commands="#palette-commands"></dialog>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="palette-commands">
+[
+  { "id": "dashboard", "group": "Pages", "label": "Dashboard", "keys": "g d", "icon": "dashboard", "href": "/dashboard/", "keywords": "home overview" },
+  { "id": "invoices", "group": "Pages", "label": "Invoices", "keys": "g i", "icon": "invoice", "href": "/invoices/", "keywords": "bills billing" },
+  { "id": "customers", "group": "Pages", "label": "Customers", "keys": "g c", "icon": "users", "href": "/customers/", "keywords": "clients accounts" },
+  { "id": "reports", "group": "Pages", "label": "Reports", "keys": "g r", "icon": "chart", "href": "/reports/", "keywords": "analytics figures" },
+  { "id": "settings", "group": "Pages", "label": "Settings", "keys": "g s", "icon": "settings", "href": "/settings/", "keywords": "preferences account" },
+  { "id": "new-invoice", "group": "Actions", "label": "Create invoice", "keys": "c", "icon": "plus", "keywords": "new bill add" },
+  { "id": "new-customer", "group": "Actions", "label": "Add customer", "keys": "shift+c", "icon": "plus", "keywords": "new client" },
+  { "id": "export", "group": "Actions", "label": "Export invoices as CSV", "icon": "download", "keywords": "download spreadsheet" },
+  { "id": "reminders", "group": "Actions", "label": "Send payment reminders", "hint": "1 overdue", "icon": "bell", "keywords": "chase late" },
+  { "id": "undo", "group": "Actions", "label": "Undo last change", "hint": "Nothing to undo yet", "icon": "undo", "keywords": "revert back", "disabled": true },
+  { "id": "theme", "group": "Actions", "label": "Switch to dark theme", "icon": "moon", "keywords": "appearance night" },
+  { "id": "signout", "group": "Actions", "label": "Sign out", "icon": "logout", "keywords": "log out leave" },
+  { "id": "inv-0452", "group": "Invoices", "label": "INV-0452", "hint": "Northfield Ceramics, £640.00", "icon": "invoice", "href": "/invoices/0452/", "keywords": "due 11 december", "recent": true },
+  { "id": "inv-0459", "group": "Invoices", "label": "INV-0459", "hint": "Halden Lift Services, £1,280.00", "icon": "invoice", "href": "/invoices/0459/", "keywords": "due 18 december" },
+  { "id": "inv-0447", "group": "Invoices", "label": "INV-0447", "hint": "Oakhollow Veterinary Clinic, £412.50", "icon": "invoice", "href": "/invoices/0447/", "keywords": "overdue" },
+  { "id": "c-northfield", "group": "Customers", "label": "Northfield Ceramics", "hint": "Studio plan", "icon": "user", "href": "/customers/2291/", "keywords": "pottery", "recent": true },
+  { "id": "c-halden", "group": "Customers", "label": "Halden Lift Services", "hint": "Business plan", "icon": "user", "href": "/customers/1180/", "keywords": "engineering" },
+  { "id": "c-bramble", "group": "Customers", "label": "Bramble Street Books", "hint": "Starter plan", "icon": "user", "href": "/customers/3407/", "keywords": "bookshop" }
+]
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    // Tabler Icons (outline), MIT. One or more path strings per icon, drawn on a 24px grid.
+    const ICONS = {
+      search: ["M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0", "M21 21l-6 -6"],
+      dashboard: ["M4 4h6v8h-6z", "M4 16h6v4h-6z", "M14 12h6v8h-6z", "M14 4h6v4h-6z"],
+      invoice: ["M14 3v4a1 1 0 0 0 1 1h4", "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z", "M9 7l1 0", "M9 13l6 0", "M13 17l2 0"],
+      users: ["M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2", "M16 3.13a4 4 0 0 1 0 7.75", "M21 21v-2a4 4 0 0 0 -3 -3.85"],
+      user: ["M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0", "M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"],
+      chart: ["M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z", "M9 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z", "M15 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z", "M4 20l14 0"],
+      settings: ["M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z", "M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"],
+      plus: ["M12 5l0 14", "M5 12l14 0"],
+      download: ["M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2", "M7 11l5 5l5 -5", "M12 4l0 12"],
+      bell: ["M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6", "M9 17v1a3 3 0 0 0 6 0v-1"],
+      moon: ["M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"],
+      sun: ["M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"],
+      undo: ["M9 14l-4 -4l4 -4", "M5 10h11a4 4 0 1 1 0 8h-1"],
+      logout: ["M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2", "M9 12h12l-3 -3", "M18 15l3 -3"],
+    };
+    const MAX_PER_GROUP = 7;
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (name) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      (ICONS[name] || ICONS.search).forEach((d) => {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      });
+      return svg;
+    };
+    const fold = (value) => String(value).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    // Inputs that do not take typed text: a key pressed on them is not text, so it may still be a shortcut.
+    const NON_TEXT_INPUTS = ["checkbox", "radio", "range", "button", "submit", "reset", "image", "file", "color", "hidden"];
+    /** A place where letters are typed: a text-like input, a textarea, a select, an editable region or an ARIA textbox, combobox or search box. */
+    const isEditable = (node) => !!node && (
+      node.isContentEditable
+      || node.tagName === "TEXTAREA" || node.tagName === "SELECT"
+      || (node.tagName === "INPUT" && !NON_TEXT_INPUTS.includes(node.type))
+      || !!(node.closest && node.closest("[role='textbox'], [role='combobox'], [role='searchbox']"))
+    );
+    const isShowing = (node) => (node.checkVisibility ? node.checkVisibility() : node.getClientRects().length > 0);
+    /** A modal is open when a native dialog is, or when the host's own ARIA modal (a div with role dialog and aria-modal, or an alertdialog) is showing. */
+    const modalOpen = () => !!document.querySelector("dialog[open]")
+      || [...document.querySelectorAll("[role='dialog'][aria-modal='true'], [role='alertdialog']")].some(isShowing);
+    /** An IME composition in progress (keyCode 229 covers the browsers that do not set isComposing on keydown). */
+    const composing = (event) => event.isComposing || event.keyCode === 229;
+    const isMac = /mac|iphone|ipad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
+    /** "g d" reads "G then D", "shift+c" reads "Shift C": the hint shown for a command that has `keys`. */
+    const keyHint = (keys) => keys.trim().split(/\s+/).map((step) => step.split("+").map((part) => part[0].toUpperCase() + part.slice(1)).join(" ")).join(" then ");
+    const MODIFIER_KEYS = ["shift", "control", "alt", "meta", "capslock", "altgraph"];
+    const SEQUENCE_MS = 1500;
+
+    /* ---------------------------------------------------------------- Palette */
+
+    class CommandPalette {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-cp-${++instanceCount}`;
+        this.modal = root.tagName === "DIALOG";
+        this.commands = JSON.parse(document.querySelector(root.dataset.commands).textContent);
+        this.label = root.dataset.label || root.getAttribute("aria-label") || "Command palette";
+        this.query = "";
+        this.options = [];
+        this.active = -1;
+        this.shortcuts = root.dataset.shortcuts !== "off";
+        this.pending = [];
+        this.build();
+        this.bind();
+        if (root.dataset.query) { this.input.value = root.dataset.query; this.query = root.dataset.query; }
+        this.render();
+      }
+
+      build() {
+        const panel = make("div", "wt-cp__panel");
+        const field = make("div", "wt-cp__field");
+        field.append(icon("search"));
+        this.input = make("input", "wt-cp__input");
+        this.input.type = "text";
+        this.input.placeholder = "Type a command, a page or a name";
+        this.input.autocomplete = "off";
+        this.input.spellcheck = false;
+        this.input.setAttribute("role", "combobox");
+        this.input.setAttribute("aria-label", this.label);
+        this.input.setAttribute("aria-autocomplete", "list");
+        this.input.setAttribute("aria-expanded", "true");
+        this.input.setAttribute("aria-controls", `${this.uid}-list`);
+        this.input.setAttribute("aria-haspopup", "listbox");
+        field.append(this.input);
+
+        this.list = make("div", "wt-cp__list");
+        this.list.id = `${this.uid}-list`;
+        this.list.setAttribute("role", "listbox");
+        this.list.setAttribute("aria-label", "Results");
+        // A long list scrolls, and a scrolling box is a Tab stop in some browsers. Focus belongs to the field; the options are reached with the arrows.
+        this.list.tabIndex = -1;
+        this.empty = make("p", "wt-cp__empty");
+        this.empty.hidden = true;
+        this.live = make("div", "wt-cp__sr");
+        this.live.setAttribute("role", "status");
+        this.live.setAttribute("aria-live", "polite");
+
+        const foot = make("div", "wt-cp__foot");
+        [["\u2191 \u2193", "move"], ["Enter", "run"], ["Esc", "close"]].forEach(([keys, what]) => {
+          const span = make("span");
+          span.append(make("kbd", "wt-kbd", keys), what);
+          foot.append(span);
+        });
+        if (!this.modal) foot.lastElementChild.hidden = true;
+        panel.append(field, this.list, this.empty, foot, this.live);
+        this.root.replaceChildren(panel);
+      }
+
+      bind() {
+        this.input.addEventListener("input", () => { this.query = this.input.value; this.render(); this.announceSoon(); });
+        this.input.addEventListener("keydown", (event) => this.onKey(event));
+        this.list.addEventListener("pointermove", (event) => {
+          const option = event.target.closest("[role='option']");
+          if (option && option.getAttribute("aria-disabled") !== "true") this.setActive(this.options.indexOf(option), false);
+        });
+        this.list.addEventListener("click", (event) => {
+          const option = event.target.closest("[role='option']");
+          if (option) this.run(option);
+        });
+        // Keep focus in the field when anything in the list is pressed, padding and group labels included.
+        this.list.addEventListener("mousedown", (event) => event.preventDefault());
+        if (this.modal) {
+          this.root.addEventListener("click", (event) => { if (event.target === this.root) this.close(); });
+        }
+      }
+
+      /* ---------- Opening and closing (modal form) ---------- */
+
+      /** It opens clean: the query of the last time is dropped here, not on the dialog's close event, which arrives a task late and would wipe a palette reopened in between. */
+      open() {
+        if (!this.modal || this.root.open) return;
+        this.input.value = "";
+        this.query = "";
+        this.render();
+        this.root.showModal();
+        this.input.focus();
+        this.input.select();
+        this.root.dispatchEvent(new CustomEvent("wt-palette:open", { bubbles: true }));
+      }
+
+      close() {
+        if (this.modal && this.root.open) this.root.close();
+      }
+
+      /* ---------- Page-wide keys (only the palette marked data-global-shortcut listens) ---------- */
+
+      /**
+       * Control or Command K toggles the palette from anywhere. Everything else is a single character key: the slash key, and the `keys`
+       * of a command ("c", "shift+c", or a sequence such as "g d"). Those stand down while someone types, while a modal is open (a native
+       * dialog or the host's own ARIA modal), and when the host has turned them off with setShortcuts(false), because a single-key shortcut
+       * that cannot be switched off breaks WCAG 2.1.4 for people who dictate or use a switch. Control or Command K does not open the
+       * palette on top of another modal either; it still closes the palette when the palette is the open one.
+       */
+      onDocumentKey(event) {
+        if (composing(event)) return;
+        const key = event.key.toLowerCase();
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key === "k") {
+          if (this.root.open) { event.preventDefault(); this.close(); }
+          else if (!modalOpen()) { event.preventDefault(); this.open(); }
+          return;
+        }
+        if (!this.shortcuts || event.ctrlKey || event.metaKey || event.altKey || event.repeat || MODIFIER_KEYS.includes(key)) return;
+        if (isEditable(event.target) || modalOpen()) { this.pending = []; return; }
+        if (key === "/") { event.preventDefault(); this.open(); return; }
+        if (this.shortcut(`${event.shiftKey ? "shift+" : ""}${key}`)) event.preventDefault();
+      }
+
+      /** Feed one key into the commands' shortcuts. True when it was used: it ran a command or started a sequence. */
+      shortcut(token) {
+        const steps = (command) => command.keys.toLowerCase().trim().split(/\s+/);
+        // A key that does not continue a sequence may still start a new one.
+        const attempts = this.pending.length ? [[...this.pending, token], [token]] : [[token]];
+        for (const typed of attempts) {
+          const related = this.commands.filter((c) => c.keys && typed.every((step, i) => steps(c)[i] === step));
+          const done = related.find((c) => steps(c).length === typed.length);
+          clearTimeout(this.pendingTimer);
+          if (done) {
+            this.pending = [];
+            if (!done.disabled) this.execute(done, "shortcut");
+            return true;
+          }
+          if (related.length) {
+            this.pending = typed;
+            this.pendingTimer = setTimeout(() => { this.pending = []; }, SEQUENCE_MS);
+            return true;
+          }
+        }
+        this.pending = [];
+        return false;
+      }
+
+      /** Turn the single-key shortcuts (the slash key and every command's `keys`) on or off. Control or Command K stays. */
+      setShortcuts(on) {
+        this.shortcuts = !!on;
+        this.pending = [];
+      }
+
+      /* ---------- Matching ---------- */
+
+      /** Rank by where the first word of the query lands in the label; every word must be found somewhere. */
+      match(command, words) {
+        if (!words.length) return 0;
+        const label = fold(command.label);
+        // The hint is searchable (an invoice is found by its customer) except on a command that is unavailable, where it is the reason.
+        const haystack = `${label} ${fold(command.keywords || "")} ${command.disabled ? "" : fold(command.hint || "")}`;
+        if (!words.every((w) => haystack.includes(w))) return -1;
+        const first = words[0];
+        if (label.startsWith(first)) return 0;
+        if (label.split(/[\s\-]+/).some((part) => part.startsWith(first))) return 1;
+        if (label.includes(first)) return 2;
+        return 3;
+      }
+
+      results() {
+        const words = fold(this.query).split(/\s+/).filter(Boolean);
+        const groups = [];
+        const add = (name, items) => { if (items.length) groups.push({ name, items }); };
+        if (!words.length) {
+          add("Recent", this.commands.filter((c) => c.recent));
+          ["Pages", "Actions", "Invoices", "Customers"].forEach((name) => add(name, this.commands.filter((c) => c.group === name).slice(0, MAX_PER_GROUP)));
+          return groups;
+        }
+        const names = [...new Set(this.commands.map((c) => c.group))];
+        names.forEach((name) => {
+          const scored = this.commands
+            .map((command, order) => ({ command, order, score: command.group === name ? this.match(command, words) : -1 }))
+            .filter((entry) => entry.score >= 0)
+            .sort((a, b) => a.score - b.score || a.order - b.order)
+            .slice(0, MAX_PER_GROUP);
+          add(name, scored.map((entry) => entry.command));
+        });
+        return groups;
+      }
+
+      /* ---------- Render ---------- */
+
+      render() {
+        const groups = this.results();
+        const total = groups.reduce((sum, g) => sum + g.items.length, 0);
+        const word = fold(this.query).split(/\s+/).filter(Boolean)[0] || "";
+        this.list.replaceChildren();
+        this.options = [];
+        groups.forEach((group, gi) => {
+          const wrap = make("div", "wt-cp__group");
+          wrap.setAttribute("role", "group");
+          const label = make("div", "wt-cp__label", group.name);
+          label.id = `${this.uid}-g${gi}`;
+          wrap.setAttribute("aria-labelledby", label.id);
+          wrap.append(label);
+          group.items.forEach((command) => {
+            const option = make("div", "wt-cp__option");
+            option.id = `${this.uid}-o${this.options.length}`;
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", "false");
+            if (command.disabled) option.setAttribute("aria-disabled", "true");
+            option.dataset.id = command.id;
+            option.append(icon(command.icon), this.name(command.label, word));
+            if (command.hint) option.append(make("span", "wt-cp__hint", command.hint));
+            else if (command.keys) option.append(make("span", "wt-cp__hint wt-cp__hint--keys", keyHint(command.keys)));
+            wrap.append(option);
+            this.options.push(option);
+          });
+          this.list.append(wrap);
+        });
+        const none = total === 0;
+        this.list.hidden = none;
+        this.empty.hidden = !none;
+        this.input.setAttribute("aria-expanded", String(!none));
+        if (none) {
+          this.empty.replaceChildren("No results for ", make("strong", null, `"${this.query.trim()}"`), ". Try a page name, a customer or an invoice number.");
+        }
+        this.total = total;
+        this.active = -1;
+        this.input.removeAttribute("aria-activedescendant");
+        this.setActive(this.next(-1, 1), false);
+      }
+
+      /** The label with the first matched run bold and underlined, so the match is not a colour. */
+      name(label, word) {
+        const span = make("span", "wt-cp__name");
+        const at = word ? fold(label).indexOf(word) : -1;
+        if (at < 0) { span.textContent = label; return span; }
+        span.append(label.slice(0, at), make("b", null, label.slice(at, at + word.length)), label.slice(at + word.length));
+        return span;
+      }
+
+      announceSoon() {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => {
+          this.live.textContent = "";
+          this.live.textContent = this.total === 0 ? "No results." : `${this.total} result${this.total === 1 ? "" : "s"}.`;
+        }, 200);
+      }
+
+      /* ---------- Keyboard (combobox with a listbox popup) ---------- */
+
+      usable(i) { return this.options[i] && this.options[i].getAttribute("aria-disabled") !== "true"; }
+
+      /** The next enabled option from `from` in `dir`, wrapping. -1 when there is none. */
+      next(from, dir) {
+        const n = this.options.length;
+        for (let step = 1; step <= n; step++) {
+          const i = (((from + dir * step) % n) + n) % n;
+          if (this.usable(i)) return i;
+        }
+        return -1;
+      }
+
+      setActive(index, scroll = true) {
+        if (this.options[this.active]) this.options[this.active].setAttribute("aria-selected", "false");
+        this.active = index;
+        const option = this.options[index];
+        if (!option) { this.input.removeAttribute("aria-activedescendant"); return; }
+        option.setAttribute("aria-selected", "true");
+        this.input.setAttribute("aria-activedescendant", option.id);
+        if (scroll) option.scrollIntoView({ block: "nearest" });
+      }
+
+      onKey(event) {
+        if (composing(event)) return;
+        const key = event.key;
+        if (key === "ArrowDown") { event.preventDefault(); this.setActive(this.next(this.active, 1)); }
+        else if (key === "ArrowUp") { event.preventDefault(); this.setActive(this.next(this.active, -1)); }
+        else if (key === "PageDown") { event.preventDefault(); this.setActive(this.step(5)); }
+        else if (key === "PageUp") { event.preventDefault(); this.setActive(this.step(-5)); }
+        else if (key === "Enter") { if (this.options[this.active]) { event.preventDefault(); this.run(this.options[this.active]); } }
+        else if (key === "Escape" && !this.modal) { if (this.input.value) { event.preventDefault(); this.input.value = ""; this.query = ""; this.render(); } }
+      }
+
+      /** Move several options at once, stopping at the ends (no wrapping on a page jump). */
+      step(delta) {
+        let i = this.active;
+        const dir = Math.sign(delta);
+        for (let n = 0; n < Math.abs(delta); n++) {
+          let j = i + dir;
+          while (this.options[j] && !this.usable(j)) j += dir;
+          if (!this.options[j]) break;
+          i = j;
+        }
+        return i;
+      }
+
+      /* ---------- Running a command ---------- */
+
+      run(option) {
+        if (option.getAttribute("aria-disabled") === "true") return;
+        this.execute(this.commands.find((c) => c.id === option.dataset.id), "palette");
+      }
+
+      /** Close, tell the host (the event is cancelable), and follow the command's href unless the host handled it. `via` is "palette" or "shortcut". */
+      execute(command, via) {
+        this.close();
+        const detail = { id: command.id, label: command.label, group: command.group, href: command.href || null, via };
+        const proceed = this.root.dispatchEvent(new CustomEvent("wt-palette:run", { bubbles: true, cancelable: true, detail }));
+        if (proceed && command.href) window.location.assign(command.href);
+      }
+
+      /** Change a command after the palette started: a label, an icon, a hint, `disabled`. This is how a toggle swaps "Switch to dark theme" for "Switch to light theme". */
+      updateCommand(id, patch) {
+        const command = this.commands.find((c) => c.id === id);
+        if (!command) return;
+        const keep = this.options[this.active] && this.options[this.active].dataset.id;
+        Object.assign(command, patch);
+        this.render();
+        const at = this.options.findIndex((option, i) => option.dataset.id === keep && this.usable(i));
+        if (at >= 0) this.setActive(at, false);
+      }
+    }
+
+    /* ---------------------------------------------------------------- Topbar */
+
+    class Topbar {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-tb-${++instanceCount}`;
+        this.menuButton = root.querySelector("[data-menu-button]");
+        this.nav = root.querySelector("[data-nav]");
+        this.trigger = root.querySelector("[data-palette-trigger]");
+        this.nav.id = `${this.uid}-nav`;
+        this.menuButton.setAttribute("aria-controls", this.nav.id);
+        root.querySelectorAll("[data-shortcut-hint]").forEach((hint) => { hint.textContent = isMac ? "⌘ K" : "Ctrl K"; });
+        this.bind();
+        new ResizeObserver(() => this.sync()).observe(root);
+        this.sync();
+      }
+
+      /** At narrow widths the links live behind the Menu button; at wide widths they are always there. */
+      narrow() { return getComputedStyle(this.menuButton).display !== "none"; }
+
+      sync() {
+        if (!this.narrow()) { this.nav.hidden = false; this.menuButton.setAttribute("aria-expanded", "false"); }
+        else if (this.menuButton.getAttribute("aria-expanded") !== "true") this.nav.hidden = true;
+      }
+
+      setMenu(open, returnFocus) {
+        this.menuButton.setAttribute("aria-expanded", String(open));
+        this.nav.hidden = !open;
+        if (!open && returnFocus) this.menuButton.focus();
+      }
+
+      bind() {
+        this.menuButton.addEventListener("click", () => this.setMenu(this.menuButton.getAttribute("aria-expanded") !== "true", false));
+        this.root.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && this.narrow() && this.menuButton.getAttribute("aria-expanded") === "true") { event.preventDefault(); this.setMenu(false, true); }
+        });
+        document.addEventListener("pointerdown", (event) => {
+          if (this.narrow() && this.menuButton.getAttribute("aria-expanded") === "true" && !this.root.contains(event.target)) this.setMenu(false, false);
+        });
+        if (this.trigger) {
+          const palette = document.querySelector(this.trigger.dataset.paletteTrigger);
+          this.trigger.addEventListener("click", () => palette.wtPalette.open());
+        }
+      }
+    }
+
+    document.querySelectorAll("[data-wt-palette]").forEach((root) => { root.wtPalette = new CommandPalette(root); });
+    document.querySelectorAll("[data-wt-topbar]").forEach((root) => { root.wtTopbar = new Topbar(root); });
+
+    // One palette owns the keys for the page.
+    const owner = document.querySelector("[data-wt-palette][data-global-shortcut]");
+    if (owner) document.addEventListener("keydown", (event) => owner.wtPalette.onDocumentKey(event));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    // The theme command offers the other theme, so the palette never offers the one that is on.
+    const THEME_COMMAND = {
+      light: { label: "Switch to dark theme", icon: "moon", keywords: "appearance night" },
+      dark: { label: "Switch to light theme", icon: "sun", keywords: "appearance day" },
+    };
+    const sync = () => {
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+      document.querySelectorAll("[data-wt-palette]").forEach((el) => el.wtPalette.updateCommand("theme", THEME_COMMAND[root.dataset.theme] || THEME_COMMAND.light));
+    };
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    // The host's switch for single-key shortcuts (WCAG 2.1.4): the component only listens to what it is told.
+    const shortcutsToggle = document.getElementById("shortcuts-toggle");
+    shortcutsToggle.addEventListener("change", () => document.getElementById("main-palette").wtPalette.setShortcuts(shortcutsToggle.checked));
+
+    // What a host does with a command: here it only says which one ran, and keeps the page where it is.
+    const ran = document.getElementById("ran");
+    document.addEventListener("wt-palette:run", (event) => {
+      event.preventDefault();
+      const { label, group, href, via } = event.detail;
+      ran.textContent = `Last command: ${label} (${group}${href ? `, goes to ${href}` : ""}${via === "shortcut" ? ", by shortcut" : ""})`;
+      if (event.detail.id === "theme") root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest(".wt-tb a")) event.preventDefault();
+    });
+  })();
+</script>
+</body>
+</html>

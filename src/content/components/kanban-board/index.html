@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanban board · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--wt-space) * 4); margin-bottom: calc(var(--wt-space) * 6); }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button { min-height: 30px; padding: 0 calc(var(--wt-space) * 3); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-muted); font: inherit; cursor: pointer; }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-tools { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 6); margin: calc(var(--wt-space) * 3) 0; color: var(--wt-muted); }
+  .spec-tools label { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 32px; color: var(--wt-text); }
+  .spec-tools input { width: 16px; height: 16px; margin: 0; accent-color: var(--wt-accent); }
+  .spec-tools input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-opened { min-height: 20px; margin: 0; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-kb {
+    --wt-kb-col: 240px;
+    min-width: 0;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-kb *, .wt-kb *::before, .wt-kb *::after { box-sizing: border-box; }
+  .wt-kb :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-kb [hidden] { display: none !important; }
+  .wt-kb__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .wt-kb__icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .wt-kb__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 6); margin-bottom: calc(var(--wt-space) * 3); }
+  .wt-kb__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-kb__sub { margin: 0; color: var(--wt-muted); }
+  .wt-kb__hint { max-width: 56ch; margin: 0; color: var(--wt-muted); font-size: 13px; line-height: 18px; }
+  .wt-kb__hint kbd { padding: 0 4px; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius-sm); background: var(--wt-bg); color: var(--wt-text); font: 12px/16px var(--wt-font-mono); }
+  .wt-kb__flash { display: flex; align-items: flex-start; gap: calc(var(--wt-space) * 2); margin: 0 0 calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); border: 1px solid var(--wt-danger); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-danger); font-weight: 500; }
+  .wt-kb__flash span { flex: 1; }
+  .wt-kb__flash button { min-height: 28px; padding: 0 calc(var(--wt-space) * 2); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-text); font: inherit; text-decoration: underline; cursor: pointer; }
+  .wt-kb__note { margin: 0 0 calc(var(--wt-space) * 3); color: var(--wt-muted); }
+
+  /* The board scrolls sideways inside its own named region, so the page never does. */
+  .wt-kb__scroll { overflow-x: auto; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-surface); }
+  .wt-kb__scroll:focus-visible { outline-offset: 0; }
+  .wt-kb__grid { min-width: calc(var(--wt-kb-cols, 4) * var(--wt-kb-col)); }
+  .wt-kb__heads, .wt-kb__cells { display: grid; grid-template-columns: repeat(var(--wt-kb-cols, 4), minmax(var(--wt-kb-col), 1fr)); }
+  .wt-kb__colhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--wt-space) * 2); min-width: 0; margin: 0; padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 2); border-left: 1px solid var(--wt-border); font-size: 14px; font-weight: 600; }
+  .wt-kb__colhead:first-child, .wt-kb__cell:first-child { border-left: 0; }
+  .wt-kb__count { color: var(--wt-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .wt-kb__wip { display: inline-flex; align-items: center; gap: var(--wt-space); color: var(--wt-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .wt-kb__wip[data-state="at"] { color: var(--wt-warning); font-weight: 600; }
+  .wt-kb__wip[data-state="over"] { color: var(--wt-danger); font-weight: 700; }
+  .wt-kb__wip .wt-kb__icon { width: 14px; height: 14px; }
+
+  .wt-kb__lane { border-top: 1px solid var(--wt-border); }
+  .wt-kb__lanehead { margin: 0; background: var(--wt-surface-2); font: inherit; }
+  .wt-kb__lanebtn { position: sticky; left: 0; display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 36px; padding: 0 calc(var(--wt-space) * 3); border: 0; background: transparent; color: var(--wt-text); font: inherit; font-weight: 600; cursor: pointer; }
+  .wt-kb__lanebtn .wt-kb__icon { transition: transform var(--wt-duration); }
+  .wt-kb__lanebtn[aria-expanded="false"] .wt-kb__icon { transform: rotate(-90deg); }
+  .wt-kb__lanebtn .wt-kb__count { font-size: 13px; }
+
+  .wt-kb__cell { position: relative; display: flex; flex-direction: column; gap: calc(var(--wt-space) * 2); min-width: 0; min-height: 72px; padding: calc(var(--wt-space) * 2); border-left: 1px solid var(--wt-border); }
+  .wt-kb__cell[data-target] { background: var(--wt-surface-2); }
+  .wt-kb__cell[data-refused] { outline: 2px dashed var(--wt-danger); outline-offset: -4px; }
+  .wt-kb__list { display: flex; flex-direction: column; gap: calc(var(--wt-space) * 2); margin: 0; padding: 0; list-style: none; }
+  .wt-kb__list:empty { display: none; }
+  .wt-kb__empty { margin: 0; padding: calc(var(--wt-space) * 3); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); color: var(--wt-muted); font-size: 12px; text-align: center; }
+  .wt-kb__refuse { margin: 0; color: var(--wt-danger); font-size: 12px; font-weight: 700; text-align: center; }
+
+  .wt-kb__card { position: relative; display: flex; flex-direction: column; gap: calc(var(--wt-space) * 1.5); padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-bg); cursor: grab; list-style: none; }
+  .wt-kb__card:hover { border-color: var(--wt-border-strong); }
+  .wt-kb__card[data-held] { border-color: var(--wt-accent); box-shadow: inset 0 0 0 1px var(--wt-accent); }
+  .wt-kb__card[data-held][data-pointer] { background: var(--wt-surface-2); }
+  .wt-kb__card[data-saving]::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; border-radius: 0 0 var(--wt-radius) var(--wt-radius); background: var(--wt-text); animation: wt-kb-save 900ms ease-in-out infinite alternate; }
+  @keyframes wt-kb-save { from { opacity: 0.2; } to { opacity: 1; } }
+  .wt-kb__card[data-failed] { border-color: var(--wt-danger); }
+  .wt-kb__ghost { position: fixed; z-index: 60; margin: 0; border-color: var(--wt-accent); box-shadow: 0 2px 6px color-mix(in srgb, var(--wt-text) 16%, transparent); pointer-events: none; cursor: grabbing; }
+  .wt-kb__slot { min-height: 56px; margin: 0; border: 2px dashed var(--wt-muted); border-radius: var(--wt-radius); background: var(--wt-bg); list-style: none; }
+  .wt-kb[data-dragging] { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+  .wt-kb[data-dragging] .wt-kb__card { cursor: grabbing; }
+
+  .wt-kb__top { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 2); }
+  .wt-kb__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wt-space) calc(var(--wt-space) * 2); min-width: 0; }
+  .wt-kb__id { color: var(--wt-muted); font: 12px/16px var(--wt-font-mono); }
+  .wt-kb__chip { padding: 0 calc(var(--wt-space) * 1.5); border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); color: var(--wt-text); font-size: 12px; line-height: 18px; }
+  .wt-kb__chip[data-high] { font-weight: 700; }
+  .wt-kb__tools { display: flex; flex: none; align-items: center; margin: -4px -6px -4px 0; }
+  .wt-kb__grip, .wt-kb__move { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-muted); }
+  .wt-kb__grip { touch-action: none; cursor: grab; }
+  .wt-kb__move { cursor: pointer; }
+  .wt-kb__move:hover, .wt-kb__move[aria-expanded="true"] { background: var(--wt-surface-2); color: var(--wt-text); }
+  .wt-kb__name { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .wt-kb__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--wt-space) calc(var(--wt-space) * 3); color: var(--wt-muted); font-size: 12px; line-height: 16px; }
+  .wt-kb__who { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 1.5); min-width: 0; }
+  .wt-kb__avatar { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; border: 1px solid var(--wt-border); border-radius: 50%; background: var(--wt-surface-2); color: var(--wt-text); font-size: 10px; font-weight: 700; letter-spacing: 0.02em; }
+  .wt-kb__due[data-overdue] { color: var(--wt-danger); font-weight: 700; }
+
+  .wt-kb__menu { position: fixed; z-index: 70; min-width: 12rem; margin: 0; padding: var(--wt-space); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); box-shadow: 0 2px 6px color-mix(in srgb, var(--wt-text) 16%, transparent); list-style: none; }
+  .wt-kb__menu li { margin: 0; }
+  .wt-kb__menu button { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 0 calc(var(--wt-space) * 3); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-text); font: inherit; text-align: left; cursor: pointer; }
+  .wt-kb__menu button:hover { background: var(--wt-surface-2); }
+  .wt-kb__menu button[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; }
+  .wt-kb__menu button:focus-visible { outline-offset: -2px; }
+
+  .wt-kb__message { display: grid; place-content: center; min-height: 220px; padding: calc(var(--wt-space) * 6); border: 1px dashed var(--wt-border-strong); border-radius: var(--wt-radius); text-align: center; }
+  .wt-kb__message strong { display: block; color: var(--wt-danger); font-size: 16px; line-height: 24px; }
+  .wt-kb__message p { max-width: 44ch; margin: var(--wt-space) auto calc(var(--wt-space) * 3); color: var(--wt-muted); }
+  .wt-kb__btn { min-height: 36px; padding: 0 calc(var(--wt-space) * 3); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; font-weight: 500; cursor: pointer; }
+  .wt-kb__btn:hover { background: var(--wt-surface-2); }
+  .wt-kb__skel { display: block; height: 76px; border-radius: var(--wt-radius); background: var(--wt-surface-2); animation: wt-kb-pulse 1.4s ease-in-out infinite; }
+  @keyframes wt-kb-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-kb__skel, .wt-kb__card[data-saving]::after { animation: none; }
+  }
+
+  /* Narrow boards and touch: bigger targets; the columns keep their width and the region scrolls.
+     The script sets data-narrow under 640px; a container query is avoided on purpose, because a
+     container would become the containing block of the fixed-position drag ghost and Move menu. */
+  .wt-kb[data-narrow] .wt-kb__grip, .wt-kb[data-narrow] .wt-kb__move { width: 44px; height: 44px; }
+  .wt-kb[data-narrow] .wt-kb__tools { margin: -10px -12px -10px 0; }
+  .wt-kb[data-narrow] .wt-kb__lanebtn, .wt-kb[data-narrow] .wt-kb__menu button { min-height: 44px; }
+  .wt-kb[data-narrow] .wt-kb__flash button, .wt-kb[data-narrow] .wt-kb__btn { min-height: 44px; }
+  @media (pointer: coarse) {
+    .wt-kb__grip, .wt-kb__move { width: 44px; height: 44px; }
+    .wt-kb__tools { margin: -10px -12px -10px 0; }
+    .wt-kb__lanebtn, .wt-kb__menu button { min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .wt-kb .wt-kb__card[data-held] { outline: 2px solid Highlight; }
+    .wt-kb .wt-kb__slot { border-color: CanvasText; }
+    .wt-kb .wt-kb__avatar { border-color: CanvasText; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Kanban board</h1>
+      <p>Columns with work-in-progress limits, swimlanes that fold away, and cards you move by pointer, by keyboard or from a menu. Every route announces where the card went; a save that fails puts the card back.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- component: start -->
+    <section class="wt-kb" id="board-main" data-wt-kanban data-board="#wt-kb-main" data-today="2026-12-05">
+      <header class="wt-kb__head">
+        <div><h3 class="wt-kb__title" data-title></h3><p class="wt-kb__sub" data-sub></p></div>
+        <p class="wt-kb__hint" data-hint>Focus a card and press <kbd>Space</kbd> to pick it up, the arrow keys to move it, <kbd>Space</kbd> to drop, <kbd>Esc</kbd> to cancel. Or drag it, or use its Move button.</p>
+      </header>
+      <div data-flash></div>
+      <div class="wt-kb__scroll" data-scroll><div class="wt-kb__grid" data-grid></div></div>
+      <div class="wt-kb__sr" role="status" aria-live="polite" data-live></div>
+    </section>
+    <!-- component: end -->
+
+    <div class="spec-tools">
+      <label><input type="checkbox" id="fail-next"> Make the next save fail (specimen only)</label>
+      <p class="spec-opened" id="opened" role="status"></p>
+    </div>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each board below is the same component with different data or state. Move a card in any of them.</p>
+
+      <section class="spec-state" aria-labelledby="st-wip">
+        <h3 id="st-wip">At and over the work-in-progress limit</h3>
+        <p>A limit is a count in the column header with words: "at limit" in the warning colour, "over limit" in the danger colour with an icon. Here In progress is over (4 of 3) and In review is at its limit (2 of 2). This board has no swimlanes.</p>
+        <div data-clone data-board="#wt-kb-over" data-heading="Support queue (limits)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-hard">
+        <h3 id="st-hard">Hard limit</h3>
+        <p>With <code>data-wip="hard"</code> a full column refuses a card from elsewhere: the target shows "Full", Space and drop say so, and the card stays where it was. In progress is full (3 of 3); try dropping HS-211 on it.</p>
+        <div data-clone data-board="#wt-kb-hard" data-wip="hard" data-heading="Support queue (hard limit)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-collapsed">
+        <h3 id="st-collapsed">Folded swimlanes</h3>
+        <p>Lane headers are disclosure buttons. A folded lane keeps its count, drops out of keyboard targets, and its cards still count toward the column limits.</p>
+        <div data-clone data-board="#wt-kb-main" data-collapsed="fulfilment,payments" data-heading="Sprint board (folded lanes)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading</h3>
+        <p>Column names are known, cards are not: skeletons the size of cards, the region is busy, nothing can be picked up.</p>
+        <div data-clone data-board="#wt-kb-over" data-state="loading" data-heading="Support queue (loading)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Error</h3>
+        <p>An alert says what failed and offers Try again, which raises <code>wt-kanban:retry</code> for the host.</p>
+        <div data-clone data-board="#wt-kb-over" data-state="error" data-heading="Support queue (error)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty</h3>
+        <p>The columns stay, so the board still shows its shape; a line above says why it is blank.</p>
+        <div data-clone data-board="#wt-kb-empty" data-heading="Returns desk (empty)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow, 340px</h3>
+        <p>The columns keep their width, so the board scrolls inside its own region (a named, focusable scroll area). Dragging near an edge scrolls it. Targets are 44px.</p>
+        <div class="spec-narrow"><div data-clone data-board="#wt-kb-over" data-heading="Support queue (narrow)"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="wt-kb-main">
+  { "title": "Sprint 24", "subtitle": "Harbour Street shop, 30 Nov to 11 Dec",
+    "columns": [
+      { "id": "backlog", "name": "Backlog" },
+      { "id": "progress", "name": "In progress", "limit": 5 },
+      { "id": "review", "name": "In review", "limit": 2 },
+      { "id": "done", "name": "Done" } ],
+    "lanes": [ { "id": "checkout", "name": "Checkout" }, { "id": "fulfilment", "name": "Fulfilment" }, { "id": "payments", "name": "Payments" } ],
+    "cards": [
+      { "id": "HS-131", "title": "Wallet pay button flickers on slow connections", "lane": "checkout", "col": "backlog", "assignee": "Teodor Lindqvist", "priority": "normal", "label": "Bug" },
+      { "id": "HS-138", "title": "Show the delivery estimate before payment", "lane": "checkout", "col": "backlog", "assignee": "Priya Raman", "priority": "normal", "due": "2026-12-14", "label": "Feature" },
+      { "id": "HS-142", "title": "Fix coupon rounding on mixed carts", "lane": "checkout", "col": "progress", "assignee": "Mara Okafor", "priority": "high", "due": "2026-12-08", "label": "Bug" },
+      { "id": "HS-144", "title": "Save card for next order checkbox", "lane": "checkout", "col": "progress", "assignee": "Priya Raman", "priority": "normal", "due": "2026-12-10", "label": "Feature" },
+      { "id": "HS-139", "title": "Guest checkout asks for the phone number twice", "lane": "checkout", "col": "review", "assignee": "Teodor Lindqvist", "priority": "normal", "due": "2026-12-04", "label": "Bug" },
+      { "id": "HS-127", "title": "Promo banner text overflows at 320px", "lane": "checkout", "col": "done", "assignee": "Jonas Weber", "priority": "low", "label": "Bug" },
+      { "id": "HS-133", "title": "Label printer retries after a paper jam", "lane": "fulfilment", "col": "backlog", "assignee": "Ines Duarte", "priority": "low", "label": "Chore" },
+      { "id": "HS-136", "title": "Courier cut-off time per postcode", "lane": "fulfilment", "col": "progress", "assignee": "Jonas Weber", "priority": "high", "due": "2026-12-07", "label": "Feature" },
+      { "id": "HS-140", "title": "Stock count is off after returns", "lane": "fulfilment", "col": "review", "assignee": "Mara Okafor", "priority": "high", "due": "2026-12-09", "label": "Bug" },
+      { "id": "HS-141", "title": "Packing slip prints the wrong gift message", "lane": "fulfilment", "col": "done", "assignee": "Ines Duarte", "priority": "normal", "label": "Bug" },
+      { "id": "HS-129", "title": "Bulk reprint of dispatch notes", "lane": "fulfilment", "col": "done", "assignee": "Ines Duarte", "priority": "normal", "label": "Feature" },
+      { "id": "HS-125", "title": "Courier tracking link returns a 404", "lane": "fulfilment", "col": "done", "assignee": "Jonas Weber", "priority": "high", "label": "Bug" },
+      { "id": "HS-134", "title": "Refund notice: back to the original card in 5 days", "lane": "payments", "col": "backlog", "assignee": "Priya Raman", "priority": "low", "label": "Copy" },
+      { "id": "HS-143", "title": "3-D Secure fallback for older browsers", "lane": "payments", "col": "progress", "assignee": "Teodor Lindqvist", "priority": "high", "due": "2026-12-11", "label": "Feature" },
+      { "id": "HS-137", "title": "Reconcile the payouts CSV with the ledger", "lane": "payments", "col": "done", "assignee": "Mara Okafor", "priority": "normal", "label": "Chore" } ] }
+</script>
+<script type="application/json" id="wt-kb-over">
+  { "title": "Support queue", "subtitle": "Harbour Street shop, this week",
+    "columns": [
+      { "id": "backlog", "name": "Backlog" },
+      { "id": "progress", "name": "In progress", "limit": 3 },
+      { "id": "review", "name": "In review", "limit": 2 },
+      { "id": "done", "name": "Done" } ],
+    "lanes": [],
+    "cards": [
+      { "id": "HS-205", "title": "Gift card balance check page", "col": "backlog", "assignee": "Priya Raman", "priority": "low", "label": "Feature" },
+      { "id": "HS-207", "title": "Newsletter sign-up fails on older phones", "col": "backlog", "assignee": "Teodor Lindqvist", "priority": "normal", "label": "Bug" },
+      { "id": "HS-201", "title": "Order confirmation email lands in spam", "col": "progress", "assignee": "Mara Okafor", "priority": "high", "due": "2026-12-07", "label": "Bug" },
+      { "id": "HS-202", "title": "Add a size guide to boot listings", "col": "progress", "assignee": "Ines Duarte", "priority": "normal", "label": "Copy" },
+      { "id": "HS-203", "title": "Wishlist count stays at zero", "col": "progress", "assignee": "Jonas Weber", "priority": "normal", "label": "Bug" },
+      { "id": "HS-204", "title": "Search ignores accents", "col": "progress", "assignee": "Priya Raman", "priority": "normal", "due": "2026-12-04", "label": "Bug" },
+      { "id": "HS-198", "title": "Delivery map pins are offset", "col": "review", "assignee": "Teodor Lindqvist", "priority": "normal", "label": "Bug" },
+      { "id": "HS-199", "title": "Invoice PDF cuts off long addresses", "col": "review", "assignee": "Mara Okafor", "priority": "normal", "label": "Bug" },
+      { "id": "HS-190", "title": "Remove the old sale banner", "col": "done", "assignee": "Ines Duarte", "priority": "low", "label": "Chore" } ] }
+</script>
+<script type="application/json" id="wt-kb-hard">
+  { "title": "Support queue", "subtitle": "Hard limits: a full column refuses new cards",
+    "columns": [
+      { "id": "backlog", "name": "Backlog" },
+      { "id": "progress", "name": "In progress", "limit": 3 },
+      { "id": "review", "name": "In review", "limit": 2 },
+      { "id": "done", "name": "Done" } ],
+    "lanes": [],
+    "cards": [
+      { "id": "HS-211", "title": "Refund button greyed out for partial returns", "col": "backlog", "assignee": "Priya Raman", "priority": "high", "label": "Bug" },
+      { "id": "HS-212", "title": "Translate the returns policy", "col": "backlog", "assignee": "Ines Duarte", "priority": "low", "label": "Copy" },
+      { "id": "HS-208", "title": "Fix the postcode lookup timeout", "col": "progress", "assignee": "Jonas Weber", "priority": "high", "label": "Bug" },
+      { "id": "HS-209", "title": "Add order notes to the dispatch list", "col": "progress", "assignee": "Mara Okafor", "priority": "normal", "label": "Feature" },
+      { "id": "HS-210", "title": "Stop the cart drawer jumping on mobile", "col": "progress", "assignee": "Teodor Lindqvist", "priority": "normal", "label": "Bug" },
+      { "id": "HS-206", "title": "Update the shipping rates table", "col": "review", "assignee": "Ines Duarte", "priority": "normal", "label": "Chore" },
+      { "id": "HS-195", "title": "Rotate the payment gateway keys", "col": "done", "assignee": "Mara Okafor", "priority": "normal", "label": "Chore" } ] }
+</script>
+<script type="application/json" id="wt-kb-empty">
+  { "title": "Returns desk", "subtitle": "Nothing is open",
+    "columns": [ { "id": "new", "name": "New" }, { "id": "inspect", "name": "Inspecting", "limit": 4 }, { "id": "refund", "name": "Refund due" }, { "id": "closed", "name": "Closed" } ],
+    "lanes": [], "cards": [] }
+</script>
+
+<script>
+  // Specimen only: build each state from the live board, before the component initialises.
+  (() => {
+    let n = 0;
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      n += 1;
+      const copy = document.getElementById("board-main").cloneNode(true);
+      const d = slot.dataset;
+      copy.removeAttribute("id");
+      copy.dataset.board = d.board;
+      copy.setAttribute("aria-label", d.heading);
+      if (d.state) copy.dataset.state = d.state;
+      if (d.wip) copy.dataset.wip = d.wip;
+      if (d.collapsed) copy.dataset.collapsed = d.collapsed;
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    /* Icons: Tabler Icons, MIT licence, https://tabler.io/icons (24px grid, stroke 2). */
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const DOT = (x, y) => `M${x} ${y}m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0`;
+    const ICONS = {
+      grip: [DOT(9, 5), DOT(9, 12), DOT(9, 19), DOT(15, 5), DOT(15, 12), DOT(15, 19)],
+      move: ["M18 9l3 3l-3 3", "M15 12h6", "M6 9l-3 3l3 3", "M3 12h6", "M9 18l3 3l3 -3", "M12 15v6", "M15 6l-3 -3l-3 3", "M12 3v6"],
+      chevron: ["M6 9l6 6l6 -6"],
+      alert: ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"],
+    };
+    const DRAG_START_PX = 4;
+    const EDGE_PX = 56;
+    const EDGE_MAX_SPEED = 20;
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (name) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("class", "wt-kb__icon");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      ICONS[name].forEach((d) => { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); svg.append(p); });
+      return svg;
+    };
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    /** The browser's local date as "2026-12-05", used only when the host sets no data-today. */
+    const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+    const initials = (name) => name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+    /** "Tue 8 Dec" from an ISO date, in UTC so a time zone or daylight saving never moves the day. */
+    const dayText = (iso) => { const d = new Date(`${iso}T00:00:00Z`); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+
+    class Board {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-kb-${++instanceCount}`;
+        const q = (selector) => root.querySelector(selector);
+        this.titleEl = q("[data-title]");
+        this.subEl = q("[data-sub]");
+        this.scroll = q("[data-scroll]");
+        this.grid = q("[data-grid]");
+        this.live = q("[data-live]");
+        this.flashBox = q("[data-flash]");
+        this.today = root.dataset.today || localToday();
+        this.hard = root.dataset.wip === "hard";
+        this.collapsed = new Set((root.dataset.collapsed || "").split(",").filter(Boolean));
+        this.state = root.dataset.state === "loading" || root.dataset.state === "error" ? root.dataset.state : "ready";
+        this.data = this.read(root.dataset.board);
+        this.drag = null;
+        this.pending = null;
+        this.menu = null;
+        this.suppressClick = false;
+
+        this.titleEl.id = `${this.uid}-title`;
+        if (!root.hasAttribute("aria-label")) root.setAttribute("aria-labelledby", this.titleEl.id);
+        this.help = make("span", "wt-kb__sr", "Space picks this card up. Enter opens it.");
+        this.help.id = `${this.uid}-help`;
+        root.append(this.help);
+
+        this.scroll.addEventListener("keydown", (event) => this.onKeyDown(event));
+        this.scroll.addEventListener("focusin", (event) => this.onFocusIn(event));
+        this.scroll.addEventListener("focusout", (event) => this.onFocusOut(event));
+        this.scroll.addEventListener("click", (event) => this.onClick(event));
+        this.scroll.addEventListener("pointerdown", (event) => this.onPointerDown(event));
+        this.scroll.addEventListener("pointermove", (event) => this.onPointerMove(event));
+        this.scroll.addEventListener("pointerup", (event) => this.onPointerUp(event));
+        this.scroll.addEventListener("pointercancel", () => this.cancelDrag("Move cancelled."));
+        this.scroll.addEventListener("lostpointercapture", () => { if (this.drag && this.drag.mode === "pointer") this.cancelDrag("Move cancelled."); });
+        document.addEventListener("pointerdown", (event) => { if (this.menu && !this.menu.el.contains(event.target) && event.target !== this.menu.button) this.closeMenu(); });
+        const watch = new ResizeObserver(() => { this.root.toggleAttribute("data-narrow", this.root.clientWidth < 640); this.syncScroll(); });
+        watch.observe(this.root);
+        watch.observe(this.scroll);
+        this.render();
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtKanban = {
+          setData: (data) => { this.data = this.normalise(data); this.state = "ready"; this.render(); },
+          setState: (state) => { this.state = state === "loading" || state === "error" ? state : "ready"; this.render(); },
+          moveCard: (id, to) => { const card = this.cardById(id); if (card) this.place(card, to); },
+          getData: () => this.serialise(),
+          focusCard: (id) => { const card = this.cardById(id); if (card) this.focusCard(card); },
+        };
+      }
+
+      read(selector) {
+        const node = selector ? document.querySelector(selector) : null;
+        try { return this.normalise(JSON.parse(node ? node.textContent : "{}")); } catch (error) { console.error("wt-kanban: data is not valid JSON", error); return this.normalise({}); }
+      }
+
+      normalise(data) { return { title: "Board", subtitle: "", columns: [], lanes: [], cards: [], ...data }; }
+
+      get hasLanes() { return this.data.lanes.length > 0; }
+      get lanes() { return this.hasLanes ? this.data.lanes : [{ id: "_", name: "" }]; }
+      colName(id) { const c = this.data.columns.find((x) => x.id === id); return c ? c.name : id; }
+      laneName(id) { const l = this.data.lanes.find((x) => x.id === id); return l ? l.name : ""; }
+      colLimit(id) { const c = this.data.columns.find((x) => x.id === id); return c && c.limit ? c.limit : 0; }
+
+      /* ----- building the board ----- */
+
+      render() {
+        this.closeMenu();
+        if (this.drag) this.endDrag();
+        const d = this.data;
+        this.titleEl.textContent = d.title;
+        this.subEl.textContent = d.subtitle || "";
+        this.subEl.hidden = !d.subtitle;
+        this.root.setAttribute("aria-busy", String(this.state === "loading"));
+        this.root.style.setProperty("--wt-kb-cols", String(d.columns.length || 1));
+        this.clearFlash();
+        this.grid.replaceChildren();
+        this.scroll.hidden = false;
+        if (this.state === "error") { this.renderError(); this.syncScroll(); return; }
+        const heads = make("div", "wt-kb__heads");
+        d.columns.forEach((c) => {
+          const head = make("h3", "wt-kb__colhead");
+          head.dataset.col = c.id;
+          head.append(make("span", "wt-kb__colname", c.name), make("span", "wt-kb__count"), make("span", "wt-kb__wip"));
+          heads.append(head);
+        });
+        this.grid.append(heads);
+        if (this.state === "loading") { this.renderSkeleton(); this.refresh(); this.syncScroll(); return; }
+        this.lanes.forEach((lane) => this.grid.append(this.buildLane(lane)));
+        d.cards.forEach((c) => { const cell = this.cellFor(c.lane || "_", c.col); if (cell) cell.querySelector(".wt-kb__list").append(this.buildCard(c)); });
+        if (!d.cards.length) this.flashBox.replaceChildren(make("p", "wt-kb__note", "Nothing is on the board yet. Cards you add appear in the first column."));
+        this.refresh();
+        const first = [...this.root.querySelectorAll(".wt-kb__card")].find((c) => !c.closest("[hidden]"));
+        if (first) this.setRoving(first);
+        this.syncScroll();
+      }
+
+      renderError() {
+        const box = make("div", "wt-kb__message");
+        box.setAttribute("role", "alert");
+        const button = make("button", "wt-kb__btn", "Try again");
+        button.type = "button";
+        button.addEventListener("click", () => this.root.dispatchEvent(new CustomEvent("wt-kanban:retry", { bubbles: true })));
+        box.append(make("strong", "", `${this.data.title} could not be loaded`), make("p", "", "The cards did not arrive, so nothing here can be moved. Nothing was changed."), button);
+        this.grid.replaceChildren(box);
+      }
+
+      renderSkeleton() {
+        const row = make("div", "wt-kb__cells");
+        this.data.columns.forEach((c, i) => {
+          const cell = make("div", "wt-kb__cell");
+          cell.setAttribute("aria-hidden", "true");
+          for (let k = 0; k < (i === 0 ? 3 : i === 3 ? 2 : 1 + (i % 2)); k += 1) cell.append(make("span", "wt-kb__skel"));
+          row.append(cell);
+        });
+        this.grid.append(row);
+      }
+
+      buildLane(lane) {
+        const section = make("section", "wt-kb__lane");
+        section.dataset.lane = lane.id;
+        const folded = this.collapsed.has(lane.id) && this.hasLanes;
+        const cells = make("div", "wt-kb__cells");
+        cells.hidden = folded;
+        if (this.hasLanes) {
+          const head = make("h3", "wt-kb__lanehead");
+          const button = make("button", "wt-kb__lanebtn");
+          button.type = "button";
+          button.setAttribute("aria-expanded", String(!folded));
+          button.append(icon("chevron"), make("span", "", lane.name), make("span", "wt-kb__count"));
+          button.addEventListener("click", () => this.toggleLane(lane.id, button, cells));
+          head.append(button);
+          section.append(head);
+        }
+        this.data.columns.forEach((c) => {
+          const cell = make("div", "wt-kb__cell");
+          cell.dataset.lane = lane.id;
+          cell.dataset.col = c.id;
+          const list = make("ul", "wt-kb__list");
+          cell.append(list, make("p", "wt-kb__empty", "No cards"));
+          cells.append(cell);
+        });
+        section.append(cells);
+        return section;
+      }
+
+      buildCard(c) {
+        const card = make("li", "wt-kb__card");
+        card.dataset.id = c.id;
+        card.tabIndex = -1;
+        card.setAttribute("aria-describedby", this.help.id);
+        card.dataset.priority = c.priority || "normal";
+        const idEl = make("span", "wt-kb__id", c.id);
+        const tags = make("span", "wt-kb__tags");
+        tags.append(idEl);
+        if (c.label) tags.append(make("span", "wt-kb__chip", c.label));
+        if (c.priority === "high") { const chip = make("span", "wt-kb__chip", "High priority"); chip.dataset.high = ""; tags.append(chip); }
+        const tools = make("span", "wt-kb__tools");
+        const grip = make("span", "wt-kb__grip");
+        grip.setAttribute("aria-hidden", "true");
+        grip.append(icon("grip"));
+        const move = make("button", "wt-kb__move");
+        move.type = "button";
+        move.tabIndex = -1;
+        move.setAttribute("aria-haspopup", "menu");
+        move.setAttribute("aria-expanded", "false");
+        move.setAttribute("aria-label", `Move ${c.id}`);
+        move.append(icon("move"));
+        tools.append(grip, move);
+        const top = make("div", "wt-kb__top");
+        top.append(tags, tools);
+        const name = make("p", "wt-kb__name", c.title);
+        const meta = make("div", "wt-kb__meta");
+        const who = make("span", "wt-kb__who");
+        if (c.assignee) {
+          const avatar = make("span", "wt-kb__avatar", initials(c.assignee));
+          avatar.setAttribute("aria-hidden", "true");
+          who.append(avatar, make("span", "", c.assignee.replace(/(\S+)\s+(\S).*/, "$1 $2.")));
+        } else who.append(make("span", "", "Unassigned"));
+        meta.append(who);
+        if (c.due) {
+          const overdue = c.due < this.today;
+          const due = make("span", "wt-kb__due", overdue ? `Overdue, was ${dayText(c.due)}` : c.due === this.today ? "Due today" : `Due ${dayText(c.due)}`);
+          if (overdue) due.dataset.overdue = "";
+          meta.append(due);
+        }
+        card.append(top, name, meta);
+        card._data = c;
+        return card;
+      }
+
+      /* ----- reading the board back ----- */
+
+      cellFor(lane, col) { return this.grid.querySelector(`.wt-kb__cell[data-lane="${CSS.escape(lane)}"][data-col="${CSS.escape(col)}"]`); }
+      cardById(id) { return this.grid.querySelector(`.wt-kb__card[data-id="${CSS.escape(id)}"]`); }
+      cardsIn(cell, except) { return [...cell.querySelectorAll(":scope > .wt-kb__list > .wt-kb__card")].filter((c) => c !== except); }
+      position(card) { const cell = card.closest(".wt-kb__cell"); return { lane: cell.dataset.lane, col: cell.dataset.col, index: this.cardsIn(cell).indexOf(card) }; }
+      isFolded(lane) { return this.hasLanes && this.collapsed.has(lane); }
+      openLanes() { return this.lanes.filter((l) => !this.isFolded(l.id)); }
+      /** Cards in a column across every lane, counted whether the lane is folded or not. */
+      colCount(col, except) { return this.grid.querySelectorAll(`.wt-kb__cell[data-col="${CSS.escape(col)}"] > .wt-kb__list > .wt-kb__card`).length - (except && except.closest(`.wt-kb__cell[data-col="${CSS.escape(col)}"]`) ? 1 : 0); }
+      /** The cards of a column in reading order, skipping folded lanes. */
+      columnCards(col) { return this.openLanes().flatMap((l) => { const cell = this.cellFor(l.id, col); return cell ? this.cardsIn(cell) : []; }); }
+      serialise() {
+        return { ...this.data, cards: this.data.columns.flatMap((c) => this.lanes.flatMap((l) => { const cell = this.cellFor(l.id, c.id); return cell ? this.cardsIn(cell).map((card) => ({ ...card._data, lane: l.id === "_" ? undefined : l.id, col: c.id })) : []; })) };
+      }
+
+      /* ----- counts, limits, labels ----- */
+
+      refresh() {
+        this.data.columns.forEach((c) => {
+          const head = this.grid.querySelector(`.wt-kb__colhead[data-col="${CSS.escape(c.id)}"]`);
+          if (!head) return;
+          const n = this.state === "ready" ? this.colCount(c.id) : 0;
+          head.querySelector(".wt-kb__count").textContent = this.state === "ready" && !c.limit ? String(n) : "";
+          const wip = head.querySelector(".wt-kb__wip");
+          wip.replaceChildren();
+          wip.removeAttribute("data-state");
+          if (!c.limit || this.state !== "ready") return;
+          const state = n > c.limit ? "over" : n === c.limit ? "at" : "ok";
+          wip.dataset.state = state;
+          if (state === "over") wip.append(icon("alert"));
+          wip.append(document.createTextNode(`${n} of ${c.limit}${state === "over" ? ", over limit" : state === "at" ? ", at limit" : ""}`));
+        });
+        this.syncEmpty();
+        this.grid.querySelectorAll(".wt-kb__cell[data-col]").forEach((cell) => {
+          const cards = this.cardsIn(cell);
+          const list = cell.querySelector(".wt-kb__list");
+          list.setAttribute("aria-label", `${this.hasLanes ? this.laneName(cell.dataset.lane) + ", " : ""}${this.colName(cell.dataset.col)}, ${plural(cards.length, "card", "cards")}`);
+          cards.forEach((card, i) => card.setAttribute("aria-label", this.cardLabel(card, i, cards.length)));
+        });
+        this.grid.querySelectorAll(".wt-kb__lane").forEach((lane) => {
+          const count = lane.querySelector(".wt-kb__lanehead .wt-kb__count");
+          if (count) count.textContent = plural(lane.querySelectorAll(".wt-kb__card").length, "card", "cards");
+        });
+      }
+
+      /** "No cards" shows in an empty cell, except while that cell is the drop target. */
+      syncEmpty() {
+        this.grid.querySelectorAll(".wt-kb__cell[data-col]").forEach((cell) => { cell.querySelector(".wt-kb__empty").hidden = this.cardsIn(cell).length > 0 || cell.hasAttribute("data-target"); });
+      }
+
+      cardLabel(card, i, n) {
+        const c = card._data;
+        const pos = this.position(card);
+        const due = card.querySelector(".wt-kb__due");
+        const parts = [`${c.id}, ${c.title}`, `${this.colName(pos.col)}${this.hasLanes ? `, ${this.laneName(pos.lane)}` : ""}, ${i + 1} of ${n}`];
+        if (c.priority === "high") parts.push("High priority");
+        if (c.assignee) parts.push(`Assigned to ${c.assignee}`);
+        if (due) parts.push(due.textContent);
+        return parts.join(". ");
+      }
+
+      /** A region that scrolls sideways must be reachable and named; one that does not is plain layout. */
+      syncScroll() {
+        const scrolls = this.scroll.scrollWidth > this.scroll.clientWidth + 1;
+        if (scrolls) {
+          this.scroll.setAttribute("role", "region");
+          this.scroll.setAttribute("aria-label", `${this.data.title} columns, scrolls sideways`);
+          this.scroll.tabIndex = 0;
+        } else {
+          this.scroll.removeAttribute("role");
+          this.scroll.removeAttribute("aria-label");
+          this.scroll.removeAttribute("tabindex");
+        }
+      }
+
+      toggleLane(id, button, cells) {
+        const open = button.getAttribute("aria-expanded") !== "true";
+        button.setAttribute("aria-expanded", String(open));
+        cells.hidden = !open;
+        if (open) this.collapsed.delete(id); else this.collapsed.add(id);
+        this.announce(`${this.laneName(id)} ${open ? "expanded" : "folded"}.`);
+        this.syncScroll();
+        const roving = this.root.querySelector('.wt-kb__card[tabindex="0"]');
+        if (!roving || !roving.offsetParent) { const first = this.columnCards(this.data.columns[0].id)[0] || this.root.querySelector(".wt-kb__card:not([hidden])"); if (first && first.offsetParent) this.setRoving(first); }
+      }
+
+      /* ----- focus ----- */
+
+      setRoving(card) {
+        this.grid.querySelectorAll(".wt-kb__card").forEach((c) => { c.tabIndex = -1; c.querySelector(".wt-kb__move").tabIndex = -1; });
+        card.tabIndex = 0;
+        card.querySelector(".wt-kb__move").tabIndex = 0;
+      }
+      focusCard(card) { this.setRoving(card); card.focus({ preventScroll: false }); }
+      onFocusIn(event) { const card = event.target.closest && event.target.closest(".wt-kb__card"); if (card && !this.drag) this.setRoving(card); }
+      onFocusOut(event) {
+        // Focus moving anywhere else, even to the card's own Move button, ends the hold: keys only reach the card itself.
+        if (!this.drag || this.drag.mode !== "keyboard" || event.target !== this.drag.card) return;
+        this.cancelDrag("Move cancelled because focus left the card.");
+      }
+
+      /** Arrow navigation between cards: up and down inside a column, left and right to the nearest card of the next column. */
+      focusRelative(card, dc, dr) {
+        const pos = this.position(card);
+        const cols = this.data.columns.map((c) => c.id);
+        const list = this.columnCards(pos.col);
+        if (dr) { const next = list[Math.min(list.length - 1, Math.max(0, list.indexOf(card) + dr))]; if (next) this.focusCard(next); return; }
+        for (let i = cols.indexOf(pos.col) + dc; i >= 0 && i < cols.length; i += dc) {
+          const targets = this.columnCards(cols[i]);
+          if (!targets.length) continue;
+          const sameLane = this.cardsIn(this.cellFor(pos.lane, cols[i]) || document.createElement("div"));
+          this.focusCard(sameLane.length ? sameLane[Math.min(pos.index, sameLane.length - 1)] : targets[Math.min(list.indexOf(card), targets.length - 1)]);
+          return;
+        }
+      }
+
+      /* ----- keyboard ----- */
+
+      onKeyDown(event) {
+        const card = event.target.closest && event.target.closest(".wt-kb__card");
+        if (!card || event.target !== card || this.state !== "ready") return;
+        if (this.drag) {
+          if (this.drag.mode === "keyboard") this.holdKey(event);
+          else if (event.key === "Escape") this.cancelDrag(`Move cancelled. ${this.drag.card._data.id} is back in ${this.describe(this.drag.orig)}.`);
+          return;
+        }
+        const key = event.key;
+        if (key === " ") { event.preventDefault(); this.pickUp(card); return; }
+        if (key === "Enter") { event.preventDefault(); this.root.dispatchEvent(new CustomEvent("wt-kanban:open", { bubbles: true, detail: { id: card.dataset.id, card: card._data } })); return; }
+        const moves = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] };
+        if (moves[key]) { event.preventDefault(); this.focusRelative(card, ...moves[key]); return; }
+        if (key === "Home" || key === "End") {
+          event.preventDefault();
+          const list = this.columnCards(this.position(card).col);
+          this.focusCard(key === "Home" ? list[0] : list[list.length - 1]);
+        }
+      }
+
+      pickUp(card) {
+        this.clearFlash();
+        const orig = this.position(card);
+        this.drag = { card, mode: "keyboard", orig, target: { ...orig } };
+        card.dataset.held = "";
+        this.root.dataset.dragging = "";
+        const id = `${card._data.id}, ${card._data.title}`;
+        this.announce(`Picked up ${id}. ${this.describe(orig)}. Arrow keys move it, Space drops it, Escape cancels.`);
+      }
+
+      holdKey(event) {
+        const key = event.key;
+        if (key === "Escape") { event.preventDefault(); this.cancelDrag(`Move cancelled. ${this.drag.card._data.id} is back in ${this.describe(this.drag.orig)}.`); return; }
+        if (key === " " || key === "Enter") { event.preventDefault(); this.dropHeld(); return; }
+        const dirs = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+        if (!dirs[key]) return;
+        event.preventDefault();
+        const next = this.stepTarget(dirs[key]);
+        if (next) this.setTarget(next, true);
+        else this.announce(`${this.describe(this.drag.target)}. No further ${dirs[key]}.`);
+      }
+
+      /** One arrow press moves the drop target by one slot; crossing the top or bottom of a cell enters the next open lane. */
+      stepTarget(dir) {
+        const t = this.drag.target;
+        const held = this.drag.card;
+        const cols = this.data.columns.map((c) => c.id);
+        const lanes = this.openLanes().map((l) => l.id);
+        const len = (lane, col) => this.cardsIn(this.cellFor(lane, col), held).length;
+        if (dir === "left" || dir === "right") {
+          const col = cols[cols.indexOf(t.col) + (dir === "left" ? -1 : 1)];
+          return col ? { lane: t.lane, col, index: Math.min(t.index, len(t.lane, col)) } : null;
+        }
+        if (dir === "up") {
+          if (t.index > 0) return { ...t, index: t.index - 1 };
+          const lane = lanes[lanes.indexOf(t.lane) - 1];
+          return lane ? { lane, col: t.col, index: len(lane, t.col) } : null;
+        }
+        if (t.index < len(t.lane, t.col)) return { ...t, index: t.index + 1 };
+        const lane = lanes[lanes.indexOf(t.lane) + 1];
+        return lane ? { lane, col: t.col, index: 0 } : null;
+      }
+
+      dropHeld() {
+        const { card, target, orig } = this.drag;
+        if (target.lane === orig.lane && target.col === orig.col && target.index === orig.index) { this.cancelDrag(`${card._data.id} dropped back in place: ${this.describe(orig)}.`); return; }
+        const refusal = this.refusal(card, target);
+        if (refusal) { this.showFlash(refusal); return; }
+        this.finish(card, target, orig);
+      }
+
+      /* ----- the pointer ----- */
+
+      onPointerDown(event) {
+        if (event.button !== 0 || this.state !== "ready" || this.drag) return;
+        const card = event.target.closest && event.target.closest(".wt-kb__card");
+        if (!card || event.target.closest("button")) return;
+        if (event.pointerType === "touch" && !event.target.closest(".wt-kb__grip")) return;
+        if (event.pointerType !== "touch") event.preventDefault();
+        this.focusCard(card);
+        this.pending = { card, id: event.pointerId, x: event.clientX, y: event.clientY };
+        card.setPointerCapture(event.pointerId);
+      }
+
+      onPointerMove(event) {
+        if (this.pending && event.pointerId === this.pending.id) {
+          if (Math.hypot(event.clientX - this.pending.x, event.clientY - this.pending.y) < DRAG_START_PX) return;
+          this.startPointerDrag(event);
+        }
+        if (!this.drag || this.drag.mode !== "pointer") return;
+        this.drag.pointer = { x: event.clientX, y: event.clientY };
+        this.placeGhost();
+        this.updatePointerTarget();
+      }
+
+      onPointerUp(event) {
+        if (this.pending && event.pointerId === this.pending.id) { this.pending = null; return; }
+        if (!this.drag || this.drag.mode !== "pointer") return;
+        const { card, target, orig } = this.drag;
+        this.suppressClick = true;
+        setTimeout(() => { this.suppressClick = false; }, 0);
+        const box = this.scroll.getBoundingClientRect();
+        const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        if (!inside) { this.cancelDrag(`Move cancelled. ${card._data.id} is back in ${this.describe(orig)}.`); return; }
+        if (target.lane === orig.lane && target.col === orig.col && target.index === orig.index) { this.cancelDrag(null); return; }
+        const refusal = this.refusal(card, target);
+        if (refusal) { this.cancelDrag(null); this.showFlash(refusal); return; }
+        this.finish(card, target, orig);
+      }
+
+      startPointerDrag(event) {
+        const card = this.pending.card;
+        const rect = card.getBoundingClientRect();
+        const ghost = card.cloneNode(true);
+        ghost.className = "wt-kb__card wt-kb__ghost";
+        ghost.removeAttribute("data-id");
+        ghost.removeAttribute("tabindex");
+        ghost.removeAttribute("aria-label");
+        ghost.removeAttribute("aria-describedby");
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.querySelectorAll("button").forEach((b) => { b.tabIndex = -1; });
+        ghost.style.width = `${rect.width}px`;
+        this.root.append(ghost);
+        const orig = this.position(card);
+        this.drag = { card, mode: "pointer", orig, target: { ...orig }, ghost, grab: { x: this.pending.x - rect.left, y: this.pending.y - rect.top }, pointer: { x: event.clientX, y: event.clientY }, height: rect.height };
+        this.pending = null;
+        this.clearFlash();
+        card.dataset.held = "";
+        card.dataset.pointer = "";
+        this.root.dataset.dragging = "";
+        this.placeGhost();
+        this.drag.raf = requestAnimationFrame(() => this.autoscroll());
+      }
+
+      placeGhost() {
+        const { ghost, grab, pointer } = this.drag;
+        ghost.style.left = `${pointer.x - grab.x}px`;
+        ghost.style.top = `${pointer.y - grab.y}px`;
+      }
+
+      /** The slot under the pointer: the cell it is over, and the place among that cell's cards. */
+      updatePointerTarget() {
+        const { pointer, card } = this.drag;
+        const cellEl = document.elementsFromPoint(pointer.x, pointer.y).find((el) => el.classList && el.classList.contains("wt-kb__cell") && el.dataset.col && this.grid.contains(el));
+        if (!cellEl) return;
+        const others = this.cardsIn(cellEl, card);
+        const slot = this.drag.slot;
+        const inCell = slot && slot.parentNode === cellEl.querySelector(".wt-kb__list");
+        // Cards after the slot sit lower by the slot's height; undo that so the slot does not chase the pointer.
+        const shift = inCell ? slot.offsetHeight + parseFloat(getComputedStyle(slot.parentNode).rowGap || "0") : 0;
+        let index = others.length;
+        for (let i = 0; i < others.length; i += 1) {
+          const r = others[i].getBoundingClientRect();
+          const afterSlot = inCell && (slot.compareDocumentPosition(others[i]) & Node.DOCUMENT_POSITION_FOLLOWING);
+          const top = r.top - (afterSlot ? shift : 0);
+          if (pointer.y < top + r.height / 2) { index = i; break; }
+        }
+        const next = { lane: cellEl.dataset.lane, col: cellEl.dataset.col, index };
+        const cur = this.drag.target;
+        if (cur && cur.lane === next.lane && cur.col === next.col && cur.index === next.index && this.drag.shown) return;
+        this.setTarget(next, false);
+      }
+
+      autoscroll() {
+        if (!this.drag || this.drag.mode !== "pointer") return;
+        const { x, y } = this.drag.pointer;
+        const r = this.scroll.getBoundingClientRect();
+        const speed = (depth) => Math.max(1, Math.round(Math.min(1, depth / EDGE_PX) * EDGE_MAX_SPEED));
+        let dx = 0;
+        let dy = 0;
+        if (x < r.left + EDGE_PX) dx = -speed(r.left + EDGE_PX - x);
+        else if (x > r.right - EDGE_PX) dx = speed(x - (r.right - EDGE_PX));
+        if (y < EDGE_PX) dy = -speed(EDGE_PX - y);
+        else if (y > window.innerHeight - EDGE_PX) dy = speed(y - (window.innerHeight - EDGE_PX));
+        if (dx) this.scroll.scrollLeft += dx;
+        if (dy) window.scrollBy(0, dy);
+        if (dx || dy) this.updatePointerTarget();
+        this.drag.raf = requestAnimationFrame(() => this.autoscroll());
+      }
+
+      onClick(event) {
+        const moveBtn = event.target.closest && event.target.closest(".wt-kb__move");
+        if (moveBtn) { this.toggleMenu(moveBtn.closest(".wt-kb__card"), moveBtn); return; }
+        const card = event.target.closest && event.target.closest(".wt-kb__card");
+        if (card && !this.drag && !this.suppressClick && event.detail > 0 && !event.target.closest("button")) this.root.dispatchEvent(new CustomEvent("wt-kanban:open", { bubbles: true, detail: { id: card.dataset.id, card: card._data } }));
+      }
+
+      /* ----- the target slot ----- */
+
+      /** Shows where the card would land: a dashed slot in that cell, nothing at all if it would stay put. */
+      setTarget(target, announce) {
+        const d = this.drag;
+        d.target = target;
+        d.shown = true;
+        this.clearTargetVisuals();
+        const cell = this.cellFor(target.lane, target.col);
+        const same = target.lane === d.orig.lane && target.col === d.orig.col && target.index === d.orig.index;
+        const refusal = this.refusal(d.card, target);
+        cell.dataset.target = "";
+        if (refusal) { cell.dataset.refused = ""; cell.append(this.refuseNote()); }
+        if (!same && !refusal) {
+          const slot = make("li", "wt-kb__slot");
+          slot.setAttribute("aria-hidden", "true");
+          slot.style.height = `${d.height || d.card.offsetHeight}px`;
+          const others = this.cardsIn(cell, d.card);
+          cell.querySelector(".wt-kb__list").insertBefore(slot, others[target.index] || null);
+          d.slot = slot;
+        }
+        this.syncEmpty();
+        if (announce) {
+          if (d.mode === "keyboard") (d.slot || cell).scrollIntoView({ block: "nearest", inline: "nearest" });
+          this.announce(`${this.describe(target)}.${this.wipNote(target)}`);
+        }
+      }
+
+      refuseNote() { const p = make("p", "wt-kb__refuse", "Full"); p.setAttribute("aria-hidden", "true"); return p; }
+
+      clearTargetVisuals() {
+        const d = this.drag;
+        if (d && d.slot) { d.slot.remove(); d.slot = null; }
+        this.grid.querySelectorAll("[data-target]").forEach((c) => { c.removeAttribute("data-target"); c.removeAttribute("data-refused"); });
+        this.grid.querySelectorAll(".wt-kb__refuse").forEach((n) => n.remove());
+        this.syncEmpty();
+      }
+
+      /** Position in words, the way a screen reader hears it: lane, column, then place among the cards that would be there. */
+      describe(target) {
+        const cell = this.cellFor(target.lane, target.col);
+        const n = this.cardsIn(cell, this.drag ? this.drag.card : null).length;
+        return `${this.hasLanes ? `${this.laneName(target.lane)}, ` : ""}${this.colName(target.col)}, position ${target.index + 1} of ${n + 1}`;
+      }
+
+      /** What the column limit says about this drop, in words; empty when there is nothing to say. */
+      wipNote(target) {
+        const limit = this.colLimit(target.col);
+        if (!limit || target.col === this.drag.orig.col) return "";
+        const after = this.colCount(target.col, this.drag.card) + 1;
+        if (this.hard && after > limit) return ` ${this.colName(target.col)} is full, ${limit} of ${limit}. It cannot take another card.`;
+        if (after > limit) return ` ${this.colName(target.col)} would be over its limit: ${after} of ${limit}.`;
+        if (after === limit) return ` ${this.colName(target.col)} would reach its limit of ${limit}.`;
+        return "";
+      }
+
+      /** A hard limit refuses a card from another column; a soft one lets it in and says so. Returns the reason, or "". */
+      refusal(card, target) {
+        const limit = this.colLimit(target.col);
+        if (!this.hard || !limit || target.col === this.position(card).col) return "";
+        return this.colCount(target.col, card) >= limit ? `${this.colName(target.col)} is full (${limit} of ${limit}), so ${card._data.id} stays in ${this.colName(this.position(card).col)}.` : "";
+      }
+
+      /* ----- finishing a move ----- */
+
+      /** Drops the card into its target, tells the host, and says where it went. */
+      finish(card, target, from) {
+        this.endDrag();
+        this.place(card, target);
+        const to = this.position(card);
+        this.focusCard(card);
+        const rev = (card._rev = (card._rev || 0) + 1);
+        this.announce(`Dropped ${card._data.id} in ${this.hasLanes ? `${this.laneName(to.lane)}, ` : ""}${this.colName(to.col)}, position ${to.index + 1} of ${this.cardsIn(this.cellFor(to.lane, to.col)).length}.${this.afterNote(to, from)}`);
+        const detail = {
+          id: card._data.id, from, to,
+          /** Hand over the promise of the save; a rejection puts the card back and says so. */
+          save: (promise) => {
+            card.dataset.saving = "";
+            card.setAttribute("aria-busy", "true");
+            return Promise.resolve(promise).then(
+              () => { card.removeAttribute("data-saving"); card.removeAttribute("aria-busy"); },
+              (error) => {
+                card.removeAttribute("data-saving");
+                card.removeAttribute("aria-busy");
+                console.warn("wt-kanban: save failed", error);
+                if (card._rev !== rev) { this.showFlash(`Error: the earlier move of ${card._data.id} could not be saved.`); return; }
+                this.place(card, from);
+                card.dataset.failed = "";
+                setTimeout(() => card.removeAttribute("data-failed"), 2400);
+                this.showFlash(`Error: ${card._data.id} could not be saved, so it is back in ${this.hasLanes ? `${this.laneName(from.lane)}, ` : ""}${this.colName(from.col)}.`);
+                this.focusCard(card);
+              });
+          },
+        };
+        this.root.dispatchEvent(new CustomEvent("wt-kanban:move", { bubbles: true, detail }));
+      }
+
+      afterNote(to, from) {
+        const limit = this.colLimit(to.col);
+        if (!limit || to.col === from.col) return "";
+        const n = this.colCount(to.col);
+        return n > limit ? ` ${this.colName(to.col)} is over its limit: ${n} of ${limit}.` : n === limit ? ` ${this.colName(to.col)} is at its limit: ${n} of ${limit}.` : "";
+      }
+
+      /** Puts the card at lane, column, index (the index among the other cards there) and refreshes everything that counts. */
+      place(card, to) {
+        const cell = this.cellFor(to.lane, to.col);
+        if (!cell) return;
+        const others = this.cardsIn(cell, card);
+        cell.querySelector(".wt-kb__list").insertBefore(card, others[Math.min(to.index, others.length)] || null);
+        this.refresh();
+        this.syncScroll();
+      }
+
+      endDrag() {
+        const d = this.drag;
+        if (!d) return;
+        cancelAnimationFrame(d.raf);
+        this.clearTargetVisuals();
+        if (d.ghost) d.ghost.remove();
+        d.card.removeAttribute("data-held");
+        d.card.removeAttribute("data-pointer");
+        this.root.removeAttribute("data-dragging");
+        this.drag = null;
+        this.pending = null;
+        this.refresh();
+      }
+
+      /** Abandons a move. A message of null says nothing (a drop where it started). */
+      cancelDrag(message) {
+        if (!this.drag) return;
+        const { card } = this.drag;
+        const wasPointer = this.drag.mode === "pointer";
+        this.endDrag();
+        if (message) this.announce(message);
+        if (wasPointer || document.activeElement === card) card.focus({ preventScroll: true });
+      }
+
+      /* ----- the Move menu: a single-pointer alternative to dragging ----- */
+
+      toggleMenu(card, button) {
+        if (this.menu && this.menu.button === button) { this.closeMenu(true); return; }
+        this.openMenu(card, button);
+      }
+
+      menuItems(card) {
+        const pos = this.position(card);
+        const cell = this.cellFor(pos.lane, pos.col);
+        const list = this.cardsIn(cell);
+        const i = list.indexOf(card);
+        const items = [];
+        if (i > 0) items.push({ label: "Move up", to: { ...pos, index: i - 1 } });
+        if (i < list.length - 1) items.push({ label: "Move down", to: { ...pos, index: i + 1 } });
+        this.data.columns.filter((c) => c.id !== pos.col).forEach((c) => items.push({ label: `Move to ${c.name}`, to: { lane: pos.lane, col: c.id, index: this.cardsIn(this.cellFor(pos.lane, c.id)).length } }));
+        if (this.hasLanes) this.openLanes().filter((l) => l.id !== pos.lane).forEach((l) => items.push({ label: `Move to ${l.name} lane`, to: { lane: l.id, col: pos.col, index: this.cardsIn(this.cellFor(l.id, pos.col)).length } }));
+        return items.map((it) => ({ ...it, refused: this.refusal(card, it.to) }));
+      }
+
+      openMenu(card, button) {
+        this.closeMenu();
+        const el = make("ul", "wt-kb__menu");
+        el.setAttribute("role", "menu");
+        el.setAttribute("aria-label", `Move ${card._data.id}`);
+        this.menuItems(card).forEach((item) => {
+          const li = make("li");
+          li.setAttribute("role", "none");
+          const b = make("button", "", item.refused ? `${item.label} (full)` : item.label);
+          b.type = "button";
+          b.tabIndex = -1;
+          b.setAttribute("role", "menuitem");
+          if (item.refused) b.setAttribute("aria-disabled", "true");
+          b.addEventListener("click", () => {
+            if (item.refused) { this.showFlash(item.refused); this.closeMenu(true); return; }
+            const from = this.position(card);
+            this.closeMenu();
+            this.drag = { card, mode: "menu", orig: from, target: item.to };
+            this.finish(card, item.to, from);
+          });
+          li.append(b);
+          el.append(li);
+        });
+        el.addEventListener("keydown", (event) => this.onMenuKey(event));
+        this.root.append(el);
+        const r = button.getBoundingClientRect();
+        const h = el.offsetHeight;
+        el.style.left = `${Math.max(8, Math.min(r.right - el.offsetWidth, window.innerWidth - el.offsetWidth - 8))}px`;
+        el.style.top = `${r.bottom + h + 8 > window.innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4}px`;
+        button.setAttribute("aria-expanded", "true");
+        this.menu = { el, button, card };
+        el.querySelector("button").focus();
+      }
+
+      onMenuKey(event) {
+        const items = [...this.menu.el.querySelectorAll("button")];
+        const i = items.indexOf(document.activeElement);
+        const to = { ArrowDown: (i + 1) % items.length, ArrowUp: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[event.key];
+        if (to != null) { event.preventDefault(); items[to].focus(); return; }
+        if (event.key === "Escape") { event.preventDefault(); this.closeMenu(true); return; }
+        if (event.key === "Tab") this.closeMenu();
+      }
+
+      closeMenu(restoreFocus) {
+        if (!this.menu) return;
+        const { el, button } = this.menu;
+        el.remove();
+        button.setAttribute("aria-expanded", "false");
+        this.menu = null;
+        if (restoreFocus) button.focus();
+      }
+
+      /* ----- messages ----- */
+
+      showFlash(text) {
+        const box = make("div", "wt-kb__flash");
+        box.setAttribute("role", "alert");
+        const dismiss = make("button", "", "Dismiss");
+        dismiss.type = "button";
+        dismiss.addEventListener("click", () => this.clearFlash());
+        box.append(icon("alert"), make("span", "", text), dismiss);
+        this.flashBox.replaceChildren(box);
+      }
+      clearFlash() { this.flashBox.replaceChildren(); }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-kanban]").forEach((root) => new Board(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: a pretend server that saves a move after a pause, and fails on request.
+  (() => {
+    const fail = document.getElementById("fail-next");
+    const opened = document.getElementById("opened");
+    document.querySelectorAll("[data-wt-kanban]").forEach((board) => {
+      board.addEventListener("wt-kanban:move", (event) => {
+        const { id, to, save } = event.detail;
+        save(new Promise((resolve, reject) => setTimeout(() => {
+          if (fail.checked) { fail.checked = false; reject(new Error(`pretend server refused ${id}`)); } else resolve();
+        }, 500)));
+      });
+      board.addEventListener("wt-kanban:open", (event) => { opened.textContent = `Opened ${event.detail.id}: ${event.detail.card.title}. A real page would show the card here.`; });
+      board.addEventListener("wt-kanban:retry", () => { board.wtKanban.setState("ready"); });
+    });
+  })();
+</script>
+
+<script>
+  // Specimen only: the light and dark switch.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>
