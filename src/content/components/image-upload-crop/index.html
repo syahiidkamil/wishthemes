@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image upload and crop · Plain Stock component</title>
+<meta name="description" content="An image field that checks the file, lets people move and zoom the picture under a fixed crop frame, and hands the form the cropped file. Drop or choose, keyboard and touch, round or rectangular. Without script it is a plain file input.">
+<style>
+/* component: start (tokens, then the image field) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-img {
+  --wt-img-aspect: 1;
+  position: relative;
+  min-width: 0;
+  max-width: 420px;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-img *,
+.wt-img *::before,
+.wt-img *::after { box-sizing: border-box; }
+.wt-img [hidden] { display: none !important; }
+
+.wt-img__label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.wt-img__hint { margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+
+/* Without script this is the whole component: the browser's file input. */
+.wt-img__native { display: block; max-width: 100%; font: inherit; color: var(--wt-text); }
+.wt-img__native:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+
+/* Nothing chosen yet: a drop target with a button inside it */
+.wt-img__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4);
+  text-align: center;
+  color: var(--wt-muted);
+  background: var(--wt-bg);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  transition: border-color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-img__empty p { margin: 0; }
+.wt-img.is-dragging .wt-img__empty { border-style: solid; border-color: var(--wt-accent); background: var(--wt-surface); color: var(--wt-text); }
+.wt-img.is-invalid .wt-img__empty { border-color: var(--wt-danger); }
+
+.wt-img__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--wt-space) * 1.5);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-img__btn:hover:not(:disabled) { border-color: var(--wt-text); }
+.wt-img__btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-img__btn:disabled { color: var(--wt-muted); background: var(--wt-surface); border-color: var(--wt-border); cursor: not-allowed; }
+.wt-img__btn--primary { font-weight: 600; color: var(--wt-on-accent); background: var(--wt-accent); border-color: var(--wt-accent); }
+.wt-img__btn--primary:hover:not(:disabled) { border-color: var(--wt-text); }
+.wt-img__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wt-img__empty .wt-img__icon { width: 24px; height: 24px; }
+
+/* Cropping: the frame stays put and the picture moves under it */
+.wt-img__stage {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: var(--wt-img-aspect);
+  overflow: hidden;
+  background: var(--wt-surface-2);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.wt-img__stage.is-dragging { cursor: grabbing; }
+.wt-img__stage:has(input:focus-visible) { outline: 2px solid var(--wt-focus); outline-offset: 3px; }
+.wt-img__img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* A round frame dims everything outside the circle. The rings are fixed colours so they show on any picture. */
+.wt-img__mask { display: none; }
+.wt-img--round .wt-img__mask {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #FFFFFF, 0 0 0 1px rgb(0 0 0 / 0.55), 0 0 0 999px color-mix(in srgb, var(--wt-bg) 62%, transparent);
+  pointer-events: none;
+}
+/* The two range inputs are the real position controls; they sit invisibly over the stage. */
+.wt-img__x,
+.wt-img__y {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wt-img__zoom { max-width: 360px; margin-top: calc(var(--wt-space) * 3); }
+.wt-img__zoom-head { display: flex; justify-content: space-between; }
+.wt-img__zoom-head label { font-weight: 600; }
+.wt-img__zoom-row { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); }
+.wt-img__zoom .wt-img__btn { flex: none; width: 36px; padding: 0; }
+.wt-img__zoom-value { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+.wt-img__range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.wt-img__range::-webkit-slider-runnable-track { height: 4px; background: var(--wt-border-strong); border-radius: 2px; }
+.wt-img__range::-moz-range-track { height: 4px; background: var(--wt-border-strong); border-radius: 2px; }
+.wt-img__range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  background: var(--wt-accent);
+  border: 2px solid var(--wt-bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--wt-accent);
+}
+.wt-img__range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  background: var(--wt-accent);
+  border: 2px solid var(--wt-bg);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--wt-accent);
+}
+.wt-img__range:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; border-radius: 4px; }
+.wt-img__range:disabled { cursor: not-allowed; opacity: 0.55; }
+
+.wt-img__actions { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin-top: calc(var(--wt-space) * 3); }
+
+/* Done: the cropped picture and what is being sent */
+.wt-img__result { display: flex; align-items: center; gap: calc(var(--wt-space) * 4); flex-wrap: wrap; }
+.wt-img__thumb {
+  flex: none;
+  display: block;
+  width: 96px;
+  aspect-ratio: var(--wt-img-aspect);
+  object-fit: cover;
+  border-radius: var(--wt-radius-sm);
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+}
+.wt-img--round .wt-img__thumb { border-radius: 50%; }
+.wt-img__info { min-width: 0; flex: 1 1 160px; }
+.wt-img__name { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.wt-img__meta { margin: 0; color: var(--wt-muted); }
+.wt-img__result .wt-img__actions { margin-top: calc(var(--wt-space) * 2); }
+
+.wt-img__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 2) 0 0;
+  color: var(--wt-danger);
+}
+.wt-img__error .wt-img__icon { margin-top: 3px; }
+
+.wt-img.is-disabled .wt-img__label { color: var(--wt-muted); }
+.wt-img.is-disabled .wt-img__empty { background: var(--wt-surface); border-color: var(--wt-border); }
+.wt-img.is-disabled .wt-img__stage { cursor: not-allowed; opacity: 0.55; }
+
+.wt-img__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-img__btn { min-height: 44px; }
+  .wt-img__zoom .wt-img__btn { width: 44px; }
+  .wt-img__range { height: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible,
+.sp-try:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 420px; }
+.sp-form .wt-img { margin-bottom: calc(var(--wt-space) * 5); }
+.sp-try { margin: 0 0 calc(var(--wt-space) * 5); padding: 0; font: inherit; color: var(--wt-accent); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; cursor: pointer; }
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 3); }
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-saved { margin: 0; color: var(--wt-success); }
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: 240px;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Image upload and crop</h1>
+      <p>Choose or drop a picture, move and zoom it under a fixed frame, and send the cropped file with the form. The file is checked before anything is shown, and everything happens in the page: nothing is uploaded until the form is. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-img__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License. Script draws them. -->
+        <!-- Without script, only the file input shows and it uploads the file as chosen. -->
+        <div class="wt-img" data-wt-image data-aspect="1" data-output="512" data-min="200" data-max-mb="10" data-shape="round">
+          <label class="wt-img__label" for="img-main">Profile photo</label>
+          <input class="wt-img__native" id="img-main" type="file" name="avatar" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <!-- component: end -->
+        <p><button class="sp-try" type="button" id="sp-sample">No picture handy? Use a made-up one</button></p>
+
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Save photo</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Choose image; then the crop frame, zoom, Use crop and Cancel; then Change image and Remove once done</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></th><td>On the frame: move the crop over the picture by 10 pixels; with <kbd>Shift</kbd>, 50</td></tr>
+            <tr><th scope="row"><kbd>+</kbd> <kbd>-</kbd></th><td>On the frame: zoom by 10%. <kbd>PgUp</kbd> <kbd>PgDn</kbd> by 25%</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd></th><td>On the frame: back to the whole picture, centred</td></tr>
+            <tr><th scope="row">Zoom</th><td>A slider from 100% to 400%, with its own arrow keys and the - and + buttons</td></tr>
+            <tr><th scope="row">Mouse, touch</th><td>Drag the picture. <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> with the wheel (and a trackpad pinch) zooms where the pointer is</td></tr>
+            <tr><th scope="row">Drop</th><td>Drop a picture anywhere on the field to replace what is there</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid" id="sp-states-grid">
+        <!-- The states are stamped from one template by the specimen script below, so the markup is not repeated ten times. -->
+      </div>
+    </section>
+  </main>
+</div>
+
+<template id="sp-template">
+  <figure class="sp-state">
+    <figcaption><strong></strong> <span></span></figcaption>
+    <div class="wt-img" data-wt-image data-aspect="1" data-output="512" data-min="200" data-max-mb="10">
+      <label class="wt-img__label">Profile photo</label>
+      <input class="wt-img__native" type="file" accept="image/jpeg,image/png,image/webp">
+    </div>
+  </figure>
+</template>
+
+<script>
+/* specimen: start (stamps the state figures from the template, before the component starts; not part of the component) */
+(() => {
+  "use strict";
+  const STATES = [
+    { title: "Empty", note: "Nothing chosen. The limits are stated before a file is, and the field takes a drop." },
+    { title: "Cropping", note: "A picture loaded and zoomed in on the sun. Zoom, Use crop and Cancel.", scene: "landscape", crop: { x: 560, y: 110, width: 480 } },
+    { title: "Round, for an avatar", note: "A round frame dims what will be left out. The file is still square.", scene: "portrait", round: true },
+    { title: "Wide, 16 to 9", note: "Any fixed shape: here a banner. The frame keeps its shape on every screen.", scene: "landscape", aspect: "16:9", output: "1280" },
+    { title: "Done", note: "The cropped file is what the form will send. Change and Remove are next to it.", scene: "landscape", done: true, round: true },
+    { title: "Wrong kind of file", note: "A text file is turned down before anything is read, and the message says what is allowed.", reject: "text" },
+    { title: "Too small", note: "A picture too small to crop well says how big it is and how big it should be.", reject: "small" },
+    { title: "Disabled", note: "Nothing to choose, drop or tab to.", disabled: true },
+    { title: "Narrow container", note: "A 240px column. The frame shrinks, the buttons wrap, nothing overflows.", scene: "landscape", narrow: true },
+  ];
+  const tpl = document.getElementById("sp-template");
+  const grid = document.getElementById("sp-states-grid");
+  STATES.forEach((s, i) => {
+    const node = tpl.content.cloneNode(true);
+    const figure = node.querySelector("figure");
+    const root = figure.querySelector(".wt-img");
+    const label = figure.querySelector(".wt-img__label");
+    const input = figure.querySelector(".wt-img__native");
+    figure.dataset.state = s.title;
+    figure.querySelector("strong").textContent = s.title;
+    figure.querySelector("figcaption span").textContent = s.note;
+    input.id = `st${i}-file`;
+    input.name = `st${i}`;
+    label.setAttribute("for", input.id);
+    if (s.aspect) root.dataset.aspect = s.aspect;
+    if (s.output) root.dataset.output = s.output;
+    if (s.round) root.dataset.shape = "round";
+    if (s.disabled) input.disabled = true;
+    // What the set-up script below should do with this one; it reads these back, so no global is needed.
+    for (const key of ["scene", "reject"]) if (s[key]) figure.dataset[key] = s[key];
+    if (s.crop) figure.dataset.crop = JSON.stringify(s.crop);
+    if (s.done) figure.dataset.done = "yes";
+    if (s.narrow) {
+      const frame = document.createElement("div");
+      frame.className = "sp-frame";
+      root.replaceWith(frame);
+      frame.append(root);
+      figure.classList.add("sp-state--narrow");
+    }
+    grid.append(node);
+  });
+})();
+/* specimen: end */
+</script>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  // Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICONS = {
+    upload: ["M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2", "M7 9l5 -5l5 5", "M12 4l0 12"],
+    plus: ["M12 5l0 14", "M5 12l14 0"],
+    minus: ["M5 12l14 0"],
+    alert: ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"],
+  };
+
+  const TYPE_NAMES = { "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WebP", "image/gif": "GIF" };
+  const EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  const ZOOM_MIN = 100;
+  const ZOOM_MAX = 400;
+  const NUDGE = 10; // screen pixels per arrow key press
+  const NUDGE_BIG = 50;
+  const ANNOUNCE_MS = 500;
+  let uid = 0;
+
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  function el(tag, className, attrs = {}, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function icon(name) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "wt-img__icon");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of ICONS[name]) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    return svg;
+  }
+
+  /** "1", "1.5" and "16:9" all work; anything else is square. */
+  function parseAspect(text) {
+    const [a, b] = String(text || "1").split(":").map(Number);
+    const ratio = b ? a / b : a;
+    return Number.isFinite(ratio) && ratio > 0.2 && ratio < 5 ? ratio : 1;
+  }
+
+  function formatBytes(n) {
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${(n / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  /**
+   * Width and height from the file's own header (PNG, GIF, WebP, JPEG), or null. A browser refuses to decode a very
+   * large picture with a bare "cannot be decoded", so the size is read first: a picture over the limit is named as
+   * too large, and one the browser cannot open is still reported with its size.
+   */
+  async function headerSize(file) {
+    const b = new DataView(await file.slice(0, 262144).arrayBuffer());
+    const u8 = (i) => b.getUint8(i);
+    const n = b.byteLength;
+    if (n > 24 && b.getUint32(0) === 0x89504e47) return { w: b.getUint32(16), h: b.getUint32(20) };
+    if (n > 10 && b.getUint32(0) === 0x47494638) return { w: b.getUint16(6, true), h: b.getUint16(8, true) };
+    if (n > 30 && b.getUint32(0) === 0x52494646 && b.getUint32(8) === 0x57454250) {
+      const kind = b.getUint32(12);
+      if (kind === 0x56503858) return { w: 1 + (u8(24) | (u8(25) << 8) | (u8(26) << 16)), h: 1 + (u8(27) | (u8(28) << 8) | (u8(29) << 16)) }; // VP8X
+      if (kind === 0x56503820) return { w: b.getUint16(26, true) & 0x3fff, h: b.getUint16(28, true) & 0x3fff }; // VP8
+      if (kind === 0x5650384c) { const v = b.getUint32(21, true); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; } // VP8L
+      return null;
+    }
+    if (n > 4 && b.getUint16(0) === 0xffd8) { // JPEG: walk the segments to a start-of-frame marker
+      let i = 2;
+      while (i + 9 < n && u8(i) === 0xff) {
+        const m = u8(i + 1);
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: b.getUint16(i + 5), w: b.getUint16(i + 7) };
+        i += 2 + b.getUint16(i + 2);
+      }
+    }
+    return null;
+  }
+
+  /** The decodable types the input says it accepts; a wildcard means the usual three. */
+  function readTypes(accept) {
+    const listed = String(accept || "").split(",").map((t) => t.trim().toLowerCase()).filter((t) => t in TYPE_NAMES);
+    return listed.length ? listed : ["image/jpeg", "image/png", "image/webp"];
+  }
+
+  class ImageCropper {
+    constructor(root) {
+      this.root = root;
+      this.id = `wt-img-${++uid}`;
+      this.native = root.querySelector(".wt-img__native");
+      this.labelEl = root.querySelector(".wt-img__label");
+      const d = root.dataset;
+      this.aspect = parseAspect(d.aspect);
+      this.outputWidth = Number(d.output) > 0 ? Number(d.output) : 512;
+      this.min = Number(d.min) > 0 ? Number(d.min) : 0;
+      this.maxMb = Number(d.maxMb) > 0 ? Number(d.maxMb) : 10;
+      this.maxPixels = Number(d.maxPixels) > 0 ? Number(d.maxPixels) : 50000000; // a small file can still unpack to a huge picture
+      this.outType = d.type in EXTENSIONS ? d.type : "image/jpeg";
+      this.quality = Number(d.quality) > 0 ? Number(d.quality) : 0.9;
+      this.round = d.shape === "round";
+      this.types = readTypes(this.native.accept);
+      this.disabled = this.native.disabled;
+      this.state = "empty"; // empty, editing or done
+      this.source = null; // the file as chosen
+      this.file = null; // the cropped file the form will send
+      this.sourceUrl = "";
+      this.resultUrl = "";
+      this.nat = { w: 0, h: 0 };
+      this.view = { cx: 0, cy: 0, zoom: ZOOM_MIN };
+      this.stageW = 0;
+      this.stageH = 0;
+      this.cover = 1;
+      this.drag = null;
+      this.announceTimer = 0;
+
+      this.build();
+      this.bind();
+      this.setState("empty");
+      root.wtImage = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- public API ---------- */
+
+    /** Check a file and open it for cropping. Resolves true when it was accepted. */
+    async load(file, { focus = true } = {}) {
+      if (this.disabled) return false;
+      this.clearError();
+      const problem = this.check(file);
+      if (problem) return this.fail(problem);
+      const head = await headerSize(file).catch(() => null);
+      if (head && head.w * head.h > this.maxPixels) return this.fail(this.tooLarge(head.w, head.h)); // never decoded: no memory spent on it
+      const url = URL.createObjectURL(file);
+      const probe = new Image();
+      this.root.setAttribute("aria-busy", "true");
+      this.say("Reading the image.");
+      try {
+        probe.src = url;
+        await probe.decode();
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        this.root.removeAttribute("aria-busy");
+        // A real picture the browser still cannot open (some refuse very large ones): say so, with its size.
+        return this.fail(head ? `That image is ${head.w} by ${head.h} pixels, which this browser could not open. Try a smaller copy.` : "That file could not be read as an image.");
+      }
+      this.root.removeAttribute("aria-busy");
+      const w = probe.naturalWidth, h = probe.naturalHeight;
+      if (w * h > this.maxPixels) {
+        URL.revokeObjectURL(url);
+        return this.fail(this.tooLarge(w, h));
+      }
+      if (this.min && Math.min(w, h) < this.min) {
+        URL.revokeObjectURL(url);
+        return this.fail(`That image is ${w} by ${h} pixels. Its shorter side needs to be at least ${this.min}.`);
+      }
+      if (this.sourceUrl) URL.revokeObjectURL(this.sourceUrl);
+      this.sourceUrl = url;
+      this.source = file;
+      this.nat = { w, h };
+      this.img.src = url;
+      this.img.style.width = `${w}px`;
+      this.img.style.height = `${h}px`;
+      this.stage.setAttribute("aria-label", `Crop area for ${file.name}`);
+      this.view = { cx: w / 2, cy: h / 2, zoom: ZOOM_MIN };
+      this.setState("editing", { focus });
+      this.say(`${file.name} loaded, ${w} by ${h} pixels. Move and zoom it, then choose Use crop.`);
+      return true;
+    }
+
+    tooLarge(w, h) {
+      const mp = this.maxPixels / 1e6;
+      return `That image is ${w} by ${h} pixels, which is too large to crop here. The limit is ${mp >= 1 ? Math.round(mp) : mp.toFixed(1)} megapixels.`;
+    }
+
+    /** The part of the picture inside the frame, in the picture's own pixels, and the zoom in percent. */
+    getCrop() {
+      const { vw, vh } = this.region();
+      return { x: Math.round(this.view.cx - vw / 2), y: Math.round(this.view.cy - vh / 2), width: Math.round(vw), height: Math.round(vh), zoom: Math.round(this.view.zoom) };
+    }
+
+    /** Put the frame where a saved crop was: left, top and width in the picture's own pixels. */
+    setCrop({ x, y, width }) {
+      if (this.state !== "editing" || !(width > 0)) return;
+      const s = this.stageW / width;
+      this.view.zoom = clamp((s / this.cover) * 100, ZOOM_MIN, ZOOM_MAX);
+      const { vw, vh } = this.region();
+      this.view.cx = x + vw / 2;
+      this.view.cy = y + vh / 2;
+      this.render();
+    }
+
+    /** Cut the cropped file, attach it to the form's file input and show it. */
+    async apply({ focus = true } = {}) {
+      if (this.state !== "editing" || this.disabled) return false;
+      const { vw, vh } = this.region();
+      const outW = Math.max(1, Math.min(this.outputWidth, Math.round(vw))); // round, not floor: 1199.9999 is 1200
+      const outH = Math.max(1, Math.round(outW / this.aspect));
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      if (this.outType === "image/jpeg") { ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, outW, outH); } // JPEG has no transparency
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(this.img, this.view.cx - vw / 2, this.view.cy - vh / 2, vw, vh, 0, 0, outW, outH);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, this.outType, this.quality));
+      if (!blob) return this.fail("The cropped image could not be made.");
+      const base = this.source.name.replace(/\.[^.]*$/, "") || "image";
+      const file = new File([blob], `${base}-cropped.${EXTENSIONS[blob.type] || EXTENSIONS[this.outType]}`, { type: blob.type || this.outType, lastModified: Date.now() });
+      if (!this.attach(file)) return this.fail("This browser could not attach the cropped file, so nothing will be sent.");
+      this.file = file;
+      this.size = { w: outW, h: outH };
+      if (this.resultUrl) URL.revokeObjectURL(this.resultUrl);
+      this.resultUrl = URL.createObjectURL(file);
+      this.clearError();
+      this.setState("done", { focus });
+      this.say(`Crop applied: ${outW} by ${outH} pixels, ${formatBytes(file.size)}.`);
+      this.emit();
+      return true;
+    }
+
+    /** Leave the editor. A first image goes back to empty; a replacement keeps the earlier result. */
+    cancel() {
+      if (this.state !== "editing") return;
+      if (this.sourceUrl) { URL.revokeObjectURL(this.sourceUrl); this.sourceUrl = ""; }
+      this.source = null;
+      this.restoreInput();
+      this.clearError();
+      this.setState(this.file ? "done" : "empty", { focus: true });
+      this.say("Cropping cancelled.");
+    }
+
+    /** Throw the image away and start again. */
+    remove({ focus = true } = {}) {
+      if (this.disabled) return;
+      for (const key of ["sourceUrl", "resultUrl"]) { if (this[key]) URL.revokeObjectURL(this[key]); this[key] = ""; }
+      this.source = null;
+      this.file = null;
+      this.native.value = "";
+      this.clearError();
+      this.setState("empty", { focus });
+      this.say("Image removed.");
+      this.emit();
+    }
+
+    /* ---------- building ---------- */
+
+    build() {
+      const { root, id } = this;
+      root.classList.add("is-enhanced");
+      root.classList.toggle("is-disabled", this.disabled);
+      root.classList.toggle("wt-img--round", this.round);
+      root.style.setProperty("--wt-img-aspect", String(this.aspect));
+      if (!this.labelEl.id) this.labelEl.id = `${id}-label`;
+      this.labelEl.removeAttribute("for"); // it names the group now; the button has its own name
+      root.setAttribute("role", "group");
+      root.setAttribute("aria-labelledby", this.labelEl.id);
+      this.native.hidden = true;
+      this.native.setAttribute("tabindex", "-1");
+
+      const names = this.types.map((t) => TYPE_NAMES[t]);
+      const kinds = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : names[0];
+      this.kinds = kinds;
+      const limits = [`${kinds}`, `up to ${this.maxMb} MB`];
+      if (this.min) limits.push(`at least ${this.min} pixels on the shorter side`);
+      this.hint = el("p", "wt-img__hint", { id: `${id}-hint` }, `${limits.join(", ")}.`);
+
+      this.chooseBtn = el("button", "wt-img__btn", { type: "button", "aria-describedby": this.hint.id });
+      this.chooseBtn.append(icon("upload"), document.createTextNode("Choose image"));
+      this.empty = el("div", "wt-img__empty");
+      this.empty.append(icon("upload"), el("p", "", {}, "Drop an image here, or"), this.chooseBtn);
+
+      this.img = el("img", "wt-img__img", { alt: "", draggable: "false" });
+      this.x = el("input", "wt-img__x", { type: "range", min: "0", max: "100", step: "1", "aria-label": "Horizontal position", "aria-describedby": `${id}-keys` });
+      this.y = el("input", "wt-img__y", { type: "range", min: "0", max: "100", step: "1", "aria-label": "Vertical position", "aria-orientation": "vertical", tabindex: "-1" });
+      this.stage = el("div", "wt-img__stage", { role: "group", "aria-label": "Crop area" });
+      this.stage.append(this.img, el("span", "wt-img__mask", { "aria-hidden": "true" }), this.x, this.y);
+      const keys = el("p", "wt-img__sr", { id: `${id}-keys` }, "Arrow keys move the crop over the picture. Plus and minus zoom. Home shows the whole picture.");
+
+      this.zoom = el("input", "wt-img__range", { type: "range", id: `${id}-zoom`, min: String(ZOOM_MIN), max: String(ZOOM_MAX), step: "1" });
+      this.zoomOut = el("button", "wt-img__btn", { type: "button", "aria-label": "Zoom out" });
+      this.zoomOut.append(icon("minus"));
+      this.zoomIn = el("button", "wt-img__btn", { type: "button", "aria-label": "Zoom in" });
+      this.zoomIn.append(icon("plus"));
+      this.zoomValue = el("span", "wt-img__zoom-value", { "aria-hidden": "true" });
+      const zoomHead = el("div", "wt-img__zoom-head");
+      zoomHead.append(el("label", "", { for: this.zoom.id }, "Zoom"), this.zoomValue);
+      const zoomControls = el("div", "wt-img__zoom-row");
+      zoomControls.append(this.zoomOut, this.zoom, this.zoomIn);
+      const zoomRow = el("div", "wt-img__zoom");
+      zoomRow.append(zoomHead, zoomControls);
+
+      this.applyBtn = el("button", "wt-img__btn wt-img__btn--primary", { type: "button" }, "Use crop");
+      this.cancelBtn = el("button", "wt-img__btn", { type: "button" }, "Cancel");
+      const editActions = el("div", "wt-img__actions");
+      editActions.append(this.applyBtn, this.cancelBtn);
+      this.editor = el("div", "wt-img__editor");
+      this.editor.append(this.stage, keys, zoomRow, editActions);
+
+      this.thumb = el("img", "wt-img__thumb", { alt: "Preview of the cropped image" });
+      this.nameEl = el("p", "wt-img__name");
+      this.metaEl = el("p", "wt-img__meta");
+      this.changeBtn = el("button", "wt-img__btn", { type: "button" }, "Change image");
+      this.removeBtn = el("button", "wt-img__btn", { type: "button" }, "Remove");
+      const resultActions = el("div", "wt-img__actions");
+      resultActions.append(this.changeBtn, this.removeBtn);
+      const info = el("div", "wt-img__info");
+      info.append(this.nameEl, this.metaEl, resultActions);
+      this.result = el("div", "wt-img__result");
+      this.result.append(this.thumb, info);
+
+      this.errorEl = el("p", "wt-img__error", { id: `${id}-error`, hidden: "" });
+      this.live = el("div", "wt-img__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(this.hint, this.empty, this.editor, this.result, this.errorEl, this.live, this.native);
+
+      if (this.disabled) {
+        for (const n of [this.chooseBtn, this.x, this.y, this.zoom, this.zoomOut, this.zoomIn, this.applyBtn, this.cancelBtn, this.changeBtn, this.removeBtn]) n.disabled = true;
+      }
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      this.chooseBtn.addEventListener("click", () => this.native.click());
+      this.changeBtn.addEventListener("click", () => this.native.click());
+      this.native.addEventListener("change", () => {
+        const file = this.native.files && this.native.files[0];
+        if (!file || file === this.file) return;
+        // The picked file is the whole, uncropped picture. Take it out of the input at once (the earlier crop goes
+        // back in, or the input empties), so a submit while the editor is open cannot send what lies outside the frame.
+        this.restoreInput();
+        this.load(file);
+      });
+      this.applyBtn.addEventListener("click", () => this.apply());
+      this.cancelBtn.addEventListener("click", () => this.cancel());
+      this.removeBtn.addEventListener("click", () => this.remove());
+
+      // Dropping works anywhere on the field.
+      const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+      this.root.addEventListener("dragenter", (e) => { if (!this.disabled && hasFiles(e)) { e.preventDefault(); this.root.classList.add("is-dragging"); } });
+      this.root.addEventListener("dragover", (e) => {
+        if (this.disabled || !hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+      });
+      this.root.addEventListener("dragleave", (e) => { if (!this.root.contains(e.relatedTarget)) this.root.classList.remove("is-dragging"); });
+      this.root.addEventListener("drop", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        this.root.classList.remove("is-dragging");
+        const file = e.dataTransfer.files[0];
+        if (file && !this.disabled) this.load(file);
+      });
+
+      const stage = this.stage;
+      stage.addEventListener("pointerdown", (e) => {
+        if (this.disabled || e.button !== 0 || this.drag) return;
+        e.preventDefault();
+        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* a pointer that has already ended */ }
+        this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: this.view.cx, cy: this.view.cy };
+        stage.classList.add("is-dragging");
+        this.x.focus({ preventScroll: true });
+      });
+      stage.addEventListener("pointermove", (e) => {
+        if (!this.drag || e.pointerId !== this.drag.id) return;
+        const s = this.scale();
+        this.view.cx = this.drag.cx - (e.clientX - this.drag.x) / s;
+        this.view.cy = this.drag.cy - (e.clientY - this.drag.y) / s;
+        this.render();
+      });
+      const end = (e) => {
+        if (!this.drag || e.pointerId !== this.drag.id) return;
+        this.drag = null;
+        stage.classList.remove("is-dragging");
+        this.announcePosition();
+      };
+      stage.addEventListener("pointerup", end);
+      stage.addEventListener("pointercancel", end);
+      // Ctrl or Cmd with the wheel, which is also how a trackpad pinch arrives; a plain wheel still scrolls the page.
+      stage.addEventListener("wheel", (e) => {
+        if (this.disabled || !(e.ctrlKey || e.metaKey)) return;
+        e.preventDefault();
+        const r = stage.getBoundingClientRect();
+        this.zoomAt(this.view.zoom * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+        this.announcePosition();
+      }, { passive: false });
+
+      for (const input of [this.x, this.y]) {
+        input.addEventListener("keydown", (e) => this.stageKey(e));
+        // Assistive technology can set a range directly, with no key press.
+        input.addEventListener("input", () => {
+          const { vw, vh } = this.region();
+          this.view.cx = vw / 2 + (Number(this.x.value) / 100) * (this.nat.w - vw);
+          this.view.cy = vh / 2 + (Number(this.y.value) / 100) * (this.nat.h - vh);
+          this.render();
+          this.announcePosition();
+        });
+      }
+      this.zoom.addEventListener("input", () => { this.zoomAt(Number(this.zoom.value)); this.announcePosition(); });
+      this.zoomIn.addEventListener("click", () => { this.zoomAt(this.view.zoom + 10); this.announcePosition(); });
+      this.zoomOut.addEventListener("click", () => { this.zoomAt(this.view.zoom - 10); this.announcePosition(); });
+      if (typeof ResizeObserver === "function") new ResizeObserver(() => this.fit()).observe(this.stage);
+    }
+
+    stageKey(e) {
+      if (this.disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = (e.shiftKey ? NUDGE_BIG : NUDGE) / this.scale();
+      switch (e.key) {
+        case "ArrowLeft": this.view.cx -= step; break;
+        case "ArrowRight": this.view.cx += step; break;
+        case "ArrowUp": this.view.cy -= step; break;
+        case "ArrowDown": this.view.cy += step; break;
+        case "+": case "=": this.zoomAt(this.view.zoom + 10); break;
+        case "-": case "_": this.zoomAt(this.view.zoom - 10); break;
+        case "PageUp": this.zoomAt(this.view.zoom + 25); break;
+        case "PageDown": this.zoomAt(this.view.zoom - 25); break;
+        case "Home": this.view = { cx: this.nat.w / 2, cy: this.nat.h / 2, zoom: ZOOM_MIN }; break;
+        default: return;
+      }
+      e.preventDefault();
+      this.render();
+      this.announcePosition();
+    }
+
+    /* ---------- state ---------- */
+
+    setState(state, { focus = false } = {}) {
+      this.state = state;
+      this.empty.hidden = state !== "empty";
+      this.editor.hidden = state !== "editing";
+      this.result.hidden = state !== "done";
+      if (state === "editing") this.fit();
+      if (state === "done") {
+        this.thumb.src = this.resultUrl;
+        this.nameEl.textContent = this.file.name;
+        this.metaEl.textContent = `${this.size.w} by ${this.size.h} pixels, ${formatBytes(this.file.size)}`;
+      }
+      if (!focus || this.disabled) return;
+      if (state === "editing") this.x.focus();
+      else if (state === "done") this.changeBtn.focus();
+      else this.chooseBtn.focus();
+    }
+
+    check(file) {
+      if (!file) return "Choose an image.";
+      if (!this.types.includes(file.type)) {
+        const kind = file.type.slice(6).split("+")[0].toUpperCase();
+        const other = file.type.startsWith("image/") ? `${/^(?:[AEIO]|SVG)/.test(kind) ? "an" : "a"} ${kind} image` : "not an image";
+        return `Choose a ${this.kinds} image. That file is ${other}.`;
+      }
+      if (!file.size) return "That file is empty.";
+      if (file.size > this.maxMb * 1024 * 1024) return `That file is ${formatBytes(file.size)}. The limit is ${this.maxMb} MB.`;
+      return "";
+    }
+
+    fail(message) {
+      this.showError(message);
+      return false;
+    }
+
+    /** What is in the input must only ever be the cropped file or nothing: the picked original is taken out the moment it is picked. */
+    restoreInput() {
+      if (this.file) this.attach(this.file);
+      else this.native.value = "";
+    }
+
+    attach(file) {
+      try {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        this.native.files = transfer.files;
+        return true;
+      } catch (err) {
+        this.native.value = "";
+        return false;
+      }
+    }
+
+    showError(message) {
+      this.errorEl.replaceChildren(icon("alert"), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.chooseBtn.setAttribute("aria-describedby", `${this.hint.id} ${this.errorEl.id}`);
+      this.say(message);
+    }
+
+    clearError() {
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.chooseBtn.setAttribute("aria-describedby", this.hint.id);
+    }
+
+    emit() {
+      const file = this.file;
+      this.root.dispatchEvent(new CustomEvent("wt-change", {
+        bubbles: true,
+        detail: { file, name: file ? file.name : "", bytes: file ? file.size : 0, width: file ? this.size.w : 0, height: file ? this.size.h : 0 },
+      }));
+    }
+
+    say(text) {
+      clearTimeout(this.announceTimer);
+      this.live.textContent = "";
+      // Emptying first makes screen readers repeat a message that has not changed.
+      this.announceTimer = setTimeout(() => { this.live.textContent = text; }, ANNOUNCE_MS);
+    }
+
+    announcePosition() {
+      const p = this.percent();
+      this.say(`Zoom ${Math.round(this.view.zoom)} percent, ${p.x} percent across, ${p.y} percent down.`);
+    }
+
+    /* ---------- geometry ---------- */
+
+    /** Pixels on screen per pixel of the picture. At 100% the picture just covers the frame. */
+    scale() { return this.cover * (this.view.zoom / 100); }
+
+    /** The part of the picture in the frame, in the picture's own pixels. */
+    region() {
+      const s = this.scale();
+      return { vw: this.stageW / s, vh: this.stageH / s };
+    }
+
+    percent() {
+      const { vw, vh } = this.region();
+      const across = this.nat.w - vw, down = this.nat.h - vh;
+      return {
+        x: across > 0.5 ? Math.round(((this.view.cx - vw / 2) / across) * 100) : 0,
+        y: down > 0.5 ? Math.round(((this.view.cy - vh / 2) / down) * 100) : 0,
+      };
+    }
+
+    /** Zoom about a point in the frame (its centre unless given), so what is under it stays under it. */
+    zoomAt(zoom, px = this.stageW / 2, py = this.stageH / 2) {
+      const before = this.scale();
+      const nx = this.view.cx + (px - this.stageW / 2) / before;
+      const ny = this.view.cy + (py - this.stageH / 2) / before;
+      this.view.zoom = clamp(zoom, ZOOM_MIN, ZOOM_MAX);
+      const after = this.scale();
+      this.view.cx = nx - (px - this.stageW / 2) / after;
+      this.view.cy = ny - (py - this.stageH / 2) / after;
+      this.render();
+    }
+
+    /** Measure the frame (it is responsive) and draw again. */
+    fit() {
+      if (this.state !== "editing") return;
+      const r = this.stage.getBoundingClientRect();
+      if (!r.width || !this.nat.w) return;
+      this.stageW = r.width;
+      this.stageH = r.height;
+      this.cover = Math.max(this.stageW / this.nat.w, this.stageH / this.nat.h);
+      this.render();
+    }
+
+    render() {
+      if (!this.stageW) return;
+      const s = this.scale();
+      const { vw, vh } = this.region();
+      // The picture always covers the frame: the centre cannot go closer to an edge than half the frame.
+      this.view.cx = clamp(this.view.cx, vw / 2, this.nat.w - vw / 2);
+      this.view.cy = clamp(this.view.cy, vh / 2, this.nat.h - vh / 2);
+      this.img.style.transform = `translate(${this.stageW / 2 - this.view.cx * s}px, ${this.stageH / 2 - this.view.cy * s}px) scale(${s})`;
+      const p = this.percent();
+      this.x.value = String(p.x);
+      this.y.value = String(p.y);
+      this.x.setAttribute("aria-valuetext", `${p.x} percent across`);
+      this.y.setAttribute("aria-valuetext", `${p.y} percent down`);
+      this.zoom.value = String(Math.round(this.view.zoom));
+      this.zoom.setAttribute("aria-valuetext", `${Math.round(this.view.zoom)} percent`);
+      this.zoomValue.textContent = `${Math.round(this.view.zoom)}%`;
+      const inOff = this.disabled || this.view.zoom >= ZOOM_MAX;
+      const outOff = this.disabled || this.view.zoom <= ZOOM_MIN;
+      // A button that disables itself takes focus with it (to the page body). Hand focus to the zoom slider first.
+      const active = document.activeElement;
+      if ((inOff && active === this.zoomIn) || (outOff && active === this.zoomOut)) this.zoom.focus({ preventScroll: true });
+      this.zoomIn.disabled = inOff;
+      this.zoomOut.disabled = outOff;
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-image]").forEach((root) => {
+      if (!root.wtImage && root.querySelector(".wt-img__native")) new ImageCropper(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, made-up pictures, the form and the state set-up; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  /** Made-up pictures, drawn on a canvas, so the specimen needs no image files and makes no requests. */
+  const picture = (kind, w, h) => new Promise((resolve) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    const sky = g.createLinearGradient(0, 0, 0, h * 0.7);
+    sky.addColorStop(0, kind === "portrait" ? "#7FA6C9" : "#9CC3E8");
+    sky.addColorStop(1, "#F4E3C1");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#F6C85F";
+    g.beginPath();
+    g.arc(w * 0.72, h * 0.28, Math.min(w, h) * 0.09, 0, Math.PI * 2);
+    g.fill();
+    const hills = (y, amp, color, phase) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w; x += w / 40) g.lineTo(x, h * y - Math.sin(x / w * Math.PI * 2 + phase) * h * amp);
+      g.lineTo(w, h);
+      g.fill();
+    };
+    hills(0.62, 0.05, "#6F8FA8", 0.4);
+    hills(0.72, 0.06, "#3F6B5A", 2.1);
+    hills(0.86, 0.04, "#2A4A3E", 4);
+    if (kind === "portrait") { // a lighthouse
+      const x = w * 0.42, base = h * 0.7, tower = h * 0.3, half = w * 0.07;
+      for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "#F7F7F5" : "#B3261E"; g.fillRect(x - half, base - tower + (tower / 6) * i, half * 2, tower / 6 + 1); }
+      g.fillStyle = "#1A1B1E";
+      g.fillRect(x - half * 1.3, base - tower - h * 0.03, half * 2.6, h * 0.03);
+    }
+    c.toBlob((blob) => resolve(new File([blob], kind === "portrait" ? "lighthouse.png" : "harbour-morning.png", { type: "image/png" })), "image/png");
+  });
+  const start = async () => {
+    for (const figure of document.querySelectorAll("#sp-states-grid figure")) {
+      const { scene, reject, crop, done } = figure.dataset;
+      const pad = figure.querySelector("[data-wt-image]").wtImage;
+      if (reject === "text") await pad.load(new File(["notes"], "notes.txt", { type: "text/plain" }), { focus: false });
+      else if (reject === "small") await pad.load(await picture("landscape", 160, 120), { focus: false });
+      else if (scene) {
+        await pad.load(await picture(scene, scene === "portrait" ? 900 : 1200, scene === "portrait" ? 1200 : 800), { focus: false }); // focus false: set-up must not take focus from the page
+        if (crop) pad.setCrop(JSON.parse(crop));
+        if (done) await pad.apply({ focus: false });
+      }
+    }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+
+  const form = document.getElementById("sp-form");
+  const saved = document.getElementById("sp-saved");
+  document.getElementById("sp-sample").addEventListener("click", async () => {
+    await form.querySelector("[data-wt-image]").wtImage.load(await picture("portrait", 900, 1200));
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const file = new FormData(form).get("avatar");
+    saved.textContent = file && file.size ? `Saved: ${file.name}, ${Math.round(file.size / 1024)} KB.` : "Choose and crop a photo first.";
+  });
+  form.addEventListener("wt-change", () => { saved.textContent = ""; });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

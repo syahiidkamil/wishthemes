@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colour picker · Plain Stock component</title>
+<meta name="description" content="A colour picker with a saturation and brightness area, a hue slider, a hex field, a live contrast readout against white and dark text, and preset swatches. Inline or in a popover; it falls back to the browser's own picker without script.">
+<style>
+/* component: start (tokens, then the colour picker) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-cp {
+  --wt-cp-h: 217;
+  --wt-cp-s: 84;
+  --wt-cp-v: 75;
+  --wt-cp-color: #1F5FBF;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-cp *,
+.wt-cp *::before,
+.wt-cp *::after { box-sizing: border-box; }
+.wt-cp [hidden] { display: none !important; }
+
+.wt-cp__label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+
+/* Without script the browser's own colour input stays; script replaces it. */
+.wt-cp__native {
+  display: block;
+  width: 56px;
+  height: 36px;
+  padding: 2px;
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+
+.wt-cp__chip {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: var(--wt-cp-color);
+  border-radius: var(--wt-radius-sm);
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+}
+
+/* The field that opens the popover */
+.wt-cp__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3) 0 calc(var(--wt-space) * 2);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-cp__trigger:hover { border-color: var(--wt-text); }
+.wt-cp__trigger:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-cp__trigger-value { font-family: var(--wt-font-mono); }
+.wt-cp__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wt-cp__trigger .wt-cp__icon { color: var(--wt-muted); }
+
+/* The panel: inline, or floating under the trigger */
+.wt-cp__panel {
+  width: 288px;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.wt-cp--popover .wt-cp__panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+
+/* Saturation (left to right) and brightness (bottom to top) */
+.wt-cp__area {
+  position: relative;
+  height: 160px;
+  background-color: hsl(var(--wt-cp-h) 100% 50%);
+  border-radius: var(--wt-radius-sm);
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.wt-cp__area::before,
+.wt-cp__area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.wt-cp__area::before { background: linear-gradient(to right, #FFFFFF, rgb(255 255 255 / 0)); }
+.wt-cp__area::after { background: linear-gradient(to top, #000000, rgb(0 0 0 / 0)); }
+.wt-cp__area:has(input:focus-visible) { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+/* The two range inputs are the real controls; they sit invisibly over the area. */
+.wt-cp__x,
+.wt-cp__y {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.wt-cp__thumb {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--wt-cp-s) * 1%);
+  top: calc((100 - var(--wt-cp-v)) * 1%);
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  background: var(--wt-cp-color);
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+}
+.wt-cp__area:has(input:focus-visible) .wt-cp__thumb { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+
+/* Hue */
+.wt-cp__hue {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: calc(var(--wt-space) * 4) 0 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.wt-cp__hue::-webkit-slider-runnable-track {
+  height: 12px;
+  background: linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%));
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+}
+.wt-cp__hue::-moz-range-track {
+  height: 12px;
+  background: linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%));
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+}
+.wt-cp__hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -4px;
+  background: hsl(var(--wt-cp-h) 100% 50%);
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.wt-cp__hue::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  background: hsl(var(--wt-cp-h) 100% 50%);
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.wt-cp__hue:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; border-radius: 6px; }
+
+/* Hex */
+.wt-cp__row { display: flex; align-items: flex-start; gap: calc(var(--wt-space) * 2); margin-top: calc(var(--wt-space) * 3); }
+.wt-cp__row .wt-cp__chip { width: 36px; height: 36px; margin-top: 24px; } /* level with the input, under the "Hex" label */
+.wt-cp__field { flex: 1 1 auto; min-width: 0; }
+.wt-cp__field label { display: block; margin-bottom: var(--wt-space); }
+.wt-cp__hex {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  font-family: var(--wt-font-mono);
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.wt-cp__hex:hover { border-color: var(--wt-text); }
+.wt-cp__hex:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-cp__hex[aria-invalid="true"] { border-color: var(--wt-danger); }
+.wt-cp__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 1.5) 0 0;
+  color: var(--wt-danger);
+}
+.wt-cp__error .wt-cp__icon { margin-top: 3px; }
+
+/* Contrast readout */
+.wt-cp__contrast {
+  display: grid;
+  gap: var(--wt-space);
+  margin: calc(var(--wt-space) * 3) 0 0;
+  padding: 0;
+  color: var(--wt-muted);
+  list-style: none;
+}
+.wt-cp__contrast li { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); }
+.wt-cp__sample {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 24px;
+  font-weight: 600;
+  background: var(--wt-cp-color);
+  border-radius: var(--wt-radius-sm);
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+}
+.wt-cp__contrast li[data-pass="no"] .wt-cp__verdict { color: var(--wt-danger); }
+
+/* Presets */
+.wt-cp__presets { margin: calc(var(--wt-space) * 3) 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.wt-cp__presets legend { padding: 0; margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+.wt-cp__swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.wt-cp__swatch { position: relative; display: block; width: 28px; height: 28px; cursor: pointer; }
+.wt-cp__swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.wt-cp__swatch span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--on);
+  background: var(--c);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--wt-border-strong);
+  pointer-events: none;
+}
+.wt-cp__swatch .wt-cp__icon { display: none; }
+.wt-cp__swatch input:checked + span { box-shadow: 0 0 0 2px var(--wt-bg), 0 0 0 4px var(--wt-text); }
+.wt-cp__swatch input:checked + span .wt-cp__icon { display: block; }
+.wt-cp__swatch input:focus-visible + span { outline: 2px solid var(--wt-focus); outline-offset: 5px; }
+
+.wt-cp.is-disabled .wt-cp__label { color: var(--wt-muted); }
+.wt-cp.is-disabled .wt-cp__trigger { background: var(--wt-surface); border-color: var(--wt-border); cursor: not-allowed; }
+.wt-cp.is-disabled .wt-cp__area,
+.wt-cp.is-disabled .wt-cp__hue,
+.wt-cp.is-disabled .wt-cp__swatch { cursor: not-allowed; }
+.wt-cp.is-disabled .wt-cp__area,
+.wt-cp.is-disabled .wt-cp__hue,
+.wt-cp.is-disabled .wt-cp__swatch { opacity: 0.55; }
+.wt-cp.is-disabled .wt-cp__hex { background: var(--wt-surface); border-color: var(--wt-border); color: var(--wt-muted); cursor: not-allowed; }
+
+.wt-cp__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-cp__trigger { min-height: 44px; }
+  .wt-cp__hex { min-height: 44px; font-size: 16px; }
+  .wt-cp__row .wt-cp__chip { width: 44px; height: 44px; }
+  .wt-cp__hue { height: 44px; }
+  .wt-cp__area { height: 180px; }
+  .wt-cp__swatches { gap: 8px; }
+  .wt-cp__swatch { width: 44px; height: 44px; }
+  .wt-cp__swatch span { width: 32px; height: 32px; margin: 6px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 440px; min-height: 560px; }
+.sp-form .wt-cp { margin-bottom: calc(var(--wt-space) * 5); }
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 3); }
+.sp-form .sp-actions { margin-top: calc(var(--wt-space) * 6); }
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-saved { margin: 0; color: var(--wt-success); }
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--pop { min-height: 600px; } /* the open popover floats below its trigger; keep it off the next caption */
+.sp-state--narrow .sp-frame {
+  width: 240px;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Colour picker</h1>
+      <p>Pick a colour from an area and a hue slider, type a hex value, or take a preset. The readout shows how white and dark text read on the colour you have, before you ship it. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-cp__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License. Script draws them. -->
+        <!-- Without script, the browser's own colour input stays and works. Script replaces it with the picker. -->
+        <div class="wt-cp" data-wt-colour data-popover>
+          <span class="wt-cp__label" id="cp-main-label">Brand colour</span>
+          <input class="wt-cp__native" type="color" name="brand" value="#1F5FBF" aria-labelledby="cp-main-label">
+        </div>
+        <!-- component: end -->
+
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Save colour</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Area, then hue, then the hex field, then the presets (one stop)</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>In the area: saturation, 1 step; with <kbd>Shift</kbd>, 10</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>In the area: brightness, 1 step; with <kbd>Shift</kbd>, 10</td></tr>
+            <tr><th scope="row"><kbd>PgUp</kbd> <kbd>PgDn</kbd></th><td>Brightness by 10</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>Area: saturation 0 or 100. Hue: 0 or 360</td></tr>
+            <tr><th scope="row">Hue</th><td><kbd>←</kbd> <kbd>→</kbd> 1 degree, with <kbd>Shift</kbd> or <kbd>PgUp</kbd> <kbd>PgDn</kbd> 10</td></tr>
+            <tr><th scope="row">Hex field</th><td>A full value applies as you type; <kbd>Enter</kbd> or leaving the field applies and tidies it; <kbd>Esc</kbd> puts the last colour back</td></tr>
+            <tr><th scope="row">Presets</th><td>Arrow keys move and choose</td></tr>
+            <tr><th scope="row">Popover</th><td><kbd>Enter</kbd> or <kbd>Space</kbd> opens it with focus in the area; <kbd>Esc</kbd> closes it and returns to the field</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid" id="sp-states-grid">
+        <!-- The states are stamped from one template by the specimen script below, so the markup is not repeated ten times. -->
+      </div>
+    </section>
+  </main>
+</div>
+
+<template id="sp-template">
+  <figure class="sp-state">
+    <figcaption><strong></strong> <span></span></figcaption>
+    <div class="wt-cp" data-wt-colour>
+      <span class="wt-cp__label">Brand colour</span>
+      <input class="wt-cp__native" type="color" value="#1F5FBF">
+    </div>
+  </figure>
+</template>
+
+<script>
+/* specimen: start (stamps the state figures from the template, before the component starts; not part of the component) */
+(() => {
+  "use strict";
+  const STATES = [
+    { title: "Panel", note: "The panel on its own: area, hue, hex, contrast, presets. Move one and the others follow.", value: "#1F5FBF" },
+    { title: "Light colour", note: "White text fails here and dark text passes; the readout says so before you ship it.", value: "#F3D27A" },
+    { title: "Dark colour", note: "The other way round: white text passes AAA, dark text fails.", value: "#14213D" },
+    { title: "Grey", note: "Zero saturation. The hue slider keeps its place, so adding colour back does not jump.", value: "#8A8A8A" },
+    { title: "Preset chosen", note: "A preset that matches the value is ticked. Any other colour ticks none.", value: "#B3261E" },
+    { title: "Invalid hex", note: "Typed text that is not a colour: a message tied to the field, and the last good colour stays.", value: "#1F5FBF", invalid: "#12G" },
+    { title: "Disabled", note: "Nothing can be changed or tabbed to.", value: "#1F5FBF", disabled: true },
+    { title: "Narrow container", note: "A 240px column. The presets wrap and nothing overflows.", value: "#0E7490", narrow: true },
+    { title: "Popover, closed", note: "As a form field: the colour and its hex on a button.", value: "#5B7F2A", popover: true },
+    { title: "Popover, open", note: "The same panel under the button. Focus starts in the area. Like the real thing it closes on a click elsewhere; press the button to open it again.", value: "#7B3FA0", popover: true, open: true },
+  ];
+  const tpl = document.getElementById("sp-template");
+  const grid = document.getElementById("sp-states-grid");
+  STATES.forEach((s, i) => {
+    const node = tpl.content.cloneNode(true);
+    const figure = node.querySelector("figure");
+    const root = figure.querySelector(".wt-cp");
+    const label = figure.querySelector(".wt-cp__label");
+    const native = figure.querySelector(".wt-cp__native");
+    figure.dataset.state = s.title;
+    figure.querySelector("strong").textContent = s.title;
+    figure.querySelector("figcaption span").textContent = s.note;
+    label.id = `st${i}-label`;
+    native.setAttribute("aria-labelledby", label.id);
+    native.name = `st${i}`;
+    native.value = s.value;
+    if (s.disabled) native.disabled = true;
+    if (s.popover) root.dataset.popover = "";
+    if (s.open) figure.classList.add("sp-state--pop");
+    if (s.narrow) {
+      const frame = document.createElement("div");
+      frame.className = "sp-frame";
+      root.replaceWith(frame);
+      frame.append(root);
+      figure.classList.add("sp-state--narrow");
+    }
+    grid.append(node);
+  });
+})();
+/* specimen: end */
+</script>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  // Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICONS = {
+    chevron: ["M6 9l6 6l6 -6"],
+    check: ["M5 12l5 5l10 -10"],
+    alert: ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"],
+  };
+
+  const WHITE = [255, 255, 255];
+  const INK = [26, 27, 30]; // --wt-text in the light theme: the "dark text" the readout compares against
+  const PRESETS = [
+    ["Harbour", "#1F5FBF"], ["Fjord", "#0E7490"], ["Fern", "#1E7A4E"], ["Moss", "#5B7F2A"],
+    ["Saffron", "#E8A317"], ["Ember", "#D9541E"], ["Brick", "#B3261E"], ["Rose", "#C2185B"],
+    ["Plum", "#7B3FA0"], ["Slate", "#475569"], ["Ink", "#1A1B1E"], ["Linen", "#E9E2D3"],
+  ];
+  const BIG_STEP = 10;
+  const ANNOUNCE_MS = 500;
+  const FULL_HEX = /^\s*#?[0-9a-f]{6}\s*$/i;
+  let uid = 0;
+
+  /* ---------- colour maths ---------- */
+
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  /** h 0..360, s and v 0..100 to [r, g, b] 0..255. */
+  function hsvToRgb(h, s, v) {
+    const sat = s / 100, val = v / 100;
+    const f = (n) => {
+      const k = (n + h / 60) % 6;
+      return val - val * sat * Math.max(0, Math.min(k, 4 - k, 1));
+    };
+    return [f(5), f(3), f(1)].map((x) => Math.round(x * 255));
+  }
+
+  function rgbToHsv([r, g, b]) {
+    const R = r / 255, G = g / 255, B = b / 255;
+    const max = Math.max(R, G, B), d = max - Math.min(R, G, B);
+    let h = 0;
+    if (d) {
+      if (max === R) h = ((G - B) / d) % 6;
+      else if (max === G) h = (B - R) / d + 2;
+      else h = (R - G) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return [h, max ? (d / max) * 100 : 0, max * 100];
+  }
+
+  const toHex = (rgb) => `#${rgb.map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+
+  /** "#1f5fbf", "1F5FBF" and "#abc" all work; anything else is null. */
+  function parseHex(text) {
+    let t = String(text).trim().replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/i.test(t)) t = t.replace(/./g, "$&$&");
+    if (!/^[0-9a-f]{6}$/i.test(t)) return null;
+    return [0, 2, 4].map((i) => parseInt(t.slice(i, i + 2), 16));
+  }
+
+  const channel = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const luminance = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  function contrast(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  /** WCAG 2 ratio, cut (not rounded) to two places so 4.496 never reads as a pass. */
+  const shown = (ratio) => (Math.floor(ratio * 100) / 100).toFixed(2);
+  const verdict = (ratio) => (ratio >= 7 ? ["passes AAA", true] : ratio >= 4.5 ? ["passes AA", true] : ratio >= 3 ? ["large text only", false] : ["fails", false]);
+
+  /* ---------- DOM helpers (no innerHTML anywhere) ---------- */
+
+  function el(tag, className, attrs = {}, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function icon(name) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "wt-cp__icon");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of ICONS[name]) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    return svg;
+  }
+
+  /** data-presets="Name:#hex,Name:#hex" replaces the default twelve. */
+  function readPresets(text) {
+    if (!text) return PRESETS;
+    const list = text.split(",").map((pair) => {
+      const [name, hex] = pair.split(":").map((x) => x.trim());
+      const rgb = parseHex(hex || "");
+      return rgb ? [name, toHex(rgb)] : null;
+    }).filter(Boolean);
+    return list.length ? list : PRESETS;
+  }
+
+  class ColourPicker {
+    constructor(root) {
+      this.root = root;
+      this.id = `wt-cp-${++uid}`;
+      this.native = root.querySelector(".wt-cp__native");
+      this.labelEl = root.querySelector(".wt-cp__label");
+      this.popover = root.hasAttribute("data-popover");
+      this.disabled = this.native.disabled;
+      this.name = this.native.name;
+      this.presets = readPresets(root.dataset.presets);
+      this.isOpen = false;
+      this.dragging = false;
+      this.committed = "";
+      this.errorFor = null;
+      this.announceTimer = 0;
+      [this.h, this.s, this.v] = rgbToHsv(parseHex(this.native.value) || [0, 0, 0]);
+      this.onOutside = (e) => { if (!this.root.contains(e.target)) this.close(); };
+
+      this.build();
+      this.bind();
+      this.render();
+      this.committed = this.hex;
+      root.wtColour = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- public API ---------- */
+
+    /** The colour as "#RRGGBB". Setting it takes any text parseHex understands and fires no events. */
+    get value() { return this.hex; }
+    set value(text) {
+      const rgb = parseHex(text);
+      if (!rgb) return;
+      this.setRgb(rgb);
+      this.render();
+      this.committed = this.hex;
+    }
+
+    /** Type text into the hex field and press Enter. Returns true when it was a colour. */
+    enter(text) {
+      this.hexInput.value = text;
+      return this.applyText();
+    }
+
+    open({ focus = true } = {}) {
+      if (!this.popover || this.disabled || this.isOpen) return;
+      this.isOpen = true;
+      this.panel.hidden = false;
+      this.trigger.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", this.onOutside, true);
+      if (focus) this.x.focus();
+    }
+
+    close({ restoreFocus = false } = {}) {
+      if (!this.isOpen) return;
+      this.isOpen = false;
+      this.panel.hidden = true;
+      this.trigger.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", this.onOutside, true);
+      if (this.hexDirty()) this.render(); // an unfinished edit does not survive closing
+      if (restoreFocus) this.trigger.focus();
+    }
+
+    /* ---------- building ---------- */
+
+    build() {
+      const { root, id } = this;
+      root.classList.add("is-enhanced");
+      root.classList.toggle("wt-cp--popover", this.popover);
+      root.classList.toggle("is-disabled", this.disabled);
+      if (!this.labelEl.id) this.labelEl.id = `${id}-label`;
+      this.native.remove();
+
+      this.out = el("input", "", { type: "hidden" });
+      if (this.name) this.out.name = this.name;
+
+      this.x = el("input", "wt-cp__x", { type: "range", min: "0", max: "100", step: "1", "aria-label": "Saturation", "aria-describedby": `${id}-keys` });
+      this.y = el("input", "wt-cp__y", { type: "range", min: "0", max: "100", step: "1", "aria-label": "Brightness", "aria-orientation": "vertical", tabindex: "-1" });
+      this.thumb = el("span", "wt-cp__thumb", { "aria-hidden": "true" });
+      this.area = el("div", "wt-cp__area", { role: "group", "aria-label": "Saturation and brightness" });
+      this.area.append(this.x, this.y, this.thumb);
+      const keys = el("p", "wt-cp__sr", { id: `${id}-keys` }, "Arrow keys change saturation and brightness. Hold Shift for larger steps.");
+
+      this.hue = el("input", "wt-cp__hue", { type: "range", min: "0", max: "360", step: "1", "aria-label": "Hue" });
+
+      const rowChip = el("span", "wt-cp__chip", { "aria-hidden": "true" });
+      this.hexInput = el("input", "wt-cp__hex", { id: `${id}-hex`, type: "text", autocomplete: "off", spellcheck: "false", autocapitalize: "characters" });
+      this.errorEl = el("p", "wt-cp__error", { id: `${id}-error`, hidden: "" });
+      const field = el("div", "wt-cp__field");
+      field.append(el("label", "", { for: `${id}-hex` }, "Hex"), this.hexInput, this.errorEl);
+      const row = el("div", "wt-cp__row");
+      row.append(rowChip, field);
+
+      this.contrastRows = [["White text", WHITE], ["Dark text", INK]].map(([name, rgb]) => {
+        const li = el("li");
+        const sample = el("span", "wt-cp__sample", { "aria-hidden": "true" }, "Aa");
+        sample.style.color = toHex(rgb);
+        const text = el("span", "wt-cp__verdict");
+        li.append(sample, text);
+        return { li, text, name, rgb };
+      });
+      const list = el("ul", "wt-cp__contrast", { "aria-label": "Text contrast on this colour" });
+      list.append(...this.contrastRows.map((r) => r.li));
+
+      this.radios = [];
+      const swatches = el("div", "wt-cp__swatches");
+      const radioName = `${id}-preset`;
+      for (const [name, hex] of this.presets) {
+        const rgb = parseHex(hex);
+        const label = el("label", "wt-cp__swatch", { title: name });
+        const radio = el("input", "", { type: "radio", name: radioName, value: hex, "aria-label": `${name}, ${hex}` });
+        const dot = el("span");
+        dot.style.setProperty("--c", hex);
+        dot.style.setProperty("--on", toHex(contrast(rgb, WHITE) >= contrast(rgb, INK) ? WHITE : INK));
+        dot.append(icon("check"));
+        label.append(radio, dot);
+        swatches.append(label);
+        this.radios.push(radio);
+      }
+      const presets = el("fieldset", "wt-cp__presets", { role: "radiogroup" });
+      presets.append(el("legend", "", {}, "Presets"), swatches);
+
+      this.live = el("div", "wt-cp__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      this.panel = el("div", "wt-cp__panel", { id: `${id}-panel` });
+      this.panel.append(this.area, keys, this.hue, row, list, presets);
+
+      root.append(this.out);
+      if (this.popover) {
+        this.chip = el("span", "wt-cp__chip", { "aria-hidden": "true" });
+        this.triggerValue = el("span", "wt-cp__trigger-value", { id: `${id}-value` });
+        this.trigger = el("button", "wt-cp__trigger", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-controls": this.panel.id, "aria-labelledby": `${this.labelEl.id} ${id}-value` });
+        this.trigger.append(this.chip, this.triggerValue, icon("chevron"));
+        this.panel.setAttribute("role", "dialog");
+        this.panel.setAttribute("aria-label", "Choose a colour");
+        this.panel.hidden = true;
+        root.append(this.trigger);
+      } else {
+        root.setAttribute("role", "group");
+        root.setAttribute("aria-labelledby", this.labelEl.id);
+      }
+      root.append(this.panel, this.live);
+
+      if (this.disabled) {
+        // The hidden output goes too: like a native disabled input, a disabled picker posts nothing.
+        for (const n of [this.x, this.y, this.hue, this.hexInput, this.out, ...this.radios]) n.disabled = true;
+        if (this.trigger) this.trigger.disabled = true;
+      }
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { area } = this;
+      area.addEventListener("pointerdown", (e) => {
+        if (this.disabled || e.button !== 0) return;
+        e.preventDefault(); // no text selection, no focus theft; focus is placed by hand below
+        area.setPointerCapture(e.pointerId);
+        this.dragging = true;
+        this.x.focus({ preventScroll: true });
+        this.pointTo(e);
+      });
+      area.addEventListener("pointermove", (e) => { if (this.dragging) this.pointTo(e); });
+      const end = () => { if (this.dragging) { this.dragging = false; this.commit(); } };
+      area.addEventListener("pointerup", end);
+      area.addEventListener("pointercancel", end);
+      for (const input of [this.x, this.y]) {
+        input.addEventListener("keydown", (e) => this.areaKey(e));
+        // Assistive technology can set a range directly, with no key press.
+        input.addEventListener("input", () => {
+          this.s = Number(this.x.value);
+          this.v = Number(this.y.value);
+          this.changed();
+          this.commit();
+        });
+      }
+
+      this.hue.addEventListener("keydown", (e) => this.hueKey(e));
+      this.hue.addEventListener("input", () => { this.h = Number(this.hue.value); this.changed(); });
+      this.hue.addEventListener("change", () => this.commit());
+
+      this.hexInput.addEventListener("input", () => {
+        this.clearError();
+        if (FULL_HEX.test(this.hexInput.value)) {
+          this.setRgb(parseHex(this.hexInput.value));
+          this.changed({ keepText: true });
+        }
+      });
+      this.hexInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); this.applyText(); }
+      });
+      // Leaving the field applies what was typed, but does not repeat an error already shown for the same text.
+      this.hexInput.addEventListener("blur", () => {
+        const text = this.hexInput.value;
+        if (text !== this.hex && text !== this.errorFor) this.applyText();
+      });
+
+      for (const radio of this.radios) {
+        radio.addEventListener("change", () => {
+          this.setRgb(parseHex(radio.value));
+          this.changed();
+          this.commit();
+        });
+      }
+
+      if (this.popover) {
+        this.trigger.addEventListener("click", () => (this.isOpen ? this.close() : this.open()));
+        this.root.addEventListener("focusout", (e) => {
+          if (this.isOpen && e.relatedTarget && !this.root.contains(e.relatedTarget)) this.close();
+        });
+      }
+      this.root.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (e.target === this.hexInput && this.hexDirty()) { // first Escape only takes back the typing
+          e.preventDefault();
+          e.stopPropagation();
+          this.render();
+        } else if (this.popover && this.isOpen) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.close({ restoreFocus: true });
+        }
+      });
+    }
+
+    pointTo(e) {
+      const r = this.area.getBoundingClientRect();
+      this.s = clamp(((e.clientX - r.left) / r.width) * 100, 0, 100);
+      this.v = clamp(100 - ((e.clientY - r.top) / r.height) * 100, 0, 100);
+      this.changed();
+    }
+
+    areaKey(e) {
+      if (this.disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = e.shiftKey ? BIG_STEP : 1;
+      let s = Math.round(this.s), v = Math.round(this.v);
+      switch (e.key) {
+        case "ArrowRight": s += step; break;
+        case "ArrowLeft": s -= step; break;
+        case "ArrowUp": v += step; break;
+        case "ArrowDown": v -= step; break;
+        case "PageUp": v += BIG_STEP; break;
+        case "PageDown": v -= BIG_STEP; break;
+        case "Home": s = 0; break;
+        case "End": s = 100; break;
+        default: return;
+      }
+      e.preventDefault();
+      this.s = clamp(s, 0, 100);
+      this.v = clamp(v, 0, 100);
+      this.changed();
+      this.commit();
+    }
+
+    hueKey(e) {
+      if (this.disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = e.shiftKey ? BIG_STEP : 1;
+      let h = Math.round(this.h);
+      switch (e.key) {
+        case "ArrowRight": case "ArrowUp": h += step; break;
+        case "ArrowLeft": case "ArrowDown": h -= step; break;
+        case "PageUp": h += BIG_STEP; break;
+        case "PageDown": h -= BIG_STEP; break;
+        case "Home": h = 0; break;
+        case "End": h = 360; break;
+        default: return;
+      }
+      e.preventDefault();
+      this.h = clamp(h, 0, 360);
+      this.changed();
+      this.commit();
+    }
+
+    /* ---------- state ---------- */
+
+    /** Take a colour typed or picked as RGB. A grey or black has no hue, so the slider stays where it was. */
+    setRgb(rgb) {
+      const [h, s, v] = rgbToHsv(rgb);
+      if (s > 0 && v > 0) this.h = h;
+      this.s = s;
+      this.v = v;
+    }
+
+    hexDirty() {
+      return this.hexInput.value !== this.hex || !this.errorEl.hidden;
+    }
+
+    applyText() {
+      const rgb = parseHex(this.hexInput.value);
+      if (!rgb) {
+        this.setError("Enter a colour like #1F5FBF.");
+        return false;
+      }
+      this.setRgb(rgb);
+      this.changed();
+      this.commit();
+      return true;
+    }
+
+    /** Redraw, and tell the page the value moved (wt-input fires for every movement, wt-change when it settles). */
+    changed({ keepText = false } = {}) {
+      const before = this.hex;
+      this.render({ keepText });
+      if (this.hex !== before) this.emit("wt-input");
+    }
+
+    commit() {
+      if (this.hex === this.committed) return;
+      this.committed = this.hex;
+      this.emit("wt-change");
+      this.say(`Colour ${this.hex}`);
+    }
+
+    emit(type) {
+      this.root.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: { value: this.hex } }));
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(icon("alert"), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.hexInput.setAttribute("aria-invalid", "true");
+      this.hexInput.setAttribute("aria-describedby", this.errorEl.id);
+      this.errorFor = this.hexInput.value;
+      this.say(message);
+    }
+
+    clearError() {
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.errorFor = null;
+      this.hexInput.removeAttribute("aria-invalid");
+      this.hexInput.removeAttribute("aria-describedby");
+    }
+
+    /* ---------- drawing ---------- */
+
+    render({ keepText = false } = {}) {
+      const rgb = hsvToRgb(this.h, this.s, this.v);
+      this.rgb = rgb;
+      this.hex = toHex(rgb);
+      const style = this.root.style;
+      style.setProperty("--wt-cp-h", this.h.toFixed(2));
+      style.setProperty("--wt-cp-s", this.s.toFixed(2));
+      style.setProperty("--wt-cp-v", this.v.toFixed(2));
+      style.setProperty("--wt-cp-color", this.hex);
+      this.x.value = String(Math.round(this.s));
+      this.y.value = String(Math.round(this.v));
+      this.hue.value = String(Math.round(this.h));
+      // A range reads out its bare number ("84") unless told what it means; both sliders of the area say both axes.
+      const [h, s, v] = [Math.round(this.h), Math.round(this.s), Math.round(this.v)];
+      this.x.setAttribute("aria-valuetext", `Saturation ${s}%, brightness ${v}%`);
+      this.y.setAttribute("aria-valuetext", `Brightness ${v}%, saturation ${s}%`);
+      this.hue.setAttribute("aria-valuetext", `${h} degrees`);
+      if (!keepText) {
+        this.hexInput.value = this.hex;
+        this.clearError();
+      }
+      this.out.value = this.hex;
+      if (this.triggerValue) this.triggerValue.textContent = this.hex;
+      for (const row of this.contrastRows) {
+        const ratio = contrast(rgb, row.rgb);
+        const [word, pass] = verdict(ratio);
+        row.text.textContent = `${row.name} ${shown(ratio)}:1, ${word}`;
+        row.li.dataset.pass = pass ? "yes" : "no";
+      }
+      for (const radio of this.radios) radio.checked = radio.value === this.hex;
+    }
+
+    say(text) {
+      clearTimeout(this.announceTimer);
+      this.live.textContent = "";
+      // Emptying first makes screen readers repeat a message that has not changed.
+      this.announceTimer = setTimeout(() => { this.live.textContent = text; }, ANNOUNCE_MS);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-colour]").forEach((root) => {
+      if (!root.wtColour && root.querySelector(".wt-cp__native")) new ColourPicker(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, the form and the state set-up; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const form = document.getElementById("sp-form");
+  const saved = document.getElementById("sp-saved");
+  const state = (title) => document.querySelector(`figure[data-state="${title}"] [data-wt-colour]`).wtColour;
+
+  const start = () => {
+    state("Invalid hex").enter("#12G");
+    state("Popover, open").open({ focus: false }); // set-up must not take focus from the page
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    saved.textContent = `Saved: ${new FormData(form).get("brand")}.`;
+  });
+  form.addEventListener("wt-change", () => { saved.textContent = ""; });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

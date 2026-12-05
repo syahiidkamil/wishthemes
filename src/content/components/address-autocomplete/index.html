@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Address autocomplete field · Plain Stock component</title>
+<meta name="description" content="A combobox that suggests addresses as you type from any provider, with loading, empty and offline states, stale responses ignored, a confirmed-address summary and a manual entry fallback.">
+<style>
+/* component: start (tokens, then the address field) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-addr {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-addr *,
+.wt-addr *::before,
+.wt-addr *::after { box-sizing: border-box; }
+.wt-addr [hidden] { display: none !important; }
+
+.wt-addr__sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wt-addr__icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wt-addr__label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.wt-addr__hint { margin: 0 0 calc(var(--wt-space) * 2); color: var(--wt-muted); }
+
+/* Search: a combobox */
+.wt-addr__field { position: relative; }
+.wt-addr__control {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: text;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-addr__control:hover { border-color: var(--wt-text); }
+.wt-addr__control:has(.wt-addr__input:focus-visible) { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-addr__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.wt-addr__input::placeholder { color: var(--wt-muted); opacity: 1; }
+.wt-addr__spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--wt-border);
+  border-top-color: var(--wt-muted);
+  border-radius: 50%;
+  animation: wt-addr-spin 800ms linear infinite;
+}
+@keyframes wt-addr-spin { to { transform: rotate(360deg); } }
+
+.wt-addr__popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--wt-space));
+  left: 0;
+  right: 0;
+  padding: var(--wt-space);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-addr__listbox {
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.wt-addr__option {
+  display: block;
+  min-height: 44px;
+  padding: calc(var(--wt-space) * 2);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-addr__option[aria-selected="true"] { background: var(--wt-surface-2); }
+.wt-addr--keyboard .wt-addr__option[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+.wt-addr__primary { display: block; overflow-wrap: anywhere; }
+.wt-addr__secondary { display: block; color: var(--wt-muted); overflow-wrap: anywhere; }
+.wt-addr__match { font-weight: 600; color: inherit; background: none; text-decoration: underline; text-underline-offset: 2px; }
+.wt-addr__message {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 2);
+  margin: 0;
+  padding: calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+.wt-addr__message .wt-addr__icon { margin-top: 3px; }
+.wt-addr__message[data-kind="error"] { color: var(--wt-danger); }
+.wt-addr__retry {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.wt-addr__link {
+  display: inline-block;
+  margin: calc(var(--wt-space) * 2) 0 0;
+  padding: 0;
+  font: inherit;
+  color: var(--wt-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.wt-addr__link:focus-visible,
+.wt-addr__retry:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+  border-radius: var(--wt-radius-sm);
+}
+
+/* Confirmed address */
+.wt-addr__summary {
+  padding: calc(var(--wt-space) * 3);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.wt-addr__summary address { margin: 0 0 calc(var(--wt-space) * 2); font-style: normal; overflow-wrap: anywhere; }
+.wt-addr__summary address b { font-weight: 600; }
+.wt-addr__actions { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 4); }
+.wt-addr__actions .wt-addr__link { margin: 0; }
+
+/* Manual entry */
+.wt-addr__manual { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.wt-addr__legend { padding: 0; margin: 0 0 calc(var(--wt-space) * 3); font-weight: 600; }
+.wt-addr__row { margin-bottom: calc(var(--wt-space) * 4); }
+.wt-addr__row label { display: block; margin-bottom: var(--wt-space); }
+.wt-addr__row .wt-addr__opt { color: var(--wt-muted); }
+.wt-addr__text {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.wt-addr__text:hover { border-color: var(--wt-text); }
+.wt-addr__text:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-addr__text[aria-invalid="true"] { border-color: var(--wt-danger); }
+.wt-addr__row--short { max-width: 160px; }
+.wt-addr__country { margin: 0; color: var(--wt-muted); }
+
+.wt-addr__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: calc(var(--wt-space) * 1.5) 0 0;
+  color: var(--wt-danger);
+}
+.wt-addr__error .wt-addr__icon { margin-top: 3px; }
+
+.wt-addr.is-disabled .wt-addr__label { color: var(--wt-muted); }
+.wt-addr.is-disabled .wt-addr__control { background: var(--wt-surface); border-color: var(--wt-border); cursor: not-allowed; }
+.wt-addr.is-disabled .wt-addr__input { cursor: not-allowed; color: var(--wt-muted); }
+.wt-addr.is-disabled .wt-addr__link { color: var(--wt-muted); cursor: not-allowed; }
+.wt-addr.is-invalid .wt-addr__control { border-color: var(--wt-danger); }
+
+.wt-addr__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-addr__control { min-height: 44px; }
+  .wt-addr__input { height: 42px; font-size: 16px; } /* 16px stops iOS zooming the page on focus */
+  .wt-addr__text { min-height: 44px; font-size: 16px; }
+  .wt-addr__link { min-height: 32px; }
+  /* Retry sits inside a sentence. Its box is 44px, and negative margins hand the extra back so the line sets as before:
+     inline-flex keeps the word on the baseline, centred in the taller box. */
+  .wt-addr__retry { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -12px -4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-addr__spinner { animation: none; border-top-color: var(--wt-border); border-right-color: var(--wt-muted); }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible,
+.sp-service input:focus-visible + span {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { max-width: 440px; min-height: 420px; }
+.sp-form .wt-addr { margin-bottom: calc(var(--wt-space) * 5); }
+.sp-service { margin: 0 0 calc(var(--wt-space) * 6); padding: 0; border: 0; min-inline-size: 0; }
+.sp-service legend { padding: 0; margin: 0 0 var(--wt-space); color: var(--wt-muted); }
+.sp-service label { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 1.5); margin-right: calc(var(--wt-space) * 4); cursor: pointer; }
+.sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 3); }
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-saved { margin: 0; color: var(--wt-success); }
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--open { min-height: 460px; } /* an open list floats below the field; the row must be tall enough that it does not cover the next caption */
+.sp-state--msg { min-height: 240px; } /* a one-line message floats below the field too: keep it off the next caption in a single column */
+.sp-state--narrow.sp-state--open { min-height: 0; }
+.sp-state--narrow.sp-state--open .sp-frame { min-height: 330px; }
+.sp-state--narrow .sp-frame {
+  width: 240px;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Address autocomplete field</h1>
+      <p>A combobox that suggests addresses as you type, from any provider you give it. Pick one and it becomes a confirmed address; if the search cannot help, the same form takes the address by hand. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="wt-addr__sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <fieldset class="sp-service">
+          <legend>Pretend the address service is</legend>
+          <label><input type="radio" name="service" value="working" checked><span>Working</span></label>
+          <label><input type="radio" name="service" value="slow"><span>Slow (3s)</span></label>
+          <label><input type="radio" name="service" value="down"><span>Down</span></label>
+        </fieldset>
+
+        <!-- component: start -->
+        <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+        <svg class="wt-addr__sprite" width="0" height="0" aria-hidden="true" focusable="false">
+          <symbol id="wt-addr-i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></symbol>
+          <symbol id="wt-addr-i-info" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 9h.01"/><path d="M11 12h1v4h1"/></symbol>
+        </svg>
+        <div class="wt-addr" data-wt-address data-name="delivery" data-required="Choose an address from the list, or enter it by hand.">
+          <div class="wt-addr__search">
+            <label class="wt-addr__label" for="addr-main">Delivery address</label>
+            <p class="wt-addr__hint" id="addr-main-hint">Start with a house number and street, or a postcode.</p>
+            <div class="wt-addr__field">
+              <div class="wt-addr__control">
+                <input class="wt-addr__input" id="addr-main" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addr-main-list" aria-describedby="addr-main-hint" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by street or postcode">
+              </div>
+              <div class="wt-addr__popup" hidden>
+                <ul class="wt-addr__listbox" id="addr-main-list" role="listbox" aria-label="Address suggestions"></ul>
+                <p class="wt-addr__message" hidden></p>
+              </div>
+            </div>
+            <button class="wt-addr__link" type="button" data-action="manual">Enter the address by hand</button>
+          </div>
+          <div class="wt-addr__summary" hidden>
+            <p class="wt-addr__label" id="addr-main-summary-h">Delivery address</p>
+            <address aria-labelledby="addr-main-summary-h"></address>
+            <div class="wt-addr__actions">
+              <button class="wt-addr__link" type="button" data-action="change">Search again</button>
+              <button class="wt-addr__link" type="button" data-action="edit">Edit details</button>
+            </div>
+          </div>
+          <fieldset class="wt-addr__manual" hidden>
+            <legend class="wt-addr__legend">Delivery address</legend>
+            <div class="wt-addr__row">
+              <label for="addr-main-l1">Address line 1</label>
+              <input class="wt-addr__text" id="addr-main-l1" data-field="line1" type="text" autocomplete="address-line1">
+              <p class="wt-addr__error" hidden></p>
+            </div>
+            <div class="wt-addr__row">
+              <label for="addr-main-l2">Address line 2 <span class="wt-addr__opt">(optional)</span></label>
+              <input class="wt-addr__text" id="addr-main-l2" data-field="line2" type="text" autocomplete="address-line2">
+            </div>
+            <div class="wt-addr__row">
+              <label for="addr-main-town">Town or city</label>
+              <input class="wt-addr__text" id="addr-main-town" data-field="town" type="text" autocomplete="address-level2">
+              <p class="wt-addr__error" hidden></p>
+            </div>
+            <div class="wt-addr__row wt-addr__row--short">
+              <label for="addr-main-pc">Postcode</label>
+              <input class="wt-addr__text" id="addr-main-pc" data-field="postcode" type="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false">
+              <p class="wt-addr__error" hidden></p>
+            </div>
+            <p class="wt-addr__country">Country: United Kingdom</p>
+            <button class="wt-addr__link" type="button" data-action="search">Search for the address instead</button>
+          </fieldset>
+          <p class="wt-addr__error" id="addr-main-error" hidden></p>
+          <div class="wt-addr__values" hidden></div>
+          <div class="wt-addr__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+        </div>
+        <!-- component: end -->
+
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Save address</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Type</th><td>After three characters and a short pause, suggestions load</td></tr>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>Open the list and move through it, wrapping at the ends</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>Choose the highlighted suggestion; with none highlighted it does nothing while the list is open</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close the list; again, clear what was typed</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Close the list and move on to "Enter the address by hand"</td></tr>
+            <tr><th scope="row">Slow or down</th><td>The list says so and offers Retry (<kbd>Tab</kbd> reaches it, <kbd>Esc</kbd> closes it) and the manual form; a late answer to an old query is thrown away</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid" id="sp-states-grid">
+        <!-- The states are filled in by the specimen script below from one template, so the markup is not repeated nine times. -->
+      </div>
+    </section>
+  </main>
+</div>
+
+<template id="sp-template">
+  <figure class="sp-state">
+    <figcaption><strong></strong> <span></span></figcaption>
+    <div class="wt-addr" data-wt-address data-required="Choose an address from the list, or enter it by hand.">
+      <div class="wt-addr__search">
+        <label class="wt-addr__label">Delivery address</label>
+        <div class="wt-addr__field">
+          <div class="wt-addr__control">
+            <input class="wt-addr__input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by street or postcode">
+          </div>
+          <div class="wt-addr__popup" hidden>
+            <ul class="wt-addr__listbox" role="listbox" aria-label="Address suggestions"></ul>
+            <p class="wt-addr__message" hidden></p>
+          </div>
+        </div>
+        <button class="wt-addr__link" type="button" data-action="manual">Enter the address by hand</button>
+      </div>
+      <div class="wt-addr__summary" hidden>
+        <p class="wt-addr__label">Delivery address</p>
+        <address></address>
+        <div class="wt-addr__actions">
+          <button class="wt-addr__link" type="button" data-action="change">Search again</button>
+          <button class="wt-addr__link" type="button" data-action="edit">Edit details</button>
+        </div>
+      </div>
+      <fieldset class="wt-addr__manual" hidden>
+        <legend class="wt-addr__legend">Delivery address</legend>
+        <div class="wt-addr__row"><label>Address line 1</label><input class="wt-addr__text" data-field="line1" type="text" autocomplete="address-line1"><p class="wt-addr__error" hidden></p></div>
+        <div class="wt-addr__row"><label>Address line 2 <span class="wt-addr__opt">(optional)</span></label><input class="wt-addr__text" data-field="line2" type="text" autocomplete="address-line2"></div>
+        <div class="wt-addr__row"><label>Town or city</label><input class="wt-addr__text" data-field="town" type="text" autocomplete="address-level2"><p class="wt-addr__error" hidden></p></div>
+        <div class="wt-addr__row wt-addr__row--short"><label>Postcode</label><input class="wt-addr__text" data-field="postcode" type="text" autocomplete="postal-code" autocapitalize="characters" spellcheck="false"><p class="wt-addr__error" hidden></p></div>
+        <p class="wt-addr__country">Country: United Kingdom</p>
+        <button class="wt-addr__link" type="button" data-action="search">Search for the address instead</button>
+      </fieldset>
+      <p class="wt-addr__error" hidden></p>
+      <div class="wt-addr__values" hidden></div>
+      <div class="wt-addr__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </figure>
+</template>
+
+<script>
+/* specimen: start (stamps the state figures from the template, before the component starts; not part of the component) */
+(() => {
+  "use strict";
+  const STATES = [
+    { title: "Empty", note: "Nothing typed. The hint says what to start with." },
+    { title: "Suggestions", note: "Typed \"alder\". Matches are highlighted; the first line is the street, the second the town and postcode.", open: true },
+    { title: "Searching", note: "The provider has not answered. A spinner in the list, and the input is marked busy.", msg: true },
+    { title: "No matches", note: "Nothing found. It says so and points to the manual form.", msg: true },
+    { title: "Service down", note: "The search failed. Retry, or enter it by hand: the field never dead-ends.", msg: true },
+    { title: "Address chosen", note: "A confirmed address, with a way back to the search and a way to edit details." },
+    { title: "Entered by hand", note: "Four fields with their own autocomplete tokens." },
+    { title: "Manual, with errors", note: "Submitted with a bad postcode. Each error is tied to its field and focus goes to the first." },
+    { title: "Disabled", note: "No search, no manual entry.", disabled: true },
+    { title: "Narrow container", note: "A 240px column. Suggestions wrap and the popup follows the field.", narrow: true, open: true },
+  ];
+  const tpl = document.getElementById("sp-template");
+  const grid = document.getElementById("sp-states-grid");
+  STATES.forEach((s, i) => {
+    const node = tpl.content.cloneNode(true);
+    const figure = node.querySelector("figure");
+    const base = `st${i}`;
+    figure.dataset.state = s.title;
+    figure.querySelector("strong").textContent = s.title;
+    figure.querySelector("figcaption span").textContent = s.note;
+    if (s.open) figure.classList.add("sp-state--open");
+    if (s.msg) figure.classList.add("sp-state--msg");
+    const input = figure.querySelector(".wt-addr__input");
+    input.id = `${base}-input`;
+    figure.querySelector(".wt-addr__label").setAttribute("for", input.id);
+    figure.querySelector(".wt-addr__listbox").id = `${base}-list`;
+    input.setAttribute("aria-controls", `${base}-list`);
+    const summaryLabel = figure.querySelector(".wt-addr__summary .wt-addr__label");
+    summaryLabel.id = `${base}-summary-h`;
+    figure.querySelector("address").setAttribute("aria-labelledby", summaryLabel.id);
+    figure.querySelectorAll(".wt-addr__row").forEach((row, j) => {
+      const field = row.querySelector("input");
+      field.id = `${base}-f${j}`;
+      row.querySelector("label").setAttribute("for", field.id);
+    });
+    if (s.disabled) {
+      input.disabled = true;
+      figure.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    }
+    if (s.narrow) {
+      const frame = document.createElement("div");
+      frame.className = "sp-frame";
+      const field = figure.querySelector(".wt-addr");
+      field.replaceWith(frame);
+      frame.append(field);
+      figure.classList.add("sp-state--narrow");
+    }
+    grid.append(node);
+  });
+})();
+/* specimen: end */
+</script>
+
+<script>
+/* component: start (behaviour) */
+(() => {
+  "use strict";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MIN_CHARS = 3;
+  const DEBOUNCE_MS = 250;
+  const POSTCODE = /^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i;
+  const FIELDS = ["line1", "line2", "town", "postcode"];
+
+  const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  function icon(name) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "wt-addr__icon");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", `#wt-addr-i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+
+  /** Text with every typed word wrapped in <mark> where it starts a word ("14" in "14 Alder", not in "CF14"); never touches innerHTML. */
+  function appendHighlighted(el, text, words) {
+    el.textContent = "";
+    const re = words.length ? new RegExp(`\\b(${words.map(escapeRegExp).join("|")})`, "gi") : null;
+    if (!re) { el.textContent = text; return; }
+    text.split(re).forEach((part, i) => {
+      if (i % 2) {
+        const mark = document.createElement("mark");
+        mark.className = "wt-addr__match";
+        mark.textContent = part;
+        el.append(mark);
+      } else if (part) el.append(part);
+    });
+  }
+
+  const formatPostcode = (p) => {
+    const t = p.replace(/\s+/g, "").toUpperCase();
+    return t.length > 3 ? `${t.slice(0, -3)} ${t.slice(-3)}` : t;
+  };
+
+  class AddressField {
+    constructor(root) {
+      this.root = root;
+      const q = (sel) => root.querySelector(sel);
+      this.searchBox = q(".wt-addr__search");
+      this.input = q(".wt-addr__input");
+      this.popup = q(".wt-addr__popup");
+      this.listbox = q(".wt-addr__listbox");
+      this.message = q(".wt-addr__message");
+      this.summary = q(".wt-addr__summary");
+      this.manual = q(".wt-addr__manual");
+      this.errorEl = root.querySelector(":scope > .wt-addr__error");
+      this.valuesOut = q(".wt-addr__values");
+      this.live = q(".wt-addr__sr[role='status']");
+      this.manualInputs = Object.fromEntries(FIELDS.map((f) => [f, q(`[data-field="${f}"]`)]));
+      this.describedBy = (this.input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+
+      const d = root.dataset;
+      this.name = d.name || "";
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      this.mode = "search"; // search, selected or manual
+      this.address = null;
+      this.options = [];
+      this.activeIndex = -1;
+      this.isOpen = false;
+      this.requestId = 0;
+      this.controller = null;
+      this.debounceTimer = 0;
+      this.liveTimer = 0;
+      this.lastQuery = "";
+
+      /**
+       * Set by the host: `async (query, { signal }) => [{ line1, line2, town, postcode }]`.
+       * Reject for an outage. Pass `signal` to fetch so superseded searches are cancelled.
+       */
+      this.provider = null;
+
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.render();
+      root.wtAddress = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- public API ---------- */
+
+    get value() { return this.address ? { ...this.address } : null; }
+
+    /** Put text in the box and search for it at once. */
+    search(text) {
+      this.setMode("search");
+      this.input.value = text;
+      return this.run(text);
+    }
+
+    /** True when a complete address is held (chosen, or typed by hand and valid). */
+    validate({ focus = true } = {}) {
+      if (this.mode === "manual") return this.validateManual(focus);
+      if (this.mode === "selected" && this.address) { this.clearError(); return true; }
+      this.setError(this.requiredMessage || "Enter an address.");
+      return false;
+    }
+
+    setError(message) {
+      if (!this.errorEl.id) this.errorEl.id = `${this.input.id}-error`;
+      this.errorEl.replaceChildren(icon("alert"), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.errorEl.id, ...this.describedBy].join(" "));
+    }
+
+    clearError() {
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      if (this.describedBy.length) this.input.setAttribute("aria-describedby", this.describedBy.join(" "));
+      else this.input.removeAttribute("aria-describedby");
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      this.input.addEventListener("input", () => this.onInput());
+      this.input.addEventListener("keydown", (e) => this.onKey(e));
+      this.input.addEventListener("click", () => this.options.length && this.open());
+      this.popup.addEventListener("mousedown", (e) => e.preventDefault()); // the list never takes focus
+      this.listbox.addEventListener("click", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (li) this.choose(Number(li.dataset.index));
+      });
+      this.listbox.addEventListener("mousemove", (e) => {
+        const li = e.target.closest("[role='option']");
+        if (li && Number(li.dataset.index) !== this.activeIndex) { this.root.classList.remove("wt-addr--keyboard"); this.setActive(Number(li.dataset.index), false); }
+      });
+      this.popup.addEventListener("click", (e) => {
+        if (!e.target.closest(".wt-addr__retry")) return;
+        this.input.focus(); // the button is about to be replaced by "Searching"; keep focus somewhere real
+        this.run(this.input.value, true);
+      });
+      this.popup.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.close();
+        this.input.focus();
+      });
+      this.root.addEventListener("click", (e) => {
+        const action = e.target.closest("[data-action]");
+        if (action && !this.disabled) this.act(action.dataset.action);
+      });
+      // Focus may move between the box and the list's Retry button; anywhere else closes the list.
+      this.root.addEventListener("focusout", (e) => { if (e.relatedTarget !== this.input && !this.popup.contains(e.relatedTarget)) this.close(); });
+      for (const f of FIELDS) this.manualInputs[f].addEventListener("input", () => this.onManualInput(f));
+    }
+
+    act(name) {
+      if (name === "manual") this.setMode("manual", { focus: true });
+      else if (name === "search") this.setMode("search", { focus: true });
+      else if (name === "change") this.setMode("search", { focus: true });
+      else if (name === "edit") this.setMode("manual", { focus: true });
+    }
+
+    onInput() {
+      this.address = null;
+      this.syncValues();
+      if (this.root.classList.contains("is-invalid")) this.clearError();
+      const text = this.input.value;
+      clearTimeout(this.debounceTimer);
+      if (text.trim().length < MIN_CHARS) {
+        this.cancel();
+        this.options = [];
+        this.close();
+        return;
+      }
+      this.debounceTimer = setTimeout(() => this.run(text), DEBOUNCE_MS);
+    }
+
+    onKey(e) {
+      if (this.disabled) return;
+      const n = this.options.length;
+      const nav = (next) => {
+        e.preventDefault();
+        this.root.classList.add("wt-addr--keyboard");
+        if (!this.isOpen) { if (!n) return; this.open(); }
+        this.setActive(next());
+      };
+      if (e.key === "ArrowDown") nav(() => (this.activeIndex + 1) % n);
+      else if (e.key === "ArrowUp") nav(() => (this.activeIndex <= 0 ? n - 1 : this.activeIndex - 1));
+      else if (e.key === "Enter") {
+        if (this.isOpen) { e.preventDefault(); if (this.activeIndex >= 0) this.choose(this.activeIndex); }
+      } else if (e.key === "Escape") {
+        // A message is not "open" (there is nothing to move through) but it is showing, so Escape must close it too.
+        // Cancelling stops a search still in flight from popping a list open after the person dismissed it.
+        if (!this.popup.hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          // A search still out was for the words now in the box; the results of the search before were for other words.
+          if (this.input.getAttribute("aria-busy") === "true") { this.options = []; this.renderOptions(); this.lastQuery = ""; }
+          this.cancel();
+          this.close();
+        }
+        else if (this.input.value) { e.preventDefault(); e.stopPropagation(); this.input.value = ""; this.cancel(); this.options = []; this.address = null; this.syncValues(); }
+      } else if (e.key === "Tab") {
+        // With a failure message showing, a forward Tab goes to its Retry button instead of closing it.
+        if (e.shiftKey || !this.retryShown()) this.close();
+      }
+    }
+
+    retryShown() {
+      return !this.popup.hidden && !!this.message.querySelector(".wt-addr__retry");
+    }
+
+    /* ---------- searching ---------- */
+
+    cancel() {
+      clearTimeout(this.debounceTimer);
+      this.requestId += 1; // anything still in flight is now stale
+      if (this.controller) this.controller.abort();
+      this.controller = null;
+      this.input.removeAttribute("aria-busy");
+    }
+
+    /** Ask the provider. Only the newest request may change the screen. */
+    async run(text, force = false) {
+      const query = text.trim();
+      if (query.length < MIN_CHARS) return;
+      if (!force && query === this.lastQuery && this.options.length) { // the same words again: show what we already have
+        if (document.activeElement === this.input) this.open();
+        return;
+      }
+      this.lastQuery = query;
+      this.cancel();
+      const id = this.requestId;
+      this.controller = new AbortController();
+      this.showMessage("loading", "Searching addresses");
+      this.input.setAttribute("aria-busy", "true");
+      try {
+        if (!this.provider) throw new Error("No address service is connected.");
+        const found = await this.provider(query, { signal: this.controller.signal });
+        if (id !== this.requestId) return; // an older answer arriving late: ignore it
+        this.options = Array.isArray(found) ? found.slice(0, 8) : [];
+        this.input.removeAttribute("aria-busy");
+        this.words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        this.renderOptions();
+        if (this.options.length) {
+          this.hideMessage();
+          if (document.activeElement === this.input) this.open(); // never pop a list open under someone who has moved on
+          this.say(`${this.options.length} ${this.options.length === 1 ? "suggestion" : "suggestions"}. Use the up and down arrow keys.`);
+        } else {
+          this.showMessage("empty", "No addresses found. Check the spelling, or enter the address by hand.");
+          this.say("No addresses found.");
+        }
+      } catch (err) {
+        if (id !== this.requestId || (err && err.name === "AbortError")) return;
+        this.input.removeAttribute("aria-busy");
+        this.options = [];
+        this.renderOptions();
+        this.showMessage("error", "Address search is not available right now.", true);
+        this.say("Address search is not available. You can retry or enter the address by hand.");
+      }
+    }
+
+    /* ---------- choosing ---------- */
+
+    choose(index, { focus = true } = {}) {
+      const o = this.options[index];
+      if (!o) return;
+      this.address = { line1: o.line1, line2: o.line2 || "", town: o.town, postcode: formatPostcode(o.postcode), country: "United Kingdom", source: "search" };
+      this.cancel();
+      this.close();
+      this.clearError();
+      this.setMode("selected", { focus });
+      this.say(`Address chosen: ${this.oneLine()}.`);
+      this.emit();
+    }
+
+    oneLine() {
+      const a = this.address;
+      return [a.line1, a.line2, a.town, a.postcode].filter(Boolean).join(", ");
+    }
+
+    /* ---------- manual entry ---------- */
+
+    onManualInput(field) {
+      const input = this.manualInputs[field];
+      if (input.getAttribute("aria-invalid") === "true") this.fieldError(field, "");
+      this.address = this.readManual();
+      this.syncValues();
+    }
+
+    readManual() {
+      const v = Object.fromEntries(FIELDS.map((f) => [f, this.manualInputs[f].value.trim()]));
+      return { ...v, postcode: v.postcode ? formatPostcode(v.postcode) : "", country: "United Kingdom", source: "manual" };
+    }
+
+    fieldError(field, message) {
+      const input = this.manualInputs[field];
+      const err = input.closest(".wt-addr__row").querySelector(".wt-addr__error");
+      if (!err) return;
+      if (!err.id) err.id = `${input.id}-err`;
+      err.hidden = !message;
+      err.replaceChildren(...(message ? [icon("alert"), document.createTextNode(message)] : []));
+      if (message) { input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", err.id); }
+      else { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
+    }
+
+    validateManual(focus = true) {
+      const a = this.readManual();
+      const problems = [];
+      if (!a.line1) problems.push(["line1", "Enter the first line of the address."]);
+      if (!a.town) problems.push(["town", "Enter a town or city."]);
+      if (!a.postcode) problems.push(["postcode", "Enter a postcode."]);
+      else if (!POSTCODE.test(a.postcode)) problems.push(["postcode", "Enter a postcode in the usual form, for example LS6 1QT."]);
+      for (const f of ["line1", "town", "postcode"]) this.fieldError(f, "");
+      for (const [f, m] of problems) this.fieldError(f, m);
+      if (problems.length) {
+        if (focus) this.manualInputs[problems[0][0]].focus();
+        this.say(`${problems.length} ${problems.length === 1 ? "problem" : "problems"}: ${problems[0][1]}`);
+        return false;
+      }
+      this.address = a;
+      this.manualInputs.postcode.value = a.postcode;
+      this.clearError(); // the box-level "choose an address" message no longer applies
+      this.syncValues();
+      this.emit();
+      return true;
+    }
+
+    /* ---------- modes and rendering ---------- */
+
+    setMode(mode, { focus = false } = {}) {
+      if (mode === "manual" && this.address) {
+        for (const f of FIELDS) this.manualInputs[f].value = this.address[f] || "";
+      }
+      if (mode === "search" && this.address && this.address.source === "search" && this.mode === "selected") this.input.value = this.oneLine();
+      // Going back to the search box must not offer the list from the search before: it belongs to words no longer there.
+      if (mode === "search" && this.mode !== "search") { this.cancel(); this.options = []; this.renderOptions(); this.lastQuery = ""; }
+      if (this.root.classList.contains("is-invalid")) this.clearError(); // the message was about the mode being left
+      this.mode = mode;
+      this.close();
+      this.render();
+      if (!focus) return;
+      if (mode === "search") this.input.focus();
+      else if (mode === "manual") this.manualInputs.line1.focus();
+      else this.summary.querySelector("[data-action]").focus();
+    }
+
+    render() {
+      this.searchBox.hidden = this.mode !== "search";
+      this.summary.hidden = this.mode !== "selected";
+      this.manual.hidden = this.mode !== "manual";
+      if (this.mode === "selected" && this.address) this.renderSummary();
+      this.syncValues();
+    }
+
+    renderSummary() {
+      const a = this.address;
+      const el = this.summary.querySelector("address");
+      const first = document.createElement("b");
+      first.textContent = a.line1;
+      el.replaceChildren(first);
+      for (const part of [a.line2, a.town, a.postcode, a.country].filter(Boolean)) el.append(document.createElement("br"), part);
+    }
+
+    renderOptions() {
+      const frag = document.createDocumentFragment();
+      this.options.forEach((o, i) => {
+        const li = document.createElement("li");
+        li.id = `${this.listbox.id || "wt-addr"}-o${i}`;
+        li.className = "wt-addr__option";
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", "false");
+        li.dataset.index = String(i);
+        const primary = document.createElement("span");
+        primary.className = "wt-addr__primary";
+        appendHighlighted(primary, [o.line1, o.line2].filter(Boolean).join(", "), this.words || []);
+        const secondary = document.createElement("span");
+        secondary.className = "wt-addr__secondary";
+        appendHighlighted(secondary, `${o.town} ${formatPostcode(o.postcode)}`, this.words || []);
+        li.append(primary, secondary);
+        frag.append(li);
+      });
+      this.listbox.replaceChildren(frag);
+      this.activeIndex = -1;
+      this.input.removeAttribute("aria-activedescendant");
+    }
+
+    showMessage(kind, text, withRetry = false) {
+      this.message.hidden = false;
+      this.message.dataset.kind = kind;
+      const kids = [];
+      if (kind === "loading") {
+        const spinner = document.createElement("span");
+        spinner.className = "wt-addr__spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        kids.push(spinner);
+      } else kids.push(icon(kind === "error" ? "alert" : "info"));
+      const span = document.createElement("span");
+      span.append(text);
+      if (withRetry) {
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "wt-addr__retry";
+        retry.textContent = "Retry";
+        span.append(" ", retry, ", or enter the address by hand.");
+      }
+      kids.push(span);
+      this.message.replaceChildren(...kids);
+      this.popup.hidden = false;
+      this.listbox.hidden = true;
+      this.setExpanded(false); // a message is not a list: nothing to move through
+    }
+
+    hideMessage() {
+      this.message.hidden = true;
+      this.message.replaceChildren();
+      this.listbox.hidden = false;
+    }
+
+    open() {
+      if (this.disabled || !this.options.length) return;
+      this.isOpen = true;
+      this.hideMessage();
+      this.popup.hidden = false;
+      this.setExpanded(true);
+    }
+
+    close() {
+      this.isOpen = false;
+      this.popup.hidden = true;
+      this.hideMessage();
+      this.setExpanded(false);
+      this.setActive(-1);
+    }
+
+    setExpanded(on) {
+      this.input.setAttribute("aria-expanded", String(on));
+    }
+
+    setActive(index, scroll = true) {
+      const prev = this.listbox.querySelector("[aria-selected='true']");
+      if (prev) prev.setAttribute("aria-selected", "false");
+      this.activeIndex = index;
+      const li = index >= 0 ? this.listbox.children[index] : null;
+      if (!li) { this.input.removeAttribute("aria-activedescendant"); return; }
+      li.setAttribute("aria-selected", "true");
+      this.input.setAttribute("aria-activedescendant", li.id);
+      if (scroll) li.scrollIntoView({ block: "nearest" });
+    }
+
+    syncValues() {
+      if (!this.name) return;
+      const a = this.address;
+      const make = (suffix, value) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = `${this.name}_${suffix}`;
+        input.value = value;
+        return input;
+      };
+      this.valuesOut.replaceChildren(...(a && this.mode !== "search" ? [...FIELDS.map((f) => make(f, a[f] || "")), make("country", a.country)] : []));
+    }
+
+    emit() {
+      this.root.dispatchEvent(new CustomEvent("wt-address", { bubbles: true, detail: { ...this.address } }));
+    }
+
+    say(text) {
+      clearTimeout(this.liveTimer);
+      this.live.textContent = "";
+      // Emptying first makes screen readers repeat a message that has not changed.
+      this.liveTimer = setTimeout(() => { this.live.textContent = text; }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-address]").forEach((root) => {
+      if (!root.wtAddress && root.querySelector(".wt-addr__input")) new AddressField(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, the pretend address service and the state set-up; not part of the component) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  // Thirty invented addresses. A real provider would return the same shape.
+  const BOOK = [
+    ["14 Alder Row", "", "Leeds", "LS6 1QT"], ["16 Alder Row", "", "Leeds", "LS6 1QT"], ["2 Tannery Lane", "Flat 3", "Leeds", "LS11 5DY"],
+    ["31 Millrace Street", "", "Leeds", "LS2 7FN"], ["8 Kiln Close", "", "Bristol", "BS3 4RA"], ["22 Harrow Court", "", "Bristol", "BS8 2PQ"],
+    ["5 Wharf Steps", "Unit 2", "Bristol", "BS1 6UN"], ["47 Cinder Path", "", "Norwich", "NR2 3JD"], ["9 Saltmarsh Road", "", "Norwich", "NR1 1HT"],
+    ["120 Bellfounder Way", "", "Sheffield", "S3 8GG"], ["3 Quarry Gate", "", "Sheffield", "S10 2CV"], ["18 Hopyard Lane", "", "Sheffield", "S7 1BL"],
+    ["61 Rushlight Terrace", "", "Glasgow", "G12 8AH"], ["7 Weavers Yard", "Flat 1", "Glasgow", "G1 5QQ"], ["25 Dyehouse Brae", "", "Glasgow", "G3 7UB"],
+    ["11 Sluice Gardens", "", "Cardiff", "CF10 5NS"], ["4 Cooper's Row", "", "Cardiff", "CF24 3AX"], ["39 Lamplighter Mews", "", "Cardiff", "CF11 9HW"],
+    ["1 Fishmarket Square", "", "Brighton", "BN1 2LE"], ["27 Gull Lane", "", "Brighton", "BN2 1AJ"], ["15 Ropewalk", "", "Brighton", "BN1 4CK"],
+    ["52 Bargate Street", "", "York", "YO1 6HW"], ["6 Chandlers Yard", "", "York", "YO10 4BG"], ["19 Pinfold Road", "", "York", "YO24 1DZ"],
+    ["33 Mill Race Walk", "", "Exeter", "EX4 3LS"], ["8 Tuckers Hill", "", "Exeter", "EX1 2RJ"], ["70 Orchard Cross", "", "Exeter", "EX2 8PP"],
+    ["12 Alder Way", "", "Norwich", "NR4 6TS"], ["44 Alderman Close", "", "Cardiff", "CF14 2DD"], ["101 Alder Row", "", "Bristol", "BS5 9XL"],
+  ].map(([line1, line2, town, postcode]) => ({ line1, line2, town, postcode }));
+
+  const wait = (ms, signal) => new Promise((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    if (signal) signal.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("aborted", "AbortError")); });
+  });
+  const lookup = (query) => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = (a) => `${a.line1} ${a.line2} ${a.town} ${a.postcode} ${a.postcode.replace(" ", "")}`.toLowerCase();
+    return BOOK.filter((a) => words.every((w) => hay(a).includes(w)));
+  };
+  const service = (mode) => async (query, { signal }) => {
+    if (mode() === "down") { await wait(300, signal); throw new Error("503"); }
+    await wait(mode() === "slow" ? 3000 : 350, signal);
+    return lookup(query);
+  };
+
+  const form = document.getElementById("sp-form");
+  const live = form.querySelector("[data-wt-address]");
+  const mode = () => form.querySelector("[name=service]:checked").value;
+  const state = (title) => document.querySelector(`figure[data-state="${title}"] [data-wt-address]`).wtAddress;
+
+  const start = () => {
+    live.wtAddress.provider = service(mode);
+    document.querySelectorAll("#sp-states-grid [data-wt-address]").forEach((el) => { el.wtAddress.provider = service(() => "working"); });
+    state("Searching").provider = () => new Promise(() => {});
+    state("Service down").provider = async () => { throw new Error("503"); };
+    state("Suggestions").search("alder").then(() => state("Suggestions").open());
+    state("Searching").search("14 ald");
+    state("No matches").search("zzzz");
+    state("Service down").search("14 ald");
+    state("Narrow container").search("sheffield").then(() => state("Narrow container").open());
+    const chosen = state("Address chosen");
+    chosen.search("14 alder").then(() => chosen.choose(0, { focus: false }));
+    state("Entered by hand").setMode("manual");
+    const bad = state("Manual, with errors");
+    bad.setMode("manual");
+    bad.manualInputs.postcode.value = "LS6";
+    bad.validate({ focus: false }); // set-up must not take focus from the page
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+
+  const saved = document.getElementById("sp-saved");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    saved.textContent = "";
+    const api = live.wtAddress;
+    if (!api.validate()) {
+      if (api.mode === "search") api.input.focus();
+      return;
+    }
+    const a = api.value;
+    saved.textContent = `Saved: ${[a.line1, a.line2, a.town, a.postcode].filter(Boolean).join(", ")}.`;
+  });
+  live.addEventListener("wt-address", () => { saved.textContent = ""; });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
