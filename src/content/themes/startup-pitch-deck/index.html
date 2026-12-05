@@ -997,6 +997,13 @@
     border-radius: 3px;
     background: var(--accent);
   }
+  .tier-note {
+    grid-column: 1 / -1;
+    margin: -8px 0 0; /* closer than the card's row gap, so it reads as the bar's caption */
+    font-size: 12.5px; /* the same size as the equation line above the bar */
+    line-height: 1.4;
+    color: var(--on-accent-soft);
+  }
   .tailwind-card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -2453,7 +2460,7 @@
                     <div class="tier-eq" data-bind="tamEq">1,650,000 units × $3,600 / yr</div>
                   </div>
                   <div class="tier-val num" data-bind="tamVal">$5.94B</div>
-                  <div class="tier-bar-track"><div class="tier-bar-fill" style="width:100%;opacity:0.35;"></div></div>
+                  <div class="tier-bar-track"><div class="tier-bar-fill" data-tier="tam" style="width:100%;opacity:0.35;"></div></div>
                 </div>
 
                 <div class="tier-card">
@@ -2463,7 +2470,7 @@
                     <div class="tier-eq" data-bind="samEq">229,400 units × $3,600 / yr</div>
                   </div>
                   <div class="tier-val num" data-bind="samVal">$825.8M</div>
-                  <div class="tier-bar-track"><div class="tier-bar-fill" style="width:42%;opacity:0.65;"></div></div>
+                  <div class="tier-bar-track"><div class="tier-bar-fill" data-tier="sam" style="width:13.9%;opacity:0.65;"></div></div>
                 </div>
 
                 <div class="tier-card is-som">
@@ -2473,7 +2480,8 @@
                     <div class="tier-eq" data-bind="somEq">9,200 units × $3,600 / yr</div>
                   </div>
                   <div class="tier-val num" data-bind="somVal">$33.1M</div>
-                  <div class="tier-bar-track"><div class="tier-bar-fill" style="width:12%;"></div></div>
+                  <div class="tier-bar-track"><div class="tier-bar-fill" data-tier="som" style="width:max(3%, 6px);"></div></div>
+                  <p class="tier-note">Bars share one scale, TAM at full width. SOM is drawn at the minimum width; its true size is <span data-bind="somOfTam">0.6%</span> of TAM.</p>
                 </div>
               </div>
 
@@ -3238,6 +3246,8 @@
     const samUnits = Math.round(DECK_DATA.market.samTotalNA * DECK_DATA.market.samAgingPct);
     const sam = samUnits * P.swArrPerUnit;
     const som = DECK_DATA.market.somUnits * P.swArrPerUnit;
+    const samOfTam = sam / tam;
+    const somOfTam = som / tam;
     const somShareOfSam = DECK_DATA.market.somUnits / samUnits;
     const somUtilities = Math.round(DECK_DATA.market.somUnits / DECK_DATA.market.somUnitsPerUtility);
     const pilotConversion = DECK_DATA.pilots.converted / DECK_DATA.pilots.started;
@@ -3255,7 +3265,7 @@
       rows, first, latest, cmgr6, avgUnits, avgArr, yr1BlendedGm,
       hwGm, hwGmScale, swGm, hwSaving,
       paybackInitial, paybackCurrent, ltvCac,
-      tam, samUnits, sam, som, somShareOfSam, somUtilities, pilotConversion,
+      tam, samUnits, sam, som, samOfTam, somOfTam, somShareOfSam, somUtilities, pilotConversion,
       uofRows, uofPctSum, uofAmtSum, runway, seriesAArr,
     };
   }
@@ -3287,6 +3297,8 @@
       samTotalNA: fmtInt(DECK_DATA.market.samTotalNA / 1000) + 'k',
       samUnits: fmtInt(M.samUnits),
       somShare: fmtPct(M.somShareOfSam),
+      samOfTam: fmtPct(M.samOfTam),
+      somOfTam: fmtPct(M.somOfTam),
       somUtilities: fmtInt(M.somUtilities),
       somUnitsPerUtility: String(DECK_DATA.market.somUnitsPerUtility),
       manualPct: DECK_DATA.claims.manuallyInspectedPct + '%',
@@ -3328,6 +3340,25 @@
       const key = el.getAttribute('data-bind');
       if (key in map) el.textContent = map[key];
     });
+  }
+
+  /* ---------- Slide 6 tier bars, drawn to scale ----------
+     The three tracks are the same width, so each fill is that tier's share of TAM (SAM 13.9%). SOM is 0.6% of TAM
+     and would vanish, so it takes a visible minimum (3% of the track or 6px, whichever is larger) and its card says
+     so; if the data ever lifts SOM above the minimum, it is drawn true and the note is hidden. */
+  const TIER_MIN_PCT = 3;
+  const TIER_MIN_PX = 6;
+  function renderTierBars() {
+    const share = { tam: 1, sam: M.samOfTam, som: M.somOfTam };
+    let usedMinimum = false;
+    document.querySelectorAll('.tier-bar-fill[data-tier]').forEach((fill) => {
+      const pct = share[fill.dataset.tier] * 100;
+      const tooSmall = pct < TIER_MIN_PCT;
+      usedMinimum = usedMinimum || tooSmall;
+      fill.style.width = tooSmall ? `max(${TIER_MIN_PCT}%, ${TIER_MIN_PX}px)` : `${pct.toFixed(2)}%`;
+    });
+    const note = document.querySelector('.tier-note');
+    if (note) note.hidden = !usedMinimum;
   }
 
   /* ---------- Render Traction SVG Chart from DECK_DATA ---------- */
@@ -4016,6 +4047,7 @@
 
   /* Boot */
   bindMetrics();
+  renderTierBars();
   renderTractionChart();
   renderUseOfFunds();
   updateScale();
