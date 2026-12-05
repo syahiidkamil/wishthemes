@@ -378,7 +378,7 @@ Every figure on the page is computed from arrays in the script, so the strip, th
 
 - Today is Thursday, December 3, 2026. The data holds 16 companies, 26 contacts, 36 deals (16 open, 20 won or lost), 21 tasks and 39 timeline entries.
 - Open pipeline is the sum of open deal values; the column totals add up to it.
-- Weighted forecast is each open deal's value times its stage probability (10, 25, 40, 60, 80 percent, editable in Settings); the column weighted totals add up to it.
+- Weighted forecast is each open deal's value times its stage probability (10, 25, 40, 60, 80 percent, editable in Settings), summed over the open deals whose close date falls inside the selected period; best case is the plain value of the same deals. The column weighted totals cover every open deal, whatever its close date, so they add up to more than the forecast.
 - Won is the sum of deals closed won in the period, against the same length of time before it. Average days to close runs from created to won over the same deals.
 - The owner filter and the saved views recompute every figure for the deals they show.
 - Moving a card (drag, keyboard or menu) changes its stage and its days in stage, writes a stage change into its timeline, and recomputes the strip and both columns. Undo puts all of it back.

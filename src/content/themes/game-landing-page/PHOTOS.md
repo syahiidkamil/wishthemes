@@ -14,7 +14,7 @@ Source pages are `https://commons.wikimedia.org/wiki/File:` followed by the file
 | File | What it shows | Creator | Licence | Source | Source size | Changes |
 |---|---|---|---|---|---|---|
 | photo-hero.webp | Snow ridges of the Southern Alps from high above at first light, peaks lit pink, valleys in shadow | lumoplank | CC0 1.0 | The_Southern_Alps,_from_the_skies_-_SouthernAlps9302.jpg | 5658 x 2955 | Fetched as the 3840px thumbnail, resized to 2000 x 1045, WebP q72 |
-| photo-sky.webp | Rows of cumulus over a river plain, past the white wing of a glider | Dg-505 | CC BY 3.0 | Snake_-_panoramio_-_Dg-505.jpg | 3648 x 2736 | Resized to 1600 x 1200, WebP q76 |
+| photo-sky.webp | Rows of cumulus over a river plain, past the white wing of a glider | Dg-505 | CC BY 3.0 | "Snake", https://commons.wikimedia.org/wiki/File:Snake_-_panoramio_-_Dg-505.jpg | 3648 x 2736 | Resized to 1600 x 1200, WebP q76 |
 | photo-ridge.webp | A sharp rock ridge beside the canopy frame of a glider, snow peaks behind | Ingolfson | Public domain | Craggy_Rocks_Of_The_Southern_Alps_I.jpg | 1600 x 1200 | Full size, WebP q76 |
 | photo-task.webp | Dry folded foothills in late sun, a glider wing tip in the corner | Ingolfson | CC0 1.0 | Foothills_And_Fields_Of_Southern_Alps_II.jpg | 1600 x 1200 | Full size, WebP q76 |
 | photo-together.webp | A white single-seat glider banking over hazy blue ridges | L293D | CC0 1.0 | Glider_(sailplane).jpg | 3264 x 1832 | Registration and tail letters blurred, cropped to 4:3 (x 700, 2443 x 1832), resized to 1600 x 1200, WebP q78 |

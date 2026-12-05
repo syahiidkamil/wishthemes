@@ -286,7 +286,7 @@ The point of view: an agent you can check. Every claim on the page is a number (
 - **Mist `#F3F5F8`** is a cool, very light blue grey for alternate sections (selling, valuation), the area table, the featured quote and the segmented controls. It is the only tinted ground.
 - **Ink `#0F1E33`** is a deep navy, used for headings, body text, the primary button, step numbers, the area bars and the footer band. **Ink hover `#26385A`** is the button hover.
 - **Muted `#4A5870`** is for leads and card meta. **Faint `#5E6A7E`** is for small labels, per square metre figures and placeholders. Both pass 4.5:1 on white and on mist.
-- **Accent `#C73B23` (brick red)** is the single accent, taken from the brick in the street photographs. It appears in three places only: the "New this week" chip, a saved heart, and the Saved counter once it holds a home, plus the small dot before the hero label. Never on buttons, headings or prices.
+- **Accent `#C73B23` (brick red)** is the single accent, taken from the brick in the street photographs. It appears in four places only: the "New this week" chip, a saved heart, the Saved counter once it holds a home, and the small dot before the hero label. Never on buttons, headings or prices.
 - **Positive `#18704A`** marks good news: the live dot in the search, ticks in the valuation list, the alert confirmation. **Positive tint `#E7F2EC`** with **on-positive-tint `#0F4D33`** is the "You keep" row in the calculator and the success icon.
 - **Pending `#B7791F`** is only the status dot on "Under offer". It is never text.
 - **Error `#B42318`** for form errors.

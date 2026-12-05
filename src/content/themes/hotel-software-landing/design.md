@@ -295,7 +295,7 @@ Everything else is conventional on purpose: a sticky header, a split hero, a log
 
 The ground is `mist` (`#F3F6F1`), an off-white with a little green in it, so the page and the pine accent read as one family; text is `ink` (`#1A1F1C`), a near-black leaning the same way, and the greys (`ink-soft`, `muted`, `wordmark`, `disabled`) follow it. White `card` is reserved for interface surfaces, so every piece of the product reads as a thing you could click.
 
-The single accent is `accent` (`#2C5A49`), a pine green: the colour of a painted front door or a guesthouse sign. It marks direct bookings everywhere (booking confirmation dot, selected dates, the "direct" bars in the room calendar, the share-of-direct chart), so the accent carries meaning: green is money you kept. It is never used for decoration. `accent-tint` (`#D4E5DA`) with `on-accent-tint` (`#1F4537`) is the quiet version for chips and the "You keep" row.
+The single accent is `accent` (`#2C5A49`), a pine green: the colour of a painted front door or a guesthouse sign. It marks direct bookings everywhere (booking confirmation dot, selected dates, the "direct" bars in the room calendar, the share-of-direct chart), so the accent carries meaning: green is money you kept. Inside the product pictures it also fills the product's own small controls, as a real interface would: the Send button on the suggested reply, the Unread dots, the Reserve button and the done marks in the setup plan. On the site itself it is limited to the check marks in feature lists and the first step marker; the site's own buttons, Start free trial among them, are ink. It is never used for decoration. `accent-tint` (`#D4E5DA`) with `on-accent-tint` (`#1F4537`) is the quiet version for chips and the "You keep" row.
 
 Three soft panel colours tint the bento cells: `sand` (`#EDEDE6`), `sage` (`#E0E8E1`) and `blush` (`#F2EAE5`). `sage` is a step darker than the ground so it still reads as a panel on it, while `sand` (a pale stone) and `blush` keep a little warmth against the cool ground so the four cells do not blur into one. They sit close to the ground so the page stays calm; the white cards inside them carry the contrast.
 
@@ -417,7 +417,7 @@ Inline SVG symbols from Lucide (ISC licence), declared once and referenced with 
 
 ## Do and don't
 
-- Do keep the accent for direct bookings and primary actions. Don't use it for decoration or headings.
+- Do keep the accent for direct bookings and the product's own controls inside its pictures. Don't use it for the site's buttons, decoration or headings.
 - Do keep the product numbers reconciled when you change any of them.
 - Do keep interface pieces on white cards over photographs. Don't set text straight on an image.
 - Do keep one family. Don't bring a second webfont back for headings; the system serif is only for customer logotypes.

@@ -250,7 +250,7 @@ The status bar runs these on load and after every post, reversal, match and lock
 7. Opening cash plus the movement categories = closing cash = 1100 plus 1110.
 8. No draft in any balance, no entry in a locked period, every reversal nets to zero with its original.
 
-### Figures the page shows, checked by `check.mjs`
+### Figures the page shows, checked against the script's arrays when the page was built
 
 | Figure | Value |
 |---|---|
@@ -357,7 +357,7 @@ Every required pair passes. The weakest is `ink-3` on `mark-soft` in dark, 4.74:
 
 - Chivo and Chivo Mono both print TABULAR: all ten digits have one advance with and without `tabular-nums` (spread 0), the advance is the same at 400 and 600 so bold totals stay in column, and the figure space and the minus sign are one digit wide.
 - Whole money strings (`1,111,111.11` against `7,471,174.17`, parenthesised negatives, minus signs, `Dr` suffixes) measure equal within each weight at 400, 500, 600 and 700: ALIGNED, no kerning drift. The comma and point widen slightly from 400 to 700, so right alignment is what keeps bold totals under their column.
-- In the built page `check.mjs` measures the right edge of the last digit down a debit column, normal rows against the total, at 1440 and at 360: within 0.5px.
+- In the built page, a measurement of the right edge of the last digit down a debit column, normal rows against the total, at 1440 and at 360: within 0.5px.
 - The page still sets `font-variant-numeric: tabular-nums lining-nums`.
 
 | Role | Size / line | Weight |
@@ -407,9 +407,10 @@ No pie, donut, area fill or sparkline on every figure. In dark the highlighter i
 
 Checked at 360, 390, 768, 1024 and 1440 on every route of both files, light and dark: the page never scrolls sideways.
 
-- **1280 and up:** as described.
-- **Below 1280:** the company label, the period sentence and the Go to label drop; low priority table columns (`p1`) hide.
-- **Below 1100:** the overview stacks to one column; more columns (`p2`) hide.
+- **1536 and up:** as described.
+- **Below 1536:** the company label drops, so the seven tabs keep clear of the search.
+- **Below 1280:** the period sentence and the Go to label drop; low priority table columns (`p1`) hide.
+- **Below 1100:** the overview stacks to one column; more columns (`p2`) hide; the Ctrl K hint in the band drops.
 - **Below 960:** the tabs become a horizontally scrollable strip under the band, the period strip becomes one button ("Nov 2026, closing") that opens a sheet with the twelve periods in a grid plus range and comparison, and wide tables scroll inside their own region with the first column frozen and an edge shadow where more is hidden. The status bar keeps the verdict and Checks; the totals move into the Checks panel.
 - **Below 760:** controls grow to 44px, table rows to 40px.
 - **Below 600:** the journal becomes a two line list, reconcile rows become blocks with a full width action and a one line sticky meter, and each entry line becomes a block (account, then Debit and Credit side by side, then "Add a description"), with a sticky bar at the foot showing both totals, the verdict and Post. The reasons Post is blocked are also printed under the lines, because a sticky bar can sit behind the keyboard.
