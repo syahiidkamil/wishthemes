@@ -1,0 +1,4089 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Byora: Analytics for online brands in India</title>
+<meta name="description" content="Byora reads your storefront, marketplace and courier exports and computes net revenue, orders, RTO rate and average order value with the SQL beside every table.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23A3195B'/%3E%3Crect x='5' y='9' width='22' height='14' rx='7' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Ccircle cx='12' cy='16' r='2.5' fill='%23FFFFFF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Icons: Lucide (https://lucide.dev), copyright (c) Lucide Contributors, ISC licence. -->
+<style>
+:root {
+  /* Palette (measured WCAG AA pairs; ink on magenta is never used) */
+  --accent: #A3195B;
+  --field: var(--accent);
+  --field-hover: #89144C;
+  --on-field: #FFFFFF;
+  --on-field-soft: #F8DCE8;
+  --surface: #FFFFFF;
+  --on-surface: #1E1A1C;
+  --ink: #1E1A1C;
+  --muted: #685F63;
+  --soft: #FAF6F4;
+  --on-soft: #1E1A1C;
+  --code: #F3EEF0;
+  --on-code: #1E1A1C;
+  --rule: #E6DFE2;
+  --grey: #8E858A;
+  --error: #8F1240;
+  --scrim: rgba(30, 26, 28, 0.44);
+
+  /* Typography */
+  --font-sans: "Anek Latin", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Type scale */
+  --text-sentence: clamp(28px, 5vw, 64px);
+  --text-h2: clamp(28px, 3.2vw, 40px);
+  --text-h3: 20px;
+  --text-quote: 20px;
+  --text-tint: 18px;
+  --text-body: 17px;
+  --text-table: 15px;
+  --text-sm: 14px;
+  --text-code: 13px;
+  --text-wordmark: 22px;
+  --text-price: 36px;
+
+  /* Spacing (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Layout */
+  --content-max: 1200px;
+  --gutter: 32px;
+  --section-pad: 96px;
+  --header-height: 72px;
+  --card-overlap: 120px;
+  --row-height: 36px;
+  --border-width: 1px;
+  --control-target: 44px;
+  --option-height: 48px;
+  --icon-size: 16px;
+  --icon-size-md: 20px;
+
+  /* Shape (capsules for controls, 12px containers, 8px inputs, square tables) */
+  --radius-pill: 999px;
+  --radius-container: 12px;
+  --radius-input: 8px;
+  --radius-none: 0px;
+
+  /* Elevation (open list and phone sheet only; card uses border without shadow) */
+  --shadow-popover: 0 4px 12px rgba(30, 26, 28, 0.10), 0 16px 36px rgba(30, 26, 28, 0.12);
+
+  /* Focus */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --focus-field-width: 3px;
+  --focus-field-offset: 3px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --ease: ease-out;
+}
+
+@media (max-width: 899px) {
+  :root {
+    --gutter: 20px;
+    --section-pad: 64px;
+    --card-overlap: 64px;
+    --option-height: 52px;
+  }
+}
+
+/* ---------- Base reset ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: var(--space-8);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, p, dl, dt, dd, blockquote, pre, figure {
+  margin: 0;
+}
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--field);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--field-hover);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Focus rings: 2px ink on white/soft, 3px white on magenta field */
+:focus-visible {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: var(--focus-offset);
+}
+
+.on-field :focus-visible,
+.on-field:focus-visible {
+  outline: var(--focus-field-width) solid var(--on-field);
+  outline-offset: var(--focus-field-offset);
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -80px;
+  z-index: 200;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--on-field);
+  color: var(--field);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+  outline: var(--focus-field-width) solid var(--on-field);
+  outline-offset: var(--focus-field-offset);
+}
+
+/* Figures: tabular lining figures at weight 400 only (Anek Latin widens bold digits) */
+.tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+}
+
+/* ---------- Layout utilities ---------- */
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--content-max));
+  margin-inline: auto;
+}
+
+.band {
+  padding-block: var(--section-pad);
+  background: var(--surface);
+}
+
+.band-soft {
+  background: var(--soft);
+  border-top: var(--border-width) solid var(--rule);
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.band-ruled {
+  border-top: var(--border-width) solid var(--rule);
+}
+
+/* ---------- Type primitives ---------- */
+.section-h2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  max-width: 24ch;
+}
+
+.section-h3 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.section-intro {
+  margin-top: var(--space-4);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 62ch;
+}
+
+/* ---------- Buttons (capsules) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-target);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  border: var(--border-width) solid transparent;
+  font-family: var(--font-sans);
+  font-size: var(--text-table);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.btn svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: none;
+}
+
+.btn-on-field {
+  background: var(--on-field);
+  color: var(--field);
+}
+
+.btn-on-field:hover {
+  background: var(--on-field-soft);
+  color: var(--field);
+}
+
+.btn-primary {
+  background: var(--field);
+  color: var(--on-field);
+}
+
+.btn-primary:hover {
+  background: var(--field-hover);
+  color: var(--on-field);
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--grey);
+}
+
+.btn-outline:hover {
+  background: var(--soft);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn-ghost {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--grey);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.btn-ghost:hover {
+  background: var(--surface);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+@media (max-width: 899px) {
+  .btn-ghost {
+    min-height: var(--control-target);
+  }
+}
+
+/* ---------- Header (on flat magenta field) ---------- */
+.site-header {
+  background: var(--field);
+  color: var(--on-field);
+  position: relative;
+  z-index: 40;
+}
+
+.header-inner {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-wordmark);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  color: var(--on-field);
+  text-decoration: none;
+  flex: none;
+  border-radius: var(--radius-pill);
+}
+
+.wordmark:hover {
+  color: var(--on-field-soft);
+}
+
+.wordmark-mark {
+  width: 22px;
+  height: 14px;
+  display: block;
+  flex: none;
+}
+
+.primary-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.primary-nav a {
+  font-size: var(--text-table);
+  font-weight: 500;
+  color: var(--on-field);
+  text-decoration: none;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-pill);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.primary-nav a:hover {
+  color: var(--on-field-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.header-signin {
+  font-size: var(--text-table);
+  font-weight: 500;
+  color: var(--on-field);
+  text-decoration: none;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-pill);
+}
+
+.header-signin:hover {
+  color: var(--on-field-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.header-cta {
+  min-height: 40px;
+  padding: 0 var(--space-5);
+}
+
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-target);
+  height: var(--control-target);
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: var(--border-width) solid var(--on-field-soft);
+  background: transparent;
+  color: var(--on-field);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.menu-btn:hover {
+  background: var(--on-field-soft);
+  color: var(--field);
+}
+
+.menu-btn svg {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}
+
+/* Mobile menu sheet */
+.mobile-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--scrim);
+}
+
+.mobile-sheet {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  top: var(--space-3);
+  z-index: 100;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-container);
+  box-shadow: var(--shadow-popover);
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+.mobile-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.mobile-sheet-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-wordmark);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.mobile-sheet-brand .wordmark-mark {
+  color: var(--field);
+}
+
+.sheet-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-target);
+  height: var(--control-target);
+  padding: 0;
+  border: var(--border-width) solid var(--grey);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sheet-close-btn:hover {
+  background: var(--soft);
+  border-color: var(--ink);
+}
+
+.sheet-close-btn svg {
+  width: var(--icon-size-md);
+  height: var(--icon-size-md);
+}
+
+.mobile-nav-list {
+  margin-top: var(--space-2);
+}
+
+.mobile-nav-list a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.mobile-nav-list a:hover {
+  color: var(--field);
+}
+
+.mobile-nav-actions {
+  margin-top: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mobile-nav-actions .btn {
+  width: 100%;
+}
+
+@media (max-width: 899px) {
+  .primary-nav,
+  .header-signin,
+  .header-cta {
+    display: none;
+  }
+  .menu-btn {
+    display: inline-flex;
+  }
+}
+
+/* ---------- Hero field & interactive sentence ---------- */
+.hero-field {
+  background: var(--field);
+  color: var(--on-field);
+  padding-top: var(--space-2);
+  padding-bottom: var(--card-overlap);
+  position: relative;
+}
+
+.hero-stage {
+  position: relative;
+}
+
+.hero-sentence {
+  font-family: var(--font-sans);
+  font-size: var(--text-sentence);
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: var(--on-field);
+  text-align: left;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.14em;
+  padding: 0.04em 0.28em 0.04em 0.34em;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--on-field);
+  color: var(--field);
+  font-family: var(--font-sans);
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  vertical-align: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.pill-btn:hover {
+  background: var(--on-field-soft);
+}
+
+.pill-btn[aria-expanded="true"] {
+  background: var(--on-field-soft);
+}
+
+.pill-chevron {
+  width: 0.42em;
+  height: 0.42em;
+  min-width: 15px;
+  min-height: 15px;
+  flex: none;
+  color: var(--field);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.pill-btn[aria-expanded="true"] .pill-chevron {
+  transform: rotate(180deg);
+}
+
+.sentence-end {
+  white-space: nowrap;
+}
+
+.tint-line {
+  display: block;
+}
+
+.hero-tint {
+  margin-top: var(--space-3);
+  font-size: var(--text-tint);
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--on-field-soft);
+}
+
+/* Height-reservation clone: outside H1, outside flow, no id and no data-inv */
+.hero-height-clone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: -1;
+}
+
+@media (max-width: 899px) {
+  .hero-field {
+    padding-top: var(--space-3);
+    padding-bottom: calc(var(--card-overlap) + var(--space-6));
+  }
+  .hero-sentence {
+    line-height: 1.62;
+  }
+  .pill-btn {
+    min-height: var(--control-target);
+    padding: 0 0.24em 0 0.30em;
+    line-height: 1.1;
+    vertical-align: baseline;
+  }
+  .hero-tint {
+    margin-top: var(--space-4);
+    font-size: var(--text-table);
+    line-height: 1.5;
+  }
+  .hero-height-clone {
+    display: none;
+  }
+}
+
+/* ---------- Sentence listboxes (desktop popover, phone bottom sheet) ---------- */
+.listbox-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: var(--scrim);
+  display: none;
+}
+
+.listbox-popover {
+  position: fixed;
+  z-index: 120;
+  min-width: 248px;
+  max-width: min(340px, calc(100vw - 24px));
+  background: var(--surface);
+  color: var(--ink);
+  border: var(--border-width) solid var(--rule);
+  border-radius: var(--radius-container);
+  box-shadow: var(--shadow-popover);
+  padding: var(--space-2) 0;
+}
+
+.listbox-sheet-head {
+  display: none;
+}
+
+.listbox {
+  outline: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.listbox:focus-visible {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: -2px;
+  border-radius: var(--radius-container);
+}
+
+.listbox-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--option-height);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-body);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.listbox-option:hover,
+.listbox-option.is-active {
+  background: var(--soft);
+}
+
+.listbox-option.is-active {
+  outline: var(--focus-width) solid var(--ink);
+  outline-offset: -2px;
+}
+
+.listbox-option[aria-selected="true"] {
+  color: var(--field);
+  font-weight: 600;
+}
+
+.option-check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--field);
+  opacity: 0;
+}
+
+.listbox-option[aria-selected="true"] .option-check {
+  opacity: 1;
+}
+
+@media (max-width: 899px) {
+  .listbox-scrim.is-open {
+    display: block;
+  }
+  .listbox-popover {
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: var(--radius-container) var(--radius-container) 0 0;
+    padding: 0 0 var(--space-5);
+  }
+  .listbox-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+    border-bottom: var(--border-width) solid var(--rule);
+  }
+  .listbox-sheet-title {
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .listbox {
+    max-height: 60vh;
+    padding-top: var(--space-1);
+  }
+  .listbox-option {
+    padding-inline: var(--space-5);
+  }
+}
+
+/* ---------- Answer card (overlapping the field) ---------- */
+.answer-section {
+  position: relative;
+  z-index: 10;
+  margin-top: calc(var(--card-overlap) * -1);
+  padding-bottom: var(--space-4);
+}
+
+.answer-card {
+  background: var(--surface);
+  border: var(--border-width) solid var(--rule);
+  border-radius: var(--radius-container);
+  overflow: hidden;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-6);
+  min-height: 52px;
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.reading-line {
+  font-size: var(--text-body);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* View SQL switch (capsule, 44px target) */
+.sql-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-target);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  flex: none;
+}
+
+.switch-track {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: var(--border-width) solid var(--grey);
+  background: var(--surface);
+  transition: background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--grey);
+  transition: transform var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.sql-switch:hover .switch-track {
+  border-color: var(--ink);
+}
+
+.sql-switch[aria-checked="true"] .switch-track {
+  background: var(--field);
+  border-color: var(--field);
+}
+
+.sql-switch[aria-checked="true"] .switch-thumb {
+  background: var(--on-field);
+  transform: translateX(20px);
+}
+
+/* ---------- One-table chart ---------- */
+.answer-table-wrap {
+  padding: 0;
+}
+
+.answer-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text-table);
+  border-radius: var(--radius-none);
+}
+
+.answer-table th,
+.answer-table td {
+  padding: 0;
+  vertical-align: middle;
+  font-weight: 400;
+  text-align: left;
+}
+
+.answer-table thead th {
+  height: 32px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.answer-table .col-group {
+  width: 176px;
+  padding-right: var(--space-4);
+}
+
+.answer-table thead th:first-child,
+.answer-table tbody th:first-child {
+  padding-left: var(--space-6);
+}
+
+.answer-table .col-bar {
+  width: auto;
+  padding-right: var(--space-5);
+}
+
+.answer-table .col-num {
+  width: 108px;
+  padding-left: var(--space-3);
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.answer-table.cols-3 .col-num {
+  width: 106px;
+}
+
+.answer-table.has-wide-num .col-num {
+  width: 120px;
+}
+
+.answer-table thead th:last-child,
+.answer-table tbody td:last-child,
+.answer-table tfoot td:last-child {
+  width: 132px;
+  padding-right: var(--space-6);
+}
+
+.answer-table.has-wide-num thead th:last-child,
+.answer-table.has-wide-num tbody td:last-child,
+.answer-table.has-wide-num tfoot td:last-child {
+  width: 144px;
+}
+
+.answer-table thead th.col-num {
+  font-weight: 500;
+}
+
+.answer-table tbody tr {
+  height: var(--row-height);
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.answer-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.answer-table tbody th.col-group {
+  color: var(--ink);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.answer-table tbody td.col-num {
+  color: var(--ink);
+}
+
+.answer-table tbody tr.status-thin th.col-group,
+.answer-table tbody tr.status-thin td.col-num,
+.answer-table tbody tr.status-empty th.col-group,
+.answer-table tbody tr.status-empty td.col-num {
+  color: var(--muted);
+}
+
+.answer-table tbody td.col-num.is-na {
+  color: var(--muted);
+}
+
+/* Axis ticks in header cell */
+.axis-wrap {
+  position: relative;
+  height: 32px;
+  padding-right: 152px;
+}
+
+.axis-track {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
+.axis-tick {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--muted);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.axis-tick:first-child {
+  transform: translate(0, -50%);
+}
+
+.axis-tick:last-child {
+  transform: translate(-100%, -50%);
+}
+
+/* Bar plot inside each row cell */
+.bar-wrap {
+  position: relative;
+  height: var(--row-height);
+  padding-right: 152px;
+  display: flex;
+  align-items: center;
+}
+
+.bar-plot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.bar-gridlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bar-gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--rule);
+}
+
+.bar-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bar-fill {
+  display: block;
+  height: 14px;
+  background: var(--grey);
+  border-radius: var(--radius-none);
+  flex: none;
+  transition: width var(--dur) var(--ease);
+}
+
+.bar-fill.is-highlight {
+  background: var(--field);
+}
+
+.bar-fill.is-thin {
+  background: transparent;
+  border: var(--border-width) solid var(--grey);
+}
+
+.bar-fill.bar-empty {
+  width: 2px;
+  height: 14px;
+  background: var(--grey);
+}
+
+.bar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  flex: none;
+}
+
+.bar-value {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.status-thin .bar-value {
+  color: var(--muted);
+}
+
+.thin-tag {
+  font-size: var(--text-code);
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.bar-empty-text {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+/* Total row: 1px ink rule above, soft ground, weight 400 (never bold) */
+.answer-table tfoot tr.total-row {
+  height: 40px;
+  background: var(--soft);
+  border-top: var(--border-width) solid var(--ink);
+}
+
+.answer-table tfoot tr.total-row th.col-group {
+  padding-left: var(--space-6);
+  color: var(--ink);
+  font-weight: 400;
+}
+
+/* Tablet tightening (900px to 1099px) */
+@media (max-width: 1099px) and (min-width: 900px) {
+  .answer-table .col-group {
+    width: 156px;
+  }
+  .answer-table .col-num {
+    width: 96px;
+  }
+  .answer-table thead th:last-child,
+  .answer-table tbody td:last-child,
+  .answer-table tfoot td:last-child {
+    width: 116px;
+  }
+  .axis-wrap,
+  .bar-wrap {
+    padding-right: 118px;
+  }
+}
+
+/* Phone (< 900px): each row becomes a clean block, table semantics preserved */
+@media (max-width: 899px) {
+  .card-head {
+    padding: var(--space-3) var(--space-4);
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+  .reading-line {
+    font-size: var(--text-table);
+  }
+  .answer-table,
+  .answer-table thead,
+  .answer-table tbody,
+  .answer-table tfoot {
+    display: block;
+    width: 100%;
+  }
+  .answer-table thead tr {
+    display: block;
+    padding: 0 var(--space-4);
+    border-bottom: var(--border-width) solid var(--rule);
+  }
+  .answer-table thead th.col-group,
+  .answer-table thead th.col-num {
+    display: none;
+  }
+  .answer-table thead th.col-bar {
+    display: block;
+    width: 100%;
+    height: 32px;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .axis-wrap {
+    height: 32px;
+    padding-right: 0;
+  }
+  .axis-tick:not(:first-child):not(:last-child) {
+    display: none;
+  }
+  .answer-table tbody tr,
+  .answer-table tfoot tr.total-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    row-gap: var(--space-1);
+    column-gap: var(--space-3);
+    height: auto;
+    padding: var(--space-3) var(--space-4);
+  }
+  .answer-table tbody th.col-group,
+  .answer-table tfoot tr.total-row th.col-group {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    padding: 0;
+    font-size: var(--text-table);
+    white-space: normal;
+  }
+  .answer-table tbody td.col-num.is-main,
+  .answer-table tfoot tr.total-row td.col-num.is-main {
+    order: 2;
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0;
+    text-align: right;
+    font-size: var(--text-table);
+    color: var(--ink);
+  }
+  .answer-table tbody tr.status-thin td.col-num.is-main,
+  .answer-table tbody tr.status-empty td.col-num.is-main {
+    color: var(--muted);
+  }
+  .answer-table tbody td.col-bar {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    padding: 0;
+    margin-top: var(--space-1);
+  }
+  /* the total row has no bar: an empty full-width item keeps its figures on their own line, as in the other rows */
+  .answer-table tfoot tr.total-row td.col-bar {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    overflow: hidden;
+  }
+  .bar-wrap {
+    height: auto;
+    min-height: 24px;
+    padding-right: 0;
+  }
+  .bar-content {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .bar-gridline:not(:first-child):not(:last-child) {
+    display: none;
+  }
+  .bar-value {
+    display: none;
+  }
+  /* Secondary figures rendered as one muted line underneath without altering textContent */
+  .answer-table tbody td.col-num:not(.is-main),
+  .answer-table tfoot tr.total-row td.col-num:not(.is-main) {
+    order: 4;
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0;
+    margin-top: 2px;
+    text-align: left;
+    font-size: var(--text-sm);
+    color: var(--muted);
+    white-space: normal;
+  }
+  .answer-table tbody td.col-num.sec-first,
+  .answer-table tfoot tr.total-row td.col-num.sec-first {
+    margin-right: 0;
+  }
+  /* the row's column gap less one space: "1,288 shipped, 344 returned" reads with a single space */
+  .answer-table tbody td.col-num.sec-comma,
+  .answer-table tfoot tr.total-row td.col-num.sec-comma {
+    margin-right: calc(0.26em - var(--space-3));
+  }
+  .answer-table tbody td.col-num.sec-only,
+  .answer-table tfoot tr.total-row td.col-num.sec-only {
+    flex: 0 0 100%;
+  }
+  .answer-table tbody td.col-num.sec-last,
+  .answer-table tfoot tr.total-row td.col-num.sec-last {
+    flex: 1 1 auto;
+  }
+  .answer-table td.col-num:not(.is-main)::after {
+    content: attr(data-mobile-label);
+  }
+  .answer-table td.col-num.sec-comma::after {
+    content: attr(data-mobile-label) ",";
+  }
+  .answer-table thead th:first-child,
+  .answer-table tbody th:first-child,
+  .answer-table thead th:last-child,
+  .answer-table tbody td:last-child,
+  .answer-table tfoot tr.total-row th.col-group,
+  .answer-table tfoot tr.total-row td:last-child {
+    padding-left: 0;
+    padding-right: 0;
+    width: auto;
+  }
+}
+
+/* Card notes under the table */
+.card-notes {
+  border-top: var(--border-width) solid var(--rule);
+  padding: var(--space-3) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.card-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.note-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+@media (max-width: 899px) {
+  .card-notes {
+    padding: var(--space-3) var(--space-4);
+  }
+}
+
+/* SQL panel under the table, inside the card */
+.sql-panel {
+  border-top: var(--border-width) solid var(--rule);
+  background: var(--code);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+}
+
+.sql-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.sql-caption {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 72ch;
+}
+
+.sql-pre {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border: var(--border-width) solid var(--rule);
+  border-radius: var(--radius-none);
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: 1.65;
+  color: var(--ink);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.sql-kw {
+  color: var(--field);
+}
+
+.sql-comment {
+  color: var(--muted);
+}
+
+@media (max-width: 899px) {
+  .sql-panel {
+    padding: var(--space-4);
+  }
+  .sql-panel-head {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .sql-pre {
+    padding: var(--space-3);
+    font-size: 12px;
+  }
+}
+
+/* ---------- Section 1: Sources ---------- */
+.sources-list {
+  margin-top: var(--space-10);
+  border-top: var(--border-width) solid var(--rule);
+}
+
+.source-item {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-8);
+  padding: var(--space-5) 0;
+  border-bottom: var(--border-width) solid var(--rule);
+  align-items: baseline;
+}
+
+.source-item-name {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.source-item-desc {
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 64ch;
+}
+
+.examples-block {
+  margin-top: var(--space-12);
+}
+
+.examples-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.examples-tag {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.records-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.record-item {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  background: var(--code);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-none);
+}
+
+.record-source {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.record-line {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.source-rows-heading {
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+.source-rows-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.source-row-card {
+  border: var(--border-width) solid var(--rule);
+  background: var(--surface);
+  padding: var(--space-5);
+  border-radius: var(--radius-none);
+}
+
+.source-row-caption {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  color: var(--field);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.kv-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-5);
+}
+
+.kv-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: var(--border-width) solid var(--rule);
+  min-width: 0;
+}
+
+.kv-item dt {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.kv-item dd {
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+}
+
+.sources-closing {
+  margin-top: var(--space-6);
+  font-size: var(--text-table);
+  color: var(--muted);
+}
+
+@media (max-width: 899px) {
+  .source-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .record-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .source-rows-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kv-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Section 2: Returns by state ---------- */
+.story-lead {
+  margin-top: var(--space-4);
+  font-size: var(--text-tint);
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 68ch;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+}
+
+.returns-table-wrap {
+  margin-top: var(--space-8);
+  background: var(--surface);
+  border: var(--border-width) solid var(--rule);
+  border-radius: var(--radius-none);
+}
+
+.returns-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-table);
+}
+
+.returns-table th,
+.returns-table td {
+  padding: var(--space-3) var(--space-5);
+  font-weight: 400;
+  text-align: left;
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.returns-table thead th {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.returns-table tbody tr:last-child th,
+.returns-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.returns-table .r-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.returns-table thead th.r-num {
+  font-weight: 500;
+}
+
+.returns-table .r-share {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.returns-table thead th.r-share {
+  font-weight: 500;
+}
+
+.share-sep {
+  color: var(--muted);
+}
+
+.share-to {
+  color: var(--muted);
+  margin-inline: var(--space-1);
+}
+
+.share-nov {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.share-nov.is-riser {
+  color: var(--field);
+  font-weight: 400;
+}
+
+.cell-thin {
+  color: var(--muted);
+}
+
+.cell-thin-count {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  margin-left: var(--space-1);
+}
+
+.returns-footnote {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 899px) {
+  .story-lead {
+    font-size: var(--text-body);
+  }
+  .returns-table,
+  .returns-table thead,
+  .returns-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .returns-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .returns-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-4);
+    border-bottom: var(--border-width) solid var(--rule);
+  }
+  .returns-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .returns-table tbody th,
+  .returns-table tbody td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .returns-table tbody th {
+    grid-column: 1 / -1;
+    font-size: var(--text-body);
+    font-weight: 600;
+    color: var(--ink);
+    padding-bottom: var(--space-1);
+  }
+  .returns-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .returns-table tbody .r-num,
+  .returns-table tbody .r-share {
+    text-align: left;
+  }
+}
+
+/* ---------- Section 3: Definitions ---------- */
+.def-list {
+  margin-top: var(--space-10);
+  border-top: var(--border-width) solid var(--rule);
+}
+
+.def-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) minmax(260px, 380px);
+  gap: var(--space-3) var(--space-8);
+  padding: var(--space-5) 0;
+  border-bottom: var(--border-width) solid var(--rule);
+  align-items: baseline;
+}
+
+.def-term {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.def-words {
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.def-sql {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  background: var(--code);
+  border-radius: var(--radius-none);
+  font-family: var(--font-mono);
+  font-size: var(--text-code);
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-x: auto;
+}
+
+@media (max-width: 1023px) {
+  .def-row {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .def-sql {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 699px) {
+  .def-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .def-sql {
+    grid-column: 1;
+  }
+}
+
+/* ---------- Section 4: Pricing (three columns divided by hairlines) ---------- */
+.pricing-grid {
+  margin-top: var(--space-10);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: var(--border-width) solid var(--rule);
+}
+
+.plan-col {
+  padding: var(--space-8) var(--space-8) var(--space-8) 0;
+  border-top: var(--border-width) solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.plan-col + .plan-col {
+  padding-left: var(--space-8);
+  border-left: var(--border-width) solid var(--rule);
+}
+
+.plan-col:last-child {
+  padding-right: 0;
+}
+
+.plan-col.is-fit {
+  border-top: 3px solid var(--field);
+  padding-top: calc(var(--space-8) - 2px);
+}
+
+.plan-name {
+  font-size: var(--text-h3);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.plan-limit {
+  margin-top: var(--space-1);
+  font-size: var(--text-table);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+}
+
+.plan-price-row {
+  margin-top: var(--space-5);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.plan-price {
+  font-size: var(--text-price);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink);
+}
+
+.plan-per {
+  font-size: var(--text-table);
+  color: var(--muted);
+}
+
+.plan-gst {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.plan-fit {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--field);
+}
+
+.plan-inclusions {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--rule);
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-table);
+  color: var(--ink);
+}
+
+.plan-cta-wrap {
+  padding-top: var(--space-2);
+}
+
+.pricing-includes {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-table);
+}
+
+.pricing-above {
+  margin-top: var(--space-6);
+  font-size: var(--text-body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 400;
+}
+
+@media (max-width: 899px) {
+  .pricing-grid {
+    grid-template-columns: minmax(0, 1fr);
+    border-bottom: 0;
+  }
+  .plan-col,
+  .plan-col + .plan-col,
+  .plan-col:last-child {
+    padding: var(--space-6) 0;
+    border-left: 0;
+  }
+  .plan-col.is-fit {
+    padding-top: calc(var(--space-6) - 2px);
+  }
+}
+
+/* ---------- Section 5: Customers (2 by 2 grid, text only) ---------- */
+.quotes-grid {
+  margin-top: var(--space-10);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-10) var(--space-12);
+}
+
+.quote-card {
+  padding-top: var(--space-6);
+  border-top: var(--border-width) solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.quote-text {
+  font-size: var(--text-quote);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.quote-cite {
+  font-style: normal;
+  display: block;
+}
+
+.quote-name {
+  display: block;
+  font-size: var(--text-table);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.quote-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 767px) {
+  .quotes-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  .quote-text {
+    font-size: 18px;
+  }
+}
+
+/* ---------- Section 6: Walkthrough form ---------- */
+.demo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-8) var(--space-12);
+  align-items: start;
+}
+
+.demo-copy p {
+  margin-top: var(--space-4);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 44ch;
+}
+
+.demo-points {
+  margin-top: var(--space-6);
+  border-top: var(--border-width) solid var(--rule);
+}
+
+.demo-points li {
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--rule);
+  font-size: var(--text-table);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.demo-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  max-width: 620px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.field-group-full {
+  grid-column: 1 / -1;
+}
+
+.field-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.field-input,
+.field-select {
+  width: 100%;
+  height: var(--control-target);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--grey);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 400;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.field-input:hover,
+.field-select:hover {
+  border-color: var(--ink);
+}
+
+.field-input[aria-invalid="true"],
+.field-select[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 20px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--error);
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.field-error svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.form-submit-row {
+  grid-column: 1 / -1;
+  padding-top: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.form-submit-note {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.form-confirmed {
+  max-width: 620px;
+  padding: var(--space-6);
+  border: var(--border-width) solid var(--rule);
+  border-radius: var(--radius-container);
+  background: var(--soft);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.form-confirmed-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--ink);
+}
+
+.form-confirmed p {
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (max-width: 899px) {
+  .demo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .demo-form {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+}
+
+/* ---------- Footer (on --soft) ---------- */
+.site-footer {
+  background: var(--soft);
+  border-top: var(--border-width) solid var(--rule);
+  padding-block: var(--space-16) var(--space-12);
+  color: var(--ink);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-8) var(--space-12);
+  align-items: start;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-wordmark);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1;
+}
+
+.footer-brand .wordmark-mark {
+  color: var(--field);
+}
+
+.footer-address {
+  margin-top: var(--space-1);
+  font-style: normal;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 44ch;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.footer-email {
+  display: inline-block;
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  justify-content: flex-end;
+}
+
+.footer-links a {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  padding: var(--space-1) 0;
+}
+
+.footer-links a:hover {
+  color: var(--field);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.footer-bottom {
+  margin-top: var(--space-10);
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 899px) {
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .footer-links {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- Scroll reveals (strictly behind .js-reveal) ---------- */
+.js-reveal .reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.js-reveal .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .js-reveal .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<!-- Inline Lucide icon symbols (ISC licence) -->
+<svg hidden aria-hidden="true">
+  <symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m6 9 6 6 6-6"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 6 9 17l-5-5"/>
+  </symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10"/>
+    <path d="M12 16v-4"/>
+    <path d="M12 8h.01"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+  </symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="4" x2="20" y1="12" y2="12"/>
+    <line x1="4" x2="20" y1="6" y2="6"/>
+    <line x1="4" x2="20" y1="18" y2="18"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 6 6 18"/>
+    <path d="m6 6 12 12"/>
+  </symbol>
+</svg>
+
+<header class="site-header on-field">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="#top">
+      <svg class="wordmark-mark" viewBox="0 0 22 14" aria-hidden="true">
+        <rect x="1" y="1" width="20" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="1.75"/>
+        <circle cx="7" cy="7" r="2.25" fill="currentColor"/>
+      </svg>
+      <span>Byora</span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="#sources">Sources</a>
+      <a href="#returns">Returns</a>
+      <a href="#definitions">Definitions</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#customers">Customers</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="header-signin" href="#demo">Sign in</a>
+      <a class="btn btn-on-field header-cta" href="#demo">Book a demo</a>
+      <button type="button" class="menu-btn" id="menu-open-btn" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
+        <svg aria-hidden="true"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-scrim" id="mobile-scrim" hidden></div>
+<div class="mobile-sheet" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Site navigation" hidden>
+  <div class="mobile-sheet-head">
+    <span class="mobile-sheet-brand">
+      <svg class="wordmark-mark" viewBox="0 0 22 14" aria-hidden="true">
+        <rect x="1" y="1" width="20" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="1.75"/>
+        <circle cx="7" cy="7" r="2.25" fill="currentColor"/>
+      </svg>
+      <span>Byora</span>
+    </span>
+    <button type="button" class="sheet-close-btn" id="menu-close-btn" aria-label="Close menu">
+      <svg aria-hidden="true"><use href="#i-close"></use></svg>
+    </button>
+  </div>
+  <nav aria-label="Mobile navigation">
+    <ul class="mobile-nav-list">
+      <li><a href="#sources">Sources</a></li>
+      <li><a href="#returns">Returns</a></li>
+      <li><a href="#definitions">Definitions</a></li>
+      <li><a href="#pricing">Pricing</a></li>
+      <li><a href="#customers">Customers</a></li>
+    </ul>
+  </nav>
+  <div class="mobile-nav-actions">
+    <a class="btn btn-outline" href="#demo">Sign in</a>
+    <a class="btn btn-primary" href="#demo">Book a demo</a>
+  </div>
+</div>
+
+<main id="main">
+  <!-- First view: flat magenta field with interactive sentence -->
+  <section class="hero-field on-field" aria-labelledby="sentence-heading">
+    <div class="wrap">
+      <div class="hero-stage" id="hero-stage">
+        <h1 id="sentence-heading" class="hero-sentence" data-inv="sentence">Show <button type="button" class="pill-btn" id="pill-measure" data-inv="pill-measure" data-slot="measure" aria-haspopup="listbox" aria-expanded="false" aria-controls="listbox-measure" aria-describedby="desc-measure"><span class="pill-text"></span><svg class="pill-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button> by <button type="button" class="pill-btn" id="pill-group" data-inv="pill-group" data-slot="group" aria-haspopup="listbox" aria-expanded="false" aria-controls="listbox-group" aria-describedby="desc-group"><span class="pill-text"></span><svg class="pill-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button> for <button type="button" class="pill-btn" id="pill-filter" data-inv="pill-filter" data-slot="filter" aria-haspopup="listbox" aria-expanded="false" aria-controls="listbox-filter" aria-describedby="desc-filter"><span class="pill-text"></span><svg class="pill-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button> in <span class="sentence-end"><button type="button" class="pill-btn" id="pill-period" data-inv="pill-period" data-slot="period" aria-haspopup="listbox" aria-expanded="false" aria-controls="listbox-period" aria-describedby="desc-period"><span class="pill-text"></span><svg class="pill-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg></button>.</span></h1>
+
+        <p class="hero-tint" id="hero-tint"></p>
+
+        <!-- Visually hidden descriptions sit outside the H1 -->
+        <span id="desc-measure" class="sr-only">Measure. Press Down Arrow to choose.</span>
+        <span id="desc-group" class="sr-only">Group. Press Down Arrow to choose.</span>
+        <span id="desc-filter" class="sr-only">Filter. Press Down Arrow to choose.</span>
+        <span id="desc-period" class="sr-only">Period. Press Down Arrow to choose.</span>
+
+        <!-- Height-reservation clone: outside H1, outside flow, no id and no data-inv -->
+        <div class="hero-height-clone" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sentence listboxes sit outside the H1 -->
+  <div class="listbox-scrim" id="listbox-scrim"></div>
+  <div id="listboxes-root"></div>
+
+  <!-- Overlapping white answer card -->
+  <section class="answer-section" aria-label="Computed answer">
+    <div class="wrap">
+      <div class="answer-card">
+        <div class="card-head">
+          <p class="reading-line" id="card-reading" data-inv="reading"></p>
+          <button type="button" class="sql-switch" id="sql-toggle" role="switch" aria-checked="false" aria-controls="sql-panel" data-inv="sql-toggle">
+            <span class="sql-switch-label">View SQL</span>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          </button>
+        </div>
+
+        <div class="answer-table-wrap">
+          <table class="answer-table" id="answer-table" role="table">
+            <thead id="answer-thead" role="rowgroup"></thead>
+            <tbody id="answer-tbody" role="rowgroup"></tbody>
+            <tfoot id="answer-tfoot" role="rowgroup"></tfoot>
+          </table>
+        </div>
+
+        <div class="card-notes" id="card-notes" hidden></div>
+
+        <div class="sql-panel" id="sql-panel" hidden>
+          <div class="sql-panel-head">
+            <p class="sql-caption">Runs on orders_monthly, one row per month, state, channel and payment mode. Returns the rows above; the total row is the same columns summed over the same filter, with rates worked out from the sums.</p>
+            <button type="button" class="btn btn-ghost" id="sql-copy-btn">
+              <svg aria-hidden="true"><use href="#i-copy"></use></svg>
+              <span id="sql-copy-label">Copy SQL</span>
+            </button>
+          </div>
+          <pre class="sql-pre" data-inv="sql"><code id="sql-code"></code></pre>
+        </div>
+
+        <p class="sr-only" id="live-region" aria-live="polite" aria-atomic="true" data-inv="live"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. Sources -->
+  <section class="band" id="sources" aria-labelledby="sources-heading">
+    <div class="wrap reveal">
+      <h2 id="sources-heading" class="section-h2">Three places, read as they are.</h2>
+
+      <dl class="sources-list">
+        <div class="source-item">
+          <dt class="source-item-name">Your storefront</dt>
+          <dd class="source-item-desc">Reads orders, items, discounts, payment mode and the delivery state.</dd>
+        </div>
+        <div class="source-item">
+          <dt class="source-item-name">Marketplace reports</dt>
+          <dd class="source-item-desc">Reads the settlement and order reports of each marketplace you sell on, matched to your orders by order number.</dd>
+        </div>
+        <div class="source-item">
+          <dt class="source-item-name">Courier tracking</dt>
+          <dd class="source-item-desc">Reads shipment status and return-to-origin events, and the cash collected on delivery.</dd>
+        </div>
+      </dl>
+
+      <div class="examples-block">
+        <div class="examples-head">
+          <h3 class="section-h3">Two orders, as the sources see them</h3>
+          <span class="examples-tag">Example records, invented.</span>
+        </div>
+        <div class="records-list" id="source-records"></div>
+
+        <h3 class="section-h3 source-rows-heading">And the orders_monthly rows they are counted in</h3>
+        <div class="source-rows-grid" id="source-rows"></div>
+
+        <p class="sources-closing">An order that appears in two places is counted once.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Returns by state -->
+  <section class="band band-soft" id="returns" aria-labelledby="returns-heading">
+    <div class="wrap reveal">
+      <h2 id="returns-heading" class="section-h2">Cash on delivery comes back. Prepaid mostly does not.</h2>
+      <p class="story-lead" id="story-lead" data-inv="story"></p>
+
+      <div class="returns-table-wrap">
+        <table class="returns-table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">State</th>
+              <th scope="col" role="columnheader" class="r-num">Shipped, Nov</th>
+              <th scope="col" role="columnheader" class="r-share">Cash on delivery share, Sep and Nov</th>
+              <th scope="col" role="columnheader" class="r-num">Cash on delivery RTO, Nov</th>
+              <th scope="col" role="columnheader" class="r-num">Prepaid RTO, Nov</th>
+            </tr>
+          </thead>
+          <tbody id="returns-tbody" role="rowgroup"></tbody>
+        </table>
+      </div>
+
+      <p class="returns-footnote" id="returns-footnote"></p>
+    </div>
+  </section>
+
+  <!-- 3. Definitions -->
+  <section class="band" id="definitions" aria-labelledby="definitions-heading">
+    <div class="wrap reveal">
+      <h2 id="definitions-heading" class="section-h2">How each number is made.</h2>
+      <p class="section-intro">Every figure on this page comes from these seven definitions. The SQL view uses the same expressions.</p>
+      <dl class="def-list" id="definitions-list"></dl>
+    </div>
+  </section>
+
+  <!-- 4. Pricing -->
+  <section class="band band-soft" id="pricing" aria-labelledby="pricing-heading">
+    <div class="wrap reveal">
+      <h2 id="pricing-heading" class="section-h2">Priced by orders a month.</h2>
+      <div class="pricing-grid" id="pricing-grid"></div>
+      <p class="pricing-above" id="pricing-above"></p>
+    </div>
+  </section>
+
+  <!-- 5. Customers -->
+  <section class="band" id="customers" aria-labelledby="customers-heading">
+    <div class="wrap reveal">
+      <h2 id="customers-heading" class="section-h2">What they check first.</h2>
+      <div class="quotes-grid" id="quotes-grid"></div>
+    </div>
+  </section>
+
+  <!-- 6. Walkthrough form -->
+  <section class="band band-ruled" id="demo" aria-labelledby="demo-heading">
+    <div class="wrap reveal">
+      <div class="demo-grid">
+        <div class="demo-copy">
+          <h2 id="demo-heading" class="section-h2">Bring one export from your store.</h2>
+          <p>Walk through a month of your own orders, settlement sheets and courier events with us. We load one export into the same orders_monthly table and check the numbers side by side.</p>
+          <ul class="demo-points">
+            <li>30 minute walkthrough on video, times in IST</li>
+            <li>Every figure checked against its SQL expression</li>
+            <li>No slide deck, no obligation</li>
+          </ul>
+        </div>
+
+        <div>
+          <form class="demo-form" id="walkthrough-form" novalidate>
+            <div class="field-group">
+              <label class="field-label" for="f-name">Your name</label>
+              <input class="field-input" id="f-name" name="name" type="text" autocomplete="name" placeholder="Full name" aria-describedby="err-name" aria-invalid="false" required>
+              <p class="field-error" id="err-name" aria-live="polite"></p>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="f-email">Work email</label>
+              <input class="field-input" id="f-email" name="email" type="email" autocomplete="email" placeholder="name@yourbrand.example" aria-describedby="err-email" aria-invalid="false" required>
+              <p class="field-error" id="err-email" aria-live="polite"></p>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="f-brand">Brand or store name</label>
+              <input class="field-input" id="f-brand" name="brand" type="text" autocomplete="organization" placeholder="Your brand or store" aria-describedby="err-brand" aria-invalid="false" required>
+              <p class="field-error" id="err-brand" aria-live="polite"></p>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="f-orders">Orders a month</label>
+              <select class="field-select" id="f-orders" name="orders" aria-describedby="err-orders" aria-invalid="false" required>
+                <option value="">Choose a range</option>
+              </select>
+              <p class="field-error" id="err-orders" aria-live="polite"></p>
+            </div>
+
+            <div class="form-submit-row">
+              <button type="submit" class="btn btn-primary">Book a walkthrough</button>
+              <span class="form-submit-note">We reply within one working day.</span>
+            </div>
+          </form>
+
+          <div class="form-confirmed" id="form-confirmed" tabindex="-1" hidden>
+            <svg class="form-confirmed-icon" aria-hidden="true"><use href="#i-check"></use></svg>
+            <p id="form-confirmed-text"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer" id="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="footer-brand" href="#top">
+          <svg class="wordmark-mark" viewBox="0 0 22 14" aria-hidden="true">
+            <rect x="1" y="1" width="20" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="1.75"/>
+            <circle cx="7" cy="7" r="2.25" fill="currentColor"/>
+          </svg>
+          <span>Byora</span>
+        </a>
+        <address class="footer-address">Third Floor, 27 Jackfruit Lane, HAL 2nd Stage, Indiranagar, Bengaluru, Karnataka</address>
+        <a class="footer-email" href="mailto:hello@byora.example">hello@byora.example</a>
+      </div>
+
+      <nav class="footer-links" aria-label="Footer">
+        <a href="#sources">Sources</a>
+        <a href="#returns">Returns</a>
+        <a href="#definitions">Definitions</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#customers">Customers</a>
+        <a href="#demo" id="privacy">Privacy</a>
+        <a href="#demo" id="terms">Terms</a>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <p>Byora Analytics Private Limited, Bengaluru, India</p>
+      <p>Byora is Hindi for a detailed account.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* DATA:start */
+const DATA = {
+  // The invented sample: a cookware brand in Bengaluru selling from its own storefront, marketplaces
+  // and (from October) a social shop. Figures are in rupees. Data as of Saturday 5 December 2026.
+  asOf: "2026-12-05",
+  table: "orders_monthly",
+  // One row per month, state, channel and payment mode, kept as an explicit zero row when the cell had
+  // no orders, so a GROUP BY still returns the group and the chart shows an empty bar instead of none.
+  columns: ["month", "state", "channel", "payment_mode", "orders", "shipped", "returned", "gross_value", "discounts", "delivered_gross", "delivered_discounts"],
+  months: [
+    { id: "2026-09", label: "September" },
+    { id: "2026-10", label: "October" },
+    { id: "2026-11", label: "November" },
+  ],
+  states: ["Maharashtra", "Delhi", "Karnataka", "Tamil Nadu", "Telangana", "Gujarat", "Kerala", "West Bengal", "Uttar Pradesh", "Rajasthan", "Goa"],
+  channels: [
+    { id: "storefront", label: "Own storefront" },
+    { id: "marketplace", label: "Marketplaces" },
+    { id: "social", label: "Social shop" },
+  ],
+  modes: [
+    { id: "cod", label: "Cash on delivery" },
+    { id: "prepaid", label: "Prepaid" },
+  ],
+  // A rate or an average is shown in grey with its count, and left out of the ranking, when its
+  // denominator is below this. It is the one small-sample rule, applied to every view.
+  thinBelow: 30,
+  // The four lists behind the four pills, in the order they are offered. Labels are what the sentence says.
+  choices: {
+    measure: [
+      { id: "net_revenue", label: "net revenue" },
+      { id: "orders", label: "orders" },
+      { id: "rto_rate", label: "RTO rate" },
+      { id: "aov", label: "average order value" },
+    ],
+    group: [
+      { id: "state", label: "state" },
+      { id: "channel", label: "channel" },
+      { id: "payment_mode", label: "payment mode" },
+      { id: "month", label: "month" },
+    ],
+    filter: [
+      { id: "all", label: "all orders" },
+      { id: "cod", label: "cash on delivery orders" },
+      { id: "prepaid", label: "prepaid orders" },
+    ],
+    period: [
+      { id: "2026-09", label: "September" },
+      { id: "2026-10", label: "October" },
+      { id: "2026-11", label: "November" },
+      { id: "last3", label: "the last three months" },
+    ],
+  },
+  // What the page opens on: the answer to the question the founder came with.
+  defaultChoice: { measure: "rto_rate", group: "state", filter: "all", period: "2026-11" },
+  // The Definitions section. `words` is shown as written; `sql` is the expression the SQL view uses
+  // for the same thing, so the two cannot drift apart (invariants.mjs checks that it appears in the query).
+  definitions: [
+    { id: "orders", term: "Orders", words: "Orders placed in the period, whatever happens to them later.", sql: "SUM(orders)" },
+    { id: "shipped", term: "Shipped", words: "Orders handed to a courier. An order cancelled before dispatch is not shipped.", sql: "SUM(shipped)" },
+    { id: "returned", term: "Returned (RTO)", words: "Shipped orders that came back to the seller without reaching the customer. The trade calls it RTO, return to origin.", sql: "SUM(returned)" },
+    { id: "delivered", term: "Delivered", words: "Shipped orders not returned by the data date. A return the courier reports later moves an order from delivered to returned, so the latest month can still change.", sql: "SUM(shipped - returned)" },
+    { id: "net_revenue", term: "Net revenue", words: "The value of delivered orders after discounts: for each delivered order, its value less its discount, added up. Order values are before GST and leave out shipping fees. Returns by the customer after delivery are not taken off.", sql: "SUM(delivered_gross - delivered_discounts)" },
+    { id: "rto_rate", term: "RTO rate", words: "Returned orders divided by shipped orders. Shown to one decimal. Never added or averaged across rows: a total is returned over shipped for the whole set.", sql: "SUM(returned) / NULLIF(SUM(shipped), 0)" },
+    { id: "aov", term: "Average order value", words: "Gross value divided by orders placed, before discounts. Order values are before GST and leave out shipping fees. Shown to the paisa.", sql: "SUM(gross_value) / NULLIF(SUM(orders), 0)" },
+  ],
+  // Priced by orders placed in a month, a sum in rupees a month, plus GST (the rate is not stated on the page).
+  plans: [
+    { id: "starter", name: "Starter", upTo: 3000, price: 4999 },
+    { id: "growth", name: "Growth", upTo: 15000, price: 14999 },
+    { id: "scale", name: "Scale", upTo: 60000, price: 39999 },
+  ],
+  // Two orders as the sources see them, for the Sources section. Each record is counted in the orders_monthly
+  // row of its month, state, channel and payment mode (invariants.mjs checks the cell exists and the figures fit it).
+  examples: {
+    storefront: { order: "20417", placed: "2026-11-14", state: "Rajasthan", channel: "storefront", payment_mode: "cod", value: 1840, discount: 230 },
+    marketplace: { order: "M-55102", placed: "2026-11-18", state: "Karnataka", channel: "marketplace", payment_mode: "prepaid", value: 2120, discount: 212, delivered: "2026-11-24" },
+    courier: { order: "20417", shipped: "2026-11-16", returned: "2026-11-25" },
+  },
+  rows: [
+    ["2026-09","Maharashtra","storefront","cod",255,244,64,502971,33404,360527,23700],
+    ["2026-09","Maharashtra","marketplace","cod",89,85,20,158868,11840,113719,8286],
+    ["2026-09","Maharashtra","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Maharashtra","storefront","prepaid",311,304,10,591802,40707,564799,39569],
+    ["2026-09","Maharashtra","marketplace","prepaid",301,291,9,549457,36640,518052,34368],
+    ["2026-09","Maharashtra","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Delhi","storefront","cod",98,94,26,202102,14829,142796,10703],
+    ["2026-09","Delhi","marketplace","cod",35,33,8,62392,4553,44114,3235],
+    ["2026-09","Delhi","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Delhi","storefront","prepaid",148,145,5,300436,21293,281157,20195],
+    ["2026-09","Delhi","marketplace","prepaid",122,119,4,222962,16698,209041,15557],
+    ["2026-09","Delhi","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Karnataka","storefront","cod",165,154,39,337034,22818,234477,15594],
+    ["2026-09","Karnataka","marketplace","cod",62,58,14,109581,7944,77915,5479],
+    ["2026-09","Karnataka","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Karnataka","storefront","prepaid",285,278,8,564551,38443,535686,37092],
+    ["2026-09","Karnataka","marketplace","prepaid",243,236,6,438212,29491,414217,28153],
+    ["2026-09","Karnataka","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Tamil Nadu","storefront","cod",137,129,33,256071,18700,179456,13400],
+    ["2026-09","Tamil Nadu","marketplace","cod",51,49,11,87881,5682,66315,4398],
+    ["2026-09","Tamil Nadu","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Tamil Nadu","storefront","prepaid",202,197,6,381249,24647,365559,23092],
+    ["2026-09","Tamil Nadu","marketplace","prepaid",164,160,4,272498,19449,261056,18571],
+    ["2026-09","Tamil Nadu","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Telangana","storefront","cod",117,112,29,231495,15925,163494,11503],
+    ["2026-09","Telangana","marketplace","cod",42,39,9,75811,5776,53873,4049],
+    ["2026-09","Telangana","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Telangana","storefront","prepaid",158,154,5,311108,22447,297872,21080],
+    ["2026-09","Telangana","marketplace","prepaid",136,133,4,242396,18524,230768,17585],
+    ["2026-09","Telangana","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Gujarat","storefront","cod",129,122,34,243251,15795,168750,10855],
+    ["2026-09","Gujarat","marketplace","cod",52,48,12,88966,6539,62776,4607],
+    ["2026-09","Gujarat","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Gujarat","storefront","prepaid",148,144,5,277075,19690,258478,18717],
+    ["2026-09","Gujarat","marketplace","prepaid",124,121,4,203818,13000,195114,12688],
+    ["2026-09","Gujarat","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Kerala","storefront","cod",44,42,10,84014,6166,60878,4463],
+    ["2026-09","Kerala","marketplace","cod",19,18,4,32590,2420,24117,1825],
+    ["2026-09","Kerala","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Kerala","storefront","prepaid",97,94,2,180000,11382,171995,10996],
+    ["2026-09","Kerala","marketplace","prepaid",92,90,2,162101,11571,154757,11008],
+    ["2026-09","Kerala","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","West Bengal","storefront","cod",108,102,30,191161,13735,129396,9388],
+    ["2026-09","West Bengal","marketplace","cod",40,38,10,61843,4062,42636,2748],
+    ["2026-09","West Bengal","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","West Bengal","storefront","prepaid",118,116,4,203049,13203,191507,12784],
+    ["2026-09","West Bengal","marketplace","prepaid",86,84,3,136364,10129,128610,9395],
+    ["2026-09","West Bengal","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Uttar Pradesh","storefront","cod",179,167,60,319469,23988,188625,13810],
+    ["2026-09","Uttar Pradesh","marketplace","cod",69,66,21,109871,8335,70854,5335],
+    ["2026-09","Uttar Pradesh","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Uttar Pradesh","storefront","prepaid",182,178,8,306273,19839,291392,19269],
+    ["2026-09","Uttar Pradesh","marketplace","prepaid",174,170,6,266323,18327,247978,17246],
+    ["2026-09","Uttar Pradesh","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Rajasthan","storefront","cod",111,104,35,194197,13932,121941,8672],
+    ["2026-09","Rajasthan","marketplace","cod",40,38,12,61129,4329,39587,2886],
+    ["2026-09","Rajasthan","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Rajasthan","storefront","prepaid",108,105,4,192135,13599,180502,12485],
+    ["2026-09","Rajasthan","marketplace","prepaid",93,91,3,144203,10606,138763,10330],
+    ["2026-09","Rajasthan","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-09","Goa","storefront","cod",11,10,2,24134,1653,17867,1215],
+    ["2026-09","Goa","marketplace","cod",4,4,1,7931,525,5848,390],
+    ["2026-09","Goa","social","cod",0,0,0,0,0,0,0],
+    ["2026-09","Goa","storefront","prepaid",19,19,0,39985,2680,39401,2632],
+    ["2026-09","Goa","marketplace","prepaid",16,16,0,31176,2048,31176,2048],
+    ["2026-09","Goa","social","prepaid",0,0,0,0,0,0,0],
+    ["2026-10","Maharashtra","storefront","cod",248,235,62,513867,38308,360126,26255],
+    ["2026-10","Maharashtra","marketplace","cod",81,77,18,139445,10275,103238,7493],
+    ["2026-10","Maharashtra","social","cod",68,64,20,121493,10157,78203,6682],
+    ["2026-10","Maharashtra","storefront","prepaid",334,324,11,659978,47610,613903,43900],
+    ["2026-10","Maharashtra","marketplace","prepaid",263,256,7,487646,38065,457956,35600],
+    ["2026-10","Maharashtra","social","prepaid",37,36,1,68689,5915,63715,5557],
+    ["2026-10","Delhi","storefront","cod",88,84,25,173648,13098,115556,8881],
+    ["2026-10","Delhi","marketplace","cod",38,35,8,71029,5641,50949,4102],
+    ["2026-10","Delhi","social","cod",29,27,9,54438,4496,33501,2819],
+    ["2026-10","Delhi","storefront","prepaid",147,143,5,302120,22852,286085,21518],
+    ["2026-10","Delhi","marketplace","prepaid",125,121,4,231450,17331,216012,16541],
+    ["2026-10","Delhi","social","prepaid",16,16,1,30533,2378,28762,2205],
+    ["2026-10","Karnataka","storefront","cod",155,148,41,309513,24376,210461,16773],
+    ["2026-10","Karnataka","marketplace","cod",56,53,13,105677,9255,73977,6339],
+    ["2026-10","Karnataka","social","cod",46,43,14,83380,6266,52865,3989],
+    ["2026-10","Karnataka","storefront","prepaid",278,272,8,581684,46507,546120,44797],
+    ["2026-10","Karnataka","marketplace","prepaid",235,230,6,434242,32963,421774,32880],
+    ["2026-10","Karnataka","social","prepaid",33,32,1,61038,4461,56920,4083],
+    ["2026-10","Tamil Nadu","storefront","cod",130,120,32,252308,18216,167978,12355],
+    ["2026-10","Tamil Nadu","marketplace","cod",47,45,10,82196,6311,61879,4842],
+    ["2026-10","Tamil Nadu","social","cod",39,36,11,68288,5217,44634,3457],
+    ["2026-10","Tamil Nadu","storefront","prepaid",192,188,6,352688,27569,338128,26853],
+    ["2026-10","Tamil Nadu","marketplace","prepaid",171,168,5,283735,23617,269000,21737],
+    ["2026-10","Tamil Nadu","social","prepaid",22,21,1,37785,2742,34428,2570],
+    ["2026-10","Telangana","storefront","cod",110,103,27,221341,16372,150259,11308],
+    ["2026-10","Telangana","marketplace","cod",38,36,9,67383,5785,47781,4052],
+    ["2026-10","Telangana","social","cod",35,32,10,61043,5333,38597,3364],
+    ["2026-10","Telangana","storefront","prepaid",146,143,5,280468,20654,261041,19674],
+    ["2026-10","Telangana","marketplace","prepaid",138,135,4,242793,20335,228561,18754],
+    ["2026-10","Telangana","social","prepaid",20,20,1,37300,2861,35869,2745],
+    ["2026-10","Gujarat","storefront","cod",128,121,36,233514,20404,155243,13781],
+    ["2026-10","Gujarat","marketplace","cod",45,42,10,73025,5797,51655,4053],
+    ["2026-10","Gujarat","social","cod",34,32,10,60340,4593,38456,2949],
+    ["2026-10","Gujarat","storefront","prepaid",137,135,5,253437,21413,238843,19835],
+    ["2026-10","Gujarat","marketplace","prepaid",126,122,4,204468,17752,194640,16830],
+    ["2026-10","Gujarat","social","prepaid",17,17,1,28581,2244,27340,2199],
+    ["2026-10","Kerala","storefront","cod",43,41,10,82308,6319,60198,4665],
+    ["2026-10","Kerala","marketplace","cod",16,15,3,27199,2379,20315,1759],
+    ["2026-10","Kerala","social","cod",13,12,3,23131,1743,15701,1181],
+    ["2026-10","Kerala","storefront","prepaid",107,105,3,208052,16397,198243,15546],
+    ["2026-10","Kerala","marketplace","prepaid",82,80,2,139987,11938,132667,11469],
+    ["2026-10","Kerala","social","prepaid",11,11,0,19613,1448,19446,1406],
+    ["2026-10","West Bengal","storefront","cod",109,101,30,203127,17866,130863,11672],
+    ["2026-10","West Bengal","marketplace","cod",34,32,8,54743,4230,38512,2975],
+    ["2026-10","West Bengal","social","cod",29,28,10,48306,4249,29990,2618],
+    ["2026-10","West Bengal","storefront","prepaid",108,105,4,192439,14879,180820,13904],
+    ["2026-10","West Bengal","marketplace","prepaid",94,92,3,147651,12706,137463,11946],
+    ["2026-10","West Bengal","social","prepaid",12,12,0,19386,1420,19386,1389],
+    ["2026-10","Uttar Pradesh","storefront","cod",279,266,92,472201,37070,298938,23574],
+    ["2026-10","Uttar Pradesh","marketplace","cod",111,103,32,173226,13799,112397,8955],
+    ["2026-10","Uttar Pradesh","social","cod",90,84,33,140221,10935,79356,6062],
+    ["2026-10","Uttar Pradesh","storefront","prepaid",205,201,9,353189,28162,326320,26243],
+    ["2026-10","Uttar Pradesh","marketplace","prepaid",178,174,6,274232,22340,255972,21360],
+    ["2026-10","Uttar Pradesh","social","prepaid",26,25,1,42733,3553,39122,3274],
+    ["2026-10","Rajasthan","storefront","cod",176,166,60,300862,23067,182001,13742],
+    ["2026-10","Rajasthan","marketplace","cod",55,52,16,88293,6810,58808,4664],
+    ["2026-10","Rajasthan","social","cod",52,48,19,85233,6218,48243,3570],
+    ["2026-10","Rajasthan","storefront","prepaid",120,116,5,217098,15802,201595,14848],
+    ["2026-10","Rajasthan","marketplace","prepaid",98,95,3,151076,12977,140637,11759],
+    ["2026-10","Rajasthan","social","prepaid",13,13,1,21915,1753,19980,1622],
+    ["2026-10","Goa","storefront","cod",9,9,2,19363,1591,14791,1250],
+    ["2026-10","Goa","marketplace","cod",3,3,1,5637,428,3833,287],
+    ["2026-10","Goa","social","cod",3,3,1,6213,451,4222,315],
+    ["2026-10","Goa","storefront","prepaid",18,17,0,39633,2927,37074,2754],
+    ["2026-10","Goa","marketplace","prepaid",15,15,0,29834,2272,29578,2272],
+    ["2026-10","Goa","social","prepaid",2,2,0,3956,331,3956,331],
+    ["2026-11","Maharashtra","storefront","cod",272,248,71,503971,58973,326434,38619],
+    ["2026-11","Maharashtra","marketplace","cod",102,95,25,166207,22725,116172,15571],
+    ["2026-11","Maharashtra","social","cod",113,104,35,187633,23571,115688,14823],
+    ["2026-11","Maharashtra","storefront","prepaid",340,330,11,653757,82537,615839,79441],
+    ["2026-11","Maharashtra","marketplace","prepaid",287,278,8,485842,57501,456614,55235],
+    ["2026-11","Maharashtra","social","prepaid",74,72,3,126350,15235,117158,14282],
+    ["2026-11","Delhi","storefront","cod",104,95,27,200105,26094,130633,16836],
+    ["2026-11","Delhi","marketplace","cod",43,40,11,72992,8380,49451,5676],
+    ["2026-11","Delhi","social","cod",47,44,15,80219,10679,49596,6593],
+    ["2026-11","Delhi","storefront","prepaid",153,148,5,283876,32298,261427,30286],
+    ["2026-11","Delhi","marketplace","prepaid",144,139,4,233563,26436,215121,24600],
+    ["2026-11","Delhi","social","prepaid",33,32,1,57844,7532,53278,6822],
+    ["2026-11","Karnataka","storefront","cod",174,155,41,332705,37542,218816,24548],
+    ["2026-11","Karnataka","marketplace","cod",69,63,15,112882,14673,79017,9963],
+    ["2026-11","Karnataka","social","cod",66,58,19,119558,13454,71158,8064],
+    ["2026-11","Karnataka","storefront","prepaid",287,276,8,548027,66550,508052,61012],
+    ["2026-11","Karnataka","marketplace","prepaid",254,248,6,430089,51773,414738,49054],
+    ["2026-11","Karnataka","social","prepaid",59,58,2,100775,11789,95163,11321],
+    ["2026-11","Tamil Nadu","storefront","cod",143,126,35,253699,28698,161735,18256],
+    ["2026-11","Tamil Nadu","marketplace","cod",64,58,15,104015,11932,68603,8032],
+    ["2026-11","Tamil Nadu","social","cod",59,54,17,94232,12125,59622,7716],
+    ["2026-11","Tamil Nadu","storefront","prepaid",207,202,6,361294,41085,343199,38005],
+    ["2026-11","Tamil Nadu","marketplace","prepaid",182,176,5,287428,32506,264677,29918],
+    ["2026-11","Tamil Nadu","social","prepaid",44,43,2,69892,8342,65576,7969],
+    ["2026-11","Telangana","storefront","cod",121,111,33,224140,29713,144822,18703],
+    ["2026-11","Telangana","marketplace","cod",48,44,11,75894,10398,53211,7312],
+    ["2026-11","Telangana","social","cod",55,48,16,91477,12502,52765,7276],
+    ["2026-11","Telangana","storefront","prepaid",149,144,5,280238,34750,258122,31376],
+    ["2026-11","Telangana","marketplace","prepaid",155,150,5,247303,33659,227702,31845],
+    ["2026-11","Telangana","social","prepaid",31,30,1,51601,6859,47663,6352],
+    ["2026-11","Gujarat","storefront","cod",142,127,39,237513,29612,148186,18135],
+    ["2026-11","Gujarat","marketplace","cod",59,52,14,92627,12097,60795,7875],
+    ["2026-11","Gujarat","social","cod",51,47,17,80456,10537,47603,6403],
+    ["2026-11","Gujarat","storefront","prepaid",140,135,5,246933,33318,229350,31764],
+    ["2026-11","Gujarat","marketplace","prepaid",135,132,4,211871,28343,198503,26443],
+    ["2026-11","Gujarat","social","prepaid",32,31,1,49351,5656,47190,5556],
+    ["2026-11","Kerala","storefront","cod",48,44,12,88617,10283,58060,6932],
+    ["2026-11","Kerala","marketplace","cod",20,18,4,31633,3766,22101,2658],
+    ["2026-11","Kerala","social","cod",20,18,5,33580,4058,21429,2559],
+    ["2026-11","Kerala","storefront","prepaid",106,102,3,183804,21909,174788,20759],
+    ["2026-11","Kerala","marketplace","prepaid",98,95,2,154411,19764,148329,19090],
+    ["2026-11","Kerala","social","prepaid",23,22,1,38703,4695,35215,4385],
+    ["2026-11","West Bengal","storefront","cod",124,116,37,210221,23690,131976,14715],
+    ["2026-11","West Bengal","marketplace","cod",43,39,11,62029,8311,40031,5520],
+    ["2026-11","West Bengal","social","cod",46,41,14,70837,8188,41978,4893],
+    ["2026-11","West Bengal","storefront","prepaid",105,102,4,177175,20649,165180,19157],
+    ["2026-11","West Bengal","marketplace","prepaid",113,110,4,170511,20918,159776,19499],
+    ["2026-11","West Bengal","social","prepaid",23,22,1,36193,4110,33475,3866],
+    ["2026-11","Uttar Pradesh","storefront","cod",535,473,178,866256,99201,468292,53586],
+    ["2026-11","Uttar Pradesh","marketplace","cod",206,190,62,288452,37642,176983,23716],
+    ["2026-11","Uttar Pradesh","social","cod",224,205,87,321856,37054,172562,20047],
+    ["2026-11","Uttar Pradesh","storefront","prepaid",195,190,8,326691,44456,305943,42487],
+    ["2026-11","Uttar Pradesh","marketplace","prepaid",197,190,7,282875,33962,267360,32344],
+    ["2026-11","Uttar Pradesh","social","prepaid",41,40,2,60491,8229,56929,7955],
+    ["2026-11","Rajasthan","storefront","cod",297,262,96,494177,56050,275153,31288],
+    ["2026-11","Rajasthan","marketplace","cod",125,112,35,184739,24715,114293,15270],
+    ["2026-11","Rajasthan","social","cod",125,112,44,193501,23494,107173,12790],
+    ["2026-11","Rajasthan","storefront","prepaid",116,113,5,197054,26783,186128,25319],
+    ["2026-11","Rajasthan","marketplace","prepaid",116,112,4,169709,21875,156097,19862],
+    ["2026-11","Rajasthan","social","prepaid",25,24,1,37165,4742,33531,4312],
+    ["2026-11","Goa","storefront","cod",9,8,2,17759,2354,11895,1612],
+    ["2026-11","Goa","marketplace","cod",4,4,1,7462,909,5563,689],
+    ["2026-11","Goa","social","cod",2,2,1,3659,424,1827,210],
+    ["2026-11","Goa","storefront","prepaid",16,15,0,32717,3762,31133,3509],
+    ["2026-11","Goa","marketplace","prepaid",17,16,0,32009,4274,29597,4034],
+    ["2026-11","Goa","social","prepaid",4,4,0,7597,978,7597,978],
+  ],
+};
+/* DATA:end */
+
+/* LOGIC:start */
+const BYORA = (() => {
+  // ---- Formatting. One options object per format, frozen here; the page never hand-groups digits. ----
+  const FMT = {
+    inr: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }),
+    paise: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    short: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 }),
+    count: new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }),
+    rate: new Intl.NumberFormat("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    tickRate: new Intl.NumberFormat("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 1 }),
+  };
+  const inr = (n) => FMT.inr.format(n); // ₹12,34,567
+  const inrPaise = (n) => FMT.paise.format(n); // ₹12,34,567.50
+  const inrShort = (n) => FMT.short.format(n); // ₹86L, ₹2.4Cr: chart labels and axes only
+  const count = (n) => FMT.count.format(n);
+  const pct = (n) => FMT.rate.format(n) + "%";
+  const signed = (n) => (n >= 0 ? "+" : "−") + FMT.rate.format(Math.abs(n)) + "%";
+  // toFixed rounds the exact binary value like SQL ROUND does; Math.round(x * 100) / 100 can be off at .5.
+  const round = (x, dp) => (x === null ? null : Number(x.toFixed(dp)));
+
+  // ---- The rows, as objects with the table's own column names. ----
+  const ROWS = DATA.rows.map((r) => Object.fromEntries(DATA.columns.map((c, i) => [c, r[i]])));
+  const SUMMED = ["orders", "shipped", "returned", "gross_value", "discounts", "delivered_gross", "delivered_discounts"];
+  const label = (list, id) => list.find((x) => x.id === id).label;
+
+  // ---- Measures: what each one shows, which columns the table carries for it, and how it is made. ----
+  const MEASURES = {
+    net_revenue: { cols: ["delivered", "net_revenue"], main: "net_revenue", denom: null, emptyWhen: "orders", emptyLabel: "No orders" },
+    orders: { cols: ["orders", "shipped"], main: "orders", denom: null, emptyWhen: "orders", emptyLabel: "No orders" },
+    rto_rate: { cols: ["shipped", "returned", "rto_rate"], main: "rto_rate", denom: "shipped", emptyWhen: "shipped", emptyLabel: "Nothing shipped", thinCount: "shipped", thinPhrase: "shipped orders" },
+    aov: { cols: ["orders", "gross_value", "avg_order_value"], main: "avg_order_value", denom: "orders", emptyWhen: "orders", emptyLabel: "No orders", thinCount: "orders", thinPhrase: "orders" },
+  };
+  const COLUMN_LABELS = {
+    delivered: "Delivered", net_revenue: "Net revenue", orders: "Orders", shipped: "Shipped", returned: "Returned",
+    rto_rate: "RTO rate", gross_value: "Gross value", avg_order_value: "Avg order value",
+  };
+  // How each table cell is written (full figures, so a reader can add a column up).
+  const CELL = { delivered: count, orders: count, shipped: count, returned: count, net_revenue: inr, gross_value: inr, rto_rate: pct, avg_order_value: inrPaise };
+  const GROUP_COLUMN = { state: "state", channel: "channel", payment_mode: "payment_mode", month: "month" };
+  const GROUP_PLURAL = { state: "states", channel: "channels", payment_mode: "payment modes", month: "months" };
+
+  /** Derived quantities of one set of summed rows. Ratios come from the sums, never from other ratios. */
+  function derive(s) {
+    const delivered = s.shipped - s.returned;
+    const net = s.delivered_gross - s.delivered_discounts;
+    return {
+      ...s,
+      delivered,
+      net_revenue: net,
+      rto_rate_raw: s.shipped ? (100 * s.returned) / s.shipped : null,
+      rto_rate: s.shipped ? round((100 * s.returned) / s.shipped, 1) : null,
+      avg_order_value_raw: s.orders ? s.gross_value / s.orders : null,
+      avg_order_value: s.orders ? round(s.gross_value / s.orders, 2) : null,
+    };
+  }
+  const zero = () => Object.fromEntries(SUMMED.map((c) => [c, 0]));
+  function addInto(acc, row) { for (const c of SUMMED) acc[c] += row[c]; return acc; }
+
+  const periodMonths = (period) => (period === "last3" ? DATA.months.map((m) => m.id) : [period]);
+  const selectedModes = (filter) => (filter === "all" ? DATA.modes.map((m) => m.id) : [filter]);
+
+  /** The groups a view lists. A filter that removes a payment mode, or a period that removes a month, removes its row. */
+  function groupKeys(choice) {
+    switch (choice.group) {
+      case "state": return DATA.states.map((s) => ({ key: s, label: s }));
+      case "channel": return DATA.channels.map((c) => ({ key: c.id, label: c.label }));
+      case "payment_mode": return DATA.modes.filter((m) => selectedModes(choice.filter).includes(m.id)).map((m) => ({ key: m.id, label: m.label }));
+      case "month": return DATA.months.filter((m) => periodMonths(choice.period).includes(m.id)).map((m) => ({ key: m.id, label: m.label }));
+      default: throw new Error("unknown group " + choice.group);
+    }
+  }
+
+  /**
+   * Computes one view: the rows, the total, the order, the status of each row and the sentence about it.
+   * @param {{measure:string, group:string, filter:string, period:string}} choice
+   */
+  function compute(choice) {
+    const M = MEASURES[choice.measure];
+    const months = periodMonths(choice.period);
+    const modes = selectedModes(choice.filter);
+    const col = GROUP_COLUMN[choice.group];
+    const keys = groupKeys(choice);
+    const buckets = new Map(keys.map((k) => [k.key, zero()]));
+    const total = zero();
+    for (const r of ROWS) {
+      if (!months.includes(r.month) || !modes.includes(r.payment_mode)) continue;
+      addInto(buckets.get(r[col]), r);
+      addInto(total, r);
+    }
+    const T = DATA.thinBelow;
+    const rows = keys.map((k) => {
+      const d = derive(buckets.get(k.key));
+      const denom = d[M.emptyWhen];
+      const status = denom === 0 ? "empty" : M.denom && d[M.denom] < T ? "thin" : "ok";
+      return { key: k.key, label: k.label, ...d, value: d[M.main], valueRaw: d[M.main + "_raw"] ?? d[M.main], status };
+    });
+    // Rank: ranked rows by value, then rows too small to rank, then empty rows. Months stay in date order.
+    const rank = { ok: 0, thin: 1, empty: 2 };
+    rows.sort((a, b) => {
+      if (choice.group === "month") return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+      if (a.status !== "empty" && a.value !== b.value) return b.value - a.value;
+      return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    });
+    const t = derive(total);
+    const tDenom = t[M.emptyWhen];
+    const totalRow = { key: "total", label: "All " + GROUP_PLURAL[choice.group], ...t, value: t[M.main], status: tDenom === 0 ? "empty" : M.denom && t[M.denom] < T ? "thin" : "ok" };
+    const ranked = rows.filter((r) => r.status === "ok");
+    const best = ranked.reduce((a, r) => (a === null || r.value > a.value ? r : a), null);
+    const maxValue = Math.max(0, ...rows.filter((r) => r.status !== "empty").map((r) => r.value));
+    const axis = niceTicks(maxValue);
+    const notes = [];
+    const thin = rows.filter((r) => r.status === "thin");
+    if (thin.length) notes.push(`${thin.map((r) => `${r.label} (${count(r[M.denom])} ${M.thinCount})`).join(", ")}: fewer than ${T} ${M.thinPhrase}, shown but not ranked.`);
+    const empty = rows.filter((r) => r.status === "empty");
+    if (empty.length) notes.push(`${empty.map((r) => r.label).join(", ")}: ${M.emptyLabel.toLowerCase()} in this period.`);
+    const late = lateReturnsNote(choice.measure, months);
+    if (late) notes.push(late);
+    if (rows.length === 1) notes.push(`One row: the ${choice.filter !== "all" && choice.group === "payment_mode" ? "filter" : "period"} leaves one ${choice.group === "payment_mode" ? "payment mode" : "month"}.`);
+    // One row has no highest: it is just that row's figure.
+    const reading = best ? (rows.length === 1 ? `${best.label}: ${barLabel(choice.measure, best.value)}.` : `Highest: ${best.label}, ${barLabel(choice.measure, best.value)}.`) : "Nothing to rank in this view.";
+    return {
+      // A total of one row is that row again, and "All payment modes" over one mode would be a false label: no total then.
+      choice, sentence: sentence(choice), columns: M.cols, rows, total: rows.length > 1 ? totalRow : null, highlightKey: best ? best.key : null,
+      axis, notes, reading,
+      summary: `${sentence(choice)} ${rows.length} ${rows.length === 1 ? "row" : "rows"}. ${reading}`,
+    };
+  }
+
+  /** The value on a bar and on an axis. Compact rupees only here; tables use full figures. */
+  function barLabel(measure, value) {
+    switch (measure) {
+      case "net_revenue": return inrShort(value);
+      case "orders": return count(value);
+      case "rto_rate": return pct(value);
+      case "aov": return inr(value);
+      default: throw new Error("unknown measure " + measure);
+    }
+  }
+  // An axis tick reads "10%" where a bar end reads "26.7%"; every other measure prints the same on both.
+  const axisLabel = (measure, value) => (measure === "rto_rate" ? FMT.tickRate.format(value) + "%" : barLabel(measure, value));
+
+  /** Ticks at 1, 2, 2.5, 5 or 10 times a power of ten, from zero to the first tick at or above the largest value. */
+  function niceTicks(max, target = 4) {
+    if (!(max > 0)) return { max: 1, ticks: [0, 1] };
+    const raw = max / target;
+    const pow = 10 ** Math.floor(Math.log10(raw));
+    const f = raw / pow;
+    const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * pow;
+    const n = Math.ceil(max / step - 1e-9);
+    const ticks = Array.from({ length: n + 1 }, (_, i) => Number((i * step).toPrecision(12)));
+    return { max: ticks[ticks.length - 1], ticks };
+  }
+
+  const sentence = (c) =>
+    `Show ${label(DATA.choices.measure, c.measure)} by ${label(DATA.choices.group, c.group)} for ${label(DATA.choices.filter, c.filter)} in ${label(DATA.choices.period, c.period)}.`;
+
+  // ---- SQL: the query for a choice. Run against `orders_monthly`, it returns the rows of the table shown. ----
+  const SELECT_COLS = {
+    delivered: () => "SUM(shipped - returned) AS delivered",
+    net_revenue: () => "SUM(delivered_gross - delivered_discounts) AS net_revenue",
+    orders: () => "SUM(orders) AS orders",
+    shipped: () => "SUM(shipped) AS shipped",
+    returned: () => "SUM(returned) AS returned",
+    rto_rate: () => "ROUND(100.0 * SUM(returned) / NULLIF(SUM(shipped), 0), 1) AS rto_rate",
+    gross_value: () => "SUM(gross_value) AS gross_value",
+    avg_order_value: () => "ROUND(1.0 * SUM(gross_value) / NULLIF(SUM(orders), 0), 2) AS avg_order_value",
+  };
+  function where(choice) {
+    const parts = [];
+    if (choice.filter !== "all") parts.push(`payment_mode = '${choice.filter}'`);
+    if (choice.period === "last3") parts.push(`month BETWEEN '${DATA.months[0].id}' AND '${DATA.months[DATA.months.length - 1].id}'`);
+    else parts.push(`month = '${choice.period}'`);
+    return parts.length ? "WHERE " + parts.join("\n  AND ") : "";
+  }
+  function sql(choice) {
+    const M = MEASURES[choice.measure];
+    const col = GROUP_COLUMN[choice.group];
+    const select = [col, ...M.cols.map((c) => SELECT_COLS[c]())].join(",\n       ");
+    let order;
+    if (choice.group === "month") order = "month";
+    else if (M.denom) order = `-- fewer than ${DATA.thinBelow} ${M.thinPhrase}: listed last, not ranked\nORDER BY SUM(${M.denom}) < ${DATA.thinBelow}, ${M.main} DESC NULLS LAST, ${col}`;
+    else order = `${M.main} DESC, ${col}`;
+    const orderBy = order.startsWith("--") ? order : "ORDER BY " + order;
+    return `SELECT ${select}\nFROM ${DATA.table}\n${where(choice)}\nGROUP BY ${col}\n${orderBy};`;
+  }
+  /** The same filter without a GROUP BY: the total row of the table. Used by the checks, not shown. */
+  function sqlTotal(choice) {
+    const M = MEASURES[choice.measure];
+    return `SELECT ${M.cols.map((c) => SELECT_COLS[c]()).join(", ")}\nFROM ${DATA.table}\n${where(choice)};`;
+  }
+
+  /**
+   * Returns on the latest month's shipments are still arriving at the data date, so what depends on them can still move.
+   * Only RTO rate and net revenue depend on returns; orders and average order value do not.
+   */
+  const LATE = { rto_rate: ["the rate", "rise"], net_revenue: ["net revenue", "fall"] };
+  function lateReturnsNote(measure, months) {
+    const last = DATA.months[DATA.months.length - 1];
+    const m = LATE[measure];
+    if (!m || (months && !months.includes(last.id))) return null;
+    return `${last.label} returns are still arriving, so ${m[0]} can still ${m[1]}.`;
+  }
+
+  // ---- The page-level figures: each is computed here and printed by the page, never typed. ----
+  function monthTotals(month, mode) {
+    const acc = zero();
+    for (const r of ROWS) if (r.month === month && (!mode || r.payment_mode === mode)) addInto(acc, r);
+    return derive(acc);
+  }
+  /** The story of the data: orders up in November, money not, cash on delivery up in two states. */
+  function story() {
+    const [sep, oct, nov] = DATA.months.map((m) => m.id);
+    const o = monthTotals(oct), n = monthTotals(nov);
+    const share = (m) => (100 * monthTotals(m, "cod").orders) / monthTotals(m).orders;
+    const risers = DATA.states.map((st) => {
+      const at = (m) => {
+        const all = zero(), cod = zero();
+        for (const r of ROWS) if (r.month === m && r.state === st) { addInto(all, r); if (r.payment_mode === "cod") addInto(cod, r); }
+        return (100 * cod.orders) / all.orders;
+      };
+      return { state: st, from: round(at(sep), 1), to: round(at(nov), 1), points: round(at(nov) - at(sep), 1) };
+    }).sort((a, b) => b.points - a.points);
+    // Where the extra cash on delivery orders came from: each state's November less September, largest first.
+    const codOrders = (m, st) => ROWS.filter((r) => r.month === m && r.state === st && r.payment_mode === "cod").reduce((a, r) => a + r.orders, 0);
+    const adds = DATA.states.map((st) => ({ state: st, added: codOrders(nov, st) - codOrders(sep, st) })).sort((a, b) => b.added - a.added);
+    const addedTotal = adds.reduce((a, x) => a + x.added, 0);
+    const codIncrease = { added: addedTotal, topTwo: [adds[0].state, adds[1].state], share: round((100 * (adds[0].added + adds[1].added)) / addedTotal, 1) };
+    return {
+      ordersOct: o.orders, ordersNov: n.orders, ordersChange: round(100 * (n.orders / o.orders - 1), 1),
+      netOct: o.net_revenue, netNov: n.net_revenue, netChange: round(100 * (n.net_revenue / o.net_revenue - 1), 1),
+      codShare: { sep: round(share(sep), 1), oct: round(share(oct), 1), nov: round(share(nov), 1) },
+      rtoNov: { cod: monthTotals(nov, "cod").rto_rate, prepaid: monthTotals(nov, "prepaid").rto_rate },
+      risers, codIncrease,
+      threeMonths: derive(ROWS.reduce(addInto, zero())),
+    };
+  }
+  /** "September to November 2026", from the months in the data. */
+  function periodText() {
+    const first = DATA.months[0], last = DATA.months[DATA.months.length - 1];
+    return `${first.label} to ${last.label} ${last.id.slice(0, 4)}`;
+  }
+  /** "5 December 2026", from DATA.asOf (a date with no time zone). */
+  function asOfText() {
+    return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(DATA.asOf + "T00:00:00Z"));
+  }
+  /** The Returns by state table: November, cash on delivery against prepaid, one row a state. */
+  function returnsByState() {
+    const nov = DATA.months[DATA.months.length - 1].id, sep = DATA.months[0].id;
+    const T = DATA.thinBelow;
+    const cell = (state, month, mode) => {
+      const acc = zero();
+      for (const r of ROWS) if (r.month === month && r.state === state && (!mode || r.payment_mode === mode)) addInto(acc, r);
+      return derive(acc);
+    };
+    const out = DATA.states.map((state) => {
+      const all = cell(state, nov), cod = cell(state, nov, "cod"), pre = cell(state, nov, "prepaid");
+      const status = (d) => (d.shipped === 0 ? "empty" : d.shipped < T ? "thin" : "ok");
+      return {
+        state, shipped: all.shipped,
+        codShareSep: round((100 * cell(state, sep, "cod").orders) / cell(state, sep).orders, 1),
+        codShareNov: round((100 * cod.orders) / all.orders, 1),
+        cod: { shipped: cod.shipped, returned: cod.returned, rate: cod.rto_rate, status: status(cod) },
+        prepaid: { shipped: pre.shipped, returned: pre.returned, rate: pre.rto_rate, status: status(pre) },
+      };
+    });
+    const rank = { ok: 0, thin: 1, empty: 2 };
+    out.sort((a, b) => rank[a.cod.status] - rank[b.cod.status] || (b.cod.rate ?? -1) - (a.cod.rate ?? -1) || (a.state < b.state ? -1 : 1));
+    return out;
+  }
+  /** The Sources section: one record from each source, and the orders_monthly rows they are counted in. */
+  function exampleRecords() {
+    const day = (iso) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
+    const mode = (id) => label(DATA.modes, id).toLowerCase();
+    const E = DATA.examples;
+    const cell = (e) => ROWS.find((r) => r.month === e.placed.slice(0, 7) && r.state === e.state && r.channel === e.channel && r.payment_mode === e.payment_mode);
+    return {
+      records: [
+        { source: "storefront", line: `order ${E.storefront.order} | placed ${day(E.storefront.placed)} | ${E.storefront.state} | ${mode(E.storefront.payment_mode)} | ${inr(E.storefront.value)} | discount ${inr(E.storefront.discount)}` },
+        { source: "marketplace", line: `order ${E.marketplace.order} | placed ${day(E.marketplace.placed)} | ${E.marketplace.state} | ${mode(E.marketplace.payment_mode)} | ${inr(E.marketplace.value)} | discount ${inr(E.marketplace.discount)} | delivered ${day(E.marketplace.delivered)}` },
+        { source: "courier", line: `order ${E.courier.order} | shipped ${day(E.courier.shipped)} | returned to origin ${day(E.courier.returned)}` },
+      ],
+      rows: [E.storefront, E.marketplace].map((e) => ({ order: e.order, row: cell(e) })),
+    };
+  }
+  const planFor = (orders) => DATA.plans.find((p) => orders <= p.upTo) || null;
+
+  return { FMT, inr, inrPaise, inrShort, count, pct, signed, round, compute, sql, sqlTotal, sentence, barLabel, axisLabel, niceTicks, story, returnsByState, planFor, periodText, asOfText, exampleRecords, lateReturnsNote, MEASURES, COLUMN_LABELS, CELL, GROUP_COLUMN, GROUP_PLURAL };
+})();
+/* LOGIC:end */
+
+(() => {
+  "use strict";
+
+  const SLOTS = [
+    { key: "measure", role: "Measure" },
+    { key: "group", role: "Group" },
+    { key: "filter", role: "Filter" },
+    { key: "period", role: "Period" },
+  ];
+
+  const GROUP_HEADERS = {
+    state: "State",
+    channel: "Channel",
+    payment_mode: "Payment mode",
+    month: "Month",
+  };
+
+  const MOBILE_COL_LABELS = {
+    delivered: " delivered",
+    net_revenue: " net revenue",
+    orders: " orders",
+    shipped: " shipped",
+    returned: " returned",
+    rto_rate: " RTO",
+    gross_value: " gross",
+    avg_order_value: " AOV",
+  };
+
+  const SOURCE_TITLES = {
+    storefront: "Storefront",
+    marketplace: "Marketplace",
+    courier: "Courier",
+  };
+
+  const RUPEE_ROW_COLS = new Set(["gross_value", "discounts", "delivered_gross", "delivered_discounts"]);
+  const COUNT_ROW_COLS = new Set(["orders", "shipped", "returned"]);
+
+  const state = {
+    choice: { ...DATA.defaultChoice },
+    sqlOpen: false,
+    openSlot: null,
+    activeIndex: 0,
+    prevBarWidths: new Map(),
+    typeBuffer: "",
+    typeTimer: null,
+  };
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function highlightSql(raw) {
+    const keywords = /\b(SELECT|FROM|WHERE|AND|BETWEEN|GROUP BY|ORDER BY|DESC|NULLS LAST|AS|SUM|ROUND|NULLIF)\b/g;
+    return raw.split("\n").map((line) => {
+      if (line.trimStart().startsWith("--")) {
+        return '<span class="sql-comment">' + escapeHtml(line) + "</span>";
+      }
+      const escaped = escapeHtml(line);
+      return escaped.replace(keywords, '<span class="sql-kw">$1</span>');
+    }).join("\n");
+  }
+
+  /* =========================================================
+     1. HERO TINT LINE & HEIGHT-RESERVATION CLONE
+     ========================================================= */
+  const heroStage = document.getElementById("hero-stage");
+  const heroTint = document.getElementById("hero-tint");
+  const heightClone = heroStage.querySelector(".hero-height-clone");
+
+  // Two sentences, one line each at desktop width; on a phone each wraps as it needs.
+  const tintLines = [
+    "Byora reads your storefront, marketplace and courier exports and answers questions like this one, with the SQL.",
+    "Sample data from a cookware brand, " + BYORA.periodText() + ".",
+  ];
+  const tintHtml = tintLines.map((l) => '<span class="tint-line">' + escapeHtml(l) + "</span>").join("");
+  heroTint.innerHTML = tintHtml;
+
+  function longestLabel(list) {
+    return list.reduce((a, b) => (b.label.length > a.label.length ? b : a), list[0]).label;
+  }
+
+  // Clone holds NO id and NO data-inv, outside H1 and outside normal flow
+  function buildHeightClone() {
+    const m = escapeHtml(longestLabel(DATA.choices.measure));
+    const g = escapeHtml(longestLabel(DATA.choices.group));
+    const f = escapeHtml(longestLabel(DATA.choices.filter));
+    const p = escapeHtml(longestLabel(DATA.choices.period));
+    const chev = '<svg class="pill-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>';
+    heightClone.innerHTML =
+      '<div class="hero-sentence">Show ' +
+      '<span class="pill-btn"><span class="pill-text">' + m + "</span>" + chev + "</span> by " +
+      '<span class="pill-btn"><span class="pill-text">' + g + "</span>" + chev + "</span> for " +
+      '<span class="pill-btn"><span class="pill-text">' + f + "</span>" + chev + "</span> in " +
+      '<span class="sentence-end"><span class="pill-btn"><span class="pill-text">' + p + "</span>" + chev + "</span>.</span></div>" +
+      '<p class="hero-tint">' + tintHtml + "</p>";
+  }
+
+  function reserveFieldHeight() {
+    if (window.innerWidth >= 900) {
+      const h = Math.ceil(heightClone.offsetHeight);
+      if (h > 0) {
+        heroStage.style.minHeight = h + "px";
+      }
+    } else {
+      heroStage.style.minHeight = "";
+    }
+  }
+
+  buildHeightClone();
+  reserveFieldHeight();
+
+  let resizeRaf = null;
+  window.addEventListener("resize", () => {
+    if (resizeRaf) cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      reserveFieldHeight();
+      if (state.openSlot) positionPopover(state.openSlot);
+      if (window.innerWidth >= 900) closeMobileMenu(false);
+    });
+  });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      reserveFieldHeight();
+      if (state.openSlot) positionPopover(state.openSlot);
+    });
+  }
+
+  /* =========================================================
+     2. SENTENCE PILLS & LISTBOXES (mouse + full keyboard)
+     ========================================================= */
+  const listboxesRoot = document.getElementById("listboxes-root");
+  const listboxScrim = document.getElementById("listbox-scrim");
+  const pillButtons = {};
+  const popovers = {};
+  const listboxes = {};
+
+  function buildListboxes() {
+    SLOTS.forEach((slot) => {
+      pillButtons[slot.key] = document.getElementById("pill-" + slot.key);
+      const opts = DATA.choices[slot.key];
+
+      const popover = document.createElement("div");
+      popover.className = "listbox-popover";
+      popover.id = "popover-" + slot.key;
+      popover.hidden = true;
+
+      const sheetHead = document.createElement("div");
+      sheetHead.className = "listbox-sheet-head";
+      sheetHead.innerHTML =
+        '<span class="listbox-sheet-title">' + escapeHtml(slot.role) + "</span>" +
+        '<button type="button" class="sheet-close-btn" aria-label="Close ' + escapeHtml(slot.role.toLowerCase()) + ' list">' +
+        '<svg aria-hidden="true"><use href="#i-close"></use></svg></button>';
+      sheetHead.querySelector("button").addEventListener("click", () => closeListbox(true));
+      popover.appendChild(sheetHead);
+
+      const ul = document.createElement("ul");
+      ul.id = "listbox-" + slot.key;
+      ul.className = "listbox";
+      ul.setAttribute("role", "listbox");
+      ul.setAttribute("tabindex", "-1");
+      ul.setAttribute("aria-label", slot.role);
+
+      opts.forEach((opt, idx) => {
+        const li = document.createElement("li");
+        li.id = "opt-" + slot.key + "-" + opt.id;
+        li.className = "listbox-option";
+        li.setAttribute("role", "option");
+        li.setAttribute("data-inv", "option");
+        li.setAttribute("data-id", opt.id);
+        li.setAttribute("aria-selected", String(state.choice[slot.key] === opt.id));
+        li.innerHTML =
+          '<span class="option-label">' + escapeHtml(opt.label) + "</span>" +
+          '<svg class="option-check" aria-hidden="true"><use href="#i-check"></use></svg>';
+
+        li.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectOption(slot.key, opt.id);
+        });
+        li.addEventListener("mousemove", () => {
+          if (state.openSlot === slot.key && state.activeIndex !== idx) {
+            setActiveIndex(slot.key, idx);
+          }
+        });
+        ul.appendChild(li);
+      });
+
+      ul.addEventListener("keydown", (e) => onListboxKeydown(slot.key, e));
+
+      popover.appendChild(ul);
+      listboxesRoot.appendChild(popover);
+      popovers[slot.key] = popover;
+      listboxes[slot.key] = ul;
+    });
+  }
+
+  function syncPillsAndOptions() {
+    SLOTS.forEach((slot) => {
+      const currentId = state.choice[slot.key];
+      const item = DATA.choices[slot.key].find((x) => x.id === currentId);
+      const btn = pillButtons[slot.key];
+      btn.querySelector(".pill-text").textContent = item.label;
+
+      const ul = listboxes[slot.key];
+      const options = ul.querySelectorAll('[role="option"]');
+      options.forEach((li) => {
+        li.setAttribute("aria-selected", String(li.getAttribute("data-id") === currentId));
+      });
+    });
+  }
+
+  function setActiveIndex(slotKey, idx) {
+    const ul = listboxes[slotKey];
+    const options = Array.from(ul.querySelectorAll('[role="option"]'));
+    if (!options.length) return;
+    const clamped = Math.max(0, Math.min(options.length - 1, idx));
+    state.activeIndex = clamped;
+    options.forEach((li, i) => {
+      li.classList.toggle("is-active", i === clamped);
+    });
+    const activeEl = options[clamped];
+    ul.setAttribute("aria-activedescendant", activeEl.id);
+    if (typeof activeEl.scrollIntoView === "function") {
+      activeEl.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function positionPopover(slotKey) {
+    const popover = popovers[slotKey];
+    if (window.innerWidth < 900) {
+      popover.style.left = "";
+      popover.style.top = "";
+      return;
+    }
+    const pill = pillButtons[slotKey];
+    const rect = pill.getBoundingClientRect();
+    const popWidth = Math.max(popover.offsetWidth || 260, 248);
+    const margin = 12;
+    let left = rect.left;
+    if (left + popWidth > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - popWidth - margin);
+    }
+    let top = rect.bottom + 8;
+    const popHeight = popover.offsetHeight || 220;
+    if (top + popHeight > window.innerHeight - margin && rect.top - popHeight - 8 >= margin) {
+      top = rect.top - popHeight - 8;
+    }
+    popover.style.left = Math.round(left) + "px";
+    popover.style.top = Math.round(top) + "px";
+  }
+
+  function openListbox(slotKey) {
+    if (state.openSlot && state.openSlot !== slotKey) {
+      closeListbox(false);
+    }
+    state.openSlot = slotKey;
+    const btn = pillButtons[slotKey];
+    const popover = popovers[slotKey];
+    const ul = listboxes[slotKey];
+    const opts = DATA.choices[slotKey];
+    const selectedIdx = Math.max(0, opts.findIndex((o) => o.id === state.choice[slotKey]));
+
+    btn.setAttribute("aria-expanded", "true");
+    popover.hidden = false;
+    listboxScrim.classList.add("is-open");
+    positionPopover(slotKey);
+    setActiveIndex(slotKey, selectedIdx);
+    ul.focus({ preventScroll: true });
+  }
+
+  function closeListbox(returnFocus) {
+    if (!state.openSlot) return;
+    const slotKey = state.openSlot;
+    const btn = pillButtons[slotKey];
+    const popover = popovers[slotKey];
+    const ul = listboxes[slotKey];
+
+    btn.setAttribute("aria-expanded", "false");
+    popover.hidden = true;
+    listboxScrim.classList.remove("is-open");
+    ul.removeAttribute("aria-activedescendant");
+    ul.querySelectorAll(".is-active").forEach((el) => el.classList.remove("is-active"));
+    state.openSlot = null;
+
+    if (returnFocus) {
+      btn.focus({ preventScroll: true });
+    }
+  }
+
+  function selectOption(slotKey, id) {
+    const changed = state.choice[slotKey] !== id;
+    state.choice[slotKey] = id;
+    syncPillsAndOptions();
+    closeListbox(true);
+    if (changed) {
+      renderAnswer(false);
+    }
+  }
+
+  function onListboxKeydown(slotKey, e) {
+    const opts = DATA.choices[slotKey];
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex(slotKey, state.activeIndex + 1);
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex(slotKey, state.activeIndex - 1);
+      return;
+    }
+    if (e.key === "Home") {
+      e.preventDefault();
+      setActiveIndex(slotKey, 0);
+      return;
+    }
+    if (e.key === "End") {
+      e.preventDefault();
+      setActiveIndex(slotKey, opts.length - 1);
+      return;
+    }
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const picked = opts[state.activeIndex];
+      if (picked) selectOption(slotKey, picked.id);
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeListbox(true);
+      return;
+    }
+    if (e.key === "Tab") {
+      closeListbox(false);
+      return;
+    }
+    // Single-character type-ahead jump
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      clearTimeout(state.typeTimer);
+      state.typeBuffer += e.key.toLowerCase();
+      state.typeTimer = setTimeout(() => { state.typeBuffer = ""; }, 500);
+
+      const q = state.typeBuffer;
+      let found = opts.findIndex((o) => o.label.toLowerCase().startsWith(q));
+      if (found === -1 && q.length > 1) {
+        const ch = e.key.toLowerCase();
+        state.typeBuffer = ch;
+        const start = (state.activeIndex + 1) % opts.length;
+        for (let i = 0; i < opts.length; i++) {
+          const idx = (start + i) % opts.length;
+          if (opts[idx].label.toLowerCase().startsWith(ch)) {
+            found = idx;
+            break;
+          }
+        }
+      }
+      if (found !== -1) {
+        setActiveIndex(slotKey, found);
+      }
+    }
+  }
+
+  buildListboxes();
+  syncPillsAndOptions();
+
+  SLOTS.forEach((slot) => {
+    const btn = pillButtons[slot.key];
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state.openSlot === slot.key) {
+        closeListbox(true);
+      } else {
+        openListbox(slot.key);
+      }
+    });
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        openListbox(slot.key);
+      }
+    });
+  });
+
+  listboxScrim.addEventListener("click", () => closeListbox(true));
+
+  document.addEventListener("click", (e) => {
+    if (!state.openSlot) return;
+    const popover = popovers[state.openSlot];
+    const btn = pillButtons[state.openSlot];
+    if (!popover.contains(e.target) && !btn.contains(e.target)) {
+      closeListbox(false);
+    }
+  });
+
+  window.addEventListener("scroll", () => {
+    if (state.openSlot && window.innerWidth >= 900) {
+      positionPopover(state.openSlot);
+    }
+  }, { passive: true });
+
+  /* =========================================================
+     3. ANSWER CARD (one-table chart, notes, SQL panel, live)
+     ========================================================= */
+  const readingEl = document.getElementById("card-reading");
+  const answerTable = document.getElementById("answer-table");
+  const answerThead = document.getElementById("answer-thead");
+  const answerTbody = document.getElementById("answer-tbody");
+  const answerTfoot = document.getElementById("answer-tfoot");
+  const cardNotesEl = document.getElementById("card-notes");
+  const sqlToggleBtn = document.getElementById("sql-toggle");
+  const sqlPanelEl = document.getElementById("sql-panel");
+  const sqlCodeEl = document.getElementById("sql-code");
+  const sqlCopyBtn = document.getElementById("sql-copy-btn");
+  const sqlCopyLabel = document.getElementById("sql-copy-label");
+  const liveRegionEl = document.getElementById("live-region");
+
+  function renderNumCells(rowObj, columns, mainCol) {
+    const secondaryCols = columns.filter((c) => c !== mainCol);
+    return columns.map((col) => {
+      const val = rowObj[col];
+      const text = val === null ? "n/a" : BYORA.CELL[col](val);
+      const isMain = col === mainCol;
+      const classes = ["col-num"];
+      if (isMain) classes.push("is-main");
+      if (val === null) classes.push("is-na");
+      if (!isMain) {
+        const secIdx = secondaryCols.indexOf(col);
+        if (secondaryCols.length === 1) {
+          classes.push("sec-only");
+        } else if (secIdx === 0) {
+          classes.push("sec-first", "sec-comma");
+        } else if (secIdx === secondaryCols.length - 1) {
+          classes.push("sec-last");
+        } else {
+          classes.push("sec-comma");
+        }
+      }
+      const mobileAttr = isMain ? "" : ' data-mobile-label="' + escapeHtml(MOBILE_COL_LABELS[col] || "") + '"';
+      return '<td role="cell" class="' + classes.join(" ") + '" data-col="' + escapeHtml(col) + '"' + mobileAttr + ">" + escapeHtml(text) + "</td>";
+    }).join("");
+  }
+
+  function renderAnswer(isInitial) {
+    const res = BYORA.compute(state.choice);
+    const M = BYORA.MEASURES[state.choice.measure];
+    const mainCol = M.main;
+    const axisMax = res.axis.max;
+    const ticks = res.axis.ticks;
+
+    readingEl.textContent = res.reading;
+    liveRegionEl.textContent = res.summary;
+
+    answerTable.classList.toggle("cols-3", res.columns.length >= 3);
+    answerTable.classList.toggle(
+      "has-wide-num",
+      res.columns.includes("net_revenue") || res.columns.includes("gross_value") || res.columns.includes("avg_order_value")
+    );
+
+    // Header row with axis ticks
+    const ticksHtml = ticks.map((t) => {
+      const pctPos = axisMax > 0 ? (t / axisMax) * 100 : 0;
+      return '<span class="axis-tick" data-inv="tick" data-value="' + t + '" style="left:' + pctPos + '%">' +
+        escapeHtml(BYORA.axisLabel(state.choice.measure, t)) + "</span>";
+    }).join("");
+
+    const numHeadersHtml = res.columns.map((col) =>
+      '<th scope="col" role="columnheader" class="col-num">' + escapeHtml(BYORA.COLUMN_LABELS[col]) + "</th>"
+    ).join("");
+
+    answerThead.innerHTML =
+      '<tr role="row">' +
+        '<th scope="col" role="columnheader" class="col-group">' + escapeHtml(GROUP_HEADERS[state.choice.group]) + "</th>" +
+        '<th scope="col" role="columnheader" class="col-bar">' +
+          '<span class="sr-only">Chart</span>' +
+          '<div class="axis-wrap"><div class="axis-track">' + ticksHtml + "</div></div>" +
+        "</th>" +
+        numHeadersHtml +
+      "</tr>";
+
+    // Gridlines shared across every bar row
+    const gridlinesHtml = ticks.map((t) => {
+      const pctPos = axisMax > 0 ? (t / axisMax) * 100 : 0;
+      return '<span class="bar-gridline" style="left:' + pctPos + '%"></span>';
+    }).join("");
+
+    const targetWidths = new Map();
+
+    // Body rows
+    answerTbody.innerHTML = res.rows.map((row) => {
+      const isHighlight = row.key === res.highlightKey && row.status === "ok";
+      const rowClasses = ["data-row", "status-" + row.status];
+      if (isHighlight) rowClasses.push("is-highlight");
+
+      let barContentHtml = "";
+      if (row.status === "empty") {
+        barContentHtml =
+          '<span class="bar-fill bar-empty" data-inv="bar" data-key="' + escapeHtml(row.key) + '" data-value="0"></span>' +
+          '<span class="bar-empty-text">' + escapeHtml(M.emptyLabel) + "</span>";
+      } else {
+        const pctWidth = axisMax > 0 ? Math.max(0, Math.min(100, (row.value / axisMax) * 100)) : 0;
+        targetWidths.set(row.key, pctWidth);
+        const startWidth = (!isInitial && !reduceMotion.matches)
+          ? (state.prevBarWidths.has(row.key) ? state.prevBarWidths.get(row.key) : 0)
+          : pctWidth;
+        const barClasses = ["bar-fill"];
+        if (isHighlight) barClasses.push("is-highlight");
+        if (row.status === "thin") barClasses.push("is-thin");
+        const hlAttr = isHighlight ? ' data-highlight="true"' : "";
+        const thinTag = row.status === "thin" ? '<span class="thin-tag">Too few to rank</span>' : "";
+        barContentHtml =
+          '<span class="' + barClasses.join(" ") + '" data-inv="bar" data-key="' + escapeHtml(row.key) + '" data-value="' + row.value + '"' + hlAttr + ' style="width:' + startWidth + '%"></span>' +
+          '<span class="bar-meta"><span class="bar-value">' + escapeHtml(BYORA.barLabel(state.choice.measure, row.value)) + "</span>" + thinTag + "</span>";
+      }
+
+      return '<tr role="row" class="' + rowClasses.join(" ") + '" data-inv="row" data-key="' + escapeHtml(row.key) + '" data-status="' + escapeHtml(row.status) + '">' +
+        '<th scope="row" role="rowheader" class="col-group">' + escapeHtml(row.label) + "</th>" +
+        '<td role="cell" class="col-bar">' +
+          '<div class="bar-wrap"><div class="bar-plot">' +
+            '<div class="bar-gridlines" aria-hidden="true">' + gridlinesHtml + "</div>" +
+            '<div class="bar-content">' + barContentHtml + "</div>" +
+          "</div></div>" +
+        "</td>" +
+        renderNumCells(row, res.columns, mainCol) +
+      "</tr>";
+    }).join("");
+
+    // Animate bar width on subsequent interactions (200ms ease-out; skipped under reduced motion)
+    if (!isInitial && !reduceMotion.matches) {
+      void answerTable.offsetWidth;
+      requestAnimationFrame(() => {
+        answerTbody.querySelectorAll('[data-inv="bar"]').forEach((barEl) => {
+          const k = barEl.getAttribute("data-key");
+          if (targetWidths.has(k)) {
+            barEl.style.width = targetWidths.get(k) + "%";
+          }
+        });
+      });
+    }
+    state.prevBarWidths = targetWidths;
+
+    // Total row (absent when result.total is null, i.e. single-row views)
+    if (res.total) {
+      answerTfoot.innerHTML =
+        '<tr role="row" class="total-row" data-inv="total">' +
+          '<th scope="row" role="rowheader" class="col-group">' + escapeHtml(res.total.label) + "</th>" +
+          '<td role="cell" class="col-bar"></td>' +
+          renderNumCells(res.total, res.columns, mainCol) +
+        "</tr>";
+    } else {
+      answerTfoot.innerHTML = "";
+    }
+
+    // Notes
+    if (res.notes.length) {
+      cardNotesEl.hidden = false;
+      cardNotesEl.innerHTML = res.notes.map((n) =>
+        '<p class="card-note" data-inv="note"><svg class="note-icon" aria-hidden="true"><use href="#i-info"></use></svg><span>' + escapeHtml(n) + "</span></p>"
+      ).join("");
+    } else {
+      cardNotesEl.hidden = true;
+      cardNotesEl.innerHTML = "";
+    }
+
+    // SQL panel content stays current
+    sqlCodeEl.innerHTML = highlightSql(BYORA.sql(state.choice));
+  }
+
+  sqlToggleBtn.addEventListener("click", () => {
+    state.sqlOpen = !state.sqlOpen;
+    sqlToggleBtn.setAttribute("aria-checked", String(state.sqlOpen));
+    sqlPanelEl.hidden = !state.sqlOpen;
+  });
+
+  let copyResetTimer = null;
+  function showCopied() {
+    clearTimeout(copyResetTimer);
+    sqlCopyLabel.textContent = "Copied";
+    sqlCopyBtn.querySelector("use").setAttribute("href", "#i-check");
+    copyResetTimer = setTimeout(() => {
+      sqlCopyLabel.textContent = "Copy SQL";
+      sqlCopyBtn.querySelector("use").setAttribute("href", "#i-copy");
+    }, 1800);
+  }
+
+  sqlCopyBtn.addEventListener("click", () => {
+    const rawSql = BYORA.sql(state.choice);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(rawSql).then(showCopied).catch(() => fallbackCopy(rawSql));
+    } else {
+      fallbackCopy(rawSql);
+    }
+  });
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showCopied();
+    } catch (_err) {
+      // Clipboard unavailable
+    }
+    document.body.removeChild(ta);
+  }
+
+  renderAnswer(true);
+
+  /* =========================================================
+     4. SECTION 1: SOURCES (example records + orders_monthly)
+     ========================================================= */
+  const sourceRecordsEl = document.getElementById("source-records");
+  const sourceRowsEl = document.getElementById("source-rows");
+  const examples = BYORA.exampleRecords();
+
+  sourceRecordsEl.innerHTML = examples.records.map((rec) =>
+    '<div class="record-item">' +
+      '<span class="record-source">' + escapeHtml(SOURCE_TITLES[rec.source] || rec.source) + "</span>" +
+      '<code class="record-line" data-inv="source-record">' + escapeHtml(rec.line) + "</code>" +
+    "</div>"
+  ).join("");
+
+  sourceRowsEl.innerHTML = examples.rows.map((entry) => {
+    const kvHtml = DATA.columns.map((col) => {
+      const raw = entry.row[col];
+      let formatted = String(raw);
+      if (RUPEE_ROW_COLS.has(col)) formatted = BYORA.inr(raw);
+      else if (COUNT_ROW_COLS.has(col)) formatted = BYORA.count(raw);
+      return '<div class="kv-item"><dt>' + escapeHtml(col) + "</dt><dd>" + escapeHtml(formatted) + "</dd></div>";
+    }).join("");
+
+    return '<div class="source-row-card" data-inv="source-row" data-order="' + escapeHtml(entry.order) + '">' +
+      '<p class="source-row-caption">order ' + escapeHtml(entry.order) + " is counted in this row</p>" +
+      '<dl class="kv-list">' + kvHtml + "</dl>" +
+    "</div>";
+  }).join("");
+
+  /* =========================================================
+     5. SECTION 2: RETURNS BY STATE (story + table)
+     ========================================================= */
+  const storyLeadEl = document.getElementById("story-lead");
+  const returnsTbodyEl = document.getElementById("returns-tbody");
+  const returnsFootnoteEl = document.getElementById("returns-footnote");
+
+  const storyData = BYORA.story();
+  const ordersVerb = storyData.ordersChange >= 0 ? "rose" : "fell";
+  const netVerb = storyData.netChange >= 0 ? "rose" : "fell";
+  storyLeadEl.textContent =
+    "From October to November, orders " + ordersVerb + " " + BYORA.pct(Math.abs(storyData.ordersChange)) +
+    " and net revenue " + netVerb + " " + BYORA.pct(Math.abs(storyData.netChange)) +
+    ". Since September, cash on delivery has grown from " + BYORA.pct(storyData.codShare.sep) +
+    " of orders to " + BYORA.pct(storyData.codShare.nov) + ", and " +
+    storyData.codIncrease.topTwo[0] + " and " + storyData.codIncrease.topTwo[1] +
+    " account for " + BYORA.pct(storyData.codIncrease.share) + " of the increase in cash on delivery orders.";
+
+  const riserSet = new Set(storyData.codIncrease.topTwo);
+  const returnsRows = BYORA.returnsByState();
+
+  function formatRtoCell(side) {
+    if (side.status === "empty") return '<span class="cell-thin">n/a</span>';
+    if (side.status === "thin") {
+      return '<span class="cell-thin">' + escapeHtml(BYORA.pct(side.rate)) +
+        ' <span class="cell-thin-count">(' + escapeHtml(BYORA.count(side.shipped)) + " shipped)</span></span>";
+    }
+    return escapeHtml(BYORA.pct(side.rate));
+  }
+
+  returnsTbodyEl.innerHTML = returnsRows.map((r) => {
+    const isRiser = riserSet.has(r.state);
+    return '<tr role="row" data-inv="returns-row" data-state="' + escapeHtml(r.state) + '">' +
+      '<th scope="row" role="rowheader">' + escapeHtml(r.state) + "</th>" +
+      '<td role="cell" class="r-num" data-col="shipped" data-label="Shipped, Nov">' + escapeHtml(BYORA.count(r.shipped)) + "</td>" +
+      '<td role="cell" class="r-share" data-col="cod_share" data-label="COD share (Sep to Nov)">' +
+        '<span class="share-sep">' + escapeHtml(BYORA.pct(r.codShareSep)) + "</span>" +
+        '<span class="share-to">to</span>' +
+        '<span class="share-nov' + (isRiser ? " is-riser" : "") + '">' + escapeHtml(BYORA.pct(r.codShareNov)) + "</span>" +
+      "</td>" +
+      '<td role="cell" class="r-num' + (r.cod.status !== "ok" ? " cell-thin" : "") + '" data-col="cod_rto" data-label="Cash on delivery RTO, Nov">' + formatRtoCell(r.cod) + "</td>" +
+      '<td role="cell" class="r-num' + (r.prepaid.status !== "ok" ? " cell-thin" : "") + '" data-col="prepaid_rto" data-label="Prepaid RTO, Nov">' + formatRtoCell(r.prepaid) + "</td>" +
+    "</tr>";
+  }).join("");
+
+  returnsFootnoteEl.textContent =
+    "Data as of " + BYORA.asOfText() + ". " + BYORA.lateReturnsNote("rto_rate") +
+    " Rates under " + BYORA.count(DATA.thinBelow) + " shipped are shown, in grey, and left out of the order.";
+
+  /* =========================================================
+     6. SECTION 3: DEFINITIONS
+     ========================================================= */
+  const defsListEl = document.getElementById("definitions-list");
+  defsListEl.innerHTML = DATA.definitions.map((d) =>
+    '<div class="def-row" data-inv="definition" data-id="' + escapeHtml(d.id) + '">' +
+      '<dt class="def-term">' + escapeHtml(d.term) + "</dt>" +
+      '<dd class="def-words">' + escapeHtml(d.words) + "</dd>" +
+      '<dd><code class="def-sql">' + highlightSql(d.sql) + "</code></dd>" +
+    "</div>"
+  ).join("");
+
+  /* =========================================================
+     7. SECTION 4: PRICING
+     ========================================================= */
+  const pricingGridEl = document.getElementById("pricing-grid");
+  const pricingAboveEl = document.getElementById("pricing-above");
+  const fittingPlan = BYORA.planFor(storyData.ordersNov);
+  const INCLUDED = "Every plan includes all three sources, the SQL view, CSV export and unlimited viewers.";
+
+  pricingGridEl.innerHTML = DATA.plans.map((p) => {
+    const isFit = fittingPlan && fittingPlan.id === p.id;
+    const fitLine = isFit
+      ? '<p class="plan-fit">Fits the sample brand: ' + escapeHtml(BYORA.count(storyData.ordersNov)) + " orders in November</p>"
+      : "";
+    return '<article class="plan-col' + (isFit ? " is-fit" : "") + '" data-inv="plan" data-plan="' + escapeHtml(p.id) + '"' + (isFit ? ' data-fit="true"' : "") + ">" +
+      "<div>" +
+        '<h3 class="plan-name">' + escapeHtml(p.name) + "</h3>" +
+        '<p class="plan-limit">Up to ' + escapeHtml(BYORA.count(p.upTo)) + " orders a month</p>" +
+        '<div class="plan-price-row">' +
+          '<span class="plan-price">' + escapeHtml(BYORA.inr(p.price)) + "</span>" +
+          '<span class="plan-per">a month</span>' +
+        "</div>" +
+        '<p class="plan-gst">plus GST</p>' +
+        fitLine +
+      "</div>" +
+      '<div class="plan-cta-wrap">' +
+        '<a class="btn ' + (isFit ? "btn-primary" : "btn-outline") + '" href="#demo">Book a demo</a>' +
+      "</div>" +
+    "</article>";
+  }).join("");
+
+  const maxPlanOrders = DATA.plans[DATA.plans.length - 1].upTo;
+  pricingAboveEl.innerHTML =
+    '<span class="pricing-includes">' + escapeHtml(INCLUDED) + "</span>" +
+    "Above " + escapeHtml(BYORA.count(maxPlanOrders)) + ' orders a month? <a href="#demo">Talk to us</a>.';
+
+  /* =========================================================
+     8. SECTION 5: CUSTOMERS (quotes rendered using BYORA.inr)
+     ========================================================= */
+  const quotesGridEl = document.getElementById("quotes-grid");
+  const CUSTOMER_QUOTES = [
+    {
+      quote: "I used to learn about returns from the courier's monthly statement, weeks late. Now I read them by state on the first of the month, and I know where to stop offering cash on delivery.",
+      name: "Meera Shankar",
+      meta: "co-founder, Amla & Ash, skincare, Coimbatore",
+    },
+    {
+      quote: "Marketing counted orders and finance counted delivered orders, and every review turned into an argument about whose number was right. The definitions page ended it.",
+      name: "Farida Qureshi",
+      meta: "founder, Moti Bagh Linen, home textiles, Jaipur",
+    },
+    {
+      quote: "I asked for the SQL, handed it to our developer, and the rows matched the screen. After that I stopped checking it against a spreadsheet.",
+      name: "Nandini Reddy",
+      meta: "operations lead, Little Mynah, pet food, Hyderabad",
+    },
+    {
+      quote: "We offer cash on delivery only up to " + BYORA.inr(1500) + " now, with a " + BYORA.inr(49) + " fee. It took one afternoon with the returns table, and a week of orders to confirm.",
+      name: "Tarun Sethi",
+      meta: "head of growth, Pencil & Paddy, children's stationery, Pune",
+    },
+  ];
+
+  quotesGridEl.innerHTML = CUSTOMER_QUOTES.map((q) =>
+    '<figure class="quote-card">' +
+      '<blockquote class="quote-text">' + escapeHtml(q.quote) + "</blockquote>" +
+      '<figcaption><cite class="quote-cite">' +
+        '<span class="quote-name">' + escapeHtml(q.name) + "</span>" +
+        '<span class="quote-meta">' + escapeHtml(q.meta) + "</span>" +
+      "</cite></figcaption>" +
+    "</figure>"
+  ).join("");
+
+  /* =========================================================
+     9. SECTION 6: WALKTHROUGH FORM (options from DATA.plans)
+     ========================================================= */
+  const ordersSelectEl = document.getElementById("f-orders");
+  DATA.plans.forEach((p, idx) => {
+    const opt = document.createElement("option");
+    opt.value = p.id;
+    if (idx === 0) {
+      opt.textContent = "Up to " + BYORA.count(p.upTo);
+    } else {
+      opt.textContent = BYORA.count(DATA.plans[idx - 1].upTo + 1) + " to " + BYORA.count(p.upTo);
+    }
+    ordersSelectEl.appendChild(opt);
+  });
+  const overOpt = document.createElement("option");
+  overOpt.value = "over";
+  overOpt.textContent = "More than " + BYORA.count(maxPlanOrders);
+  ordersSelectEl.appendChild(overOpt);
+
+  const formEl = document.getElementById("walkthrough-form");
+  const confirmedEl = document.getElementById("form-confirmed");
+  const confirmedTextEl = document.getElementById("form-confirmed-text");
+
+  const formFields = [
+    {
+      el: document.getElementById("f-name"),
+      err: document.getElementById("err-name"),
+      validate: (v) => (v.trim() ? "" : "Enter your name."),
+    },
+    {
+      el: document.getElementById("f-email"),
+      err: document.getElementById("err-email"),
+      validate: (v) => {
+        const t = v.trim();
+        if (!t) return "Enter your work email address.";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return "Enter a valid email address, such as meera@brand.example.";
+        return "";
+      },
+    },
+    {
+      el: document.getElementById("f-brand"),
+      err: document.getElementById("err-brand"),
+      validate: (v) => (v.trim() ? "" : "Enter your brand or store name."),
+    },
+    {
+      el: ordersSelectEl,
+      err: document.getElementById("err-orders"),
+      validate: (v) => (v ? "" : "Choose how many orders you take a month."),
+    },
+  ];
+
+  function renderError(field, msg) {
+    if (msg) {
+      field.err.innerHTML = '<svg aria-hidden="true"><use href="#i-info"></use></svg><span>' + escapeHtml(msg) + "</span>";
+      field.el.setAttribute("aria-invalid", "true");
+    } else {
+      field.err.innerHTML = "";
+      field.el.setAttribute("aria-invalid", "false");
+    }
+  }
+
+  function validateField(field) {
+    const msg = field.validate(field.el.value);
+    renderError(field, msg);
+    return !msg;
+  }
+
+  formFields.forEach((f) => {
+    f.el.addEventListener("blur", () => validateField(f));
+    f.el.addEventListener("input", () => {
+      if (f.el.getAttribute("aria-invalid") === "true") validateField(f);
+    });
+    f.el.addEventListener("change", () => {
+      if (f.el.getAttribute("aria-invalid") === "true") validateField(f);
+    });
+  });
+
+  formEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    let firstInvalid = null;
+    formFields.forEach((f) => {
+      const ok = validateField(f);
+      if (!ok && !firstInvalid) firstInvalid = f.el;
+    });
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return;
+    }
+
+    const fullName = document.getElementById("f-name").value.trim();
+    const firstName = fullName.split(/\s+/)[0];
+    const email = document.getElementById("f-email").value.trim();
+
+    formEl.hidden = true;
+    confirmedEl.hidden = false;
+    confirmedTextEl.textContent =
+      "Thanks, " + firstName + ". We will write to " + email +
+      " within one working day with two times for a 30 minute walkthrough. Times are in IST.";
+    confirmedEl.focus();
+  });
+
+  /* =========================================================
+     10. MOBILE NAVIGATION SHEET
+     ========================================================= */
+  const menuOpenBtn = document.getElementById("menu-open-btn");
+  const menuCloseBtn = document.getElementById("menu-close-btn");
+  const mobileMenu = document.getElementById("mobile-menu");
+  const mobileScrim = document.getElementById("mobile-scrim");
+
+  function openMobileMenu() {
+    closeListbox(false);
+    mobileMenu.hidden = false;
+    mobileScrim.hidden = false;
+    menuOpenBtn.setAttribute("aria-expanded", "true");
+    menuCloseBtn.focus();
+  }
+
+  function closeMobileMenu(returnFocus) {
+    if (mobileMenu.hidden) return;
+    mobileMenu.hidden = true;
+    mobileScrim.hidden = true;
+    menuOpenBtn.setAttribute("aria-expanded", "false");
+    if (returnFocus) menuOpenBtn.focus();
+  }
+
+  menuOpenBtn.addEventListener("click", () => {
+    if (mobileMenu.hidden) openMobileMenu();
+    else closeMobileMenu(true);
+  });
+  menuCloseBtn.addEventListener("click", () => closeMobileMenu(true));
+  mobileScrim.addEventListener("click", () => closeMobileMenu(true));
+  mobileMenu.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => closeMobileMenu(false));
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!mobileMenu.hidden) {
+        e.preventDefault();
+        closeMobileMenu(true);
+      } else if (state.openSlot) {
+        e.preventDefault();
+        closeListbox(true);
+      }
+    }
+  });
+
+  /* =========================================================
+     11. QUIET SCROLL REVEALS (.js-reveal .reveal)
+     Armed on first scroll so initial load and full-page
+     screenshots never hide content; off under reduced motion.
+     ========================================================= */
+  if (!reduceMotion.matches && "IntersectionObserver" in window) {
+    const revealEls = Array.from(document.querySelectorAll(".reveal"));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+
+    const armReveals = () => {
+      window.removeEventListener("scroll", armReveals);
+      revealEls.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= window.innerHeight * 0.96) {
+          el.classList.add("is-visible");
+        } else {
+          io.observe(el);
+        }
+      });
+      document.documentElement.classList.add("js-reveal");
+    };
+    window.addEventListener("scroll", armReveals, { passive: true });
+  }
+})();
+</script>
+</body>
+</html>
