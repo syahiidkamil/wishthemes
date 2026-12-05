@@ -70,7 +70,7 @@ Pick one on [wishthemes.com](https://wishthemes.com) or in the [catalog](https:/
    ```sh
    curl -LO https://wishthemes.com/theme-files/inventory-warehouse-admin/bundle.zip
    ```
-3. **CLI** (Node 18+, on npm soon):
+3. **CLI** (Node 18+). Not on npm yet, so do not run these until the package is published; the commands are shown for what they will do:
    ```sh
    npx wish-themes search "inventory admin"
    npx wish-themes add inventory-warehouse-admin
@@ -78,8 +78,8 @@ Pick one on [wishthemes.com](https://wishthemes.com) or in the [catalog](https:/
    npx wish-themes info inventory-warehouse-admin
    ```
 4. **Agent prompt.** Paste this into your agent:
-   > Use a theme from Wish Themes (https://wishthemes.com). Fetch https://wishthemes.com/registry.json, pick the theme that matches what I'm building, read its index.html (the ground truth) and design.md (the tokens and reasoning), then rebuild it in my stack.
-5. **Agent skill.** Save [`skills/design-skill/SKILL.md`](skills/design-skill/SKILL.md) (also served at `https://wishthemes.com/skills/design-skill/SKILL.md`) into your agent's skills folder, or run `npx wish-themes add design-skill` once the CLI is on npm. It teaches the agent to find a theme or asset here and use it well.
+   > Use a theme from Wish Themes (https://wishthemes.com). Fetch https://wishthemes.com/llms.txt, pick the theme that matches what I'm building, read its index.html (the ground truth) and design.md (the tokens and reasoning), then rebuild it in my stack.
+5. **Agent skill.** Save [`skills/design-skill/SKILL.md`](skills/design-skill/SKILL.md) (also served at `https://wishthemes.com/skills/design-skill/SKILL.md`) into your agent's skills folder, or run `npx wish-themes add design-skill` once the CLI is on npm. It teaches the agent to find a theme, component or asset here and use it well.
 
 ## The bundle
 
@@ -102,13 +102,13 @@ A raster asset set (kind `sprite`, `isometric` or `animated`) lives in the same 
 
 ## The registry
 
-Machine access is static and unauthenticated:
+Machine access is static and unauthenticated, and every file below is generated from the same catalog at build time. An agent that can only fetch pages starts at `/llms.txt`; a program reads `/registry.json`; an agent with a shell will use the CLI once it is published. How the pieces fit, and where they are going, is in [`docs/design/agent-surface.md`](docs/design/agent-surface.md).
 
 | URL | What it returns |
 |---|---|
-| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.3: published `themes`, `components`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. A theme's `files.media` lists its photographs and `PHOTOS.md` as `{ name, url }` (empty when it has none). Each asset has a `format` (its preview's: `svg`, `png`, `webp` or `gif`) and each of its `files` a `format` (the extension). |
+| [`/llms.txt`](https://wishthemes.com/llms.txt) | The entry point for agents ([llmstxt.org](https://llmstxt.org)): every published item on one line with its description and links to its files, then the machine access notes and project links. |
+| [`/registry.json`](https://wishthemes.com/registry.json) | Version 1.3, for programs. Inside version 1 a new release only adds fields, so readers ignore the ones they do not know. Published `themes`, `components`, `assets`, and `skills`, every file as an absolute URL. `count` counts themes. A theme's `files.media` lists its photographs and `PHOTOS.md` as `{ name, url }` (empty when it has none). Each asset has a `format` (its preview's: `svg`, `png`, `webp` or `gif`) and each of its `files` a `format` (the extension). |
 | [`/backlog.json`](https://wishthemes.com/backlog.json) | Everything still planned. Published items are removed at build time, matched by `backlogId`. |
-| [`/llms.txt`](https://wishthemes.com/llms.txt) | A short markdown map of the site for LLMs ([llmstxt.org](https://llmstxt.org)). |
 | `/theme-files/<slug>/<file>` | Any file of a theme bundle, plus `bundle.zip`. |
 | `/component-files/<slug>/<file>` | Any file of a component, plus `bundle.zip`. |
 | `/asset-files/<slug>/<file>` | Any file of an asset set, plus `bundle.zip`. |

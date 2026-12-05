@@ -13,26 +13,27 @@ Wish Themes is an MIT-licensed catalog of human-designed UI, published as plain 
 
 ## Find one
 
-1. Fetch `https://wishthemes.com/registry.json` (version 1.3). It has `themes[]` (`slug`, `title`, `category`, `tags`, `description`, `thumbnail`, `files.html`, `files.design`, `files.components`, `files.bundle`, and `files.media[]` of `{ name, url }`: the theme's photographs and `PHOTOS.md`, often empty), `components[]` (`slug`, `title`, `group`, `tags`, `description`, `preview`, `files[]` of `{ name, url }`, `bundle`), `assets[]` (`slug`, `title`, `kind`, `format`, `tags`, `description`, `preview`, `files[]` of `{ name, url, format }`, `bundle`), and `skills[]`. An asset's `format` is its preview's (`svg`, `png`, `webp` or `gif`); each file's `format` is its extension. Every item also has a `group` such as `admin/operations` or `components/inputs`. Every URL is absolute.
-2. Match the request on `category` (landing, dashboard, admin, saas, portfolio, ecommerce, agency, blog, mobile-app, game, slides, motion), `group`, or `kind` (empty-state, scene, background, decorative, sprite, isometric, animated), then on `tags` and `description`. If two or three fit, show their titles with the thumbnail or preview URL and let the user pick.
+Start at `https://wishthemes.com/llms.txt`. It is the entry point and stays current: one line per published theme, component and asset, with a description and links to its files, and a "Machine access" section that says which tools are live.
+
+1. Fetch `/llms.txt` and match the request on each line's title and description. If two or three items fit, show their titles and page links and let the user pick.
+2. Fetch the files that line links to. A theme with photographs says how many it has and links its `PHOTOS.md`; the photographs sit in the same folder as `index.html`, under the names the page uses (`photo-*.webp`).
 3. If nothing fits, check `https://wishthemes.com/backlog.json` (planned items). Tell the user it is planned and give them the `wishUrl` from that file. Never pass off a planned item as available.
 
-With the CLI (Node 18 or newer), the same steps are:
+If you can run commands, keep large files out of your context. A theme's `index.html` is often over 100 KB: download it and read the parts you need. For structured data, query `https://wishthemes.com/registry.json` with a command instead of reading it whole (it is over 120 KB):
 
 ```sh
-npx wish-themes search "crm dashboard"
-npx wish-themes info <slug>
-npx wish-themes add <slug>     # downloads the files and prints where they went
-npx wish-themes list
+curl -s https://wishthemes.com/registry.json | jq '.themes[] | select(.category == "dashboard") | {slug, title, tags, files}'
 ```
 
-If npm says the package does not exist yet, use the registry as above.
+The registry (version 1.x; new minor versions only add fields, so ignore any you do not know) has `themes[]` (`slug`, `title`, `category`, `group`, `tags`, `description`, `thumbnail`, `files.html`, `files.design`, `files.components`, `files.bundle`, and `files.media[]` of `{ name, url }`: the theme's photographs and `PHOTOS.md`, often empty), `components[]` (`slug`, `title`, `group`, `tags`, `description`, `preview`, `files[]` of `{ name, url }`, `bundle`), `assets[]` (`slug`, `title`, `kind`, `format`, `group`, `tags`, `description`, `preview`, `files[]` of `{ name, url, format }`, `bundle`), and `skills[]`. An asset's `format` is its preview's (`svg`, `png`, `webp` or `gif`); each file's `format` is its extension. Every URL is absolute. Match on `category` (landing, dashboard, admin, saas, portfolio, ecommerce, agency, blog, mobile-app, game, slides, motion), `group` (such as `admin/operations` or `components/inputs`), or `kind` (empty-state, scene, background, decorative, sprite, isometric, animated), then on `tags` and `description`.
+
+A `wish-themes` command-line tool is planned. Run it only when `/llms.txt` lists it as published and shows the command; before that, a package of that name on npm is not from Wish Themes.
 
 ## Use a theme
 
 1. Read `index.html` first: it is the design. Take real values, layout, and states from its CSS and markup.
 2. Read `design.md` for the token names and the reasons behind them. If the two ever disagree, `index.html` wins.
-3. If `files.media` is not empty, download those files next to `index.html` (the page refers to them by relative path) and keep `PHOTOS.md` with them. The photographs carry their own licences, listed there, not MIT; keep the credit wherever the licence asks for one, or replace them with the user's own images.
+3. If the theme has photographs (its `/llms.txt` line says so; in the registry, `files.media` is not empty), download them next to `index.html` (the page refers to them by relative path) and keep `PHOTOS.md` with them. The photographs carry their own licences, listed there, not MIT; keep the credit wherever the licence asks for one, or replace them with the user's own images.
 4. Rebuild it in the user's stack (React, Vue, Svelte, Laravel, plain HTML). Port the tokens into the project's own theme system (CSS variables, Tailwind config, a theme object), keep the hierarchy, density, and component anatomy, and swap the sample content for the user's. Only paste the HTML as-is when the user wants a static page.
 5. Check the result from 360px to 1440px wide, with keyboard focus visible and reduced motion respected, as the original is.
 

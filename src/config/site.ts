@@ -41,7 +41,7 @@ export const DESIGN_SKILL = {
   slug: "design-skill",
   title: "Wish Themes design skill",
   description:
-    "Teaches a coding agent to find a Wish Themes theme or SVG asset that fits the task, read its files, and rebuild the design in the project's own stack.",
+    "Teaches a coding agent to find a Wish Themes theme, component or asset that fits the task, read its files, and rebuild the design in the project's own stack.",
   path: "/skills/design-skill/SKILL.md",
 };
 

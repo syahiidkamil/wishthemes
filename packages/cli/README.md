@@ -2,7 +2,7 @@
 
 Free, open-source themes your AI coding agent can read. Search the
 [Wish Themes](https://wishthemes.com) catalog and drop a theme, a UI
-component, an SVG asset set or an agent skill straight into your project.
+component, an asset set (SVG or raster) or an agent skill straight into your project.
 
 Every theme is a single `index.html` (no build step, no framework) plus a
 `design.md` that explains the design system: tokens, layout, components and
@@ -46,7 +46,7 @@ then components, then assets, then skills.
 |---|---|---|
 | theme | `index.html`, `components.html`, `design.md`, plus its photos and `PHOTOS.md` when it has them | `./wishthemes/<slug>/` |
 | component | `index.html`, `component.md` | `./wishthemes/<slug>/` |
-| asset | its SVG files and `usage.md` | `./wishthemes/<slug>/` |
+| asset | its SVG or raster files and `usage.md` | `./wishthemes/<slug>/` |
 | skill | `SKILL.md` and any extra files | `./.claude/skills/wish-themes/` |
 
 ```console
@@ -108,7 +108,11 @@ npx wish-themes wish "Dark pricing page with a feature comparison table"
 
 ## For AI agents
 
-The CLI is built to be called by agents as much as by people:
+The CLI is built to be called by agents as much as by people. It is the
+cheapest way for an agent with a shell to use the catalog: a search answers in
+a few KB where the registry it reads is over 120 KB, and `add` puts a theme's
+files on disk without the agent reading them first (a theme's `index.html` is
+often over 100 KB).
 
 - `--json` on `search`, `list`, `info`, `add` and `wish` prints one JSON
   document to stdout. Warnings and hints go to stderr.

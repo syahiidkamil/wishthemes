@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { isThemePhoto, loadCatalog, type CatalogTheme } from "../lib/catalog";
 import { countByFormat } from "../lib/assetFormats";
 import {
+  CLI_NAME,
   CLI_PUBLISHED,
   DESIGN_SKILL,
   GITHUB_URL,
@@ -60,7 +61,9 @@ export const GET: APIRoute = async ({ site }) => {
   const cliLines = CLI_PUBLISHED
     ? `- CLI: \`${cli.search("<query>")}\`, \`${cli.add("<slug>")}\`, \`${cli.list()}\`, \`${cli.info("<slug>")}\`
 - Install the agent skill: \`${cli.add(DESIGN_SKILL.slug)}\``
-    : `- CLI (not on npm yet): \`${cli.search("<query>")}\`, \`${cli.add("<slug>")}\`, \`${cli.list()}\`, \`${cli.info("<slug>")}\`. Until it ships, fetch the registry directly.`;
+    : // No runnable command while the npm name is unclaimed: an agent acts on
+      // what it reads here, and `npx <name>` would run whoever publishes it.
+      `- CLI: planned, not published. Do not run \`npx ${CLI_NAME}\` yet: until this line shows the commands, a package of that name on npm is not from Wish Themes. Use the links in this file, or the registry.`;
 
   const body = `# Wish Themes
 
@@ -84,7 +87,7 @@ ${assetLines}
 
 ## Machine access
 
-- [Registry (JSON, v1.3)](${base}/registry.json): published themes (with their photographs as \`files.media\`), components, assets (each with a \`format\`, and a \`format\` per file), and the agent skill, with absolute file URLs
+- [Registry (JSON, v1.3)](${base}/registry.json): for programs. Published themes (with their photographs as \`files.media\`), components, assets (each with a \`format\`, and a \`format\` per file), and the agent skill, with absolute file URLs. Several times the size of this file: query it with a command, do not read it whole. New minor versions only add fields
 - [Agent skill](${base}${DESIGN_SKILL.path}): ${DESIGN_SKILL.description}
 ${cliLines}
 
