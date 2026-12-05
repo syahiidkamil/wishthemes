@@ -26,6 +26,21 @@ featured: true
 order: 3
 date: "2026-12-03"
 backlogId: "T137"
+inside:
+  unit: views
+  scheme: both
+  parts:
+    - name: "Overview"
+      what: "Cash, receivables, payables and 30-day orders, an orders chart for 7, 30 or 90 days, stock alerts and approvals."
+    - name: "Approvals"
+      what: "Nine requests of four types with a type filter and a detail pane. Approve or Reject moves every count, with Undo."
+    - name: "Sales orders"
+      what: "Status tabs, search, four filters and sortable columns. Tick rows and mark them shipped, which raises their invoices."
+    - name: "Items"
+      what: "Stock by item and warehouse with a Low stock only switch. A row opens on hand, reserved and recent movements."
+    - name: "Invoices"
+      what: "Outstanding, overdue and paid tabs under the receivables totals. A row opens its order, where Record payment clears it."
+  notIncluded: "The other 43 panel pages open a 'not part of this demo' page. Switching entity keeps the Cobbold & Wray Ltd figures; exports and prints only show a notice. Data resets on reload."
 ---
 
 For an ERP, accounting or operations product, or any back office where finance, orders, stock and approvals have to share one navigation.

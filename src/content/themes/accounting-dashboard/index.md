@@ -26,6 +26,25 @@ featured: false
 order: 13
 backlogId: "T147"
 date: "2026-12-04"
+inside:
+  unit: views
+  scheme: both
+  parts:
+    - name: "Overview"
+      what: "Profit and loss lines, a six-step Close November checklist that links to the work, a cash waterfall and bank balances."
+    - name: "Journal"
+      what: "Filter by source or search; expand an entry to its lines. New entry checks the balance, then posts or saves a draft."
+    - name: "Accounts"
+      what: "Chart of 46 accounts as a tree; Add account checks the code. An account opens its ledger, a row the entry to reverse."
+    - name: "Trial balance"
+      what: "Debit and credit columns that agree to the cent, with a Movement switch that adds opening, debits and credits."
+    - name: "Profit and loss"
+      what: "The period against the previous one with the change, a % of revenue switch and groups that collapse to one line."
+    - name: "Balance sheet"
+      what: "Assets, liabilities and equity against the previous month end, set as a document with groups that collapse."
+    - name: "Reconcile"
+      what: "November bank lines paired with entries under a difference meter. Accept exact matches; Finish needs a zero difference."
+  notIncluded: "Sign-in, a backend and a live bank feed. The ledger is generated from a fixed seed in the page script, and every post, match or new account resets on reload."
 ---
 
 For bookkeeping, accounting or ERP finance products, where a journal entry, a ledger, a statement and a bank feed have to agree to the cent and every figure has to lead back to the entries behind it.
