@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diff viewer · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-df {
+    container: wt-df / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+    /* Added and removed lines are tints of the success and danger tokens over the page. The sign and a word carry the meaning. */
+    --df-add: color-mix(in srgb, var(--wt-success) 12%, var(--wt-bg));
+    --df-del: color-mix(in srgb, var(--wt-danger) 12%, var(--wt-bg));
+    --df-add-word: color-mix(in srgb, var(--wt-success) 30%, var(--wt-bg));
+    --df-del-word: color-mix(in srgb, var(--wt-danger) 30%, var(--wt-bg));
+  }
+  @supports not (background: color-mix(in srgb, red 10%, white)) {
+    .wt-df { --df-add: var(--wt-surface); --df-del: var(--wt-surface); --df-add-word: var(--wt-surface-2); --df-del-word: var(--wt-surface-2); }
+  }
+  .wt-df *, .wt-df *::before, .wt-df *::after { box-sizing: border-box; }
+  .wt-df [hidden] { display: none !important; }
+  .wt-df :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-df__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  .wt-df__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); }
+  .wt-df__summary { margin: 0; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-df__summary strong { color: var(--wt-text); font-weight: 600; }
+  .wt-df__controls { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); }
+  .wt-df__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-df__btn:hover:not(:disabled) { background: var(--wt-surface-2); }
+  .wt-df__btn:disabled { border-color: var(--wt-border); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-df__btn[aria-pressed="true"] { background: var(--wt-surface-2); box-shadow: inset 0 -2px 0 var(--wt-accent); }
+  .wt-df__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-df__seg { display: inline-flex; }
+  .wt-df__seg .wt-df__btn { border-radius: 0; }
+  .wt-df__seg .wt-df__btn:first-child { border-radius: var(--wt-radius) 0 0 var(--wt-radius); }
+  .wt-df__seg .wt-df__btn:last-child { border-radius: 0 var(--wt-radius) var(--wt-radius) 0; margin-left: -1px; }
+  .wt-df__nav { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); }
+  .wt-df__status { min-width: 7.5em; color: var(--wt-muted); text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* One file: a header that opens and closes it, then its table. */
+  .wt-df__file { margin-top: calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); overflow: hidden; }
+  .wt-df__file-head { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); padding: 0 calc(var(--wt-space) * 3) 0 0; background: var(--wt-surface); }
+  .wt-df__file[data-open="true"] .wt-df__file-head { border-bottom: 1px solid var(--wt-border); }
+  .wt-df__file-title { flex: 1; min-width: 0; margin: 0; font: inherit; }
+  .wt-df__toggle {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 2);
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0 0 calc(var(--wt-space) * 3);
+    border: 0;
+    background: none;
+    color: var(--wt-text);
+    font: inherit;
+    font-family: var(--wt-font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .wt-df__toggle:focus-visible { outline-offset: -2px; }
+  .wt-df__toggle svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--wt-duration); }
+  .wt-df__file[data-open="true"] .wt-df__toggle svg { transform: rotate(90deg); }
+  .wt-df__path { min-width: 0; overflow-wrap: anywhere; }
+  .wt-df__badge { flex: none; padding: 0 calc(var(--wt-space) * 1.5); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius-sm); color: var(--wt-muted); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+  .wt-df__stat { flex: none; display: inline-flex; gap: calc(var(--wt-space) * 2); font: 13px/20px var(--wt-font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-df__stat .add { color: var(--wt-success); }
+  .wt-df__stat .del { color: var(--wt-danger); }
+
+  .wt-df__scroll { overflow-x: auto; background: var(--wt-bg); }
+  .wt-df__scroll:focus-visible { outline-offset: -2px; }
+  .wt-df__table { width: 100%; border-collapse: collapse; font: 13px/20px var(--wt-font-mono); }
+  .wt-df__table td { padding: 0; vertical-align: top; }
+  /* The caption and the column names are for assistive technology: they stay in the table, at no height. */
+  .wt-df__caption { height: 0; padding: 0; overflow: hidden; font-size: 0; line-height: 0; }
+  .wt-df__thead th { height: 0; padding: 0; border: 0; overflow: hidden; font-size: 0; line-height: 0; }
+  .wt-df__num { width: 3.5rem; min-width: 3.5rem; padding: 0 calc(var(--wt-space) * 2) !important; color: var(--wt-muted); text-align: right; font-variant-numeric: tabular-nums; user-select: none; border-right: 1px solid var(--wt-border); }
+  .wt-df__sign { width: 2rem; min-width: 2rem; padding: 0 !important; text-align: center; font-weight: 700; user-select: none; }
+  .wt-df__code { padding: 0 calc(var(--wt-space) * 3) !important; white-space: pre; }
+  .wt-df__code code { font: inherit; }
+  .wt-df[data-wrap] .wt-df__code,
+  .wt-df__table[data-view="split"] .wt-df__code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wt-df__table[data-view="split"] { table-layout: fixed; min-width: 40rem; }
+
+  .wt-df__row--add > td, .wt-df__cell--add { background: var(--df-add); }
+  .wt-df__row--del > td, .wt-df__cell--del { background: var(--df-del); }
+  .wt-df__cell--empty { background: repeating-linear-gradient(135deg, transparent 0 5px, var(--wt-border) 5px 6px); }
+  .wt-df__code ins, .wt-df__code del { color: inherit; }
+  .wt-df__code ins { background: var(--df-add-word); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .wt-df__code del { background: var(--df-del-word); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+  .wt-df__mark { display: inline-block; width: 2ch; margin-right: 1ch; color: var(--wt-text); font-weight: 700; user-select: none; }
+  .wt-df__row:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+  .wt-df__row[data-current] > td:first-child { box-shadow: inset 3px 0 0 var(--wt-accent); }
+
+  /* A pin is as wide as the file box (the container minus its two borders) and stuck to the left of the scrolling area. */
+  .wt-df__pin { position: sticky; left: 0; display: block; width: calc(100cqw - 2px); padding: 0 calc(var(--wt-space) * 3); overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+  .wt-df__hunk > td { padding: 0; background: var(--wt-surface); color: var(--wt-muted); font-size: 12px; line-height: 24px; border-top: 1px solid var(--wt-border); border-bottom: 1px solid var(--wt-border); }
+  .wt-df__hunk-context { margin-left: calc(var(--wt-space) * 3); color: var(--wt-text); }
+  .wt-df__gap > td { padding: 0; color: var(--wt-muted); font: 12px/24px var(--wt-font); text-align: center; background: var(--wt-bg); }
+  .wt-df__fold > td { padding: 0; background: var(--wt-surface); border-top: 1px solid var(--wt-border); border-bottom: 1px solid var(--wt-border); }
+  .wt-df__fold button {
+    position: sticky;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 2);
+    width: calc(100cqw - 2px);
+    min-height: 32px;
+    border: 0;
+    background: none;
+    color: var(--wt-muted);
+    font: 13px/20px var(--wt-font);
+    cursor: pointer;
+    transition: background-color var(--wt-duration), color var(--wt-duration);
+  }
+  .wt-df__fold button:hover { background: var(--wt-surface-2); color: var(--wt-text); }
+  .wt-df__fold button:focus-visible { outline-offset: -2px; }
+  .wt-df__fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .wt-df__note { margin: 0; padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4); color: var(--wt-muted); text-align: center; }
+  .wt-df__note strong { color: var(--wt-text); font-weight: 600; }
+  .wt-df__note .wt-df__btn { margin-top: calc(var(--wt-space) * 3); }
+  .wt-df__state { margin-top: calc(var(--wt-space) * 4); padding: calc(var(--wt-space) * 10) calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); text-align: center; color: var(--wt-muted); }
+  .wt-df__state strong { color: var(--wt-text); font-weight: 600; }
+  .wt-df__state--error strong { color: var(--wt-danger); }
+
+  @container wt-df (max-width: 719px) {
+    .wt-df__btn { min-height: 44px; }
+    .wt-df__fold button { min-height: 44px; }
+    .wt-df__num { width: 2.75rem; min-width: 2.75rem; padding: 0 var(--wt-space) !important; }
+    .wt-df__sign { width: 1.5rem; min-width: 1.5rem; }
+    .wt-df__file-head { flex-wrap: wrap; padding-bottom: calc(var(--wt-space) * 2); }
+    .wt-df__file-title { flex: 1 1 100%; }
+    .wt-df__toggle { padding-block: calc(var(--wt-space) * 2); }
+    .wt-df__file-head > .wt-df__badge, .wt-df__file-head > .wt-df__stat { margin-left: calc(var(--wt-space) * 9); }
+    /* Previous and next keep their icons and lose their words, so the three controls share one row. */
+    .wt-df__nav { flex: 1 1 100%; justify-content: space-between; }
+    .wt-df__nav .wt-df__btn { min-width: 44px; padding: 0; }
+    .wt-df__nav .wt-df__label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .wt-df__status { min-width: 0; }
+  }
+  @media (forced-colors: active) {
+    .wt-df__row--add .wt-df__sign, .wt-df__cell--add .wt-df__mark { text-decoration: underline; }
+    .wt-df__row[data-current] > td:first-child { border-left: 3px solid Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Diff viewer</h1>
+      <p>Renders a unified diff (the text that git prints) as a table: line numbers, a sign and a word for every changed line, changed words marked inside modified lines, long unchanged runs folded, and keys to step through the changes. Unified and split views.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- component: start -->
+    <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+    <section class="wt-df" id="main-diff" data-wt-diff data-source="#patch-all" data-heading-level="2" data-label="Changes in release 0.14.2"></section>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example is the same component given a different patch or setting. Use N and P to step through the changes, and Tab to reach the fold buttons.</p>
+
+      <section class="spec-state" aria-labelledby="st-split">
+        <h3 id="st-split">Split view</h3>
+        <p>Old on the left, new on the right; a removed line and the line that replaced it sit on the same row, and a side with nothing is hatched. Split always wraps long lines.</p>
+        <section class="wt-df" data-wt-diff data-source="#patch-two" data-view="split" data-heading-level="4" data-label="Changes, split view"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-large">
+        <h3 id="st-large">A large file behind a button</h3>
+        <p>Here the limit is set to 8 changed lines, so the first file waits for a click; the second fits. The deleted file in the full patch above starts closed for the same reason.</p>
+        <section class="wt-df" data-wt-diff data-source="#patch-two" data-max-lines="8" data-heading-level="4" data-label="Changes, large file"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">No changes</h3>
+        <p>An empty patch means the two versions are identical.</p>
+        <section class="wt-df" data-wt-diff data-source="#patch-empty" data-label="Changes, none"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Text that is not a diff</h3>
+        <p>Something was supplied but no file could be read from it. The message says so and does not guess.</p>
+        <section class="wt-df" data-wt-diff data-source="#patch-bad" data-label="Changes, unreadable"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>Split view needs room, so it switches itself off and the diff is unified. Controls are 44px, line numbers are tighter, and long lines scroll sideways inside their file.</p>
+        <div class="spec-narrow">
+          <section class="wt-df" data-wt-diff data-source="#patch-two" data-view="split" data-heading-level="4" data-label="Changes, narrow"></section>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="text/plain" id="patch-all">
+diff --git a/src/billing/invoice.ts b/src/billing/invoice.ts
+index 3f2a1b0..9c8d7e4 100644
+--- a/src/billing/invoice.ts
++++ b/src/billing/invoice.ts
+@@ -1,40 +1,40 @@
+ import { formatMoney } from "./format";
+-import type { Invoice, LineItem } from "./types";
++import type { Invoice, LineItem, Payment } from "./types";
+ 
+ /**
+  * Invoice arithmetic. All amounts are in pounds and pence, held as numbers.
+  * The VAT rate is the standard UK rate and applies to every line.
+  */
+ const VAT_RATE = 0.2;
+ const PAYMENT_TERMS_DAYS = 30;
+ 
+ export function lineTotal(item: LineItem): number {
+-  return item.quantity * item.unitPrice;
++  return Math.round(item.quantity * item.unitPrice * 100) / 100;
+ }
+ 
+ export function subtotal(items: LineItem[]): number {
+   return items.reduce((sum, item) => sum + lineTotal(item), 0);
+ }
+ 
+ export function invoiceTotal(invoice: Invoice): number {
+   const net = subtotal(invoice.items);
+-  const vat = net * VAT_RATE;
++  const vat = Math.round(net * VAT_RATE * 100) / 100;
+   return net + vat;
+ }
+ 
+ export function dueDate(invoice: Invoice): Date {
+   const due = new Date(invoice.issued);
+   due.setDate(due.getDate() + PAYMENT_TERMS_DAYS);
+   return due;
+ }
+ 
+ export function describe(invoice: Invoice): string {
+-  return `${invoice.number} for ${invoice.customer}, ${formatMoney(invoiceTotal(invoice))}`;
++  return `${invoice.number} to ${invoice.customer}, ${formatMoney(invoiceTotal(invoice))}, due ${dueDate(invoice).toDateString()}`;
+ }
+ 
+ export function groupByCustomer(invoices: Invoice[]): Map<string, Invoice[]> {
+   const groups = new Map<string, Invoice[]>();
+   for (const invoice of invoices) {
+     const list = groups.get(invoice.customer) ?? [];
+     list.push(invoice);
+     groups.set(invoice.customer, list);
+@@ -46,8 +46,19 @@ export function groupByCustomer(invoices: Invoice[]): Map<string, Invoice[]> {
+   return [...invoices].sort((a, b) => dueDate(a).getTime() - dueDate(b).getTime());
+ }
+ 
+ export function summarise(invoices: Invoice[]): string {
+   const total = invoices.reduce((sum, invoice) => sum + invoiceTotal(invoice), 0);
+   const count = invoices.length;
+   return `${count} invoices, ${formatMoney(total)}`;
+ }
++
++export function outstanding(invoice: Invoice, payments: Payment[]): number {
++  const paid = payments
++    .filter((payment) => payment.invoice === invoice.number)
++    .reduce((sum, payment) => sum + payment.amount, 0);
++  return Math.max(0, invoiceTotal(invoice) - paid);
++}
++
++export function isOverdue(invoice: Invoice, payments: Payment[], today: Date): boolean {
++  return outstanding(invoice, payments) > 0 && dueDate(invoice) < today;
++}
+diff --git a/src/billing/money.ts b/src/billing/format.ts
+similarity index 78%
+rename from src/billing/money.ts
+rename to src/billing/format.ts
+index a41c0e2..b7d95f1 100644
+--- a/src/billing/money.ts
++++ b/src/billing/format.ts
+@@ -1,5 +1,10 @@
+ const GBP = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
++const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+ 
+ export function formatMoney(value: number): string {
+   return GBP.format(value);
+ }
++
++export function formatDate(value: Date): string {
++  return DAY.format(value);
++}
+diff --git a/docs/CHANGELOG.md b/docs/CHANGELOG.md
+new file mode 100644
+index 0000000..5e19c3a
+--- /dev/null
++++ b/docs/CHANGELOG.md
+@@ -0,0 +1,11 @@
++# Changelog
++
++## 0.14.2 (5 December 2026)
++
++- Amounts are rounded to the penny per line and again for VAT, so totals match the printed invoice.
++- Added the outstanding balance and an overdue check.
++- The invoice summary now includes the due date.
++
++## 0.14.1 (2 December 2026)
++
++- Fixed the footer links on the invoice page.
+diff --git a/src/billing/legacy.ts b/src/billing/legacy.ts
+deleted file mode 100644
+index d03b6f7..0000000
+--- a/src/billing/legacy.ts
++++ /dev/null
+@@ -1,8 +0,0 @@
+-// Superseded by invoice.ts. Remove once the import script is retired.
+-export function oldTotal(items: number[]): number {
+-  let total = 0;
+-  for (const price of items) {
+-    total += price;
+-  }
+-  return total * 1.2;
+-}
+diff --git a/assets/logo.png b/assets/logo.png
+index 6b2f9d1..c8a3e05 100644
+Binary files a/assets/logo.png and b/assets/logo.png differ
+</script>
+<script>
+  // Specimen only: the short sample used by the state examples is the first two files of the full patch above, so the patch is written once.
+  (() => {
+    const files = document.getElementById("patch-all").textContent.split(/^(?=diff --git )/m);
+    const two = document.createElement("script");
+    two.type = "text/plain";
+    two.id = "patch-two";
+    two.textContent = files.slice(0, 3).join(""); // the text before the first "diff --git", then two files
+    document.body.append(two);
+  })();
+</script>
+<script type="text/plain" id="patch-empty"></script>
+<script type="text/plain" id="patch-bad">
+Index: src/billing/invoice.ts
+===================================================================
+This is a Subversion diff, not the unified format git prints.
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const FOLD_MIN = 4;         // fold an unchanged run only if at least this many lines would hide
+    const CONTEXT_KEEP = 3;     // unchanged lines kept beside a change
+    const SPLIT_MIN_WIDTH = 720; // container width below which the diff is always unified
+    const DEFAULT_MAX_LINES = 600;
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (paths) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      paths.forEach((d) => { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); svg.append(p); });
+      return svg;
+    };
+    const ICON = {
+      chevron: ["M9 6l6 6l-6 6"],
+      up: ["M6 15l6 -6l6 6"],
+      down: ["M6 9l6 6l6 -6"],
+      prev: ["M6 15l6 -6l6 6"],
+      next: ["M6 9l6 6l6 -6"],
+      wrap: ["M4 6l16 0", "M4 18l5 0", "M4 12l13 0a3 3 0 0 1 0 6l-4 0", "M16 15l-3 3l3 3"],
+    };
+    const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+
+    /* ---------------------------------------------------------------- Parsing */
+
+    /** Read the text of `git diff` into files, hunks and lines with their old and new numbers. */
+    function parsePatch(text) {
+      const files = [];
+      let file = null;
+      let hunk = null;
+      let remOld = 0;
+      let remNew = 0;
+      let oldNo = 0;
+      let newNo = 0;
+      for (const raw of text.replace(/\r\n/g, "\n").split("\n")) {
+        if (hunk && (remOld > 0 || remNew > 0)) {
+          const mark = raw[0];
+          if (mark === "\\") continue;
+          let kind = "ctx";
+          if (mark === "+") kind = "add"; else if (mark === "-") kind = "del";
+          const line = { kind, text: mark === " " || mark === "+" || mark === "-" ? raw.slice(1) : raw, oldNo: null, newNo: null };
+          if (kind !== "add") { line.oldNo = oldNo++; remOld--; }
+          if (kind !== "del") { line.newNo = newNo++; remNew--; }
+          hunk.lines.push(line);
+          continue;
+        }
+        const diffHead = raw.match(/^diff --git a\/(.+) b\/(.+)$/);
+        if (diffHead) {
+          file = { oldPath: diffHead[1], newPath: diffHead[2], status: "modified", binary: false, hunks: [], added: 0, removed: 0 };
+          files.push(file);
+          hunk = null;
+          continue;
+        }
+        if (!file) continue;
+        const at = raw.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/);
+        if (at) {
+          oldNo = Number(at[1]);
+          newNo = Number(at[3]);
+          remOld = at[2] == null ? 1 : Number(at[2]);
+          remNew = at[4] == null ? 1 : Number(at[4]);
+          hunk = { header: `@@ -${at[1]}${at[2] != null ? `,${at[2]}` : ""} +${at[3]}${at[4] != null ? `,${at[4]}` : ""} @@`, context: at[5], oldStart: Number(at[1]), oldCount: remOld, lines: [] };
+          file.hunks.push(hunk);
+          continue;
+        }
+        if (raw.startsWith("new file mode")) file.status = "added";
+        else if (raw.startsWith("deleted file mode")) file.status = "deleted";
+        else if (raw.startsWith("rename to ")) file.status = "renamed";
+        else if (/^Binary files .* differ$/.test(raw) || raw.startsWith("GIT binary patch")) file.binary = true;
+      }
+      files.forEach((f) => {
+        f.hunks.forEach((h) => { markIntraline(h); h.lines.forEach((l) => { if (l.kind === "add") f.added++; else if (l.kind === "del") f.removed++; }); });
+      });
+      return files;
+    }
+
+    /* ------------------------------------------------------- Changed words */
+
+    const tokenise = (s) => s.match(/\s+|\w+|[^\s\w]/g) || [];
+
+    /** Which tokens of two lines differ. Lines with too little in common get no word marks: the whole line changed. */
+    function wordDiff(a, b) {
+      const x = tokenise(a);
+      const y = tokenise(b);
+      if (x.length > 400 || y.length > 400) return null;
+      const dp = Array.from({ length: x.length + 1 }, () => new Int32Array(y.length + 1));
+      for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) dp[i][j] = x[i] === y[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      const changedX = x.map(() => true);
+      const changedY = y.map(() => true);
+      let i = 0;
+      let j = 0;
+      let common = 0;
+      while (i < x.length && j < y.length) {
+        if (x[i] === y[j]) { changedX[i] = false; changedY[j] = false; common += x[i].length; i++; j++; }
+        else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+        else j++;
+      }
+      if (common / Math.max(a.length, b.length, 1) < 0.4) return null;
+      const segments = (tokens, changed) => {
+        const out = [];
+        tokens.forEach((token, k) => {
+          const last = out[out.length - 1];
+          if (last && last.changed === changed[k]) last.text += token; else out.push({ text: token, changed: changed[k] });
+        });
+        return out;
+      };
+      return { del: segments(x, changedX), add: segments(y, changedY) };
+    }
+
+    /** Pair each run of removed lines with the run of added lines after it, and mark the words that changed. */
+    function markIntraline(hunk) {
+      const lines = hunk.lines;
+      let i = 0;
+      while (i < lines.length) {
+        if (lines[i].kind !== "del") { i++; continue; }
+        let d = i;
+        while (d < lines.length && lines[d].kind === "del") d++;
+        let a = d;
+        while (a < lines.length && lines[a].kind === "add") a++;
+        const pairs = Math.min(d - i, a - d);
+        for (let k = 0; k < pairs; k++) {
+          const result = wordDiff(lines[i + k].text, lines[d + k].text);
+          if (result) { lines[i + k].segments = result.del; lines[d + k].segments = result.add; }
+        }
+        i = Math.max(a, i + 1);
+      }
+    }
+
+    /* ----------------------------------------------------------- Blocks */
+
+    /**
+     * Turn a file's hunks into the things drawn between its rows: hunk headers, a count of the lines
+     * a patch skips between hunks, runs of lines, and long unchanged runs that fold.
+     */
+    function buildBlocks(file) {
+      const blocks = [];
+      let nextOld = 1;
+      file.hunks.forEach((hunk, index) => {
+        const skipped = hunk.oldStart - nextOld;
+        if (skipped > 0 && file.status !== "added") blocks.push({ type: "gap", count: skipped, above: index === 0 });
+        blocks.push({ type: "hunk", header: hunk.header, context: hunk.context });
+        const groups = [];
+        hunk.lines.forEach((line) => {
+          const isCtx = line.kind === "ctx";
+          const last = groups[groups.length - 1];
+          if (last && last.ctx === isCtx) last.lines.push(line); else groups.push({ ctx: isCtx, lines: [line] });
+        });
+        groups.forEach((group, g) => {
+          if (!group.ctx) { blocks.push({ type: "change", lines: group.lines }); return; }
+          const head = g > 0 ? CONTEXT_KEEP : 0;
+          const tail = g < groups.length - 1 ? CONTEXT_KEEP : 0;
+          const hidden = group.lines.length - head - tail;
+          if (hidden >= FOLD_MIN) {
+            if (head) blocks.push({ type: "lines", lines: group.lines.slice(0, head) });
+            blocks.push({ type: "fold", lines: group.lines.slice(head, head + hidden) });
+            if (tail) blocks.push({ type: "lines", lines: group.lines.slice(head + hidden) });
+          } else blocks.push({ type: "lines", lines: group.lines });
+        });
+        nextOld = hunk.oldStart + hunk.oldCount;
+      });
+      return blocks;
+    }
+
+    /* ----------------------------------------------------------- Viewer */
+
+    class DiffViewer {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-df-${++instanceCount}`;
+        this.label = root.dataset.label || "Changes";
+        this.maxLines = Number(root.dataset.maxLines) || DEFAULT_MAX_LINES;
+        this.view = root.dataset.view === "split" ? "split" : "unified";
+        this.wrap = root.hasAttribute("data-wrap");
+        this.files = [];
+        this.cursor = null;
+        this.level = Math.min(6, Math.max(2, Number(root.dataset.headingLevel) || 3));
+        this.build();
+        this.wasWide = !this.narrow();
+        const source = root.dataset.source ? document.querySelector(root.dataset.source) : null;
+        this.setPatch(source ? source.textContent : "");
+        new ResizeObserver(() => this.onResize()).observe(root);
+      }
+
+      build() {
+        this.root.setAttribute("role", "group");
+        this.root.setAttribute("aria-label", this.label);
+        this.summary = make("p", "wt-df__summary");
+        this.live = make("div", "wt-df__sr");
+        this.live.setAttribute("role", "status");
+        this.live.setAttribute("aria-live", "polite");
+
+        const seg = make("div", "wt-df__seg");
+        seg.setAttribute("role", "group");
+        seg.setAttribute("aria-label", "View");
+        this.unifiedBtn = this.button("Unified");
+        this.splitBtn = this.button("Split");
+        this.unifiedBtn.addEventListener("click", () => this.setView("unified"));
+        this.splitBtn.addEventListener("click", () => this.setView("split"));
+        seg.append(this.unifiedBtn, this.splitBtn);
+
+        this.wrapBtn = this.button("Wrap lines", ICON.wrap);
+        this.wrapBtn.addEventListener("click", () => this.setWrap(!this.wrap));
+        this.allBtn = this.button("Collapse all");
+        this.allBtn.addEventListener("click", () => this.setAllOpen(this.files.some((f) => f.open)));
+
+        const nav = make("div", "wt-df__nav");
+        this.prevBtn = this.button("Previous change", ICON.prev, "wt-df__label");
+        this.nextBtn = this.button("Next change", ICON.next, "wt-df__label");
+        this.prevBtn.addEventListener("click", () => this.go(-1));
+        this.nextBtn.addEventListener("click", () => this.go(1));
+        this.position = make("span", "wt-df__status");
+        nav.append(this.prevBtn, this.position, this.nextBtn);
+
+        const controls = make("div", "wt-df__controls");
+        controls.append(seg, this.wrapBtn, this.allBtn, nav);
+        this.bar = make("div", "wt-df__bar");
+        this.bar.append(this.summary, controls);
+        this.list = make("div", "wt-df__files");
+        this.root.replaceChildren(this.bar, this.list, this.live);
+        this.root.addEventListener("keydown", (event) => this.onKey(event));
+      }
+
+      /** A control. With `labelClass` the words sit in a span so CSS can hide them and leave the icon. */
+      button(text, path, labelClass) {
+        const b = make("button", "wt-df__btn");
+        b.type = "button";
+        if (path) b.append(icon(path));
+        b.append(labelClass ? make("span", labelClass, text) : text);
+        return b;
+      }
+
+      /* ---------- Data ---------- */
+
+      setPatch(text) {
+        this.text = text || "";
+        this.files = parsePatch(this.text);
+        this.files.forEach((file, i) => {
+          file.id = `${this.uid}-f${i}`;
+          file.changed = file.added + file.removed;
+          file.large = file.changed > this.maxLines;
+          // A deleted file is all minus signs; it starts closed, like a large one waits behind a button.
+          file.open = file.status !== "deleted";
+          file.forced = false;
+        });
+        this.cursor = null;
+        this.render();
+      }
+
+      setView(view) {
+        if (view === "split" && this.narrow()) return;
+        this.view = view;
+        this.render();
+        this.say(`${view === "split" ? "Split" : "Unified"} view.`);
+      }
+
+      setWrap(wrap) {
+        this.wrap = wrap;
+        this.render();
+      }
+
+      setAllOpen(collapse) {
+        this.files.forEach((file) => { file.open = !collapse; });
+        this.render();
+        this.say(collapse ? "All files collapsed." : "All files expanded.");
+      }
+
+      narrow() { return this.root.clientWidth < SPLIT_MIN_WIDTH; }
+      effectiveView() { return this.narrow() ? "unified" : this.view; }
+
+      onResize() {
+        const wide = !this.narrow();
+        if (wide !== this.wasWide) { this.wasWide = wide; this.render(); } else this.markScrollers();
+      }
+
+      /* ---------- Render ---------- */
+
+      render() {
+        const view = this.effectiveView();
+        this.root.toggleAttribute("data-wrap", this.wrap);
+        this.unifiedBtn.setAttribute("aria-pressed", String(view === "unified"));
+        this.splitBtn.setAttribute("aria-pressed", String(view === "split"));
+        this.splitBtn.disabled = this.narrow();
+        this.splitBtn.title = this.narrow() ? "Split view needs more room" : "";
+        this.wrapBtn.setAttribute("aria-pressed", String(this.wrap));
+
+        const totals = this.files.reduce((t, f) => ({ a: t.a + f.added, d: t.d + f.removed }), { a: 0, d: 0 });
+        this.summary.replaceChildren();
+        this.list.replaceChildren();
+
+        if (!this.files.length) {
+          const empty = this.text.trim() === "";
+          this.bar.hidden = true;
+          const box = make("div", `wt-df__state${empty ? "" : " wt-df__state--error"}`);
+          const p = make("p");
+          p.style.margin = "0";
+          if (empty) p.append(make("strong", null, "No changes. "), "The two versions are identical.");
+          else p.append(make("strong", null, "This is not a unified diff. "), "No file could be read from it. Paste the output of git diff.");
+          box.append(p);
+          if (!empty) box.setAttribute("role", "alert");
+          this.list.append(box);
+          this.updateNav();
+          return;
+        }
+        this.bar.hidden = false;
+        this.summary.append(make("strong", null, plural(this.files.length, "file")), " changed, ", make("strong", null, plural(totals.a, "addition")), ", ", make("strong", null, plural(totals.d, "deletion")));
+        this.files.forEach((file) => this.list.append(this.renderFile(file, view)));
+        this.allBtn.textContent = this.files.some((f) => f.open) ? "Collapse all" : "Expand all";
+        this.markScrollers();
+        this.updateNav();
+      }
+
+      /** A render replaces every node, so focus goes back to the file's own heading button. */
+      focusToggle(file) {
+        this.list.querySelectorAll(".wt-df__toggle")[this.files.indexOf(file)]?.focus();
+      }
+
+      pathNodes(file) {
+        const wrap = make("span", "wt-df__path");
+        // A break is allowed after each slash, so a long path wraps between folders and not in the middle of a name.
+        const addPath = (path) => path.split("/").forEach((part, i, all) => { wrap.append(i < all.length - 1 ? `${part}/` : part); if (i < all.length - 1) wrap.append(document.createElement("wbr")); });
+        if (file.status === "renamed") {
+          const arrow = make("span", null, " → ");
+          arrow.setAttribute("aria-hidden", "true");
+          addPath(file.oldPath);
+          wrap.append(make("span", "wt-df__sr", " renamed to "), arrow);
+          addPath(file.newPath);
+        } else addPath(file.status === "deleted" ? file.oldPath : file.newPath);
+        return wrap;
+      }
+
+      renderFile(file, view) {
+        const section = make("section", "wt-df__file");
+        section.dataset.open = String(file.open);
+        const head = make("div", "wt-df__file-head");
+        const title = make(`h${this.level}`, "wt-df__file-title");
+        const toggle = make("button", "wt-df__toggle");
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", String(file.open));
+        toggle.setAttribute("aria-controls", `${file.id}-body`);
+        toggle.append(icon(ICON.chevron), this.pathNodes(file));
+        toggle.addEventListener("click", () => {
+          file.open = !file.open;
+          this.render();
+          this.focusToggle(file);
+        });
+        title.append(toggle);
+        const words = { modified: "Modified", added: "Added", deleted: "Deleted", renamed: "Renamed" };
+        const badge = make("span", "wt-df__badge", file.binary ? "Binary" : words[file.status]);
+        const stat = make("span", "wt-df__stat");
+        if (!file.binary) {
+          const add = make("span", "add", `+${file.added}`);
+          const del = make("span", "del", `−${file.removed}`);
+          stat.append(add, del, make("span", "wt-df__sr", `${plural(file.added, "addition")}, ${plural(file.removed, "deletion")}`));
+          add.setAttribute("aria-hidden", "true");
+          del.setAttribute("aria-hidden", "true");
+        }
+        head.append(title, badge, stat);
+
+        const body = make("div", "wt-df__body");
+        body.id = `${file.id}-body`;
+        body.hidden = !file.open;
+        if (file.open) body.append(this.renderBody(file, view));
+        section.append(head, body);
+        return section;
+      }
+
+      renderBody(file, view) {
+        if (file.binary) return make("p", "wt-df__note", "Binary file not shown.");
+        if (file.large && !file.forced) {
+          const note = make("p", "wt-df__note");
+          note.append(make("strong", null, "Large diff not shown. "), `${plural(file.changed, "line")} changed.`);
+          note.append(document.createElement("br"));
+          const show = this.button("Show diff");
+          show.addEventListener("click", () => { file.forced = true; this.render(); this.focusToggle(file); });
+          note.append(show);
+          return note;
+        }
+        if (!file.hunks.length) return make("p", "wt-df__note", "No content changes.");
+
+        const scroll = make("div", "wt-df__scroll");
+        const table = make("table", "wt-df__table");
+        table.dataset.view = view;
+        const caption = make("caption", "wt-df__caption", `${this.label}: ${file.status === "deleted" ? file.oldPath : file.newPath}, ${plural(file.added, "addition")}, ${plural(file.removed, "deletion")}`);
+        const head = make("thead", "wt-df__thead");
+        const headRow = make("tr");
+        (view === "split" ? ["Old line", "Old code", "New line", "New code"] : ["Old line", "New line", "Change", "Code"]).forEach((name) => headRow.append(make("th", null, name)));
+        head.append(headRow);
+        const bodyEl = make("tbody");
+        file.changeRows = [];
+        const columns = 4;
+        let changeNo = 0;
+        buildBlocks(file).forEach((block) => {
+          if (block.type === "gap") bodyEl.append(this.textRow("wt-df__gap", columns, block.above ? `${plural(block.count, "unchanged line")} above` : `${plural(block.count, "unchanged line")} not shown`));
+          else if (block.type === "hunk") bodyEl.append(this.hunkRow(block, columns));
+          else if (block.type === "fold") bodyEl.append(...this.foldRows(block, columns, view));
+          else if (block.type === "lines") block.lines.forEach((line) => bodyEl.append(view === "split" ? this.splitRow(line, line) : this.unifiedRow(line)));
+          else {
+            const rows = view === "split" ? this.splitChange(block.lines) : block.lines.map((line) => this.unifiedRow(line));
+            const id = `${file.id}-c${changeNo++}`;
+            rows[0].dataset.change = id;
+            file.changeRows.push(rows[0]);
+            rows.forEach((row) => bodyEl.append(row));
+          }
+        });
+        if (view === "split") {
+          const cols = make("colgroup");
+          ["num", "code", "num", "code"].forEach((kind) => {
+            const col = make("col");
+            if (kind === "num") col.style.width = "3.5rem";
+            cols.append(col);
+          });
+          table.append(caption, cols, head, bodyEl);
+        } else table.append(caption, head, bodyEl);
+        scroll.append(table);
+        return scroll;
+      }
+
+      /**
+       * A row of words across the whole table. The words sit in a pin: a box as wide as the file and
+       * stuck to the left edge, so they stay in view when a long line makes the table scroll sideways.
+       */
+      textRow(className, columns, text) {
+        const tr = make("tr", className);
+        const td = make("td");
+        td.colSpan = columns;
+        td.append(make("span", "wt-df__pin", text));
+        tr.append(td);
+        return tr;
+      }
+
+      hunkRow(block, columns) {
+        const row = this.textRow("wt-df__hunk", columns, block.header);
+        if (block.context) row.querySelector(".wt-df__pin").append(make("span", "wt-df__hunk-context", block.context));
+        return row;
+      }
+
+      /** A button row that stands in for hidden unchanged lines, then those lines (hidden until asked for). */
+      foldRows(block, columns, view) {
+        const hidden = block.lines.map((line) => { const row = view === "split" ? this.splitRow(line, line) : this.unifiedRow(line); row.hidden = true; return row; });
+        const tr = make("tr", "wt-df__fold");
+        const td = make("td");
+        td.colSpan = columns;
+        const button = make("button");
+        button.type = "button";
+        button.setAttribute("aria-expanded", "false");
+        button.append(icon(ICON.down), `Show ${plural(block.lines.length, "unchanged line")}`);
+        button.addEventListener("click", () => {
+          hidden.forEach((row) => { row.hidden = false; });
+          tr.hidden = true;
+          hidden[0].tabIndex = -1;
+          hidden[0].focus();
+          this.say(`${plural(block.lines.length, "unchanged line")} shown.`);
+        });
+        td.append(button);
+        tr.append(td);
+        return [tr, ...hidden];
+      }
+
+      codeCell(line, mark) {
+        const code = make("code");
+        if (line.segments) {
+          line.segments.forEach((seg) => {
+            if (!seg.changed) code.append(seg.text);
+            else code.append(make(line.kind === "del" ? "del" : "ins", null, seg.text));
+          });
+        } else code.textContent = line.text;
+        if (!line.text) code.append("​");
+        const cell = make("td", "wt-df__code");
+        if (mark) cell.append(mark);
+        cell.append(code);
+        return cell;
+      }
+
+      signWords(kind) { return kind === "add" ? "Added " : kind === "del" ? "Removed " : ""; }
+
+      unifiedRow(line) {
+        const tr = make("tr", `wt-df__row wt-df__row--${line.kind}`);
+        const sign = make("td", "wt-df__sign");
+        if (line.kind !== "ctx") {
+          sign.append(make("span", null, line.kind === "add" ? "+" : "−"), make("span", "wt-df__sr", this.signWords(line.kind)));
+          sign.firstChild.setAttribute("aria-hidden", "true");
+        }
+        tr.append(make("td", "wt-df__num", line.oldNo ?? ""), make("td", "wt-df__num", line.newNo ?? ""), sign, this.codeCell(line));
+        return tr;
+      }
+
+      splitCell(line, side) {
+        const num = make("td", "wt-df__num", (side === "old" ? line.oldNo : line.newNo) ?? "");
+        let mark = null;
+        if (line.kind !== "ctx") {
+          mark = make("span", "wt-df__mark");
+          mark.append(make("span", null, line.kind === "add" ? "+" : "−"), make("span", "wt-df__sr", this.signWords(line.kind)));
+          mark.firstChild.setAttribute("aria-hidden", "true");
+        } else mark = make("span", "wt-df__mark");
+        const code = this.codeCell(line, mark);
+        if (line.kind !== "ctx") code.classList.add(`wt-df__cell--${line.kind}`);
+        if (line.kind !== "ctx") num.classList.add(`wt-df__cell--${line.kind}`);
+        return [num, code];
+      }
+
+      emptySide() {
+        const num = make("td", "wt-df__num wt-df__cell--empty");
+        const code = make("td", "wt-df__code wt-df__cell--empty");
+        return [num, code];
+      }
+
+      splitRow(oldLine, newLine) {
+        const tr = make("tr", "wt-df__row wt-df__row--split");
+        tr.append(...(oldLine ? this.splitCell(oldLine, "old") : this.emptySide()), ...(newLine ? this.splitCell(newLine, "new") : this.emptySide()));
+        return tr;
+      }
+
+      /** Removed and added lines side by side: the first removed with the first added, and so on. */
+      splitChange(lines) {
+        const rows = [];
+        let i = 0;
+        while (i < lines.length) {
+          const dels = [];
+          const adds = [];
+          while (i < lines.length && lines[i].kind === "del") dels.push(lines[i++]);
+          while (i < lines.length && lines[i].kind === "add") adds.push(lines[i++]);
+          for (let k = 0; k < Math.max(dels.length, adds.length); k++) rows.push(this.splitRow(dels[k] || null, adds[k] || null));
+        }
+        return rows;
+      }
+
+      /* ---------- Overflow ---------- */
+
+      /** A scroll box is a Tab stop and a named region only while it really scrolls. */
+      markScrollers() {
+        this.root.querySelectorAll(".wt-df__scroll").forEach((box, i) => {
+          const scrolls = box.scrollWidth > box.clientWidth + 1;
+          if (scrolls) {
+            box.tabIndex = 0;
+            box.setAttribute("role", "region");
+            box.setAttribute("aria-label", box.closest(".wt-df__file").querySelector("caption")?.textContent || "Changes");
+          } else { box.removeAttribute("tabindex"); box.removeAttribute("role"); box.removeAttribute("aria-label"); }
+        });
+      }
+
+      /* ---------- Stepping through the changes ---------- */
+
+      changes() {
+        const out = [];
+        this.files.forEach((file) => { if (file.open && file.changeRows) file.changeRows.forEach((row) => out.push({ file, row })); });
+        return out.filter((entry) => entry.row.isConnected);
+      }
+
+      updateNav() {
+        const list = this.changes();
+        const index = list.findIndex((c) => c.row.dataset.change === this.cursor);
+        this.prevBtn.disabled = list.length === 0 || index <= 0;
+        this.nextBtn.disabled = list.length === 0 || index === list.length - 1;
+        this.position.textContent = list.length === 0 ? "No changes shown" : index < 0 ? `${plural(list.length, "change")}` : `Change ${index + 1} of ${list.length}`;
+        list.forEach((c) => { if (c.row.dataset.change === this.cursor) c.row.setAttribute("data-current", ""); else c.row.removeAttribute("data-current"); });
+      }
+
+      go(direction) {
+        const list = this.changes();
+        if (!list.length) return;
+        const index = list.findIndex((c) => c.row.dataset.change === this.cursor);
+        const next = index < 0 ? (direction > 0 ? 0 : list.length - 1) : index + direction;
+        if (next < 0 || next >= list.length) return;
+        const { file, row } = list[next];
+        this.cursor = row.dataset.change;
+        row.tabIndex = -1;
+        row.focus({ preventScroll: true });
+        row.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        this.updateNav();
+        const lineNo = row.querySelector(".wt-df__num:not(:empty)")?.textContent;
+        this.say(`Change ${next + 1} of ${list.length}, ${file.status === "deleted" ? file.oldPath : file.newPath}${lineNo ? `, line ${lineNo}` : ""}.`);
+      }
+
+      onKey(event) {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches("input, textarea, select")) return;
+        if (event.key === "n" || event.key === "N") { event.preventDefault(); this.go(1); }
+        else if (event.key === "p" || event.key === "P") { event.preventDefault(); this.go(-1); }
+      }
+
+      say(message) {
+        clearTimeout(this.timer);
+        this.live.textContent = "";
+        this.timer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-diff]").forEach((root) => {
+      root.wtDiff = new DiffViewer(root);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>

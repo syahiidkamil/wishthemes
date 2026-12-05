@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagination · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 920px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-results { margin: 0 0 calc(var(--wt-space) * 5); padding: 0; list-style: none; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+  .spec-results li { display: flex; justify-content: space-between; gap: calc(var(--wt-space) * 4); padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); border-bottom: 1px solid var(--wt-border); font-variant-numeric: tabular-nums; }
+  .spec-results li:last-child { border-bottom: 0; }
+  .spec-results span:last-child { color: var(--wt-muted); }
+  .spec-results[aria-busy="true"] { opacity: 0.55; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-pg {
+    container: wt-pg / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-pg *, .wt-pg *::before, .wt-pg *::after { box-sizing: border-box; }
+  .wt-pg [hidden] { display: none !important; }
+  .wt-pg__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-pg__summary { margin: 0; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-pg__summary strong { color: var(--wt-text); font-weight: 600; }
+
+  .wt-pg__list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wt-space); margin: 0; padding: 0; list-style: none; }
+  .wt-pg__item { display: inline-flex; }
+
+  /* A control is a button, or a link in link mode; a disabled one in link mode is a span. */
+  .wt-pg__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 2.5);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--wt-duration), border-color var(--wt-duration);
+  }
+  /*
+   * Every page button and every gap is as wide as the longest page number needs, so the row keeps one width
+   * while paging. A bold tabular digit is up to 0.73em wide (the current page is bold); 0.72em plus 12px for
+   * the borders and padding leaves no room to grow. The script sets --wt-pg-digits to the digits in the last page.
+   */
+  .wt-pg__item--page .wt-pg__btn { padding: 0 calc(var(--wt-space) * 1); }
+  .wt-pg__item--page .wt-pg__btn, .wt-pg__ellipsis { min-width: max(36px, calc(var(--wt-pg-digits, 2) * 0.72em + 12px)); }
+  .wt-pg__btn:hover { background: var(--wt-surface-2); }
+  .wt-pg__btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-pg__btn[aria-current="page"] { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); font-weight: 600; cursor: default; }
+  .wt-pg__btn:disabled,
+  .wt-pg__btn[aria-disabled="true"] { border-color: var(--wt-border); background: var(--wt-bg); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-pg__btn[aria-current="page"]:disabled { border-color: var(--wt-border); background: var(--wt-surface-2); color: var(--wt-muted); }
+  .wt-pg__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-pg__ellipsis { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; color: var(--wt-muted); }
+  .wt-pg__status { display: none; padding: 0 calc(var(--wt-space) * 2); color: var(--wt-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .wt-pg[aria-busy="true"] .wt-pg__list { opacity: 0.6; }
+
+  /* Go to page */
+  .wt-pg__goto { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); margin: 0; }
+  .wt-pg__goto-label { color: var(--wt-muted); }
+  .wt-pg__input {
+    width: 72px;
+    height: 36px;
+    padding: 0 calc(var(--wt-space) * 2.5);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .wt-pg__input:hover:not(:disabled) { border-color: var(--wt-text); }
+  .wt-pg__input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-pg__input[aria-invalid="true"] { border-color: var(--wt-danger); }
+  .wt-pg__input:disabled { border-color: var(--wt-border); background: var(--wt-surface); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-pg__error { flex-basis: 100%; margin: 0; color: var(--wt-danger); }
+
+  /* Under 480px the numbered row gives way to "Page 4 of 12" between Previous and Next. */
+  @container wt-pg (max-width: 479px) {
+    .wt-pg__summary { flex: 1 1 100%; text-align: center; }
+    .wt-pg__list { flex-wrap: nowrap; gap: calc(var(--wt-space) * 2); margin-inline: auto; }
+    .wt-pg__item--page, .wt-pg__item--gap { display: none; }
+    /* "Page 4 of 12" is centred in a box as wide as its longest form ("Page 12 of 12"), so Next does not move as the digits change.
+       Two numbers of --wt-pg-digits digits each, at the width of a 0 (ch), plus about 8ch for the words and spaces, plus the box's own padding
+       (4 x --wt-space); a little too wide beats too narrow. */
+    .wt-pg__status { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--wt-pg-digits, 2) * 2ch + 8ch + var(--wt-space) * 4); }
+    .wt-pg__btn, .wt-pg__input { min-height: 44px; height: 44px; }
+    .wt-pg__goto { flex: 1 1 100%; justify-content: center; }
+  }
+  @media (forced-colors: active) {
+    .wt-pg__btn[aria-current="page"] { border-color: Highlight; outline: 2px solid Highlight; outline-offset: -3px; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Pagination</h1>
+      <p>Page links for a long list: Previous, Next, a numbered row that never changes width, and a plain "Page 4 of 12" when the container is narrow.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <ul class="spec-results" id="main-results" aria-label="Results"></ul>
+    <!-- component: start -->
+    <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+    <nav class="wt-pg" id="results-pager" aria-label="Pagination" data-wt-pagination data-page="4" data-total="118" data-size="10" data-noun="result"></nav>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example below is the same component with a different count or setting. Click, or Tab and press Enter; the first example updates the list above.</p>
+
+      <section class="spec-state" aria-labelledby="st-first">
+        <h3 id="st-first">First page and last page</h3>
+        <p>Previous is disabled on the first page and Next on the last. If the button you used becomes disabled, focus moves to the current page so it is not lost.</p>
+        <nav class="wt-pg" aria-label="Pagination, first page" data-wt-pagination data-page="1" data-total="118" data-size="10" data-noun="result"></nav>
+        <div style="height: 16px"></div>
+        <nav class="wt-pg" aria-label="Pagination, last page" data-wt-pagination data-page="12" data-total="118" data-size="10" data-noun="result"></nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-few">
+        <h3 id="st-few">Few pages, and a single page</h3>
+        <p>Up to seven pages are all shown. A single page has nothing to turn, so the row hides and only the summary stays.</p>
+        <nav class="wt-pg" aria-label="Pagination, few pages" data-wt-pagination data-page="3" data-total="47" data-size="10" data-noun="invoice"></nav>
+        <div style="height: 16px"></div>
+        <nav class="wt-pg" aria-label="Pagination, single page" data-wt-pagination data-page="1" data-total="8" data-size="10" data-noun="invoice"></nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-many">
+        <h3 id="st-many">Many pages, with Go to page</h3>
+        <p>Two neighbours either side of the current page. With hundreds of pages, people type the one they want: out-of-range or empty input is refused with a message.</p>
+        <nav class="wt-pg" aria-label="Pagination, many pages" data-wt-pagination data-page="24" data-total="4786" data-size="100" data-siblings="2" data-goto data-noun="record"></nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-link">
+        <h3 id="st-link">Link mode</h3>
+        <p>With <code>data-href</code> every control is a real link, so a server-rendered list works without script and people can open a page in a new tab. The script announces the change and lets the host cancel it; here the specimen cancels it to stay put.</p>
+        <nav class="wt-pg" aria-label="Pagination, links" data-wt-pagination data-page="2" data-total="64" data-size="10" data-href="/archive/page/{page}/" data-noun="post"></nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-busy">
+        <h3 id="st-busy">Loading the next page</h3>
+        <p>While the host fetches, the controls are disabled and the row is marked busy so a second click cannot start a second request. This one takes 1.2 seconds each time.</p>
+        <nav class="wt-pg" aria-label="Pagination, loading" id="busy-pager" data-wt-pagination data-page="2" data-total="80" data-size="10" data-noun="order"></nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>Previous and Next stay at 44px; the numbers give way to a single readable status.</p>
+        <div class="spec-narrow">
+          <nav class="wt-pg" aria-label="Pagination, narrow" data-wt-pagination data-page="4" data-total="118" data-size="10" data-noun="result"></nav>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    let instanceCount = 0;
+    const CHEVRON_LEFT = "M15 6l-6 6l6 6";
+    const CHEVRON_RIGHT = "M9 6l6 6l-6 6";
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (path) => {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      const d = document.createElementNS(ns, "path");
+      d.setAttribute("d", path);
+      svg.append(d);
+      return svg;
+    };
+
+    /**
+     * The page numbers to show, with null for an ellipsis. The row is always the same length
+     * once there are more pages than fit, so the controls never shift while paging, and an
+     * ellipsis only ever stands in for two pages or more.
+     */
+    function pageItems(current, count, siblings = 1, boundary = 1) {
+      const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+      if (count <= boundary * 2 + siblings * 2 + 3) return range(1, count);
+      const start = range(1, boundary);
+      const end = range(count - boundary + 1, count);
+      const sibStart = Math.max(Math.min(current - siblings, count - boundary - siblings * 2 - 1), boundary + 2);
+      const sibEnd = Math.min(Math.max(current + siblings, boundary + siblings * 2 + 2), end.length ? end[0] - 2 : count - 1);
+      return [
+        ...start,
+        ...(sibStart > boundary + 2 ? [null] : boundary + 1 < count - boundary ? [boundary + 1] : []),
+        ...range(sibStart, sibEnd),
+        ...(sibEnd < count - boundary - 1 ? [null] : count - boundary > boundary ? [count - boundary] : []),
+        ...end,
+      ];
+    }
+
+    const formatNumber = new Intl.NumberFormat("en");
+
+    class Pagination {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-pg-${++instanceCount}`;
+        const data = root.dataset;
+        this.total = data.total ? Number(data.total) : null;
+        this.size = Number(data.size) || 10;
+        this.count = Math.max(1, data.total ? Math.ceil(this.total / this.size) : Number(data.count) || 1);
+        this.page = this.clamp(Number(data.page) || 1);
+        this.siblings = data.siblings != null ? Number(data.siblings) : 1;
+        this.boundary = data.boundary != null ? Number(data.boundary) : 1;
+        this.href = data.href || "";
+        this.noun = data.noun || "result";
+        this.nouns = data.nounPlural || `${this.noun}s`;
+        this.busy = false;
+        this.build();
+        this.render();
+      }
+
+      clamp(page) {
+        return Math.min(Math.max(1, Math.round(page) || 1), this.count);
+      }
+
+      build() {
+        this.summary = make("p", "wt-pg__summary");
+        this.list = make("ul", "wt-pg__list");
+        this.live = make("div", "wt-pg__sr");
+        this.live.setAttribute("role", "status");
+        this.live.setAttribute("aria-live", "polite");
+        this.root.replaceChildren(this.summary, this.list, this.live);
+        if ("goto" in this.root.dataset) this.root.insertBefore(this.buildGoto(), this.live);
+        this.list.addEventListener("click", (event) => this.onClick(event));
+      }
+
+      buildGoto() {
+        const form = make("form", "wt-pg__goto");
+        form.noValidate = true;
+        const label = make("label", "wt-pg__goto-label", "Go to page");
+        this.input = make("input", "wt-pg__input");
+        this.input.type = "text";
+        this.input.inputMode = "numeric";
+        this.input.autocomplete = "off";
+        this.input.id = `${this.uid}-goto`;
+        label.htmlFor = this.input.id;
+        this.error = make("p", "wt-pg__error");
+        this.error.id = `${this.uid}-error`;
+        this.error.hidden = true;
+        const go = make("button", "wt-pg__btn", "Go");
+        go.type = "submit";
+        form.append(label, this.input, go, this.error);
+        form.addEventListener("submit", (event) => { event.preventDefault(); this.submitGoto(); });
+        this.input.addEventListener("input", () => this.showError(""));
+        return form;
+      }
+
+      submitGoto() {
+        const text = this.input.value.trim();
+        const page = Number(text);
+        if (!/^\d+$/.test(text) || page < 1 || page > this.count) {
+          this.showError(`Enter a page from 1 to ${formatNumber.format(this.count)}.`);
+          return;
+        }
+        this.input.value = "";
+        // Asking for the page you are on changes nothing, so no event: just say so.
+        if (page === this.page) { this.announce(`You are already on page ${formatNumber.format(page)}.`); return; }
+        this.request(page);
+      }
+
+      showError(message) {
+        this.error.textContent = message;
+        this.error.hidden = !message;
+        if (message) {
+          this.input.setAttribute("aria-invalid", "true");
+          this.input.setAttribute("aria-describedby", this.error.id);
+          this.error.setAttribute("role", "alert");
+        } else {
+          this.input.removeAttribute("aria-invalid");
+          this.input.removeAttribute("aria-describedby");
+          this.error.removeAttribute("role");
+        }
+      }
+
+      /** One control: a button, or in link mode an anchor; a disabled link-mode control is a span, which cannot be focused or followed. */
+      control({ role, label, page, current = false, disabled = false, pending = false, text, withIcon }) {
+        const linkMode = !!this.href;
+        const tag = linkMode ? (disabled ? "span" : "a") : "button";
+        const node = make(tag, "wt-pg__btn");
+        node.dataset.role = role;
+        if (page) node.dataset.page = String(page);
+        if (label) node.setAttribute("aria-label", label);
+        if (linkMode) {
+          if (disabled) node.setAttribute("aria-disabled", "true");
+          else node.href = this.href.replace("{page}", String(page));
+        } else {
+          node.type = "button";
+          node.disabled = disabled;
+        }
+        // While the host loads, a control is only aria-disabled: it looks off and ignores presses but keeps
+        // its place in the Tab order, so the control that was pressed keeps focus for the whole wait.
+        if (pending && !disabled) node.setAttribute("aria-disabled", "true");
+        if (current) node.setAttribute("aria-current", "page");
+        if (withIcon === "prev") node.append(icon(CHEVRON_LEFT));
+        if (text != null) node.append(document.createTextNode(text));
+        if (withIcon === "next") node.append(icon(CHEVRON_RIGHT));
+        return node;
+      }
+
+      render() {
+        const focusRole = this.list.contains(document.activeElement) ? document.activeElement.dataset.role : null;
+        const { page, count } = this;
+        const off = this.busy;
+        const items = [];
+        const add = (className, child) => { const li = make("li", `wt-pg__item ${className}`); li.append(child); items.push(li); };
+
+        this.root.style.setProperty("--wt-pg-digits", String(String(count).length));
+        add("wt-pg__item--prev", this.control({ role: "prev", page: page - 1, text: "Previous", withIcon: "prev", disabled: page === 1, pending: off }));
+        pageItems(page, count, this.siblings, this.boundary).forEach((n) => {
+          if (n === null) {
+            const gap = make("span", "wt-pg__ellipsis", "…");
+            gap.setAttribute("aria-hidden", "true");
+            add("wt-pg__item--gap", gap);
+          } else {
+            add("wt-pg__item--page", this.control({ role: "page", page: n, label: `Page ${n}`, text: formatNumber.format(n), current: n === page, pending: off && n !== page }));
+          }
+        });
+        add("wt-pg__status", make("span", null, `Page ${formatNumber.format(page)} of ${formatNumber.format(count)}`));
+        add("wt-pg__item--next", this.control({ role: "next", page: page + 1, text: "Next", withIcon: "next", disabled: page === count, pending: off }));
+        this.list.replaceChildren(...items);
+
+        this.root.setAttribute("aria-busy", String(off));
+        this.list.hidden = count === 1;
+        this.summary.replaceChildren(...this.summaryNodes());
+        if (focusRole) this.restoreFocus(focusRole);
+      }
+
+      summaryNodes() {
+        if (this.total == null) return [`Page ${this.page} of ${this.count}`];
+        if (this.total === 0) return ["No ", this.nouns];
+        const from = (this.page - 1) * this.size + 1;
+        const to = Math.min(this.page * this.size, this.total);
+        const strong = (n) => { const s = make("strong", null, formatNumber.format(n)); return s; };
+        if (this.count === 1) return ["Showing all ", strong(this.total), " ", this.total === 1 ? this.noun : this.nouns];
+        return ["Showing ", strong(from), " to ", strong(to), " of ", strong(this.total), " ", this.nouns];
+      }
+
+      /**
+       * Rebuilding the row destroys the focused control. Focus goes to its twin, else to the
+       * current page, else to whichever of Previous and Next still works (the numbers are
+       * hidden in a narrow container).
+       */
+      restoreFocus(role) {
+        // A control that is only waiting (aria-disabled during a load) still counts: focus stays on it.
+        // A real edge (Previous on page 1) is a span in link mode or disabled, and cannot hold focus.
+        const usable = (node) => node && !node.disabled && node.tagName !== "SPAN" && (this.busy || node.getAttribute("aria-disabled") !== "true") && node.getClientRects().length > 0;
+        const candidates = [
+          role === "page" ? null : this.list.querySelector(`[data-role="${role}"]`),
+          this.list.querySelector("[aria-current='page']"),
+          this.list.querySelector('[data-role="prev"]'),
+          this.list.querySelector('[data-role="next"]'),
+        ];
+        const target = candidates.find(usable);
+        if (target) target.focus();
+      }
+
+      onClick(event) {
+        const control = event.target.closest("[data-role]");
+        if (!control) return;
+        // Disabled, waiting, or already the current page: nothing to ask for, and a link must not be followed.
+        if (control.disabled || control.getAttribute("aria-disabled") === "true" || control.getAttribute("aria-current") === "page") {
+          if (control.tagName === "A") event.preventDefault();
+          return;
+        }
+        this.request(Number(control.dataset.page), event);
+      }
+
+      /**
+       * A person asked for a page. The host hears wt-pagination:change first and can cancel it
+       * (preventDefault) to handle the change itself. In link mode an uncancelled change is left
+       * to the browser, which follows the link; otherwise the component turns the page.
+       */
+      request(page, event) {
+        const proceed = this.root.dispatchEvent(new CustomEvent("wt-pagination:change", { bubbles: true, cancelable: true, detail: { page, previous: this.page } }));
+        if (this.href) {
+          if (!proceed) event?.preventDefault();
+          else if (!event) window.location.assign(this.href.replace("{page}", String(page)));
+          return;
+        }
+        if (proceed) this.setPage(page);
+      }
+
+      /** Turn to a page without emitting an event: the call is the host's own. */
+      setPage(page) {
+        const next = this.clamp(page);
+        if (next === this.page) return;
+        this.page = next;
+        this.render();
+        if (!this.busy) this.announceCurrent();
+      }
+
+      announceCurrent() {
+        this.announce(`Page ${formatNumber.format(this.page)} of ${formatNumber.format(this.count)}.`);
+      }
+
+      /** A new search changed the number of items. The page is kept if it still exists. */
+      setTotal(total, page = this.page) {
+        this.total = Math.max(0, Math.round(total));
+        this.count = Math.max(1, Math.ceil(this.total / this.size));
+        this.page = this.clamp(page);
+        this.render();
+      }
+
+      /** For a pager with no item totals: set the number of pages. */
+      setPageCount(count, page = this.page) {
+        this.total = null;
+        this.count = Math.max(1, Math.round(count));
+        this.page = this.clamp(page);
+        this.render();
+      }
+
+      /** The host is fetching: disable the controls and say so, then say where the person ended up. */
+      setBusy(busy) {
+        const was = this.busy;
+        this.busy = !!busy;
+        this.render();
+        if (this.busy) this.announce("Loading page.");
+        else if (was) this.announceCurrent();
+      }
+
+      announce(message) {
+        clearTimeout(this.timer);
+        this.live.textContent = "";
+        this.timer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-pagination]").forEach((root) => {
+      root.wtPagination = new Pagination(root);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+
+<script>
+  // Specimen only: what a host does with the events.
+  (() => {
+    // The first example drives a list of ten results per page.
+    const list = document.getElementById("main-results");
+    const pager = document.getElementById("results-pager");
+    const pool = ["Quay Street Bakery", "Halden Lift Services", "Marisol Tile Works", "Seven Wells Bakehouse", "Tern Harbour Ferries", "Kestrel Hill Dairy", "Ashgrove Joinery", "Pell Street Dental", "Lowmoor Climbing Wall", "Copperleaf Florists", "Northfield Ceramics", "Wrenfield Primary PTA", "Cobalt Yard Brewing", "Saltmarsh Cycle Repair", "Oakhollow Veterinary Clinic", "Thistledown Physiotherapy", "Ridgeway Print Cooperative", "Bramble Street Books", "Highbeck Mountain Rescue", "Orchard Row Pharmacy", "Juniper and Vale Architects", "Fenmoor Allotment Society", "Quayside Sailmakers", "Brindle Cross Cafe"];
+    const paint = (page) => {
+      const rows = [];
+      for (let n = (page - 1) * 10 + 1; n <= Math.min(page * 10, 118); n++) {
+        const item = document.createElement("li");
+        const label = document.createElement("span");
+        label.textContent = `${n}. ${pool[(n * 7) % pool.length]}`;
+        const note = document.createElement("span");
+        note.textContent = `Ref ${2000 + n}`;
+        item.append(label, note);
+        rows.push(item);
+      }
+      list.replaceChildren(...rows);
+    };
+    paint(4);
+    pager.addEventListener("wt-pagination:change", (event) => paint(event.detail.page));
+
+    // Link mode: cancel the navigation so the specimen stays on its page, and move the page ourselves.
+    const links = document.querySelector("[data-href]");
+    links.addEventListener("wt-pagination:change", (event) => {
+      event.preventDefault();
+      links.wtPagination.setPage(event.detail.page);
+    });
+
+    // Loading: the host disables the controls while it fetches.
+    const busy = document.getElementById("busy-pager");
+    busy.addEventListener("wt-pagination:change", () => {
+      busy.wtPagination.setBusy(true);
+      setTimeout(() => busy.wtPagination.setBusy(false), 1200);
+    });
+  })();
+</script>
+</body>
+</html>

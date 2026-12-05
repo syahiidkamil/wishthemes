@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress ring · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 920px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 6) calc(var(--wt-space) * 10); }
+  .spec-item { display: flex; align-items: center; gap: calc(var(--wt-space) * 3); min-width: 0; }
+  .spec-item p { margin: 0; }
+  .spec-item .spec-title { font-weight: 600; }
+  .spec-item .spec-note { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .spec-controls { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 3); margin-top: calc(var(--wt-space) * 6); }
+  .spec-controls label { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); color: var(--wt-muted); }
+  .spec-controls input[type="range"] { width: 12rem; accent-color: var(--wt-accent); }
+  .spec-btn {
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .spec-btn:hover { background: var(--wt-surface-2); }
+  .spec-btn:focus-visible, .spec-controls input:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+    .spec-btn { min-height: 44px; }
+  }
+
+  /* component: start */
+  .wt-ring {
+    --ring-size: 72px;
+    --ring-colour: var(--wt-accent);
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: var(--ring-size);
+    height: var(--ring-size);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-ring *, .wt-ring *::before, .wt-ring *::after { box-sizing: border-box; }
+  .wt-ring[data-size="sm"] { --ring-size: 32px; }
+  .wt-ring[data-size="lg"] { --ring-size: 128px; }
+  .wt-ring[data-state="complete"] { --ring-colour: var(--wt-success); }
+  .wt-ring[data-state="error"] { --ring-colour: var(--wt-danger); }
+  .wt-ring[data-state="paused"] { --ring-colour: var(--wt-muted); }
+  .wt-ring[data-band="warn"] { --ring-colour: var(--wt-warning); }
+  .wt-ring[data-band="crit"] { --ring-colour: var(--wt-danger); }
+  .wt-ring__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .wt-ring__gauge { display: grid; grid-area: 1 / 1; place-items: center; width: 100%; height: 100%; }
+  .wt-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .wt-ring__track,
+  .wt-ring__arc { fill: none; }
+  .wt-ring__track { stroke: var(--wt-surface-2); }
+  .wt-ring__arc {
+    stroke: var(--ring-colour);
+    transition: stroke-dashoffset var(--wt-duration) ease-out, stroke var(--wt-duration);
+  }
+  .wt-ring[data-pct="0"]:not([data-indeterminate]) .wt-ring__arc { visibility: hidden; }
+
+  /* The middle: a figure, and on the large ring a second line. */
+  .wt-ring__center { position: relative; display: grid; justify-items: center; max-width: 72%; text-align: center; }
+  .wt-ring__value { font-size: 16px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-ring__sub { display: none; margin-top: 2px; color: var(--wt-muted); font-size: 12px; line-height: 16px; }
+  .wt-ring[data-size="lg"] .wt-ring__value { font-size: 28px; line-height: 32px; }
+  .wt-ring[data-size="lg"] .wt-ring__sub { display: block; }
+  .wt-ring[data-size="sm"] .wt-ring__value,
+  .wt-ring[data-size="sm"] .wt-ring__sub { display: none; }
+  .wt-ring__glyph { display: none; width: calc(var(--ring-size) * 0.4); height: calc(var(--ring-size) * 0.4); fill: none; stroke: var(--ring-colour); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-ring[data-size="sm"] .wt-ring__glyph { width: calc(var(--ring-size) * 0.5); height: calc(var(--ring-size) * 0.5); }
+  .wt-ring[data-glyph] .wt-ring__glyph { display: block; }
+  .wt-ring[data-glyph] .wt-ring__value { display: none; }
+  .wt-ring[data-glyph] .wt-ring__sub { margin-top: calc(var(--wt-space) * 1); }
+  .wt-ring[data-glyph] .wt-ring__glyph path { display: none; }
+  .wt-ring[data-glyph="check"] .wt-ring__glyph .g-check,
+  .wt-ring[data-glyph="alert"] .wt-ring__glyph .g-alert,
+  .wt-ring[data-glyph="pause"] .wt-ring__glyph .g-pause { display: inline; }
+
+  /* Indeterminate: a quarter arc that turns. With reduced motion it stands still and says what it is doing. */
+  .wt-ring[data-indeterminate] .wt-ring__svg { animation: wt-ring-spin 1s linear infinite; }
+  @keyframes wt-ring-spin { to { transform: rotate(270deg); } }
+  .wt-ring[data-size] .wt-ring__cue { display: none; font-size: 12px; line-height: 16px; font-weight: 500; }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-ring[data-indeterminate] .wt-ring__svg { animation: none; }
+    .wt-ring[data-indeterminate]:not([data-size="sm"]) .wt-ring__cue { display: block; }
+  }
+  @media (forced-colors: active) {
+    .wt-ring__track { stroke: GrayText; }
+    .wt-ring__arc { stroke: Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Progress ring</h1>
+      <p>A circular gauge for one number: how far a task has got, or how full something is. It says its value in text and to assistive technology, and never by colour alone.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="spec-row">
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <div class="wt-ring" id="upload-ring" data-wt-ring data-size="lg" data-value="64" data-label="Upload progress" data-unit="percent" data-sub="of 48 MB" data-valuetext="64 percent, 30.7 of 48 megabytes uploaded"></div>
+      <!-- component: end -->
+      <div>
+        <p class="spec-title" style="margin:0;font-weight:600">Uploading 5 files</p>
+        <p style="margin:0;color:var(--wt-muted);font-variant-numeric:tabular-nums" id="upload-note">30.7 of 48 MB, about 1 minute left</p>
+      </div>
+    </div>
+    <div class="spec-controls">
+      <label>Progress <input type="range" min="0" max="100" value="64" id="upload-range" aria-label="Simulated upload progress"></label>
+      <button type="button" class="spec-btn" id="upload-pause">Pause</button>
+      <button type="button" class="spec-btn" id="upload-fail">Fail</button>
+      <button type="button" class="spec-btn" id="upload-reset">Reset</button>
+    </div>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each ring below is the same component with different data. Every one has a text alternative; read the captions beside them against what the ring shows.</p>
+
+      <section class="spec-state" aria-labelledby="st-size">
+        <h3 id="st-size">Three sizes</h3>
+        <p>32px for a row or a button, 72px as the default, 128px when the figure is the point. The small ring has no figure inside, so put the value in text beside it.</p>
+        <div class="spec-row">
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-size="sm" data-value="40" data-label="Sync progress" data-unit="percent"></div>
+            <div><p class="spec-title">Syncing</p><p class="spec-note">40% of 2,140 notes</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-value="64" data-label="Quarter targets met" data-unit="percent" data-valuetext="64 percent, 16 of 25 targets met"></div>
+            <div><p class="spec-title">Targets met</p><p class="spec-note">16 of 25</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-size="lg" data-value="88" data-label="Course completion" data-unit="percent" data-sub="complete" data-valuetext="88 percent, 22 of 25 lessons complete"></div>
+            <div><p class="spec-title">Course</p><p class="spec-note">22 of 25 lessons</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-range">
+        <h3 id="st-range">Empty, complete, error and paused</h3>
+        <p>Empty has no arc at all, not a dot. Complete turns green and shows a tick. An error keeps the arc where it stopped, turns red and shows an alert mark. Paused is grey. In each, the state is also a word in the text alternative.</p>
+        <div class="spec-row">
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-value="0" data-label="Backup progress" data-unit="percent" data-valuetext="Not started"></div>
+            <div><p class="spec-title">Backup</p><p class="spec-note">Not started</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-value="100" data-label="Export progress" data-unit="percent" data-valuetext="Complete, 2,140 notes exported"></div>
+            <div><p class="spec-title">Export</p><p class="spec-note">Complete</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-value="38" data-state="error" data-label="Import progress" data-unit="percent" data-valuetext="Failed at 38 percent, the file could not be read"></div>
+            <div><p class="spec-title">Import failed</p><p class="spec-note">Stopped at 38%</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-value="52" data-state="paused" data-label="Download progress" data-unit="percent" data-valuetext="Paused at 52 percent"></div>
+            <div><p class="spec-title">Download paused</p><p class="spec-note">52% of 1.2 GB</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-indet">
+        <h3 id="st-indet">Indeterminate</h3>
+        <p>When the amount is not known, the arc turns. With reduced motion it stands still and the larger rings say "Working" in text. The small ring relies on the text beside it, so always write some.</p>
+        <div class="spec-row">
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-size="sm" data-indeterminate data-label="Checking for updates" data-valuetext="Checking for updates"></div>
+            <div><p class="spec-title">Checking for updates</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-indeterminate data-label="Generating report" data-valuetext="Generating the report"></div>
+            <div><p class="spec-title">Generating report</p><p class="spec-note">This can take a minute</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-size="lg" data-indeterminate data-label="Restoring backup" data-valuetext="Restoring the backup" data-sub="restoring"></div>
+            <div><p class="spec-title">Restoring backup</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-meter">
+        <h3 id="st-meter">As a meter: how full, not how far</h3>
+        <p>Storage is a quantity, not a task, so these rings are <code>role="meter"</code>. Past 80% the arc turns amber, past 95% red, and the words change with it: "Nearly full", "Almost full".</p>
+        <div class="spec-row">
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-kind="meter" data-size="lg" data-value="42" data-label="Storage used" data-unit="percent" data-sub="of 100 GB" data-valuetext="42 percent, 42.0 of 100 gigabytes used" data-warn="80" data-crit="95"></div>
+            <div><p class="spec-title">Photos</p><p class="spec-note">42.0 GB used</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-kind="meter" data-size="lg" data-value="84" data-label="Storage used, team drive" data-unit="percent" data-sub="of 100 GB" data-valuetext="84 percent, 84.2 of 100 gigabytes used" data-warn="80" data-crit="95" data-warn-text="Nearly full"></div>
+            <div><p class="spec-title">Team drive</p><p class="spec-note">84.2 GB used, nearly full</p></div>
+          </div>
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-kind="meter" data-size="lg" data-value="98" data-label="Storage used, archive" data-unit="percent" data-sub="of 100 GB" data-valuetext="98 percent, 97.6 of 100 gigabytes used" data-warn="80" data-crit="95" data-crit-text="Almost full"></div>
+            <div><p class="spec-title">Archive</p><p class="spec-note">97.6 GB used, almost full</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>The ring is a fixed size and never shrinks; its caption wraps beside it.</p>
+        <div class="spec-narrow">
+          <div class="spec-item">
+            <div class="wt-ring" data-wt-ring data-value="64" data-label="Narrow upload progress" data-unit="percent" data-valuetext="64 percent, 30.7 of 48 megabytes uploaded"></div>
+            <div><p class="spec-title">Uploading 5 files</p><p class="spec-note">30.7 of 48 MB, about 1 minute left</p></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    // Ring geometry in viewBox units: [stroke width]. The radius follows from it.
+    const STROKE = { sm: 12, md: 9, lg: 7 };
+    const GLYPHS = { complete: "check", error: "alert", paused: "pause" };
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const svgEl = (tag, attrs) => {
+      const node = document.createElementNS(SVG_NS, tag);
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+      return node;
+    };
+    const formatNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
+
+    class ProgressRing {
+      constructor(root) {
+        this.root = root;
+        const d = root.dataset;
+        this.kind = d.kind === "meter" ? "meter" : "progressbar";
+        this.size = d.size || "md";
+        root.dataset.size = this.size;
+        this.min = Number(d.min ?? 0);
+        this.max = Number(d.max ?? 100);
+        this.value = d.value != null ? Number(d.value) : null;
+        this.unit = d.unit || "";
+        this.warn = d.warn != null ? Number(d.warn) : null;
+        this.crit = d.crit != null ? Number(d.crit) : null;
+        this.warnText = d.warnText || "";
+        this.critText = d.critText || "";
+        this.label = d.label || "";
+        this.sub = d.sub || "";
+        // The word for "no value": spoken, announced and, with reduced motion, shown inside the ring.
+        this.unknownText = d.unknownText || (this.kind === "meter" ? "Checking" : "Working");
+        this.state = d.state || "ready";
+        this.valuetext = d.valuetext || "";
+        this.build();
+        this.render({ announce: false });
+      }
+
+      build() {
+        const stroke = STROKE[this.size] || STROKE.md;
+        const r = (100 - stroke) / 2;
+        this.circumference = 2 * Math.PI * r;
+        const svg = svgEl("svg", { class: "wt-ring__svg", viewBox: "0 0 100 100", "aria-hidden": "true", focusable: "false" });
+        svg.append(svgEl("circle", { class: "wt-ring__track", cx: 50, cy: 50, r, "stroke-width": stroke }));
+        this.arc = svgEl("circle", { class: "wt-ring__arc", cx: 50, cy: 50, r, "stroke-width": stroke, "stroke-dasharray": this.circumference });
+        svg.append(this.arc);
+
+        this.valueEl = make("span", "wt-ring__value");
+        this.cueEl = make("span", "wt-ring__cue", "Working");
+        this.subEl = make("span", "wt-ring__sub");
+        const glyph = svgEl("svg", { class: "wt-ring__glyph", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+        glyph.append(
+          svgEl("path", { class: "g-check", d: "M5 12l5 5l10 -10" }),
+          svgEl("path", { class: "g-alert", d: "M12 8v5M12 16.5v.01" }),
+          svgEl("path", { class: "g-pause", d: "M9 6v12M15 6v12" })
+        );
+        const center = make("span", "wt-ring__center");
+        center.append(glyph, this.valueEl, this.cueEl, this.subEl);
+
+        // The gauge carries the role. Its children are presentational, so the live region sits beside it.
+        this.gauge = make("div", "wt-ring__gauge");
+        this.gauge.setAttribute("role", this.kind);
+        if (this.label) this.gauge.setAttribute("aria-label", this.label);
+        this.gauge.setAttribute("aria-valuemin", String(this.min));
+        this.gauge.setAttribute("aria-valuemax", String(this.max));
+        this.gauge.append(svg, center);
+
+        this.live = make("div", "wt-ring__sr");
+        this.live.setAttribute("role", "status");
+        this.root.replaceChildren(this.gauge, this.live);
+      }
+
+      get percent() {
+        if (this.value == null) return null;
+        return Math.min(100, Math.max(0, ((this.value - this.min) / (this.max - this.min)) * 100));
+      }
+
+      /** warn and crit are percentages of the range; a meter past one takes its colour and its words. */
+      get band() {
+        const pct = this.percent;
+        if (this.kind !== "meter" || pct == null) return null;
+        if (this.crit != null && pct >= this.crit) return "crit";
+        if (this.warn != null && pct >= this.warn) return "warn";
+        return null;
+      }
+
+      render({ announce = true } = {}) {
+        const pct = this.percent;
+        const indeterminate = pct == null;
+        const root = this.root;
+        const band = this.band;
+        // A progress bar that reaches its end is complete unless the host has said something else.
+        const reachedEnd = this.kind === "progressbar" && !indeterminate && this.value >= this.max;
+        const state = indeterminate ? "ready" : this.state === "ready" && reachedEnd ? "complete" : this.state;
+        this.shownState = state;
+        const glyph = GLYPHS[state];
+
+        root.toggleAttribute("data-indeterminate", indeterminate);
+        root.dataset.state = state;
+        if (band) root.dataset.band = band; else delete root.dataset.band;
+        if (glyph) root.dataset.glyph = glyph; else delete root.dataset.glyph;
+        root.dataset.pct = indeterminate ? "" : String(Math.round(pct));
+
+        // The arc: a quarter turn when the amount is unknown.
+        const shown = indeterminate ? 25 : pct;
+        this.arc.setAttribute("stroke-dashoffset", String(this.circumference * (1 - shown / 100)));
+
+        // A meter must always have a value. With none (setValue(null)) the ring is drawn as an unknown
+        // amount and exposed as an indeterminate progressbar, then becomes a meter again when a value arrives.
+        this.gauge.setAttribute("role", this.kind === "meter" && !indeterminate ? "meter" : "progressbar");
+        if (indeterminate) this.gauge.removeAttribute("aria-valuenow");
+        else this.gauge.setAttribute("aria-valuenow", String(this.value));
+        this.gauge.setAttribute("aria-valuetext", this.spokenText(band));
+
+        this.valueEl.textContent = indeterminate ? "" : `${formatNumber.format(Math.round(pct))}${this.unit === "percent" ? "%" : ""}`;
+        const bandWords = band === "crit" ? this.critText : band === "warn" ? this.warnText : "";
+        const stateWords = state === "complete" ? "Done" : state === "error" ? "Failed" : state === "paused" ? "Paused" : "";
+        // A meter with no value has no "of 100 GB" to show: the second line would describe a figure that is not there.
+        this.subEl.textContent = stateWords || bandWords || (indeterminate && this.kind === "meter" ? "" : this.sub);
+        this.cueEl.textContent = this.unknownText;
+
+        if (announce && (this.lastState !== state || this.lastBand !== band || this.lastIndeterminate !== indeterminate)) this.say(this.spokenText(band));
+        this.lastState = state;
+        this.lastBand = band;
+        this.lastIndeterminate = indeterminate;
+      }
+
+      /**
+       * What assistive technology hears for the value: the host's text if given, else the figure, and in
+       * both cases the band words ("Nearly full") once a meter is past a threshold. A host that already
+       * wrote the words into its own text is not told them twice.
+       */
+      spokenText(band) {
+        const words = band === "crit" ? this.critText : band === "warn" ? this.warnText : "";
+        if (this.valuetext) {
+          return words && !this.valuetext.toLowerCase().includes(words.toLowerCase()) ? `${this.valuetext}, ${words}` : this.valuetext;
+        }
+        // No value: the label alone ("Storage used") says nothing about why there is no figure.
+        if (this.percent == null) return this.label ? `${this.label}, ${this.unknownText.toLowerCase()}` : this.unknownText;
+        const figure = this.unit === "percent" ? `${formatNumber.format(Math.round(this.percent))} percent` : formatNumber.format(this.value);
+        return words ? `${figure}, ${words}` : figure;
+      }
+
+      setValue(value, { valuetext = "" } = {}) {
+        this.value = value == null ? null : Number(value);
+        this.valuetext = valuetext;
+        this.render();
+        this.root.dispatchEvent(new CustomEvent("wt-ring:change", { bubbles: true, detail: { value: this.value, percent: this.percent, state: this.shownState, band: this.band } }));
+      }
+
+      setState(state, { valuetext = "" } = {}) {
+        this.state = state;
+        this.valuetext = valuetext;
+        this.render();
+        this.root.dispatchEvent(new CustomEvent("wt-ring:change", { bubbles: true, detail: { value: this.value, percent: this.percent, state: this.shownState, band: this.band } }));
+      }
+
+      /** One polite message per change of state or band; the figure itself is never announced as it moves. */
+      say(message) {
+        clearTimeout(this.timer);
+        this.live.textContent = "";
+        this.timer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-ring]").forEach((root) => {
+      root.wtRing = new ProgressRing(root);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+
+<script>
+  // Specimen only: what a host does to drive the first ring.
+  (() => {
+    const ring = document.getElementById("upload-ring").wtRing;
+    const range = document.getElementById("upload-range");
+    const note = document.getElementById("upload-note");
+    const pause = document.getElementById("upload-pause");
+    const TOTAL_MB = 48;
+    const update = (pct) => {
+      const done = (TOTAL_MB * pct) / 100;
+      const text = `${Math.round(pct)} percent, ${done.toFixed(1)} of ${TOTAL_MB} megabytes uploaded`;
+      ring.setValue(pct, { valuetext: pct >= 100 ? "Complete, 5 of 5 files uploaded" : text });
+      note.textContent = pct >= 100 ? "All 5 files uploaded" : `${done.toFixed(1)} of ${TOTAL_MB} MB, about ${Math.max(1, Math.round((100 - pct) / 30))} minute${(100 - pct) / 30 > 1.5 ? "s" : ""} left`;
+    };
+    range.addEventListener("input", () => {
+      if (ring.state === "error" || ring.state === "paused") ring.setState("ready");
+      pause.textContent = "Pause";
+      update(Number(range.value));
+    });
+    pause.addEventListener("click", () => {
+      if (ring.state === "paused") {
+        ring.setState("ready");
+        pause.textContent = "Pause";
+        update(Number(range.value));
+      } else if (ring.percent < 100) {
+        ring.setState("paused", { valuetext: `Paused at ${Math.round(ring.percent)} percent` });
+        pause.textContent = "Resume";
+        note.textContent = "Paused";
+      }
+    });
+    document.getElementById("upload-fail").addEventListener("click", () => {
+      ring.setState("error", { valuetext: `Failed at ${Math.round(ring.percent)} percent, the connection dropped` });
+      pause.textContent = "Pause";
+      note.textContent = "The connection dropped. Nothing was lost.";
+    });
+    document.getElementById("upload-reset").addEventListener("click", () => {
+      range.value = 0;
+      ring.setState("ready");
+      pause.textContent = "Pause";
+      update(0);
+      note.textContent = "Waiting to start";
+    });
+  })();
+</script>
+</body>
+</html>
