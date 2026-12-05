@@ -257,3 +257,15 @@ The same structure on a near black warm ground (`#131011`) with surfaces one ste
 ## Accessibility
 
 All text pairs measure at least 4.5:1 in both themes (lowest: ink-3 on surface-3, 4.84:1 light); control borders are at least 3:1. Every control works by keyboard: menus move with arrow keys, tabs with arrow keys, the palette with arrow keys and Enter, and Escape closes the top layer and returns focus. Route changes move focus to the page title. Motion is reduced when the system asks.
+
+## Do and don't
+
+- Do keep plum for the current place, the primary action, the count that needs Freya and chart data. Don't add a second accent or let a status colour share its hue.
+- Do compute every figure per person and sum it, so department rows add to the run and Overview's "Next payroll" equals Pay runs. Don't type a total into the markup.
+- Do set every money column, count and date in tabular figures. Don't shrink pence anywhere but the two hero figures.
+- Do show a portrait only where a person would have uploaded one, and initials on a quiet tint everywhere else. Don't set text on a photograph.
+- Do stay with Rethink Sans at 400 to 700. Don't add a display face or a fourth status colour.
+
+## Adaptation boundaries
+
+Five views are built: Overview, Employees, Org chart, Time off and Pay runs. Attendance, Payslips, Pensions and tax, Benefits, Open roles, Candidates, Reports, Settings, Help centre, the second company and Add a company open a designed "not in this demo" page; build those in the same card and table language before linking them. There is no sign-in or backend: people, leave and pay are seeded in the page script, and approvals reset on reload. Pay uses simplified UK rules for the demo, not a payroll engine.
