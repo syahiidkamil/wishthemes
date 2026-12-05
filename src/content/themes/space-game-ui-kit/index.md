@@ -25,6 +25,23 @@ links:
 featured: true
 order: 1
 date: "2026-12-03"
+inside:
+  unit: screens
+  scheme: dark
+  parts:
+    - name: "Title menu"
+      what: "Continue with its save line, New survey and Quit with confirm dialogs, Credits, and the last survey's grade and pay."
+    - name: "System map"
+      what: "Five survey sites with distance, hazard and reward. The selected site fills a panel with travel time, points and hazard."
+    - name: "Loadout"
+      what: "Four slots whose parts cycle with the arrow keys. Mass, power, fuel and time recount; Launch is blocked over a limit."
+    - name: "Flight HUD"
+      what: "Objectives, heading tape, contacts, speed, altitude and gauges. Enter scans the next point; the arrows turn and climb."
+    - name: "Pause and settings"
+      what: "Resume or return early, and four settings tabs (Q and E switch) with a help panel, HUD preview and colour-blind modes."
+    - name: "Results"
+      what: "Grade, survey figures and a credit ledger worked out from the flight just flown, early returns included."
+  notIncluded: "Audio, a save file and a game behind the menus: settings and progress live in the page and reset on reload, and Quit only shows a toast. NASA images stand in for the moons."
 ---
 
 For a space, survey or simulation game that needs its menus, map, loadout, HUD and settings designed as one system before they are rebuilt in an engine.

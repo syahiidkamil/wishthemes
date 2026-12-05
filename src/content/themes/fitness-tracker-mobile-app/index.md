@@ -25,6 +25,25 @@ links:
 featured: true
 order: 10
 date: "2026-12-03"
+inside:
+  unit: screens
+  scheme: both
+  parts:
+    - name: "Today"
+      what: "Week strip, today's session on a photo card with Start session, and the week's sessions, volume and squat 1RM."
+    - name: "Plan"
+      what: "The week's four sessions and rest days, with volume lifted against plan. Tap a session to open its detail."
+    - name: "Session detail"
+      what: "Header photograph, exercise, set, volume and time counts, and each exercise with its target and best last time."
+    - name: "Active session"
+      what: "Weight and reps steppers and Log set, a rest ring with +15 s and Skip, the set table, and Finish with a confirm sheet."
+    - name: "Session summary"
+      what: "Volume, duration, sets, new records and a per-exercise breakdown. Done returns to Today with the week's totals updated."
+    - name: "Progress"
+      what: "Estimated 1RM line for squat, bench, deadlift or press, weekly volume bars against plan, and a records list."
+    - name: "Profile and settings"
+      what: "Profile stats, kg or lb for every figure, rest timer default, Dark or Light theme, and an export row."
+  notIncluded: "Sign-in, a backend and sync. Export only shows a placeholder toast, and logged sets, units and theme reset on reload."
 ---
 
 For a fitness, training or habit app where a logging flow, a timer and progress charts have to feel native before you build them natively.
