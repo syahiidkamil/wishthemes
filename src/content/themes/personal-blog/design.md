@@ -370,7 +370,7 @@ All eight prepared photographs live flat in `src/content/themes/personal-blog/` 
 | `mast` / `photo-mast.webp` | 960 x 640 | Essay "Telemetry over a copper pair" (reading view only) | Full reading column, natural 3:2 ratio, lazy |
 | `plantroom` / `photo-plantroom.webp` | 960 x 646 | Essay "The pump controller from 1978" (reading view only) | Full reading column, natural ratio, lazy |
 | `frost` / `photo-frost.webp` | 1280 x 960 | Essay "Slow sand" (reading view only) | Full reading column, natural 4:3 ratio, lazy |
-| `panel` / `photo-panel.webp` | 585 x 636 | Note "Circular charts" (stream) | Portrait: `360px` wide (`--photo-portrait-w`), max-height 380px, lazy |
+| `panel` / `photo-panel.webp` | 670 x 250 | Note "Circular charts" (stream) | Full body column, wide band (the row of three small gauges), lazy |
 | `logbook` / `photo-logbook.webp` | 960 x 640 | Essay "A logbook with a pencil tied to it" (reading view only) | Full reading column, natural 3:2 ratio, lazy |
 | `valve` / `photo-valve.webp` | 1024 x 683 | Note "Engraved labels" (stream) | Full body column, max-height 380px, lazy |
 | `photo-portrait.webp` | 350 x 350 | Sidebar about block | `96 x 96` square, `4px` radius, eager load |
