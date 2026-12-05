@@ -1,12 +1,12 @@
-# Wish Themes: free HTML themes your AI coding agent can rebuild
+# Wish Themes: make your AI design better
 
-[![Wish Themes: free interface designs for AI coding agents](public/og.png)](https://wishthemes.com)
+[![Wish Themes: free website, app and slide designs your AI can build from](public/og.png)](https://wishthemes.com)
 
-Free, well-designed pages your AI can rebuild in your stack: landing pages, dashboards, stores, apps and slide decks. MIT licensed, no sign-up.
+AI can build a website in minutes, but left alone it builds the same generic look every time. Wish Themes gives it a real design to work from: free, ready-made design templates for websites, dashboards, online stores, apps and slide decks. Open source, no sign-up.
 
 ## Start in one step
 
-Copy this and paste it into any AI that can open a web link: Claude Code, Cursor, Copilot, Codex, Claude, ChatGPT or Gemini.
+Copy this and paste it into ChatGPT, Claude, Gemini, Cursor, Copilot or any AI that can open a web link.
 
 ```text
 Use Wish Themes (https://wishthemes.com), a free library of designs written for AI agents.
@@ -16,7 +16,7 @@ Use Wish Themes (https://wishthemes.com), a free library of designs written for 
 4. Rebuild the design in my project's stack, keeping its colours, type, spacing and components.
 ```
 
-That's all. The agent finds a design that fits and rebuilds it for you. To choose one yourself, browse **[wishthemes.com](https://wishthemes.com)**.
+That's all. Your AI picks a design that fits what you're making and builds it for you. To choose one yourself, browse **[wishthemes.com](https://wishthemes.com)**.
 
 <!-- counts:start -->
 **Published so far:** 26 themes (including 1 slide deck and 1 motion template), 8 UI components and 20 asset sets.
