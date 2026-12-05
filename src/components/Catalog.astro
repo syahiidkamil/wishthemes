@@ -8,8 +8,10 @@ import ThemeCard from "./ThemeCard.astro";
 import AssetCard from "./AssetCard.astro";
 import ComponentCard from "./ComponentCard.astro";
 import PlannedCard from "./PlannedCard.astro";
+import TipCard from "./TipCard.astro";
 import { CATEGORY_BUCKET, homeSelection, loadCatalog, shelfOrder, tabOf } from "../lib/catalog";
 import { toSearchDocs } from "../scripts/catalog-search";
+import { tipId, tipSearchDocs } from "../lib/tips";
 import { PREVIEW_FORMATS, formatLabel } from "../lib/assetFormats";
 
 interface Props {
@@ -18,7 +20,7 @@ interface Props {
 }
 const { standalone = false } = Astro.props;
 const catalog = await loadCatalog();
-const { assets, components, planned, counts, tabs } = catalog;
+const { assets, components, planned, tips, counts, tabs } = catalog;
 // Curated shelf order (`order` in index.md), not the registry's date order.
 const themes = [...catalog.themes].sort(shelfOrder);
 // The landing grid opens with a mix of types (see homeSelection); /catalog
@@ -32,8 +34,14 @@ const publishedByTab: Record<string, number> = {
   all: counts.published,
   ...counts.publishedByTab,
 };
+// Tips have no planned shelf: the Tips tab shows every post in either view,
+// so its chip counts them in both.
 const plannedByTab = (id: string) =>
-  id === "all" ? counts.planned : planned.filter((i) => tabOf(i.type, i.group) === id).length;
+  id === "all"
+    ? counts.planned
+    : id === "tips"
+      ? tips.length
+      : planned.filter((i) => tabOf(i.type, i.group) === id).length;
 // The intro describes only the types that have something published, so it
 // never promises a format the build cannot show.
 const SHIP_LABEL = {
@@ -78,8 +86,11 @@ const GROUP_CHIPS: Record<string, string[]> = {
 };
 
 // Payload for the lazily-loaded search module. Built by the same pure
-// function the CLI uses, so site and CLI rank the same document set.
+// function the CLI uses, so site and CLI rank the same document set. Tips
+// ship apart and rank in a second index (catalog-ui.ts, loadSearch), so they
+// never change how items rank.
 const searchData = toSearchDocs({ themes, assets, components, planned });
+const tipSearchData = tipSearchDocs(tips);
 const tabIds = new Set(tabs.map((t) => t.id));
 // A group chip appears only when something (ready or planned) sits in it, so
 // "apps" and "games" show up with their first theme, never as empty filters.
@@ -247,6 +258,13 @@ const filled = new Set([
         ))
       }
       {
+        tips.map((tip) => (
+          <div class="cat-item tip" data-id={tipId(tip.slug)} data-type="tips">
+            <TipCard tip={tip} />
+          </div>
+        ))
+      }
+      {
         planned.map((it) => (
           <div
             class="cat-item"
@@ -296,6 +314,11 @@ const filled = new Set([
   type="application/json"
   id="cat-search-data"
   set:html={JSON.stringify(searchData)}
+/>
+<script
+  type="application/json"
+  id="cat-tip-search-data"
+  set:html={JSON.stringify(tipSearchData)}
 />
 
 <script>
@@ -388,6 +411,9 @@ const filled = new Set([
     border: 1px solid var(--border);
     border-radius: 9999px;
     background: var(--surface);
+  }
+  .cat-view[hidden] {
+    display: none;
   }
   .cat-view button {
     font-family: var(--font-body);

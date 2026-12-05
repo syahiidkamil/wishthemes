@@ -4,6 +4,7 @@ import backlog from "../data/backlog.json";
 import { CATEGORY_GROUP, KIND_GROUP, type BacklogItem } from "../scripts/catalog-search";
 import { bundleDir, servableFiles } from "./bundleFiles";
 import { formatOf } from "./assetFormats";
+import { loadTips } from "./tips";
 
 // One view of "what exists": published themes, assets and components, plus
 // the planned backlog minus anything already published. The catalog grid, its
@@ -112,7 +113,8 @@ const TAB_LABELS: [id: string, label: string][] = [
   ["motion", "Motion"],
   ["component", "Components"],
   ["asset", "Assets"],
-  ["tips", "Tips & Options"],
+  // Design articles (src/lib/tips.ts). Not items: no Ready / Planned split.
+  ["tips", "Tips"],
   ["other", "Others"],
 ];
 
@@ -301,8 +303,17 @@ export async function loadCatalog() {
       a.id.localeCompare(b.id)
   );
 
+  const tips = await loadTips(new Set(themes.map((t) => t.slug)));
+
   // Published items per tab: decks and motion templates leave the Themes count.
-  const publishedOf: Record<string, number> = { asset: assets.length, component: components.length };
+  // Tips get their tab here, but they are articles, not items: they stay out
+  // of `published` (the All chip, the Ready count, the registry, llms.txt's
+  // item count).
+  const publishedOf: Record<string, number> = {
+    asset: assets.length,
+    component: components.length,
+    tips: tips.length,
+  };
   for (const t of themes) {
     const tab = tabOf("theme", t.group);
     publishedOf[tab] = (publishedOf[tab] ?? 0) + 1;
@@ -311,7 +322,7 @@ export async function loadCatalog() {
   const counts = {
     all: published + planned.length,
     published,
-    /** Published items per tab id (theme, slides, motion, component, asset). */
+    /** Published items per tab id (theme, slides, motion, component, asset), plus posts under `tips`. */
     publishedByTab: publishedOf,
     publishedThemes: publishedOf.theme ?? 0,
     publishedAssets: assets.length,
@@ -327,7 +338,7 @@ export async function loadCatalog() {
     count: (publishedOf[id] ?? 0) + planned.filter((i) => tabOf(i.type, i.group) === id).length,
   })).filter((tab) => tab.count > 0);
 
-  return { themes, assets, components, planned, counts, tabs };
+  return { themes, assets, components, planned, tips, counts, tabs };
 }
 
 /**

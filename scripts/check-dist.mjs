@@ -4,7 +4,7 @@
 // and the no-em-dash copy rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 
@@ -558,4 +558,165 @@ test("every theme thumbnail.png is exactly 1440x900", () => {
     return width === 1440 && height === 900 ? [] : [`theme ${t.slug}: thumbnail.png is ${width}x${height}, not 1440x900`];
   });
   assert.deepEqual(problems, [], "theme thumbnail problems");
+});
+
+// Tips: design articles under src/content/tips/<slug>/index.md, each with an
+// article page and a Markdown twin for agents (src/lib/tipMarkdown.ts), listed
+// in /llms.txt with the twin's size. Decision: docs/decision_logs/2026-12-05-tips.md.
+const TIPS_SRC = resolve("src/content/tips");
+
+/** Slugs of the posts in the source tree (a folder counts once its index.md exists). */
+function tipSlugs() {
+  if (!existsSync(TIPS_SRC)) return [];
+  return readdirSync(TIPS_SRC, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(join(TIPS_SRC, d.name, "index.md")))
+    .map((d) => d.name)
+    .sort();
+}
+
+/** The site's size label (cardSize in src/lib/itemCard.ts). */
+const sizeLabel = (bytes) =>
+  bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : bytes >= 1000 ? `${Math.round(bytes / 1000)} KB` : `${bytes} B`;
+
+const withoutFences = (md) => md.replace(/^ {0,3}(```|~~~)[\s\S]*?^ {0,3}\1/gm, "");
+
+/** Built file for a site URL in another dist folder (distPathFor, parameterised). */
+function builtFile(dist, url) {
+  const path = decodeURIComponent(new URL(url).pathname);
+  const direct = join(dist, path);
+  if (existsSync(direct) && statSync(direct).isFile()) return direct;
+  const index = join(dist, path, "index.html");
+  return existsSync(index) ? index : undefined;
+}
+
+/**
+ * Problems with the built posts in `dist`: each needs a page that links its
+ * twin as an alternate, and a twin that is Markdown (not HTML), states its own
+ * size truthfully, and links only absolute URLs that resolve in `dist`. The
+ * theme links resolving is what proves every `themes` slug exists.
+ */
+export function tipProblems(dist, slugs) {
+  const problems = [];
+  for (const slug of slugs) {
+    const page = join(dist, "tips", slug, "index.html");
+    const twinPath = join(dist, "tips", `${slug}.md`);
+    if (!existsSync(page)) problems.push(`${slug}: no page at /tips/${slug}`);
+    else if (!new RegExp(`<link[^>]+rel="alternate"[^>]+type="text/markdown"[^>]+href="/tips/${slug}\\.md"`).test(readFileSync(page, "utf8"))) {
+      problems.push(`${slug}: the page does not link /tips/${slug}.md as an alternate`);
+    }
+    if (!existsSync(twinPath)) {
+      problems.push(`${slug}: no twin at /tips/${slug}.md`);
+      continue;
+    }
+    const twin = readFileSync(twinPath, "utf8");
+    const bytes = Buffer.byteLength(twin);
+    if (!/^# \S/.test(twin) || /^\s*</.test(twin) || /<\/?(html|body|div)\b/i.test(twin)) {
+      problems.push(`${slug}: the twin is not Markdown (it must start with "# <title>" and hold no HTML)`);
+    }
+    if (!twin.includes(`- URL: ${SITE}/tips/${slug}\n`)) problems.push(`${slug}: the twin does not state its page URL`);
+    const stated = twin.match(/^- Size: ([^,\n]+)/m)?.[1];
+    if (stated !== sizeLabel(bytes)) problems.push(`${slug}: the twin says it is ${stated}, it is ${sizeLabel(bytes)}`);
+    const prose = withoutFences(twin);
+    for (const [, url] of prose.matchAll(/\]\(\s*<?([^)\s>]+)/g)) {
+      if (!/^(https?:|mailto:|#)/.test(url)) problems.push(`${slug}: the twin links ${url}, not an absolute URL`);
+      else if (url.startsWith(SITE) && !builtFile(dist, url.split("#")[0])) problems.push(`${slug}: the twin links ${url}, which is not built`);
+    }
+  }
+  return problems;
+}
+
+/** Problems with the Tips section of llms.txt: every post once, by its twin, with its true size. */
+export function llmsTipProblems(dist, text, slugs) {
+  const problems = [];
+  const lines = [...text.matchAll(/^- \[[^\]]+\]\(https:\/\/wishthemes\.com\/tips\/([^)\s]+)\.md\).*\((\d[^)]*)\)$/gm)];
+  const listed = lines.map((m) => m[1]);
+  for (const slug of slugs) {
+    const n = listed.filter((s) => s === slug).length;
+    if (n !== 1) problems.push(`llms.txt lists ${slug} ${n} times`);
+  }
+  for (const slug of listed) if (!slugs.includes(slug)) problems.push(`llms.txt lists ${slug}, which is not a post`);
+  for (const [, slug, stated] of lines) {
+    const twin = join(dist, "tips", `${slug}.md`);
+    if (existsSync(twin) && stated !== sizeLabel(statSync(twin).size)) {
+      problems.push(`llms.txt says ${slug}.md is ${stated}, it is ${sizeLabel(statSync(twin).size)}`);
+    }
+  }
+  if (slugs.length && !/\n## Tips \(\d+\)\n/.test(text)) problems.push("llms.txt has no Tips section");
+  return problems;
+}
+
+test("every tip has a page and a Markdown twin, and llms.txt lists each once with its size", (t) => {
+  const slugs = tipSlugs();
+  t.diagnostic(`${slugs.length} tips`);
+  assert.deepEqual(tipProblems(DIST, slugs), [], "tip problems");
+  assert.deepEqual(llmsTipProblems(DIST, readFileSync(join(DIST, "llms.txt"), "utf8"), slugs), [], "llms.txt tip problems");
+
+  // The catalog: one card per post, and a Tips chip exactly when there is one.
+  const html = readFileSync(join(DIST, "catalog", "index.html"), "utf8");
+  assert.equal((html.match(/data-type="tips"/g) || []).length, slugs.length, "tip cards in the catalog");
+  const chip = catalogTabs(html).find((tab) => tab.id === "tips");
+  if (slugs.length === 0) assert.equal(chip, undefined, "no Tips chip without posts");
+  else assert.deepEqual(chip, { id: "tips", ready: slugs.length, planned: slugs.length }, "Tips chip counts every post in both views");
+});
+
+// While no post is published the checks above pass vacuously; this proves
+// they catch each failure on a throwaway build.
+test("the tip checks catch a missing page, a bad twin and a wrong llms.txt line", () => {
+  const dist = mkdtempSync(join(tmpdir(), "wt-tips-"));
+  const write = (path, text) => {
+    mkdirSync(join(dist, path, ".."), { recursive: true });
+    writeFileSync(join(dist, path), text);
+  };
+  try {
+    const twin = (slug, body) => {
+      let size = "";
+      let text = "";
+      for (let i = 0; i < 4; i++) {
+        text = `# A post\n\n- URL: ${SITE}/tips/${slug}\n- Size: ${size}, under 1k tokens\n\n${body}\n`;
+        const next = sizeLabel(Buffer.byteLength(text));
+        if (next === size) break;
+        size = next;
+      }
+      return text;
+    };
+    const alternate = (slug) => `<link rel="alternate" type="text/markdown" href="/tips/${slug}.md">`;
+    write("themes/crm-dashboard.md", "# CRM\n");
+    write("tips/good/index.html", alternate("good"));
+    write("tips/good.md", twin("good", `See [the card](${SITE}/themes/crm-dashboard.md).\n\n\`\`\`md\n[relative](/inside-code)\n\`\`\``));
+    write("tips/bad/index.html", "<html></html>");
+    write("tips/bad.md", twin("bad", `See [a theme](/themes/crm-dashboard), ![chart](chart.svg) and [gone](${SITE}/themes/gone.md).`));
+    write("tips/lies.md", `# Lies\n\n- URL: ${SITE}/tips/lies\n- Size: 9 KB, about 2k tokens\n`);
+    write("tips/html.md", "<!doctype html><html><body></body></html>");
+
+    const sizeOf = (slug) => sizeLabel(statSync(join(dist, "tips", `${slug}.md`)).size);
+    assert.deepEqual(tipProblems(dist, ["good"]), []);
+    assert.deepEqual(tipProblems(dist, ["bad", "lies", "html", "none"]), [
+      "bad: the page does not link /tips/bad.md as an alternate",
+      "bad: the twin links /themes/crm-dashboard, not an absolute URL",
+      "bad: the twin links chart.svg, not an absolute URL",
+      `bad: the twin links ${SITE}/themes/gone.md, which is not built`,
+      "lies: no page at /tips/lies",
+      `lies: the twin says it is 9 KB, it is ${sizeOf("lies")}`,
+      "html: no page at /tips/html",
+      'html: the twin is not Markdown (it must start with "# <title>" and hold no HTML)',
+      "html: the twin does not state its page URL",
+      `html: the twin says it is undefined, it is ${sizeOf("html")}`,
+      "none: no page at /tips/none",
+      "none: no twin at /tips/none.md",
+    ]);
+
+    const good = sizeLabel(statSync(join(dist, "tips/good.md")).size);
+    const llms = `# Wish Themes\n\n## Tips (2)\n\n- [Good](${SITE}/tips/good.md): A post. (${good})\n- [Good](${SITE}/tips/good.md): Twice. (${good})\n- [Lies](${SITE}/tips/lies.md): Wrong size. (12 KB)\n`;
+    assert.deepEqual(llmsTipProblems(dist, llms, ["good", "lies", "missing"]), [
+      "llms.txt lists good 2 times",
+      "llms.txt lists missing 0 times",
+      `llms.txt says lies.md is 12 KB, it is ${sizeOf("lies")}`,
+    ]);
+    assert.deepEqual(llmsTipProblems(dist, "# Wish Themes\n", ["good"]), [
+      "llms.txt lists good 0 times",
+      "llms.txt has no Tips section",
+    ]);
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
 });

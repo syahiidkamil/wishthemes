@@ -186,6 +186,37 @@ const componentDocs = defineCollection({
   }),
 });
 
+// Tips: short design articles under src/content/tips/<slug>/index.md, images
+// flat beside it (contract: docs/decision_logs/2026-12-05-tips.md). Two rules
+// need the other collections or the disk, so
+// loadTips (src/lib/tips.ts) enforces them and fails the build: every `themes`
+// slug is a published theme, and `cover` is a file in the post's folder.
+const tips = defineCollection({
+  loader: glob({
+    pattern: "*/index.md",
+    base: "./src/content/tips",
+    generateId: folderId,
+  }),
+  schema: z.object({
+    title: z.string().min(1),
+    description: z.string().min(1).max(160, "description stays under 160 characters"),
+    // A quoted "YYYY-MM-DD" string or a bare YAML date both arrive here.
+    date: z.coerce.date(),
+    tags: z
+      .array(z.string().regex(/^[a-z0-9][a-z0-9 -]*$/, "tags are lowercase"))
+      .min(2, "a post has 2 to 6 tags")
+      .max(6, "a post has 2 to 6 tags"),
+    themes: z.array(z.string()).default([]),
+    cover: z
+      .string()
+      .regex(/^[^/\\]+\.(png|webp|svg)$/i, "cover is a .png, .webp or .svg file name in the post's folder")
+      .optional(),
+    sources: z
+      .array(z.object({ title: z.string().min(1), url: z.string().url() }))
+      .default([]),
+  }),
+});
+
 export const collections = {
   themes,
   designs,
@@ -193,4 +224,5 @@ export const collections = {
   assetUsage,
   components,
   componentDocs,
+  tips,
 };

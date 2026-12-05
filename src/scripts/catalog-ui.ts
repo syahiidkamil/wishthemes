@@ -23,6 +23,7 @@ const searchInput = document.getElementById(
 const tabs = Array.from(
   document.querySelectorAll<HTMLButtonElement>(".cat-tabs .chip")
 );
+const viewGroup = document.querySelector<HTMLElement>(".cat-view");
 const viewBtns = Array.from(
   document.querySelectorAll<HTMLButtonElement>(".cat-view button")
 );
@@ -36,8 +37,17 @@ const NOUN: Record<string, [string, string]> = {
   theme: ["theme", "themes"],
   component: ["component", "components"],
   asset: ["asset", "assets"],
+  tips: ["tip", "tips"],
   all: ["item", "items"],
 };
+
+/**
+ * Tips (design articles, data-type="tips") are not items and have no planned
+ * shelf. They show on the Tips tab in either view, with the Ready / Planned
+ * switch hidden, and on All only as search matches in the ready view; the
+ * landing's browse mix and the planned shelf never hold them.
+ */
+const TIPS = "tips";
 
 if (grid) {
   const items = Array.from(grid.querySelectorAll<HTMLElement>(".cat-item"));
@@ -59,13 +69,28 @@ if (grid) {
   let searchFn: SearchFn | null = null;
   let searchLoading: Promise<SearchFn> | null = null;
 
+  /**
+   * Two indexes. Items rank in an index of exactly the documents the CLI
+   * ranks, so the site and `wishthemes find` agree. Tips rank in an index of
+   * those documents plus the tips, which gives their scores the same word
+   * weights as the items' (an index of a handful of tips alone would rate
+   * every word as common), and only its tip results are kept.
+   */
   function loadSearch(): Promise<SearchFn> {
     if (searchFn) return Promise.resolve(searchFn);
     searchLoading ??= import("./catalog-search").then((mod) => {
-      const dataEl = document.getElementById("cat-search-data");
-      const docs = JSON.parse(dataEl?.textContent || "[]");
-      searchFn = mod.createSearch(docs);
-      return searchFn;
+      const docsOf = (id: string) => JSON.parse(document.getElementById(id)?.textContent || "[]");
+      const itemDocs = docsOf("cat-search-data");
+      const tipDocs = docsOf("cat-tip-search-data");
+      const items = mod.createSearch(itemDocs);
+      const withTips = tipDocs.length ? mod.createSearch([...itemDocs, ...tipDocs]) : null;
+      const tipIds = new Set(tipDocs.map((d: { id: string }) => d.id));
+      const fn: SearchFn = (q) =>
+        withTips
+          ? [...items(q), ...withTips(q).filter((r) => tipIds.has(r.id))].sort((a, b) => b.score - a.score)
+          : items(q);
+      searchFn = fn;
+      return fn;
     });
     return searchLoading;
   }
@@ -79,7 +104,9 @@ if (grid) {
   }
 
   function passes(el: HTMLElement, v: View): boolean {
-    if (el.classList.contains("live") !== (v === "ready")) return false;
+    if (el.dataset.type === TIPS) {
+      if (tab !== TIPS && !(tab === "all" && ranks && v === "ready")) return false;
+    } else if (el.classList.contains("live") !== (v === "ready")) return false;
     if (tab !== "all" && el.dataset.type !== tab) return false;
     if (bucket !== "all" && el.dataset.bucket !== bucket) return false;
     if (ranks && !ranks.has(el.dataset.id || "")) return false;
@@ -88,7 +115,8 @@ if (grid) {
 
   function apply() {
     const visible = items.filter((el) => passes(el, view));
-    const otherCount = items.filter((el) => passes(el, other(view))).length;
+    // The Tips tab has one shelf: there is no other view to offer.
+    const otherCount = tab === TIPS ? 0 : items.filter((el) => passes(el, other(view))).length;
 
     // A live query shows every match ranked by relevance; landing browse
     // mode collapses to LIMIT and defers the rest to /catalog.
@@ -125,12 +153,14 @@ if (grid) {
       const n = tabCount(tab, view);
       moreLink.hidden = shown.length >= visible.length;
       moreLink.textContent =
-        view === "planned"
+        tab === TIPS
+          ? `See all ${n} tips`
+          : view === "planned"
           ? `See all ${n} planned`
           : n > 1 ? `See all ${n} ready today` : n === 1 ? "See the 1 ready today" : "See the full catalog";
       const q = new URLSearchParams();
       if (tab !== "all") q.set("tab", tab);
-      if (view === "planned") q.set("view", "planned");
+      if (view === "planned" && tab !== TIPS) q.set("view", "planned");
       moreLink.href = `/catalog${q.toString() ? `?${q}` : ""}`;
     }
     if (nextBtn) {
@@ -179,6 +209,7 @@ if (grid) {
 
   /** Tab chips count the current view; the view switch counts the current tab. */
   function updateCounts() {
+    if (viewGroup) viewGroup.hidden = tab === TIPS;
     tabs.forEach((t) => {
       const n = t.querySelector(".n");
       if (n) n.textContent = String(tabCount(t.dataset.tab || "all", view));
@@ -237,7 +268,7 @@ if (grid) {
     ["category", "tab", "bucket", "view"].forEach((k) => p.delete(k));
     if (tab !== "all") p.set("tab", tab);
     if (bucket !== "all") p.set("bucket", bucket);
-    if (view === "planned") p.set("view", "planned");
+    if (view === "planned" && tab !== TIPS) p.set("view", "planned");
     const qs = p.toString();
     history.replaceState(history.state, "", `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`);
   }

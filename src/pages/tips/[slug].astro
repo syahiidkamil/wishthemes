@@ -1,0 +1,433 @@
+---
+// A tip: a short design article. One readable column (about 70 characters a
+// line), an "On this page" list beside it on wide screens and above the body
+// on narrow ones, then the themes the post uses, its sources, and the posts
+// before and after it. The same text for agents is at /tips/<slug>.md.
+import { getEntry, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ThemeCard from "../../components/ThemeCard.astro";
+import { loadCatalog } from "../../lib/catalog";
+import { tipDate, tipDay } from "../../lib/tips";
+import { tipPath } from "../../lib/tipMarkdown";
+
+export async function getStaticPaths() {
+  const { tips, themes } = await loadCatalog();
+  // Newest first: the previous post is the older one, the next the newer.
+  return tips.map((tip, i) => ({
+    params: { slug: tip.slug },
+    props: {
+      tip,
+      newer: tips[i - 1],
+      older: tips[i + 1],
+      themes: tip.themes.map((slug) => themes.find((t) => t.slug === slug)!),
+    },
+  }));
+}
+
+const { tip, newer, older, themes } = Astro.props;
+const entry = (await getEntry("tips", tip.slug))!;
+const { Content, headings } = await render(entry);
+const sections = headings.filter((h) => h.depth === 2);
+---
+
+<BaseLayout title={`${tip.title} · Tips · Wish Themes`} description={tip.description} ogType="article">
+  <link slot="head" rel="alternate" type="text/markdown" title="This tip for AI agents" href={tipPath(tip.slug)} />
+  <section class="tip-page">
+    <div class="container tip-shell">
+      <article class="tip-article">
+        <a class="tip-back" href="/catalog?tab=tips">
+          <span aria-hidden="true">←</span> All tips
+        </a>
+
+        <header class="tip-head">
+          <p class="tip-kicker">
+            <span class="tip-label">Design tip</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={tipDay(tip.date)}>{tipDate(tip.date)}</time>
+            <span aria-hidden="true">·</span>
+            {tip.minutes} min read
+          </p>
+          <h1>{tip.title}</h1>
+          <p class="tip-lede">{tip.description}</p>
+          <ul class="tip-tags" aria-label="Tags">
+            {tip.tags.map((tag) => <li>#{tag}</li>)}
+          </ul>
+        </header>
+
+        {
+          sections.length > 1 && (
+            <nav class="tip-toc" aria-labelledby="tip-toc-title">
+              <p id="tip-toc-title">On this page</p>
+              <ol>
+                {sections.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )
+        }
+
+        <div class="tip-body">
+          <Content />
+        </div>
+
+        {
+          themes.length > 0 && (
+            <section class="tip-extra" aria-labelledby="tip-themes">
+              <h2 id="tip-themes">Themes in this post</h2>
+              <div class="tip-themes">
+                {themes.map((t) => (
+                  <ThemeCard theme={t} />
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        {
+          tip.sources.length > 0 && (
+            <section class="tip-extra" aria-labelledby="tip-sources">
+              <h2 id="tip-sources">Sources</h2>
+              <ol class="tip-sources">
+                {tip.sources.map((s) => (
+                  <li>
+                    <a href={s.url} rel="noopener">{s.title}</a>
+                    <span>{new URL(s.url).hostname.replace(/^www\./, "")}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        }
+
+        {
+          (older || newer) && (
+            <nav class="tip-pager" aria-label="More tips">
+              {older ? (
+                <a class="prev" href={`/tips/${older.slug}`}>
+                  <span>Previous tip</span>
+                  <strong>{older.title}</strong>
+                </a>
+              ) : (
+                <span />
+              )}
+              {newer && (
+                <a class="next" href={`/tips/${newer.slug}`}>
+                  <span>Next tip</span>
+                  <strong>{newer.title}</strong>
+                </a>
+              )}
+            </nav>
+          )
+        }
+      </article>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tip-page {
+    /* Clears the fixed, floating navbar, as the detail pages do. */
+    padding: 6.5rem 0 5rem;
+    position: relative;
+    z-index: 1;
+  }
+  /* One column of about 70 characters. On wide screens the "On this page"
+     list moves into a rail beside it (grid below); the article keeps its
+     width either way. */
+  .tip-article {
+    /* Measured: 34rem holds about 71 characters of body text in DM Sans. */
+    --measure: 34rem;
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure));
+    justify-content: center;
+    color: var(--text-secondary);
+  }
+  .tip-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    justify-self: start;
+    min-height: 44px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .tip-back:hover {
+    color: var(--accent);
+  }
+
+  .tip-head {
+    margin: 1rem 0 2rem;
+  }
+  .tip-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+  .tip-label {
+    color: var(--accent);
+    font-weight: 650;
+  }
+  .tip-head h1 {
+    margin: 0.6rem 0 0;
+    color: var(--text);
+    font-size: clamp(2rem, 4.6vw, 2.9rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .tip-lede {
+    margin-top: 0.9rem;
+    font-size: clamp(1.05rem, 2vw, 1.2rem);
+    line-height: 1.55;
+  }
+  .tip-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+    margin-top: 1rem;
+    list-style: none;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  /* On this page: a quiet list above the body on narrow screens. */
+  .tip-toc {
+    margin: 0 0 2.25rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 0.86rem;
+  }
+  .tip-toc p {
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 650;
+    margin-bottom: 0.4rem;
+  }
+  .tip-toc ol {
+    list-style: none;
+    display: grid;
+    gap: 0.1rem;
+  }
+  .tip-toc a {
+    display: block;
+    padding: 0.3rem 0;
+    color: var(--text-muted);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+  .tip-toc a:hover {
+    color: var(--accent);
+  }
+  /* Wide screens: the list sits in a rail to the right of the body and stays
+     in view while reading. The article column does not move. */
+  @media (min-width: 1100px) {
+    .tip-article {
+      /* The left track balances the rail, so the column stays centred. */
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--measure)) minmax(11rem, 1fr);
+      column-gap: 3rem;
+    }
+    .tip-article > * {
+      grid-column: 2;
+    }
+    .tip-article > .tip-toc {
+      grid-column: 3;
+      grid-row: 3 / span 6;
+      align-self: start;
+      position: sticky;
+      top: 7rem;
+      margin: 0;
+      padding: 0 0 0 1rem;
+      border: 0;
+      border-left: 1px solid var(--border);
+      border-radius: 0;
+      background: none;
+      font-size: 0.8rem;
+    }
+  }
+
+  /* The body: rendered Markdown, so the rules reach it through :global. */
+  .tip-body {
+    font-size: 1.0625rem;
+    line-height: 1.72;
+    overflow-wrap: break-word;
+  }
+  .tip-body :global(> * + *) {
+    margin-top: 1.1rem;
+  }
+  .tip-body :global(h2) {
+    margin-top: 2.6rem;
+    color: var(--text);
+    font-size: clamp(1.35rem, 2.6vw, 1.6rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    /* Anchor jumps land below the fixed navbar. */
+    scroll-margin-top: 6.5rem;
+  }
+  .tip-body :global(h3) {
+    margin-top: 1.8rem;
+    color: var(--text);
+    font-size: 1.15rem;
+    scroll-margin-top: 6.5rem;
+  }
+  .tip-body :global(strong) {
+    color: var(--text);
+  }
+  .tip-body :global(a) {
+    color: var(--accent);
+    text-underline-offset: 0.18em;
+  }
+  .tip-body :global(ul),
+  .tip-body :global(ol) {
+    padding-left: 1.3rem;
+  }
+  .tip-body :global(li + li) {
+    margin-top: 0.35rem;
+  }
+  .tip-body :global(blockquote) {
+    padding-left: 1rem;
+    border-left: 3px solid var(--accent);
+    color: var(--text);
+  }
+  /* Images take the full column. */
+  .tip-body :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .tip-body :global(p:has(> img:only-child)) {
+    margin-top: 1.6rem;
+    margin-bottom: 1.6rem;
+  }
+  .tip-body :global(code) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.86em;
+  }
+  .tip-body :global(:not(pre) > code) {
+    padding: 0.08rem 0.32rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .tip-body :global(pre) {
+    padding: 1rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  /* A wide table scrolls inside the column instead of widening the page. */
+  .tip-body :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  .tip-body :global(th),
+  .tip-body :global(td) {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .tip-body :global(th) {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .tip-body :global(hr) {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 2.2rem 0;
+  }
+
+  .tip-extra {
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+  .tip-extra h2 {
+    color: var(--text);
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+  }
+  .tip-themes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    /* The cards carry their own 0.75rem padding; pull them flush. */
+    margin: 0 -0.75rem;
+  }
+  .tip-sources {
+    padding-left: 1.3rem;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .tip-sources a {
+    color: var(--accent);
+  }
+  .tip-sources span {
+    margin-left: 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  .tip-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 3.5rem;
+  }
+  .tip-pager a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    text-decoration: none;
+  }
+  .tip-pager a:hover {
+    border-color: var(--accent);
+  }
+  .tip-pager .next {
+    grid-column: 2;
+    text-align: right;
+  }
+  .tip-pager span {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+  .tip-pager strong {
+    color: var(--text);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  @media (max-width: 680px) {
+    .tip-page {
+      padding-top: 5.75rem;
+    }
+    .tip-themes,
+    .tip-pager {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tip-pager .next {
+      grid-column: 1;
+      text-align: left;
+    }
+  }
+</style>

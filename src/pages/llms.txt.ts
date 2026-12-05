@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { loadCatalog, type Catalog } from "../lib/catalog";
-import { cardPath } from "../lib/itemCard";
+import { cardPath, cardSize } from "../lib/itemCard";
+import { tipMarkdown, tipPath } from "../lib/tipMarkdown";
 import { CLI_NAME, CLI_PUBLISHED, DESIGN_SKILL, GITHUB_URL, cli } from "../config/site";
 
 // /llms.txt: the index for agents that can only fetch (llmstxt.org shape).
@@ -86,6 +87,30 @@ ${assetLines || "None published yet."}
 - [Wishlist](${base}/wishlist): designs people asked for; wishes are [GitHub issues](${GITHUB_URL}/issues)
 - [License](${base}/license): MIT, free for commercial and personal use. Photographs in a theme carry their own licences, listed in its PHOTOS.md
 - [Source](${GITHUB_URL})
+${tipsSection(base, catalog, describe)}`;
+}
+
+/**
+ * Design articles, last: they are reading, not items to build from. Each line
+ * links the post's Markdown twin and ends with the twin's size, the same
+ * renderer the twin route uses, so the stated cost is the file's.
+ */
+function tipsSection(base: string, catalog: Catalog, describe: (text: string) => string): string {
+  const { tips, themes } = catalog;
+  if (tips.length === 0) return "";
+  const ctx = { base, themeTitles: new Map(themes.map((t) => [t.slug, t.title])) };
+  const lines = tips
+    .map((tip) => {
+      const size = cardSize(Buffer.byteLength(tipMarkdown(tip, ctx)));
+      return `- [${tip.title}](${base}${tipPath(tip.slug)}): ${describe(tip.description)} (${size})`;
+    })
+    .join("\n");
+  return `
+## Tips (${tips.length})
+
+Short design articles that show a technique on the catalog's own themes, newest first. The size in brackets is what reading the post costs. Each post names the themes it uses, with links to their cards.
+
+${lines}
 `;
 }
 
