@@ -26,6 +26,29 @@ featured: true
 order: 2
 date: "2026-12-03"
 backlogId: "T048"
+inside:
+  unit: sections
+  scheme: dark
+  parts:
+    - name: "Brannick"
+      what: "Full-bleed room photograph with the name, an open-now line read from the hours table, two buttons, address and hours."
+    - name: "The kitchen"
+      what: "The chef's note on the oven and the weekly menu, with a photograph and three facts: seats, menu day, booking window."
+    - name: "Menu"
+      what: "Dinner, Lunch and Drinks tabs (arrow keys work) with prices and dietary marks, keyed in a sticky legend."
+    - name: "Book a table"
+      what: "Pick 1 to 8 guests, a day in the next 14 and a free time; closed days and booked times are struck through. Gives a code."
+    - name: "The room"
+      what: "Six photographs in a grid of portrait and landscape cells."
+    - name: "Private dining"
+      what: "The back room: capacity, set menu price and days, and an email link to ask about a date."
+    - name: "Press"
+      what: "One long review quote and two shorter ones, each with its source."
+    - name: "Visit"
+      what: "Hours table that marks today and sets the open-now line and free times; the address with a copy button; access notes."
+    - name: "The Thursday letter"
+      what: "Footer sign-up that checks the email address, beside the menu, contact and legal links."
+  notIncluded: "A booking or mailing backend: free times are a fixed pattern by date, and the confirmation is made in the browser. The Allergens, Privacy and Gift vouchers links are placeholders."
 ---
 
 For a restaurant, bar or cafe that takes its own bookings and wants the menu, the hours and a table within one scroll.

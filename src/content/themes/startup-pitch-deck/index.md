@@ -26,6 +26,35 @@ featured: false
 order: 14
 backlogId: "T158"
 date: "2026-12-04"
+inside:
+  unit: slides
+  scheme: light
+  parts:
+    - name: "Title"
+      what: "Company, round and one-line pitch beside a substation photograph, with the raise, ARR and fleet size along the foot."
+    - name: "Problem"
+      what: "Three fleet statistics and three numbered reasons mid-tier transformers go unmonitored, beside a photograph."
+    - name: "Solution"
+      what: "Labelled diagram of the clamp-on sensor on a transformer, its three signals and the bridge into the utility's SCADA."
+    - name: "Product"
+      what: "Mockup of the fleet software: an asset table with statuses, a bushing alert with a 30-day trend, three feature notes."
+    - name: "Traction"
+      what: "Four KPI cards over a monthly ARR and node chart; hover or focus a bar for that month's figures."
+    - name: "Market"
+      what: "TAM, SAM and SOM built from unit counts times the subscription price, and three why-now reasons."
+    - name: "Business Model"
+      what: "Hardware and subscription pricing with margins, a typical contract and a unit economics table."
+    - name: "Competition"
+      what: "Comparison table against three alternatives and a two-axis positioning chart."
+    - name: "Go to Market"
+      what: "Three stages from channel entry to district rollout, each with its own figure."
+    - name: "Team"
+      what: "Four founders and leads with photographs, roles and track records, and a line of advisors."
+    - name: "The Ask & Use of Funds"
+      what: "Raise, pre-money and runway, the funds split four ways in a bar and a list, and an 18-month milestone timeline."
+    - name: "Contact"
+      what: "Dark closing slide with the round, three proof points and contacts for the CEO, the data room and the office."
+  notIncluded: "A slide editor and PowerPoint or Keynote export: you edit the HTML, and PDF comes from the browser's print. Charts and bound figures read DECK_DATA; headline numbers are typed text."
 ---
 
 For a founder who needs an investor deck that opens in any browser, presents from a laptop, prints to PDF, and keeps its numbers consistent when one of them changes.

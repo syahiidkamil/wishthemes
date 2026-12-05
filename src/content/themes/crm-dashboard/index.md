@@ -25,6 +25,21 @@ links:
 featured: true
 date: "2026-12-03"
 backlogId: "T132"
+inside:
+  unit: views
+  scheme: both
+  parts:
+    - name: "Deals"
+      what: "Board in five stages under a four-figure summary. Move a card by drag, keyboard or menu, with undo; click it to open."
+    - name: "Contacts"
+      what: "Table with segment tabs, a filter, sortable columns, row selection and a bulk bar. Becomes stacked cards on a phone."
+    - name: "Companies"
+      what: "Accounts ranked by open pipeline. A name opens the company drawer with its deals, people and activity."
+    - name: "Tasks"
+      what: "Tasks by due date, yours or everyone's. Add one with a date; ticking one updates its deal card."
+    - name: "Settings"
+      what: "Win probability per stage, which reweights the forecast as you edit it, and the team of six with their pipeline."
+  notIncluded: "Sign-in, a backend and email or calendar sync. Records are seeded in the page script, and every change, including logged calls and notes, resets on reload."
 ---
 
 For a CRM, sales or account management product where a board, a table and a forecast have to describe the same deals.
