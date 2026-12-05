@@ -2,6 +2,10 @@
 // The search engine (synonyms + BM25 + typo tolerance) lives in a separate
 // chunk that loads on first interaction with the search box.
 const LIMIT = 9; // 3×3 before "Show all"
+// One column on a phone: nine cards were 4,400px of catalog before anything
+// else on the landing. Six there, keeping one asset and one component in the mix.
+const PHONE = matchMedia("(max-width: 620px)");
+const PHONE_LIMIT = 6;
 // /catalog shows this many cards, then a "Show more" button adds the next
 // page. All 244 planned cards at once made a 92,000px page on a phone.
 const PAGE = 24;
@@ -193,11 +197,26 @@ if (grid) {
    * in grid order if it is short; otherwise simply the first LIMIT.
    */
   function landingSlice(visible: HTMLElement[]): HTMLElement[] {
-    if (tab !== "all" || bucket !== "all") return visible.slice(0, LIMIT);
+    const limit = PHONE.matches ? PHONE_LIMIT : LIMIT;
+    if (tab !== "all" || bucket !== "all") return visible.slice(0, limit);
     const picks = visible.filter((el) => el.dataset.home !== undefined);
     const fill = visible.filter((el) => el.dataset.home === undefined);
-    return [...picks, ...fill].slice(0, LIMIT);
+    const ordered = [...picks, ...fill];
+    return PHONE.matches ? phoneMix(ordered) : ordered.slice(0, limit);
   }
+
+  /** The first PHONE_LIMIT cards with at most one asset and one component. */
+  function phoneMix(ordered: HTMLElement[]): HTMLElement[] {
+    const kindOf = (el: HTMLElement) =>
+      el.dataset.type === "asset" || el.dataset.type === "component" ? el.dataset.type : "theme";
+    const quota: Record<string, number> = { theme: PHONE_LIMIT - 2, asset: 1, component: 1 };
+    const chosen = ordered.filter((el) => quota[kindOf(el)]-- > 0);
+    // Top up in order when a kind has fewer items than its share.
+    const rest = ordered.filter((el) => !chosen.includes(el));
+    return [...chosen, ...rest].slice(0, PHONE_LIMIT);
+  }
+  // Rotating a phone or resizing across the breakpoint changes the count.
+  PHONE.addEventListener("change", () => apply());
 
   function setGroupRow() {
     groupRows.forEach((row) => {
