@@ -197,7 +197,7 @@ This file explains the startup pitch deck theme: the business behind the slides,
 
 Masten Grid Systems Inc. (`masten.example`) is an invented Toronto industrial-infrastructure startup building **Masten Node M2**, a non-invasive clamp-on thermal and ultrasonic partial-discharge sensor for 10 to 60 MVA utility substation transformers, paired with **Masten Fleet** diagnostics software. The deck is a **$3.2M Seed Round** presentation dated December 2026.
 
-A founder pitch deck is read twice: once projected or screen-shared live in a 10-minute partner meeting, and once asynchronously as an exported PDF or deep-linked URL (`#5`) skimmed in 90 seconds. That sets three design priorities over slide decoration:
+A founder pitch deck is read twice: once projected or screen-shared live in a 10-minute partner meeting, and once asynchronously as an exported PDF or deep-linked URL (`#slide-5`) skimmed in 90 seconds. That sets three design priorities over slide decoration:
 
 1. **One thesis per slide.** Every headline states the conclusion ("North America's substation fleet averages 38 years old, and replacements take 112 weeks") rather than a generic topic word.
 2. **Arithmetic investors can audit on the spot.** Traction, ARR, market sizing (TAM, SAM, SOM), CAC payback, LTV:CAC, Use of Funds, and the 18-month Series A target all come from one JavaScript object (`DECK_DATA`) and reconcile exactly.
@@ -311,15 +311,17 @@ All financial figures derive from `DECK_DATA` in `index.html`:
 Every layout and control is demonstrated standalone in `components.html`:
 
 - Ten slide layouts: Title, Section Divider, Big Number, Two Column, Chart, Quote, Team Grid, Comparison Table, Timeline, Closing.
-- Interactive stage controls: Prev/Next buttons, tabular counter (`01 / 12`), hairline progress bar, Overview (`O`), Presenter (`S`), Fullscreen (`F`), Print PDF.
+- Interactive stage controls: Prev/Next buttons, tabular counter (`01 / 12`), hairline progress bar, Overview (`O`), Presenter (`S`), Fullscreen (`F`), Keys (`?`), Print PDF.
 - Overview grid (`O`): live scaled miniatures of all 12 slides with current-slide indicator and keyboard/click jump.
 - Presenter view (`S`): current and next live slide miniatures, founder speaker notes with pace cues and `A-`/`A+` text scaling, and a Pause/Reset presentation timer.
 
 ## Accessibility
 
 - Single `<h1>` on Slide 1 (`<h2>` on Slides 2 to 12), `<main>` and `<nav>` landmarks, skip link, and an `aria-live="polite"` slide announcer.
-- Complete keyboard support (`ArrowLeft`/`ArrowRight`, `Space`/`Shift+Space`, `PageUp`/`PageDown`, `Home`/`End`, `O`, `S`, `F`, `Esc`), with `2px` visible focus rings on every interactive control and chart bar.
-- Both overlays (`role="dialog"`, `aria-modal="true"`) move focus in on open and restore focus to the trigger button on close.
+- Complete keyboard support (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`, `Space`/`Shift+Space`, `PageUp`/`PageDown`, `Home`/`End`, a number then `Enter`, `O`, `S`, `F`, `B` or `.`, `?`, `Esc`), with `2px` visible focus rings on every interactive control and chart bar. A typed number shows as a "Go to 12" chip in the bar, expires after 2.5 seconds and is dropped by `Esc` or any other key; `99` on a 12-slide deck announces "No slide 99" and stays put. Keys with `Ctrl`, `Cmd` or `Alt` are never taken from the browser.
+- `B` or `.` covers the screen in black and announces it; `B`, `.`, `Esc` or a click returns, and nothing behind the cover moves meanwhile. `?` opens the key list (`#help-modal`). Both are ignored while the overview or presenter view is open.
+- Deep links: `#slide-5` and the older `#5` open that slide (out of range clamps to the nearest slide, anything else opens slide 1), and moving through the deck rewrites the address to `#slide-n` without adding history entries. No element is given the id `slide-n` on purpose: the browser would scroll the clipped slide frame a few pixels sideways to reach it.
+- All three overlays (`role="dialog"`, `aria-modal="true"`) move focus in on open and restore focus to the trigger button on close.
 - Traction SVG bars are keyboard-focusable (`tabindex="0"`) and announce their exact monthly ARR, MRR, nodes, and utility count in a live tooltip.
 
 ## Do and don't

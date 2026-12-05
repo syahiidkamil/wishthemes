@@ -61,7 +61,7 @@ For a founder who needs an investor deck that opens in any browser, presents fro
 
 ## Files
 
-- `index.html`: the full deck, twelve 1280 x 720 slides scaled to the screen, and the ground truth for this theme. Arrow keys, Space, `O` for the overview, `S` for the presenter view, `F` for full screen and `#5` style deep links all work.
+- `index.html`: the full deck, twelve 1280 x 720 slides scaled to the screen, and the ground truth for this theme. Arrow keys (Up and Down too), Space, a number then Enter to jump to a slide, `O` for the overview, `S` for the presenter view, `F` for full screen, `B` or `.` to black out the screen and `?` for the key list all work, and so do deep links such as `#slide-5` (plain `#5` still opens slide 5).
 - `components.html`: the slide layouts on their own (title, section divider, big number, two column, chart, quote, team grid, comparison table, timeline, closing) and the deck controls.
 - `design.md`: the tokens, the slide grid, the data model behind the figures, and the reasoning.
 - `photo-*.webp` and `PHOTOS.md`: six photographs, two of substations and four team portraits, with the source of each. Five are CC0 and one is CC BY 4.0, which needs the credit given there. They are not covered by the MIT licence.
