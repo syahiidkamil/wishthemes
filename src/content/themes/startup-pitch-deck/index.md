@@ -57,7 +57,7 @@ inside:
   notIncluded: "A slide editor and PowerPoint or Keynote export: you edit the HTML, and PDF comes from the browser's print. Charts and bound figures read DECK_DATA; headline numbers are typed text."
 ---
 
-For a founder who needs an investor deck that opens in any browser, presents from a laptop, prints to PDF, and keeps its numbers consistent when one of them changes.
+For a founder who needs an investor deck that opens in any browser, presents from a laptop and prints to PDF, with its charts drawn from one data object.
 
 ## Files
 
