@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dropdown menu · Plain Stock component</title>
+<meta name="description" content="A menu button with a menu popup: icons, shortcut hints, submenus, checkbox and radio items, a danger action, type-ahead and full keyboard support. It flips and shifts to stay on screen.">
+<style>
+/* component: start (tokens, then the menu and its trigger button) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-menu-wrap {
+  position: relative;
+  display: inline-block;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-menu-wrap *,
+.wt-menu-wrap *::before,
+.wt-menu-wrap *::after { box-sizing: border-box; }
+
+/* The popup. A manual popover sits in the top layer, so no ancestor can clip it; the script
+   sets left and top in viewport coordinates and flips or shifts to stay on screen. */
+.wt-menu {
+  position: fixed;
+  z-index: 60;
+  inset: auto;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: var(--wt-space);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  list-style: none;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent);
+}
+.wt-menu *,
+.wt-menu *::before,
+.wt-menu *::after { box-sizing: border-box; }
+.wt-menu[hidden] { display: none; }
+.wt-menu:focus { outline: none; }
+.wt-menu.is-open { animation: wt-menu-in var(--wt-duration) ease-out; }
+@keyframes wt-menu-in { from { opacity: 0; transform: translateY(-4px); } }
+.wt-menu ul { margin: 0; padding: 0; list-style: none; }
+.wt-menu li { margin: 0; padding: 0; }
+
+.wt-menu__item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 2);
+  margin: 0;
+  font: inherit;
+  color: var(--wt-text);
+  text-align: left;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.wt-menu__item:focus,
+.wt-menu__item.is-active,
+.wt-menu__item[aria-expanded="true"] { background: var(--wt-surface-2); outline: none; }
+.wt-menu__item:focus-visible,
+.wt-menu__item.is-ring { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+.wt-menu__item[aria-disabled="true"] { color: var(--wt-muted); cursor: not-allowed; }
+.wt-menu__item[data-danger] { color: var(--wt-danger); }
+.wt-menu__icon,
+.wt-menu__tick { width: 18px; height: 18px; justify-self: center; color: var(--wt-muted); }
+.wt-menu__item[data-danger] .wt-menu__icon { color: var(--wt-danger); }
+.wt-menu__tick { visibility: hidden; color: var(--wt-text); }
+.wt-menu__item[aria-checked="true"] .wt-menu__tick { visibility: visible; }
+.wt-menu__label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-menu__aside {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space);
+  color: var(--wt-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.wt-menu__aside svg { width: 16px; height: 16px; }
+.wt-menu__sep {
+  height: 1px;
+  margin: var(--wt-space) calc(var(--wt-space) * -1);
+  padding: 0;
+  background: var(--wt-border);
+}
+.wt-menu__group-label {
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 2) calc(var(--wt-space) * 0.5);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--wt-muted);
+}
+
+/* The trigger. Skip this block if your page already styles buttons; the menu needs only the
+   aria-expanded hook. */
+.wt-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-menu-btn:hover,
+.wt-menu-btn[aria-expanded="true"] { background: var(--wt-surface-2); }
+.wt-menu-btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.wt-menu-btn--icon { width: 36px; padding: 0; }
+.wt-menu-btn--avatar {
+  width: 36px;
+  padding: 0;
+  font-size: 13px;
+  background: var(--wt-surface-2);
+  border-color: var(--wt-border);
+  border-radius: 50%;
+}
+.wt-menu-btn svg { width: 18px; height: 18px; flex: none; }
+
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-menu__item { min-height: 44px; }
+  .wt-menu-btn { min-height: 44px; }
+  .wt-menu-btn--icon,
+  .wt-menu-btn--avatar { width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-menu.is-open { animation: none; }
+}
+/* component: end */
+
+/* specimen: start (page chrome and demo content around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 { margin: 0 0 calc(var(--wt-space) * 2); font-size: 22px; line-height: 28px; font-weight: 600; }
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme { display: inline-flex; padding: 2px; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-scheme button { min-height: 28px; padding: 0 calc(var(--wt-space) * 3); font: inherit; color: var(--wt-muted); background: transparent; border: 0; border-radius: var(--wt-radius-sm); cursor: pointer; }
+.sp-scheme button[aria-pressed="true"] { color: var(--wt-text); background: var(--wt-bg); box-shadow: inset 0 0 0 1px var(--wt-border); }
+.sp-scheme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+  min-height: 560px;
+}
+.sp-app { max-width: 640px; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+.sp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2);
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-bar strong { margin-right: auto; font-weight: 600; }
+.sp-doc { padding: calc(var(--wt-space) * 4); }
+.sp-doc h2 { margin: 0 0 var(--wt-space); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-doc p { margin: 0 0 calc(var(--wt-space) * 3); color: var(--wt-muted); }
+.sp-last {
+  display: flex;
+  gap: calc(var(--wt-space) * 2);
+  align-items: baseline;
+  min-height: 20px;
+  margin: calc(var(--wt-space) * 4) 0 0;
+  padding-top: calc(var(--wt-space) * 3);
+  border-top: 1px solid var(--wt-border);
+}
+.sp-last span { color: var(--wt-muted); }
+.sp-keys h2, .sp-states > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th, .sp-keys td { padding: calc(var(--wt-space) * 1.5) 0; text-align: left; vertical-align: top; border-top: 1px solid var(--wt-border); }
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd { display: inline-block; min-width: 20px; padding: 0 calc(var(--wt-space) * 1.5); font-family: var(--wt-font-mono); font-size: 12px; line-height: 18px; text-align: center; background: var(--wt-surface); border: 1px solid var(--wt-border); border-radius: var(--wt-radius-sm); }
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: calc(var(--wt-space) * 8); margin: 0; }
+.sp-state { margin: 0; min-width: 0; }
+.sp-state--wide { grid-column: span 2; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 120px;
+  padding: calc(var(--wt-space) * 5);
+  background: var(--wt-bg);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-stage .wt-menu { position: relative; inset: auto; display: block; max-height: none; overflow: visible; box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent); animation: none; }
+.sp-stage--narrow { width: 300px; max-width: 100%; }
+.sp-stage--sub { position: relative; }
+.sp-stage--sub .wt-menu .wt-menu { margin: 8px 0 0 16px; }
+@media (min-width: 700px) {
+  .sp-stage--sub { padding-right: 280px; }
+  .sp-stage--sub .wt-menu .wt-menu { position: absolute; left: calc(100% - 2px); top: var(--sp-sub-top, 0); min-width: 0; margin: 0; }
+}
+.sp-stage--narrow .wt-menu { min-width: 0; width: 100%; }
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+  .sp-state--wide { grid-column: auto; }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-stage { padding: calc(var(--wt-space) * 3); }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Dropdown menu</h1>
+      <p>A button that opens a menu of actions. Items can carry an icon and a shortcut hint, open submenus, toggle or choose among options, and warn when they are destructive. The popup stays on screen, and the whole thing works from the keyboard.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <div>
+        <h2 id="sp-live-h" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:-1px">Live example</h2>
+        <div class="sp-app">
+          <div class="sp-bar">
+            <strong>Quarterly budget.xlsx</strong>
+            <!-- component: start (markup: a wrapper, a trigger button and the menu popup; one wrapper per menu) -->
+            <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+            <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+              <symbol id="wt-i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6"/></symbol>
+              <symbol id="wt-i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+              <symbol id="wt-i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+              <symbol id="wt-i-dot" viewBox="0 0 24 24"><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" fill="currentColor"/></symbol>
+              <symbol id="wt-i-dots-vertical" viewBox="0 0 24 24"><path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></symbol>
+              <symbol id="wt-i-external-link" viewBox="0 0 24 24"><path d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6"/><path d="M11 13l9 -9"/><path d="M15 4h5v5"/></symbol>
+              <symbol id="wt-i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></symbol>
+              <symbol id="wt-i-copy" viewBox="0 0 24 24"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></symbol>
+              <symbol id="wt-i-folder" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2"/></symbol>
+              <symbol id="wt-i-link" viewBox="0 0 24 24"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></symbol>
+              <symbol id="wt-i-mail" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10"/><path d="M3 7l9 6l9 -6"/></symbol>
+              <symbol id="wt-i-share" viewBox="0 0 24 24"><path d="M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M8.7 10.7l6.6 -3.4"/><path d="M8.7 13.3l6.6 3.4"/></symbol>
+              <symbol id="wt-i-archive" viewBox="0 0 24 24"><path d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10"/><path d="M10 12l4 0"/></symbol>
+              <symbol id="wt-i-trash" viewBox="0 0 24 24"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></symbol>
+              <symbol id="wt-i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+              <symbol id="wt-i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+              <symbol id="wt-i-keyboard" viewBox="0 0 24 24"><path d="M2 6m0 2a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2z"/><path d="M6 10l0 .01"/><path d="M10 10l0 .01"/><path d="M14 10l0 .01"/><path d="M18 10l0 .01"/><path d="M6 14l0 .01"/><path d="M18 14l0 .01"/><path d="M10 14l4 .01"/></symbol>
+              <symbol id="wt-i-logout" viewBox="0 0 24 24"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3"/><path d="M18 15l3 -3"/></symbol>
+            </svg>
+
+            <div class="wt-menu-wrap" data-wt-menu>
+              <button type="button" class="wt-menu-btn" id="m-actions-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="m-actions">Actions <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-chevron-down"/></svg></button>
+              <ul class="wt-menu" id="m-actions" role="menu" aria-labelledby="m-actions-btn" popover="manual" tabindex="-1">
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="open" aria-keyshortcuts="Enter"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder"/></svg><span class="wt-menu__label">Open</span><span class="wt-menu__aside" aria-hidden="true">Enter</span></button></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="open-tab"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-external-link"/></svg><span class="wt-menu__label">Open in a new tab</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="rename" aria-keyshortcuts="F2"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-pencil"/></svg><span class="wt-menu__label">Rename</span><span class="wt-menu__aside" aria-hidden="true">F2</span></button></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="duplicate" aria-keyshortcuts="Control+D"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-copy"/></svg><span class="wt-menu__label">Duplicate</span><span class="wt-menu__aside" aria-hidden="true">Ctrl D</span></button></li>
+                <li role="separator" class="wt-menu__sep"></li>
+                <li role="none">
+                  <button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" id="m-move-item" aria-haspopup="menu" aria-expanded="false" aria-controls="m-move"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-archive"/></svg><span class="wt-menu__label">Move to</span><span class="wt-menu__aside" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><use href="#wt-i-chevron-right"/></svg></span></button>
+                  <ul class="wt-menu" id="m-move" role="menu" aria-labelledby="m-move-item" popover="manual" tabindex="-1">
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="move-projects"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder"/></svg><span class="wt-menu__label">Projects</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="move-archive"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-archive"/></svg><span class="wt-menu__label">Finance archive, 2024 to 2026</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="move-shared"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-share"/></svg><span class="wt-menu__label">Shared with me</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                    <li role="separator" class="wt-menu__sep"></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="move-new"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder"/></svg><span class="wt-menu__label">New folder…</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                  </ul>
+                </li>
+                <li role="none">
+                  <button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" id="m-share-item" aria-haspopup="menu" aria-expanded="false" aria-controls="m-share"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-share"/></svg><span class="wt-menu__label">Share</span><span class="wt-menu__aside" aria-hidden="true"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><use href="#wt-i-chevron-right"/></svg></span></button>
+                  <ul class="wt-menu" id="m-share" role="menu" aria-labelledby="m-share-item" popover="manual" tabindex="-1">
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="copy-link"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-link"/></svg><span class="wt-menu__label">Copy link</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="email-copy"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-mail"/></svg><span class="wt-menu__label">Email a copy</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="publish" aria-disabled="true"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-external-link"/></svg><span class="wt-menu__label">Publish to the web</span><span class="wt-menu__aside" aria-hidden="true">Admins only</span></button></li>
+                  </ul>
+                </li>
+                <li role="separator" class="wt-menu__sep"></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitemcheckbox" aria-checked="true" tabindex="-1" data-value="hidden-columns"><svg class="wt-menu__tick" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-check"/></svg><span class="wt-menu__label">Show hidden columns</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                <li role="separator" class="wt-menu__sep"></li>
+                <li role="none">
+                  <ul role="group" aria-labelledby="m-sort-label">
+                    <li role="presentation" class="wt-menu__group-label" id="m-sort-label">Sort rows by</li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitemradio" aria-checked="true" tabindex="-1" data-value="sort-name"><svg class="wt-menu__tick" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-dot"/></svg><span class="wt-menu__label">Name</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitemradio" aria-checked="false" tabindex="-1" data-value="sort-edited"><svg class="wt-menu__tick" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-dot"/></svg><span class="wt-menu__label">Last edited</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitemradio" aria-checked="false" tabindex="-1" data-value="sort-size"><svg class="wt-menu__tick" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-dot"/></svg><span class="wt-menu__label">Size</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                  </ul>
+                </li>
+                <li role="separator" class="wt-menu__sep"></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="bin" data-danger aria-keyshortcuts="Delete"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-trash"/></svg><span class="wt-menu__label">Move to bin</span><span class="wt-menu__aside" aria-hidden="true">Del</span></button></li>
+              </ul>
+            </div>
+
+            <div class="wt-menu-wrap" data-wt-menu>
+              <button type="button" class="wt-menu-btn wt-menu-btn--icon" id="m-more-btn" aria-label="More options for Quarterly budget.xlsx" aria-haspopup="menu" aria-expanded="false" aria-controls="m-more"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-dots-vertical"/></svg></button>
+              <ul class="wt-menu" id="m-more" role="menu" aria-labelledby="m-more-btn" popover="manual" tabindex="-1">
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="open"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-folder"/></svg><span class="wt-menu__label">Open</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="rename"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-pencil"/></svg><span class="wt-menu__label">Rename</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="duplicate"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-copy"/></svg><span class="wt-menu__label">Duplicate</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+                <li role="separator" class="wt-menu__sep"></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="bin" data-danger><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-trash"/></svg><span class="wt-menu__label">Move to bin</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+              </ul>
+            </div>
+
+            <div class="wt-menu-wrap" data-wt-menu>
+              <button type="button" class="wt-menu-btn wt-menu-btn--avatar" id="m-account-btn" aria-label="Account menu for Imani Okafor" aria-haspopup="menu" aria-expanded="false" aria-controls="m-account">IO</button>
+              <ul class="wt-menu" id="m-account" role="menu" aria-labelledby="m-account-btn" popover="manual" tabindex="-1">
+                <li role="none">
+                  <ul role="group" aria-labelledby="m-account-who">
+                    <li role="presentation" class="wt-menu__group-label" id="m-account-who">Imani Okafor, Admin</li>
+                    <li role="none"><a class="wt-menu__item" role="menuitem" tabindex="-1" href="#profile" data-value="profile"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-user"/></svg><span class="wt-menu__label">Your profile</span><span class="wt-menu__aside" aria-hidden="true"></span></a></li>
+                    <li role="none"><a class="wt-menu__item" role="menuitem" tabindex="-1" href="#settings" data-value="settings"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-settings"/></svg><span class="wt-menu__label">Account settings</span><span class="wt-menu__aside" aria-hidden="true"></span></a></li>
+                    <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="shortcuts" aria-keyshortcuts="Shift+/"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-keyboard"/></svg><span class="wt-menu__label">Keyboard shortcuts</span><span class="wt-menu__aside" aria-hidden="true">?</span></button></li>
+                  </ul>
+                </li>
+                <li role="separator" class="wt-menu__sep"></li>
+                <li role="none"><button type="button" class="wt-menu__item" role="menuitem" tabindex="-1" data-value="sign-out"><svg class="wt-menu__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-logout"/></svg><span class="wt-menu__label">Sign out</span><span class="wt-menu__aside" aria-hidden="true"></span></button></li>
+              </ul>
+            </div>
+            <!-- component: end -->
+          </div>
+          <div class="sp-doc">
+            <h2>Q4 forecast</h2>
+            <p>Last edited Fri 4 Dec 2026 by Piotr Lindqvist. 14 rows, 6 columns.</p>
+            <p class="sp-last" role="status"><span>Last choice</span><strong id="sp-last">none yet</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd> <kbd>↓</kbd></th><td>On the button: open and focus the first item</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd></th><td>On the button: open and focus the last item</td></tr>
+            <tr><th scope="row"><kbd>↓</kbd> <kbd>↑</kbd></th><td>In the menu: next, previous, wrapping</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> <kbd>End</kbd></th><td>First and last item</td></tr>
+            <tr><th scope="row">A letter</th><td>Jump to the next item starting with it; keep typing to narrow</td></tr>
+            <tr><th scope="row"><kbd>→</kbd> <kbd>←</kbd></th><td>Open a submenu; close it and go back</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>Choose the item. Toggles and options stay open</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close this menu and return to where it opened</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Close everything and move on</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <p style="margin: 0 0 24px; max-width: 70ch; color: var(--wt-muted);">Copies of the menus above, shown in place and switched off. The live ones open from the buttons.</p>
+      <div class="sp-grid">
+        <figure class="sp-state">
+          <figcaption><strong>Open</strong> <span>Icons, shortcut hints, separators, a submenu marker, a checkbox item, a radio group and a danger action.</span></figcaption>
+          <div class="sp-stage" data-clone="#m-actions"></div>
+        </figure>
+        <figure class="sp-state sp-state--wide">
+          <figcaption><strong>Keyboard focus and submenu</strong> <span>The highlighted item has a ring. Its submenu opens to the side; a disabled item is muted, says why, and cannot be chosen.</span></figcaption>
+          <div class="sp-stage sp-stage--sub" data-clone="#m-actions" data-mod="submenu"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Account menu</strong> <span>A group named by its heading, a link and buttons, then a separated action.</span></figcaption>
+          <div class="sp-stage" data-clone="#m-account"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Icon-only button menu</strong> <span>The button's name says what the menu is for. Short, with one danger action.</span></figcaption>
+          <div class="sp-stage" data-clone="#m-more" data-mod="danger"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Long labels</strong> <span>Cut with an ellipsis; the full text is in the tooltip and the accessible name.</span></figcaption>
+          <div class="sp-stage" data-clone="#m-move" data-mod="long"></div>
+        </figure>
+        <figure class="sp-state">
+          <figcaption><strong>Narrow</strong> <span>The menu never exceeds the screen width; items are 44px tall under 560px and on touch screens.</span></figcaption>
+          <div class="sp-stage sp-stage--narrow" data-clone="#m-more"></div>
+        </figure>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals, one instance per [data-wt-menu]) */
+(() => {
+  "use strict";
+
+  const ITEM = "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']";
+  const HOVER_OPEN_MS = 140; // a pause before a hovered submenu opens, so crossing items does not flicker
+  const TYPEAHEAD_MS = 600;
+  const EDGE = 8; // px kept clear of the viewport edge
+  const hasPopover = typeof HTMLElement.prototype.showPopover === "function";
+
+  const isVisible = (el) => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0);
+  const labelOf = (item) => item.querySelector(".wt-menu__label")?.textContent.trim() ?? item.textContent.trim();
+
+  function show(menu) {
+    if (hasPopover) { if (!menu.matches(":popover-open")) menu.showPopover(); } else menu.hidden = false;
+    menu.classList.add("is-open");
+  }
+  function hide(menu) {
+    menu.classList.remove("is-open");
+    if (hasPopover) { if (menu.matches(":popover-open")) menu.hidePopover(); } else menu.hidden = true;
+  }
+  const isShown = (menu) => menu.classList.contains("is-open");
+
+  /**
+   * Places `menu` (already shown, so it can be measured) against `anchor`.
+   * "below": under it, aligned to its start, aligned to its end if that does not fit, above if there is
+   * more room there. "side": beside it, on the other side if it does not fit.
+   * When neither side has room the menu is capped at the larger space and scrolls.
+   */
+  function place(menu, anchor, mode) {
+    menu.style.maxHeight = "";
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+    const a = anchor.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const w = menu.offsetWidth;
+    let h = menu.offsetHeight;
+    let x;
+    let y;
+    if (mode === "side") {
+      // beside the menu the item lives in, not beside the item, so the edges meet
+      const edge = anchor.closest("[role='menu']").getBoundingClientRect();
+      x = edge.right - 2;
+      if (x + w > vw - EDGE) x = edge.left - w + 2;
+      y = a.top - EDGE / 2;
+    } else {
+      x = a.left;
+      if (x + w > vw - EDGE) x = a.right - w;
+      y = a.bottom + 4;
+      if (y + h > vh - EDGE) {
+        const above = a.top - 4 - h;
+        const roomBelow = vh - EDGE - y;
+        const roomAbove = a.top - 4 - EDGE;
+        if (above >= EDGE) y = above;
+        else if (roomAbove > roomBelow) { menu.style.maxHeight = roomAbove + "px"; h = menu.offsetHeight; y = a.top - 4 - h; }
+        else menu.style.maxHeight = roomBelow + "px";
+      }
+    }
+    h = menu.offsetHeight;
+    x = Math.min(Math.max(x, EDGE), Math.max(EDGE, vw - EDGE - w));
+    y = Math.min(Math.max(y, EDGE), Math.max(EDGE, vh - EDGE - h));
+    menu.style.left = x + "px";
+    menu.style.top = y + "px";
+  }
+
+  class Menu {
+    constructor(wrap) {
+      this.wrap = wrap;
+      this.trigger = wrap.querySelector("[aria-haspopup='menu']");
+      this.root = document.getElementById(this.trigger.getAttribute("aria-controls"));
+      this.menus = [this.root, ...this.root.querySelectorAll("[role='menu']")];
+      this.buffer = "";
+      this.bufferTimer = 0;
+      this.hoverTimer = 0;
+      if (!hasPopover) this.menus.forEach((m) => { m.removeAttribute("popover"); m.hidden = true; });
+
+      this.trigger.addEventListener("click", (e) => this.onTriggerClick(e));
+      this.trigger.addEventListener("keydown", (e) => this.onTriggerKey(e));
+      this.root.addEventListener("keydown", (e) => this.onKey(e));
+      this.root.addEventListener("click", (e) => this.onClick(e));
+      this.root.addEventListener("pointermove", (e) => this.onPointerMove(e));
+      this.root.addEventListener("focusout", (e) => this.onFocusOut(e));
+      // A press on padding or a separator must not drop focus out of the menu.
+      this.root.addEventListener("mousedown", (e) => { if (!e.target.closest(ITEM)) e.preventDefault(); });
+      this.menus.forEach((m) => {
+        m.querySelectorAll(".wt-menu__label").forEach((l) => l.addEventListener("pointerenter", () => {
+          if (l.scrollWidth > l.clientWidth && !l.title) l.title = l.textContent.trim();
+        }, { once: true }));
+      });
+      this.onOutside = (e) => {
+        if (!this.isOpen()) return;
+        if (this.wrap.contains(e.target) || this.menus.some((m) => m.contains(e.target))) return;
+        this.close(false);
+      };
+      this.onViewport = () => { if (this.isOpen()) this.reposition(); };
+      wrap.wtMenu = this;
+    }
+
+    isOpen() { return isShown(this.root); }
+    itemsOf(menu) { return [...menu.querySelectorAll(ITEM)].filter((i) => i.closest("[role='menu']") === menu && !i.closest("[hidden]")); }
+    subOf(item) { return item.hasAttribute("aria-haspopup") ? item.parentElement.querySelector(":scope > [role='menu']") : null; }
+    parentItemOf(menu) { return menu === this.root ? null : menu.parentElement.querySelector(":scope > [role^='menuitem']"); }
+    menuOf(el) { return el.closest("[role='menu']"); }
+
+    /** Opens the root menu. `focus` is "first", "last" or "menu" (pointer: focus the popup, highlight nothing). */
+    open(focus = "first") {
+      if (this.isOpen()) return;
+      document.querySelectorAll("[data-wt-menu]").forEach((w) => { if (w !== this.wrap && w.wtMenu?.isOpen()) w.wtMenu.close(false); });
+      show(this.root);
+      place(this.root, this.trigger, "below");
+      this.trigger.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", this.onOutside, true);
+      window.addEventListener("resize", this.onViewport);
+      window.addEventListener("scroll", this.onViewport, true);
+      const items = this.itemsOf(this.root);
+      if (focus === "last") items[items.length - 1]?.focus({ preventScroll: true });
+      else if (focus === "first") items[0]?.focus({ preventScroll: true });
+      else this.root.focus({ preventScroll: true });
+      this.wrap.dispatchEvent(new CustomEvent("wt-menu-open", { bubbles: true }));
+    }
+
+    /** Closes the menu and every submenu. Focus goes back to the button unless the person clicked elsewhere. */
+    close(returnFocus = true) {
+      if (!this.isOpen()) return;
+      clearTimeout(this.hoverTimer);
+      this.buffer = "";
+      this.menus.slice().reverse().forEach(hide);
+      this.root.querySelectorAll("[aria-haspopup]").forEach((i) => i.setAttribute("aria-expanded", "false"));
+      this.trigger.setAttribute("aria-expanded", "false");
+      document.removeEventListener("pointerdown", this.onOutside, true);
+      window.removeEventListener("resize", this.onViewport);
+      window.removeEventListener("scroll", this.onViewport, true);
+      if (returnFocus) this.trigger.focus({ preventScroll: true });
+      this.wrap.dispatchEvent(new CustomEvent("wt-menu-close", { bubbles: true }));
+    }
+
+    reposition() {
+      place(this.root, this.trigger, "below");
+      this.menus.forEach((m) => {
+        if (m === this.root || !isShown(m)) return;
+        place(m, this.parentItemOf(m), "side");
+      });
+    }
+
+    openSub(item, focusFirst) {
+      const sub = this.subOf(item);
+      if (!sub) return;
+      const parentMenu = this.menuOf(item);
+      this.closeSubsOf(parentMenu, sub);
+      show(sub);
+      place(sub, item, "side");
+      item.setAttribute("aria-expanded", "true");
+      if (focusFirst) this.itemsOf(sub)[0]?.focus({ preventScroll: true });
+    }
+    closeSub(sub) {
+      this.menus.filter((m) => m !== this.root && sub.contains(m)).concat(sub).reverse().forEach((m) => {
+        hide(m);
+        const p = this.parentItemOf(m);
+        if (p) p.setAttribute("aria-expanded", "false");
+      });
+    }
+    /** Closes the open submenus of `menu`, except `keep`. */
+    closeSubsOf(menu, keep) {
+      this.itemsOf(menu).forEach((i) => {
+        const sub = this.subOf(i);
+        if (sub && sub !== keep && isShown(sub)) this.closeSub(sub);
+      });
+    }
+
+    onTriggerClick(e) {
+      if (this.isOpen()) { this.close(false); return; }
+      // detail is 0 when Enter or Space produced the click; a pointer click does not highlight an item
+      this.open(e.detail === 0 ? "first" : "menu");
+    }
+    onTriggerKey(e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); if (this.isOpen()) this.itemsOf(this.root)[0]?.focus(); else this.open("first"); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (this.isOpen()) { const i = this.itemsOf(this.root); i[i.length - 1]?.focus(); } else this.open("last"); }
+      else if (e.key === "Escape" && this.isOpen()) { e.preventDefault(); this.close(true); }
+    }
+
+    onKey(e) {
+      const menu = this.menuOf(e.target);
+      if (!menu) return;
+      const items = this.itemsOf(menu);
+      const current = e.target.closest(ITEM);
+      const at = current ? items.indexOf(current) : -1;
+      const move = (to) => { e.preventDefault(); items[(to + items.length) % items.length]?.focus({ preventScroll: false }); };
+      if (e.key.length > 1) this.buffer = ""; // any key that is not a letter starts the next search afresh
+      switch (e.key) {
+        case "ArrowDown": move(at + 1); return;
+        case "ArrowUp": move(at < 0 ? items.length - 1 : at - 1); return;
+        case "Home": move(0); return;
+        case "End": move(items.length - 1); return;
+        case "ArrowRight": {
+          if (current && this.subOf(current)) { e.preventDefault(); if (current.getAttribute("aria-disabled") !== "true") this.openSub(current, true); }
+          return;
+        }
+        case "ArrowLeft": {
+          if (menu !== this.root) { e.preventDefault(); const p = this.parentItemOf(menu); this.closeSub(menu); p?.focus(); }
+          return;
+        }
+        case "Escape": {
+          e.preventDefault();
+          e.stopPropagation();
+          if (menu === this.root) this.close(true);
+          else { const p = this.parentItemOf(menu); this.closeSub(menu); p?.focus(); }
+          return;
+        }
+        case "Tab":
+          // Close, and put focus on the button so the browser's own Tab moves on from there.
+          this.close(true);
+          return;
+        case "Enter":
+        case " ":
+          if (current) { e.preventDefault(); current.click(); }
+          return;
+        default:
+          if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); this.typeahead(e.key, items, at); }
+      }
+    }
+
+    typeahead(char, items, at) {
+      clearTimeout(this.bufferTimer);
+      this.buffer += char.toLowerCase();
+      this.bufferTimer = setTimeout(() => { this.buffer = ""; }, TYPEAHEAD_MS);
+      // One letter, or the same letter repeated, cycles through the items that start with it;
+      // several different letters narrow down from the current item.
+      const single = [...this.buffer].every((c) => c === this.buffer[0]);
+      const needle = single ? this.buffer[0] : this.buffer;
+      const start = single ? at + 1 : Math.max(at, 0);
+      for (let n = 0; n < items.length; n++) {
+        const item = items[(start + n + items.length) % items.length];
+        if (labelOf(item).toLowerCase().startsWith(needle)) { item.focus(); return; }
+      }
+    }
+
+    onClick(e) {
+      const item = e.target.closest(ITEM);
+      if (item) this.activate(item);
+    }
+
+    onPointerMove(e) {
+      const item = e.target.closest(ITEM);
+      if (!item || e.pointerType === "touch") return;
+      if (document.activeElement !== item) item.focus({ preventScroll: true });
+      const menu = this.menuOf(item);
+      const sub = this.subOf(item);
+      if (!sub) { clearTimeout(this.hoverTimer); this.closeSubsOf(menu, null); return; }
+      if (item.getAttribute("aria-expanded") === "true" || item.getAttribute("aria-disabled") === "true") return;
+      clearTimeout(this.hoverTimer);
+      this.hoverTimer = setTimeout(() => this.openSub(item, false), HOVER_OPEN_MS);
+    }
+
+    onFocusOut(e) {
+      const to = e.relatedTarget;
+      if (!to || !this.isOpen()) return;
+      if (this.menus.some((m) => m.contains(to)) || to === this.trigger) return;
+      this.close(false);
+    }
+
+    activate(item) {
+      if (item.getAttribute("aria-disabled") === "true") return;
+      if (this.subOf(item)) { this.openSub(item, true); return; }
+      const role = item.getAttribute("role");
+      let checked;
+      if (role === "menuitemcheckbox") {
+        checked = item.getAttribute("aria-checked") !== "true";
+        item.setAttribute("aria-checked", String(checked));
+      } else if (role === "menuitemradio") {
+        const group = item.closest("[role='group']") || this.menuOf(item);
+        group.querySelectorAll("[role='menuitemradio']").forEach((r) => r.setAttribute("aria-checked", String(r === item)));
+        checked = true;
+      }
+      this.wrap.dispatchEvent(new CustomEvent("wt-menu-select", { bubbles: true, detail: { value: item.dataset.value || "", label: labelOf(item), role, checked } }));
+      // Actions close the menu; toggles and options stay open so several can be changed in one visit.
+      if (role === "menuitem") this.close(true);
+    }
+  }
+
+  document.querySelectorAll("[data-wt-menu]").forEach((w) => new Menu(w));
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, the last-choice readout and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const last = $("#sp-last");
+  document.addEventListener("wt-menu-select", (e) => {
+    const d = e.detail;
+    last.textContent = d.label + (d.role === "menuitemcheckbox" ? (d.checked ? " (on)" : " (off)") : d.role === "menuitemradio" ? " (chosen)" : "");
+  });
+
+  // State copies: clone the menu, drop the popover so it lays out in place, switch it off
+  document.querySelectorAll("[data-clone]").forEach((stage) => {
+    const src = $(stage.dataset.clone);
+    const copy = src.cloneNode(true);
+    const all = [copy, ...copy.querySelectorAll("[role='menu']")];
+    all.forEach((m) => { m.removeAttribute("popover"); m.removeAttribute("id"); m.removeAttribute("tabindex"); m.classList.add("is-open"); });
+    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    copy.querySelectorAll("[aria-labelledby], [aria-controls]").forEach((n) => { n.removeAttribute("aria-labelledby"); n.removeAttribute("aria-controls"); });
+    const mod = stage.dataset.mod;
+    const subs = copy.querySelectorAll(":scope > li > [role='menu']");
+    if (mod === "submenu") {
+      const parent = copy.querySelector("#m-share-item") || [...copy.querySelectorAll("[aria-haspopup]")][1];
+      parent.classList.add("is-active", "is-ring");
+      parent.setAttribute("aria-expanded", "true");
+      const keep = parent.parentElement.querySelector("[role='menu']");
+      subs.forEach((m) => { if (m !== keep) m.remove(); });
+    } else {
+      subs.forEach((s) => s.remove());
+    }
+    if (mod === "danger") { const d = copy.querySelector("[data-danger]"); d.classList.add("is-active"); }
+    if (mod === "long") {
+      copy.querySelectorAll(".wt-menu__label").forEach((l, i) => { if (i === 1) l.textContent = "Finance archive, closed years 2019 to 2023, read only"; });
+    }
+    stage.append(copy);
+    stage.setAttribute("inert", "");
+    if (mod === "submenu") {
+      const parent = copy.querySelector(".is-active");
+      stage.style.setProperty("--sp-sub-top", parent.parentElement.offsetTop + "px");
+    }
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

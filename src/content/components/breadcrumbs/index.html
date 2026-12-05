@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breadcrumbs · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #8C9098;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 920px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-page-title { margin: calc(var(--wt-space) * 2) 0 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-bc {
+    container: wt-bc / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-bc *, .wt-bc *::before, .wt-bc *::after { box-sizing: border-box; }
+  .wt-bc [hidden] { display: none !important; }
+  /* The negative margin lines the first label up with the text around the trail. */
+  .wt-bc__list { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 0 calc(var(--wt-space) * -1.5); padding: 0; list-style: none; }
+  .wt-bc__item { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+
+  /* The separator is drawn, not typed: no character for a screen reader to speak. It trails its crumb, so a wrapped line never starts with one. */
+  .wt-bc__item:not(:last-child)::after {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: 0 calc(var(--wt-space) * 1.5) 0 calc(var(--wt-space) * 1);
+    border: solid var(--wt-border-strong);
+    border-width: 1.5px 1.5px 0 0;
+    transform: rotate(45deg);
+  }
+  .wt-bc[data-separator="slash"] .wt-bc__item:not(:last-child)::after {
+    width: 1.5px;
+    height: 16px;
+    margin: 0 calc(var(--wt-space) * 2);
+    border: 0;
+    background: var(--wt-border-strong);
+    transform: rotate(20deg);
+  }
+  .wt-bc:dir(rtl) .wt-bc__item:not(:last-child)::after { transform: rotate(-135deg); }
+  .wt-bc[data-separator="slash"]:dir(rtl) .wt-bc__item:not(:last-child)::after { transform: rotate(-20deg); }
+
+  .wt-bc__link,
+  .wt-bc__current,
+  .wt-bc__more {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 1.5);
+    border-radius: var(--wt-radius-sm);
+  }
+  .wt-bc__link {
+    color: var(--wt-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--wt-border-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: background-color var(--wt-duration), color var(--wt-duration);
+  }
+  .wt-bc__link:hover { background: var(--wt-surface-2); color: var(--wt-text); text-decoration-color: currentColor; }
+  .wt-bc__link:focus-visible,
+  .wt-bc__more:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-bc__current { color: var(--wt-text); font-weight: 600; }
+  /* A long label shortens with an ellipsis; the script puts the full text in a title. */
+  .wt-bc__text { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wt-bc__current .wt-bc__text { max-width: 40ch; }
+  .wt-bc__link svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* The "show hidden levels" button. */
+  .wt-bc__more {
+    min-width: 36px;
+    justify-content: center;
+    border: 1px solid var(--wt-border-strong);
+    background: var(--wt-bg);
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--wt-duration), color var(--wt-duration);
+  }
+  .wt-bc__more:hover { background: var(--wt-surface-2); color: var(--wt-text); }
+  .wt-bc__more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  @container wt-bc (max-width: 479px) {
+    .wt-bc__link, .wt-bc__current, .wt-bc__more { min-height: 44px; }
+    .wt-bc__more { min-width: 44px; }
+    .wt-bc__text { max-width: 18ch; }
+    .wt-bc__current .wt-bc__text { max-width: 28ch; }
+  }
+  @media (forced-colors: active) {
+    .wt-bc__item:not(:last-child)::after { border-color: CanvasText; }
+    .wt-bc[data-separator="slash"] .wt-bc__item:not(:last-child)::after { background: CanvasText; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Breadcrumbs</h1>
+      <p>Shows where a page sits in a site and links back up the trail. A long trail folds its middle into a button; a narrow container folds sooner.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- component: start -->
+    <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+    <nav class="wt-bc" id="trail" aria-label="Breadcrumb" data-wt-breadcrumbs data-max="4">
+      <ol class="wt-bc__list">
+        <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/"><span class="wt-bc__text">Docs</span></a></li>
+        <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/guides/"><span class="wt-bc__text">Guides</span></a></li>
+        <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/guides/deploying/"><span class="wt-bc__text">Deploying</span></a></li>
+        <li class="wt-bc__item"><span class="wt-bc__current" aria-current="page"><span class="wt-bc__text">Staging environments</span></span></li>
+      </ol>
+    </nav>
+    <!-- component: end -->
+    <h2 class="spec-page-title">Staging environments</h2>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example below is the same component with different content. Tab through them: every crumb is a link, and the folded trail has one extra button.</p>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">A long trail, folded</h3>
+        <p>Seven levels would crowd the row, so the middle ones fold into a button after the first crumb. Activating it shows them in place and puts focus on the first one revealed.</p>
+        <nav class="wt-bc" aria-label="Breadcrumb, long trail" data-wt-breadcrumbs data-max="4">
+          <ol class="wt-bc__list">
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/"><span class="wt-bc__text">Docs</span></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/guides/"><span class="wt-bc__text">Guides</span></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/guides/deploying/"><span class="wt-bc__text">Deploying</span></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/guides/deploying/environments/"><span class="wt-bc__text">Environments</span></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/guides/deploying/environments/staging/"><span class="wt-bc__text">Staging</span></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/docs/guides/deploying/environments/staging/secrets/"><span class="wt-bc__text">Secrets</span></a></li>
+            <li class="wt-bc__item"><span class="wt-bc__current" aria-current="page"><span class="wt-bc__text">Rotating a key</span></span></li>
+          </ol>
+        </nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-icon">
+        <h3 id="st-icon">Home icon and slash separators</h3>
+        <p>The first crumb can be an icon; its link carries the name. The separator is a setting, not a character in the markup.</p>
+        <nav class="wt-bc" aria-label="Breadcrumb, home icon" data-wt-breadcrumbs data-separator="slash">
+          <ol class="wt-bc__list">
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></svg></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/projects/"><span class="wt-bc__text">Projects</span></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/projects/quayside/"><span class="wt-bc__text">Quayside rebuild</span></a></li>
+            <li class="wt-bc__item"><span class="wt-bc__current" aria-current="page"><span class="wt-bc__text">Tasks</span></span></li>
+          </ol>
+        </nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-label">
+        <h3 id="st-label">Long labels</h3>
+        <p>A label that runs past its limit is cut with an ellipsis and its full text moves into a tooltip. The words stay in the page for screen readers.</p>
+        <nav class="wt-bc" aria-label="Breadcrumb, long labels" data-wt-breadcrumbs>
+          <ol class="wt-bc__list">
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/library/"><span class="wt-bc__text">Library</span></a></li>
+            <li class="wt-bc__item"><a class="wt-bc__link" href="/library/regional/"><span class="wt-bc__text">Regional planning and coastal management records</span></a></li>
+            <li class="wt-bc__item"><span class="wt-bc__current" aria-current="page"><span class="wt-bc__text">Minutes of the harbour committee, third quarter 2026, including appendices</span></span></li>
+          </ol>
+        </nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-single">
+        <h3 id="st-single">A single level</h3>
+        <p>On a top-level page the trail is only the current page. Keep it, so the position is still stated, or drop the component there.</p>
+        <nav class="wt-bc" aria-label="Breadcrumb, single level" data-wt-breadcrumbs>
+          <ol class="wt-bc__list">
+            <li class="wt-bc__item"><span class="wt-bc__current" aria-current="page"><span class="wt-bc__text">Docs</span></span></li>
+          </ol>
+        </nav>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>When the trail does not fit on one row it folds one more level at a time, never past the first crumb and the last. Below 480px of container width targets grow to 44px and labels shorten sooner.</p>
+        <div class="spec-narrow">
+          <nav class="wt-bc" aria-label="Breadcrumb, narrow" data-wt-breadcrumbs data-max="5">
+            <ol class="wt-bc__list">
+              <li class="wt-bc__item"><a class="wt-bc__link" href="/shop/"><span class="wt-bc__text">Shop</span></a></li>
+              <li class="wt-bc__item"><a class="wt-bc__link" href="/shop/hardware/"><span class="wt-bc__text">Hardware</span></a></li>
+              <li class="wt-bc__item"><a class="wt-bc__link" href="/shop/hardware/fixings/"><span class="wt-bc__text">Fixings</span></a></li>
+              <li class="wt-bc__item"><a class="wt-bc__link" href="/shop/hardware/fixings/screws/"><span class="wt-bc__text">Wood screws</span></a></li>
+              <li class="wt-bc__item"><span class="wt-bc__current" aria-current="page"><span class="wt-bc__text">Countersunk, zinc plated</span></span></li>
+            </ol>
+          </nav>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    let instanceCount = 0;
+
+    const make = (tag, className) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      return node;
+    };
+
+    class Breadcrumbs {
+      constructor(nav) {
+        this.nav = nav;
+        this.uid = `wt-bc-${++instanceCount}`;
+        this.list = nav.querySelector(".wt-bc__list");
+        this.items = [...this.list.children];
+        this.max = Math.max(3, Number(nav.dataset.max) || 4);
+        this.expanded = false;
+        this.width = 0;
+        this.items.forEach((item, i) => { item.id = `${this.uid}-item-${i}`; });
+        this.render();
+        new ResizeObserver(() => this.onResize()).observe(nav);
+      }
+
+      /** Fold only as far as it takes to fit one line: the base limit first, then one crumb more at a time, never below first, button, last. */
+      render() {
+        this.width = this.nav.clientWidth;
+        let slots = this.expanded ? this.items.length : this.max;
+        for (;;) {
+          this.fold(slots);
+          if (this.expanded || slots <= 3 || !this.wraps()) break;
+          slots -= 1;
+        }
+        this.fitLabels();
+      }
+
+      /** Show the first crumb, a button, and the last (slots - 2) crumbs. The button counts as a slot. */
+      fold(slots) {
+        this.list.querySelector(".wt-bc__item--more")?.remove();
+        this.items.forEach((item) => { item.hidden = false; });
+        const hidden = this.items.slice(1, this.items.length - (slots - 2));
+        // Folding a single crumb saves no room, so a trail one over the limit stays whole.
+        if (hidden.length < 2) return;
+        hidden.forEach((item) => { item.hidden = true; });
+        this.items[0].after(this.moreItem(hidden));
+      }
+
+      wraps() {
+        const rows = new Set([...this.list.children].filter((item) => !item.hidden).map((item) => Math.round(item.getBoundingClientRect().top)));
+        return rows.size > 1;
+      }
+
+      moreItem(hidden) {
+        const item = make("li", "wt-bc__item wt-bc__item--more");
+        const button = make("button", "wt-bc__more");
+        button.type = "button";
+        button.setAttribute("aria-expanded", "false");
+        button.setAttribute("aria-controls", hidden.map((h) => h.id).join(" "));
+        button.setAttribute("aria-label", `Show ${hidden.length} more levels`);
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg>';
+        button.addEventListener("click", () => this.expand(hidden[0]));
+        item.append(button);
+        return item;
+      }
+
+      /** Show every level in place. Focus goes to the first level that was hidden, so it is not lost with the button. */
+      expand(firstRevealed) {
+        this.expanded = true;
+        this.render();
+        const link = (firstRevealed || this.items[1]).querySelector("a");
+        if (link) link.focus();
+        this.nav.dispatchEvent(new CustomEvent("wt-breadcrumbs:expand", { bubbles: true }));
+      }
+
+      collapse() {
+        this.expanded = false;
+        this.render();
+      }
+
+      onResize() {
+        if (this.nav.clientWidth !== this.width) this.render();
+        else this.fitLabels();
+      }
+
+      /** A cut-off label keeps its full text in a title; a whole one has none. */
+      fitLabels() {
+        this.list.querySelectorAll(".wt-bc__text").forEach((text) => {
+          if (text.scrollWidth > text.clientWidth + 1) text.title = text.textContent.trim();
+          else text.removeAttribute("title");
+        });
+      }
+    }
+
+    document.querySelectorAll("[data-wt-breadcrumbs]").forEach((nav) => {
+      nav.wtBreadcrumbs = new Breadcrumbs(nav);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    // The links point at paths that do not exist here; keep the specimen on its page.
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest(".wt-bc__link");
+      if (link) event.preventDefault();
+    });
+  })();
+</script>
+</body>
+</html>

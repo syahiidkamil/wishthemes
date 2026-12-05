@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code block with copy · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #8C9098;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 880px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-code {
+    container: wt-code / inline-size;
+    position: relative;
+    margin: 0;
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius);
+    background: var(--wt-surface);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-code *, .wt-code *::before, .wt-code *::after { box-sizing: border-box; }
+  .wt-code :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-code [hidden] { display: none !important; }
+  .wt-code__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Bar: language tabs or a title on the left, Wrap and Copy on the right. */
+  .wt-code__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 calc(var(--wt-space) * 3);
+    min-height: 44px;
+    padding: 0 calc(var(--wt-space) * 2) 0 calc(var(--wt-space) * 2);
+    border-bottom: 1px solid var(--wt-border);
+  }
+  .wt-code__title { margin: 0; padding: 0 calc(var(--wt-space) * 2); font-family: var(--wt-font-mono); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+  .wt-code__tabs { display: flex; flex-wrap: wrap; min-width: 0; }
+  .wt-code__tab {
+    min-height: 44px;
+    padding: 2px calc(var(--wt-space) * 3) 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--wt-duration), background-color var(--wt-duration);
+  }
+  .wt-code__tab:hover { background: var(--wt-surface-2); color: var(--wt-text); }
+  .wt-code__tab[aria-selected="true"] { border-bottom-color: var(--wt-accent); color: var(--wt-text); font-weight: 600; }
+  .wt-code__tab:focus-visible { outline-offset: -2px; }
+  .wt-code__actions { display: flex; align-items: center; gap: var(--wt-space); margin-left: auto; }
+  .wt-code__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid transparent;
+    border-radius: var(--wt-radius);
+    background: transparent;
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration), border-color var(--wt-duration);
+  }
+  .wt-code__btn:hover:not(:disabled) { background: var(--wt-surface-2); }
+  .wt-code__btn[aria-pressed="true"] { border-color: var(--wt-muted); background: var(--wt-bg); }
+  .wt-code__btn:disabled { color: var(--wt-muted); cursor: not-allowed; }
+  .wt-code__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-code__copy[data-state="copied"] { border-color: var(--wt-muted); background: var(--wt-bg); }
+  .wt-code__copy[data-state="copied"] svg { stroke: var(--wt-success); }
+  .wt-code__copy[data-state="manual"] { border-color: var(--wt-warning); background: var(--wt-bg); color: var(--wt-warning); }
+  .wt-code__copy [data-copy-icon-done] { display: none; }
+  .wt-code__copy[data-state="copied"] [data-copy-icon] { display: none; }
+  .wt-code__copy[data-state="copied"] [data-copy-icon-done] { display: inline; }
+  .wt-code__copy-label { min-width: 5ch; text-align: left; }
+
+  /* Code: lines are inline-blocks separated by real newlines, so selecting and
+     copying by hand keeps the line breaks. Numbers and prompts are generated
+     content, so they are never selected or copied. */
+  .wt-code__panel { min-width: 0; }
+  .wt-code__pre {
+    margin: 0;
+    padding: calc(var(--wt-space) * 3) 0;
+    max-height: 26rem;
+    overflow: auto;
+    background: var(--wt-surface);
+    color: var(--wt-text);
+    font: 13px/20px var(--wt-font-mono);
+    tab-size: 2;
+    white-space: pre;
+    counter-reset: wt-line;
+  }
+  .wt-code__pre:focus-visible { outline-offset: -2px; }
+  .wt-code__pre code { display: block; width: max-content; min-width: 100%; font: inherit; }
+  .wt-code.is-wrap .wt-code__pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wt-code.is-wrap .wt-code__pre code { width: auto; }
+  .wt-code__line {
+    --gutter: 0px;
+    position: relative;
+    display: inline-block;
+    min-width: 100%;
+    min-height: 20px;
+    padding: 0 calc(var(--wt-space) * 4) 0 calc(var(--wt-space) * 4 + var(--gutter));
+    vertical-align: top;
+    counter-increment: wt-line;
+  }
+  .wt-code.is-wrap .wt-code__line { max-width: 100%; }
+  .wt-code[data-line-numbers] .wt-code__line { --gutter: calc(3ch + var(--wt-space) * 4); }
+  .wt-code[data-line-numbers] .wt-code__line::before {
+    content: counter(wt-line);
+    position: absolute;
+    left: calc(var(--wt-space) * 4);
+    width: 3ch;
+    color: var(--wt-muted);
+    text-align: right;
+    user-select: none;
+    -webkit-user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .wt-code__line[data-hl] { background: var(--wt-bg); box-shadow: inset 3px 0 0 var(--wt-accent); }
+
+  /* Shell session: a prompt in the gutter on command lines, output in muted text. */
+  .wt-code__line[data-kind] { --gutter: 2ch; }
+  .wt-code__line[data-kind="cmd"]::before {
+    content: "$";
+    position: absolute;
+    left: calc(var(--wt-space) * 4);
+    color: var(--wt-muted);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .wt-code__line[data-kind="out"] { color: var(--wt-muted); }
+
+  /* Syntax: five token colours and weight and style. No other hues. */
+  .t-key { color: var(--wt-accent); font-weight: 600; }
+  .t-str { color: var(--wt-success); }
+  .t-num, .t-var { color: var(--wt-warning); }
+  .t-com, .t-dim { color: var(--wt-muted); }
+  .t-com { font-style: italic; }
+  .t-flag { color: var(--wt-accent); }
+  .t-cmd { font-weight: 600; }
+
+  .wt-code__empty { margin: 0; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 4); text-align: center; color: var(--wt-muted); }
+  .wt-code__empty strong { display: block; color: var(--wt-text); font-weight: 600; }
+
+  /* Narrow container: the bar wraps and targets reach 44px. */
+  @container wt-code (max-width: 479px) {
+    .wt-code__bar { padding-right: calc(var(--wt-space) * 2); }
+    .wt-code__tabs { flex: 1 1 100%; }
+    .wt-code__tab { flex: 1 1 0; padding-left: calc(var(--wt-space) * 2); padding-right: calc(var(--wt-space) * 2); }
+    .wt-code__title { flex: 1 1 100%; padding-top: calc(var(--wt-space) * 3); padding-bottom: var(--wt-space); }
+    .wt-code__actions { flex: 1 1 100%; justify-content: flex-end; border-top: 1px solid var(--wt-border); padding: var(--wt-space) 0; }
+    .wt-code__tabs ~ .wt-code__actions { border-top: 1px solid var(--wt-border); }
+    .wt-code__btn { min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .wt-code__line[data-hl] { border-left: 3px solid Highlight; }
+    .wt-code__tab[aria-selected="true"] { border-bottom-color: Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Code block with copy</h1>
+      <p>Syntax-coloured code with language tabs, a copy button that works where the clipboard does not, line numbers, highlighted lines and a wrap switch.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+    <!-- component: start -->
+    <figure class="wt-code" id="create-webhook" data-wt-code data-line-numbers aria-label="Create a webhook">
+      <div class="wt-code__bar">
+        <div class="wt-code__tabs" role="tablist" aria-label="Language">
+          <button type="button" role="tab" class="wt-code__tab">curl</button>
+          <button type="button" role="tab" class="wt-code__tab">JavaScript</button>
+          <button type="button" role="tab" class="wt-code__tab">Python</button>
+        </div>
+        <div class="wt-code__actions">
+          <button type="button" class="wt-code__btn" data-action="wrap" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 18h5"/><path d="M4 12h13a3 3 0 0 1 0 6h-4l2 -2m0 4l-2 -2"/></svg>
+            <span>Wrap</span>
+          </button>
+          <button type="button" class="wt-code__btn wt-code__copy" data-action="copy" data-state="idle">
+            <svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon-done><path d="M5 12l5 5l10 -10"/></svg>
+            <span class="wt-code__copy-label"><span data-copy-label>Copy</span><span class="wt-code__sr" data-copy-hint> code</span></span>
+          </button>
+        </div>
+      </div>
+      <div class="wt-code__panel" role="tabpanel"><pre class="wt-code__pre"><code data-lang="bash" data-highlight="2-3">
+curl https://api.larkspur.example/v1/webhooks \
+  -H "Authorization: Bearer $LARKSPUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://shop.example/hooks/larkspur",
+    "events": ["invoice.paid", "invoice.overdue"],
+    "retries": 5
+  }'
+</code></pre></div>
+      <div class="wt-code__panel" role="tabpanel"><pre class="wt-code__pre"><code data-lang="javascript" data-highlight="4,10">
+const response = await fetch("https://api.larkspur.example/v1/webhooks", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.LARKSPUR_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    url: "https://shop.example/hooks/larkspur",
+    events: ["invoice.paid", "invoice.overdue"],
+    retries: 5,
+  }),
+});
+
+if (!response.ok) {
+  throw new Error(`Webhook was not created: ${response.status}`);
+}
+const { id } = await response.json();
+console.log("Created", id);
+</code></pre></div>
+      <div class="wt-code__panel" role="tabpanel"><pre class="wt-code__pre"><code data-lang="python" data-highlight="7">
+import os
+import requests
+
+response = requests.post(
+    "https://api.larkspur.example/v1/webhooks",
+    headers={"Authorization": f"Bearer {os.environ['LARKSPUR_KEY']}"},
+    json={
+        "url": "https://shop.example/hooks/larkspur",
+        "events": ["invoice.paid", "invoice.overdue"],
+        "retries": 5,
+    },
+    timeout=10,
+)
+response.raise_for_status()
+print("Created", response.json()["id"])
+</code></pre></div>
+      <div class="wt-code__sr" role="status" aria-live="polite" data-live></div>
+    </figure>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example is the same component with different content. Try Copy on each, switch tabs with the arrow keys, and turn Wrap on.</p>
+
+      <section class="spec-state" aria-labelledby="st-single">
+        <h3 id="st-single">One language, no tabs</h3>
+        <p>A block with a single panel shows its file name instead of tabs. No line numbers here, and the JSON is coloured by its own rules.</p>
+        <figure class="wt-code" data-wt-code aria-label="webhook.config.json">
+          <div class="wt-code__bar">
+            <p class="wt-code__title">webhook.config.json</p>
+            <div class="wt-code__actions">
+              <button type="button" class="wt-code__btn" data-action="wrap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 18h5"/><path d="M4 12h13a3 3 0 0 1 0 6h-4l2 -2m0 4l-2 -2"/></svg><span>Wrap</span></button>
+              <button type="button" class="wt-code__btn wt-code__copy" data-action="copy" data-state="idle"><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon-done><path d="M5 12l5 5l10 -10"/></svg><span class="wt-code__copy-label"><span data-copy-label>Copy</span><span class="wt-code__sr" data-copy-hint> code</span></span></button>
+            </div>
+          </div>
+          <div class="wt-code__panel"><pre class="wt-code__pre"><code data-lang="json">
+{
+  "url": "https://shop.example/hooks/larkspur",
+  "events": ["invoice.paid", "invoice.overdue"],
+  "retries": 5,
+  "timeoutSeconds": 10.5,
+  "active": true,
+  "secret": null
+}
+</code></pre></div>
+          <div class="wt-code__sr" role="status" aria-live="polite" data-live></div>
+        </figure>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-shell">
+        <h3 id="st-shell">Shell session: prompts and output</h3>
+        <p>Lines that start with a dollar sign are commands. The prompt sits in the gutter and the output is muted. Copy takes the commands only, joined by newlines, with the backslash continuations kept.</p>
+        <figure class="wt-code" data-wt-code aria-label="Terminal session">
+          <div class="wt-code__bar">
+            <p class="wt-code__title">Terminal</p>
+            <div class="wt-code__actions">
+              <button type="button" class="wt-code__btn" data-action="wrap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 18h5"/><path d="M4 12h13a3 3 0 0 1 0 6h-4l2 -2m0 4l-2 -2"/></svg><span>Wrap</span></button>
+              <button type="button" class="wt-code__btn wt-code__copy" data-action="copy" data-state="idle"><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon-done><path d="M5 12l5 5l10 -10"/></svg><span class="wt-code__copy-label"><span data-copy-label>Copy</span><span class="wt-code__sr" data-copy-hint> code</span></span></button>
+            </div>
+          </div>
+          <div class="wt-code__panel"><pre class="wt-code__pre"><code data-lang="shell-session">
+$ npm install @larkspur/client
+added 14 packages in 2s
+$ npx larkspur webhooks create \
+    --url https://shop.example/hooks/larkspur \
+    --events invoice.paid,invoice.overdue
+Created webhook wh_4f2a91 (retries: 5)
+$ npx larkspur webhooks list
+ID          URL                                  EVENTS
+wh_4f2a91   https://shop.example/hooks/larkspur  2
+</code></pre></div>
+          <div class="wt-code__sr" role="status" aria-live="polite" data-live></div>
+        </figure>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long lines: scroll, or wrap</h3>
+        <p>Unwrapped, long lines scroll sideways inside the block, and the block becomes a keyboard-focusable region only while it scrolls. Wrap folds them with a hanging indent next to the line numbers. Lines 2 and 3 are highlighted.</p>
+        <figure class="wt-code" data-wt-code data-line-numbers aria-label="Webhook delivery log">
+          <div class="wt-code__bar">
+            <p class="wt-code__title">deliveries.log</p>
+            <div class="wt-code__actions">
+              <button type="button" class="wt-code__btn" data-action="wrap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 18h5"/><path d="M4 12h13a3 3 0 0 1 0 6h-4l2 -2m0 4l-2 -2"/></svg><span>Wrap</span></button>
+              <button type="button" class="wt-code__btn wt-code__copy" data-action="copy" data-state="idle"><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon-done><path d="M5 12l5 5l10 -10"/></svg><span class="wt-code__copy-label"><span data-copy-label>Copy</span><span class="wt-code__sr" data-copy-hint> code</span></span></button>
+            </div>
+          </div>
+          <div class="wt-code__panel"><pre class="wt-code__pre"><code data-lang="plain" data-highlight="2-3">
+2026-12-05T09:14:02Z delivered wh_4f2a91 invoice.paid 200 41ms
+2026-12-05T09:14:09Z failed    wh_4f2a91 invoice.overdue 503 https://shop.example/hooks/larkspur?source=billing&region=eu-west&retry=1&signature=7c1e0b52d94a (upstream timed out after 10000ms)
+2026-12-05T09:14:39Z delivered wh_4f2a91 invoice.overdue 200 58ms (retry 1 of 5, signature 7c1e0b52d94a)
+</code></pre></div>
+          <div class="wt-code__sr" role="status" aria-live="polite" data-live></div>
+        </figure>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">A language with nothing yet</h3>
+        <p>The Go tab has no snippet. Its panel says so, and Copy and Wrap are disabled while it is open. Switch back to JavaScript to see them return.</p>
+        <figure class="wt-code" data-wt-code aria-label="List webhooks">
+          <div class="wt-code__bar">
+            <div class="wt-code__tabs" role="tablist" aria-label="Language">
+              <button type="button" role="tab" class="wt-code__tab">JavaScript</button>
+              <button type="button" role="tab" class="wt-code__tab" aria-selected="true">Go</button>
+            </div>
+            <div class="wt-code__actions">
+              <button type="button" class="wt-code__btn" data-action="wrap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 18h5"/><path d="M4 12h13a3 3 0 0 1 0 6h-4l2 -2m0 4l-2 -2"/></svg><span>Wrap</span></button>
+              <button type="button" class="wt-code__btn wt-code__copy" data-action="copy" data-state="idle"><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon-done><path d="M5 12l5 5l10 -10"/></svg><span class="wt-code__copy-label"><span data-copy-label>Copy</span><span class="wt-code__sr" data-copy-hint> code</span></span></button>
+            </div>
+          </div>
+          <div class="wt-code__panel" role="tabpanel"><pre class="wt-code__pre"><code data-lang="javascript">
+const { data } = await larkspur.webhooks.list({ limit: 20 });
+for (const hook of data) {
+  console.log(hook.id, hook.url);
+}
+</code></pre></div>
+          <div class="wt-code__panel" role="tabpanel"><p class="wt-code__empty"><strong>No Go example yet</strong>The Go client is in private beta. The JavaScript tab shows the same call.</p></div>
+          <div class="wt-code__sr" role="status" aria-live="polite" data-live></div>
+        </figure>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-blocked">
+        <h3 id="st-blocked">Clipboard blocked</h3>
+        <p>This example refuses every copy strategy, as a sandboxed frame or an unsecured page would. Copy selects the code and asks for the keyboard shortcut instead of failing silently.</p>
+        <figure class="wt-code" data-wt-code data-block-clipboard aria-label=".env file">
+          <div class="wt-code__bar">
+            <p class="wt-code__title">.env</p>
+            <div class="wt-code__actions">
+              <button type="button" class="wt-code__btn wt-code__copy" data-action="copy" data-state="idle"><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" data-copy-icon-done><path d="M5 12l5 5l10 -10"/></svg><span class="wt-code__copy-label"><span data-copy-label>Copy</span><span class="wt-code__sr" data-copy-hint> code</span></span></button>
+            </div>
+          </div>
+          <div class="wt-code__panel"><pre class="wt-code__pre"><code data-lang="plain">
+LARKSPUR_KEY=lk_test_51Hc7VQ
+LARKSPUR_REGION=eu-west
+WEBHOOK_SECRET=
+</code></pre></div>
+          <div class="wt-code__sr" role="status" aria-live="polite" data-live></div>
+        </figure>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>The layout follows the width of its container. The tabs take a full row, the buttons their own row, and every target reaches 44px.</p>
+        <div class="spec-narrow" data-clone-of="create-webhook"></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Specimen only: clone the live block into the narrow slot before the component initialises.
+  (() => {
+    const slot = document.querySelector("[data-clone-of]");
+    const copy = document.getElementById(slot.dataset.cloneOf).cloneNode(true);
+    copy.removeAttribute("id");
+    copy.setAttribute("aria-label", "Create a webhook (narrow)");
+    slot.append(copy);
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const COPIED_MS = 2000;
+    const MANUAL_MS = 6000;
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+
+    /* ----- a small tokenizer: five languages, regular expressions only ----- */
+
+    const DQ = /"(?:\\.|[^"\\\n])*"/y;
+    const SQ = /'(?:\\.|[^'\\\n])*'/y;
+    const NUM = /\b\d[\d_]*(?:\.\d+)?\b/y;
+    const rule = (type, re, extra) => ({ type, re, ...extra });
+    const RULES = {
+      bash: [
+        rule("com", /#[^\n]*/y),
+        rule("str", DQ), rule("str", SQ),
+        rule("var", /\$\{?[A-Za-z_][A-Za-z0-9_]*\}?/y),
+        rule("dim", /\\(?=\n)/y),
+        rule("flag", /--?[A-Za-z][\w-]*/y, { afterSpace: true }),
+        rule("cmd", /[A-Za-z_./][\w./-]*/y, { onlyCommand: true }),
+      ],
+      javascript: [
+        rule("com", /\/\/[^\n]*|\/\*[\s\S]*?\*\//y),
+        rule("str", DQ), rule("str", SQ), rule("str", /`(?:\\.|[^`\\])*`/y),
+        rule("num", NUM),
+        rule("num", /\b(?:true|false|null|undefined)\b/y),
+        rule("key", /\b(?:const|let|var|function|return|if|else|for|while|await|async|new|import|from|export|throw|try|catch|class|of|in|typeof|default)\b/y),
+      ],
+      json: [
+        rule("key", /"(?:\\.|[^"\\\n])*"(?=\s*:)/y),
+        rule("str", DQ),
+        rule("num", /-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/y),
+        rule("num", /\b(?:true|false|null)\b/y),
+      ],
+      python: [
+        rule("com", /#[^\n]*/y),
+        rule("str", /[rbfRBF]{0,2}"""[\s\S]*?"""|[rbfRBF]{0,2}'''[\s\S]*?'''/y),
+        rule("str", /[rbfRBF]{0,2}"(?:\\.|[^"\\\n])*"/y),
+        rule("str", /[rbfRBF]{0,2}'(?:\\.|[^'\\\n])*'/y),
+        rule("num", NUM),
+        rule("num", /\b(?:True|False|None)\b/y),
+        rule("key", /@\w+|\b(?:import|from|as|def|return|if|elif|else|for|while|in|not|and|or|with|try|except|finally|raise|class|lambda|pass|yield|async|await)\b/y),
+      ],
+    };
+
+    /** Splits source into [type, text] pairs; unknown languages come back as one plain token. */
+    function tokenize(source, lang, startsWithCommand = lang === "bash") {
+      const rules = RULES[lang];
+      if (!rules) return [["plain", source]];
+      const out = [];
+      let plain = "";
+      let atCommand = startsWithCommand;
+      let i = 0;
+      while (i < source.length) {
+        let hit = null;
+        for (const r of rules) {
+          if (r.onlyCommand && !atCommand) continue;
+          if (r.afterSpace && i > 0 && !/\s/.test(source[i - 1])) continue;
+          r.re.lastIndex = i;
+          const m = r.re.exec(source);
+          if (m && m[0]) { hit = [r.type, m[0]]; break; }
+        }
+        if (hit) {
+          if (plain) out.push(["plain", plain]);
+          plain = "";
+          out.push(hit);
+          if (hit[0] === "cmd") atCommand = false;
+          i += hit[1].length;
+          continue;
+        }
+        const ch = source[i];
+        if (lang === "bash") {
+          if (ch === "\n") atCommand = source[i - 1] !== "\\";
+          else if ("|;&".includes(ch)) atCommand = true;
+        }
+        plain += ch;
+        i += 1;
+      }
+      if (plain) out.push(["plain", plain]);
+      return out;
+    }
+
+    /** Cuts a token list into one list per line, so multi-line strings and comments stay coloured. */
+    function splitLines(tokens) {
+      const lines = [[]];
+      tokens.forEach(([type, text]) => {
+        text.split("\n").forEach((part, index) => {
+          if (index > 0) lines.push([]);
+          if (part) lines[lines.length - 1].push([type, part]);
+        });
+      });
+      return lines;
+    }
+
+    /** Removes leading blank lines, trailing whitespace and the indentation the markup added. */
+    function clean(raw) {
+      const lines = raw.replace(/\r\n?/g, "\n").replace(/^\s*\n/, "").replace(/\s+$/, "").split("\n");
+      const indents = lines.filter((l) => l.trim()).map((l) => l.match(/^[ \t]*/)[0].length);
+      const strip = indents.length ? Math.min(...indents) : 0;
+      return lines.map((l) => l.slice(strip)).join("\n");
+    }
+
+    /** "2,4-5" becomes a Set of line numbers; bad parts are ignored. */
+    function parseRanges(spec) {
+      const set = new Set();
+      String(spec || "").split(",").forEach((part) => {
+        const m = part.trim().match(/^(\d+)(?:-(\d+))?$/);
+        if (!m) return;
+        for (let n = Number(m[1]); n <= Number(m[2] || m[1]); n += 1) set.add(n);
+      });
+      return set;
+    }
+
+    function describeRanges(set) {
+      const nums = [...set].sort((a, b) => a - b);
+      const parts = [];
+      for (let i = 0; i < nums.length; i += 1) {
+        let j = i;
+        while (nums[j + 1] === nums[j] + 1) j += 1;
+        parts.push(j > i ? `${nums[i]} to ${nums[j]}` : String(nums[i]));
+        i = j;
+      }
+      return parts.join(", ");
+    }
+
+    const shortcutKey = () => (/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || "") ? "Cmd+C" : "Ctrl+C");
+
+    class CodeBlock {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-code-${++instanceCount}`;
+        const q = (selector) => root.querySelector(selector);
+        this.tabs = [...root.querySelectorAll("[role='tab']")];
+        this.panels = [...root.querySelectorAll(".wt-code__panel")];
+        this.copyBtn = q("[data-action='copy']");
+        this.wrapBtn = q("[data-action='wrap']");
+        this.copyLabel = q("[data-copy-label]");
+        this.copyHint = q("[data-copy-hint]");
+        this.live = q("[data-live]");
+        this.sources = new Map();
+        this.active = 0;
+        this.copyTimer = 0;
+        // A host can replace the copy strategy: an async function that takes the text.
+        this.writeText = root.hasAttribute("data-block-clipboard") ? () => Promise.reject(new Error("clipboard blocked")) : null;
+
+        this.panels.forEach((panel, index) => this.buildPanel(panel, index));
+        if (this.tabs.length) {
+          const start = this.tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+          this.bindTabs();
+          this.select(start < 0 ? 0 : start, false);
+        }
+        if (this.wrapBtn) this.wrapBtn.addEventListener("click", () => this.setWrap(this.wrapBtn.getAttribute("aria-pressed") !== "true"));
+        if (this.copyBtn) this.copyBtn.addEventListener("click", () => this.copy());
+
+        this.observer = new ResizeObserver(() => this.updateScrollable());
+        this.panels.forEach((panel) => { const pre = panel.querySelector("pre"); if (pre) this.observer.observe(pre); });
+        this.updateControls();
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtCode = {
+          select: (index) => this.select(index, false),
+          copy: () => this.copy(),
+          setWrap: (on) => this.setWrap(on),
+        };
+        Object.defineProperty(root.wtCode, "writeText", {
+          get: () => this.writeText,
+          set: (fn) => { this.writeText = typeof fn === "function" ? fn : null; },
+        });
+      }
+
+      /** Turns the plain text inside a panel's <code> into highlighted line elements. */
+      buildPanel(panel, index) {
+        const code = panel.querySelector("code");
+        const label = this.tabs[index] ? this.tabs[index].textContent.trim() : (this.root.getAttribute("aria-label") || "code");
+        panel.dataset.label = label;
+        if (!code) return;
+        const source = clean(code.textContent);
+        const lang = code.dataset.lang || "plain";
+        const highlight = parseRanges(code.dataset.highlight);
+        const rows = lang === "shell-session" ? this.sessionRows(source) : splitLines(tokenize(source, lang)).map((tokens) => ({ tokens, kind: "" }));
+        const fragment = document.createDocumentFragment();
+        rows.forEach((row, n) => {
+          const line = make("span", "wt-code__line");
+          if (row.kind) line.dataset.kind = row.kind;
+          if (highlight.has(n + 1)) line.dataset.hl = "";
+          row.tokens.forEach(([type, text]) => line.append(type === "plain" ? text : make("span", `t-${type}`, text)));
+          fragment.append(line);
+          if (n < rows.length - 1) fragment.append("\n");
+        });
+        code.replaceChildren(fragment);
+
+        const pre = code.parentElement;
+        if (highlight.size) {
+          const note = make("p", "wt-code__sr", `Lines ${describeRanges(highlight)} are highlighted.`);
+          note.id = `${this.uid}-hl-${index}`;
+          panel.append(note);
+          pre.setAttribute("aria-describedby", note.id);
+        }
+        const copyText = lang === "shell-session" ? rows.filter((r) => r.kind === "cmd" || r.kind === "cont").map((r) => r.text).join("\n") : source;
+        this.sources.set(panel, { copyText, label });
+      }
+
+      /** "$ cmd" opens a command; lines after a trailing backslash continue it; the rest is output. */
+      sessionRows(source) {
+        const rows = [];
+        let continuing = false;
+        source.split("\n").forEach((text) => {
+          const isCmd = /^\$ /.test(text);
+          let kind = "out";
+          if (isCmd) kind = "cmd";
+          else if (continuing) kind = "cont";
+          const body = isCmd ? text.slice(2) : text;
+          continuing = kind !== "out" && /\\$/.test(body);
+          // A continuation line is not a new command, so its first word is not read as a command name.
+          const tokens = kind === "out" ? (body ? [["plain", body]] : []) : tokenize(body, "bash", kind === "cmd");
+          rows.push({ kind, text: body, tokens });
+        });
+        return rows;
+      }
+
+      /* ----- tabs: APG tabs pattern, automatic activation ----- */
+
+      bindTabs() {
+        this.tabs.forEach((tab, index) => {
+          tab.id = `${this.uid}-tab-${index}`;
+          const panel = this.panels[index];
+          panel.id = `${this.uid}-panel-${index}`;
+          tab.setAttribute("aria-controls", panel.id);
+          panel.setAttribute("aria-labelledby", tab.id);
+          tab.addEventListener("click", () => this.select(index, false));
+          tab.addEventListener("keydown", (event) => this.onTabKey(event, index));
+        });
+      }
+
+      onTabKey(event, index) {
+        const last = this.tabs.length - 1;
+        const next = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
+        if (next == null) return;
+        event.preventDefault();
+        this.select(next, true);
+      }
+
+      select(index, moveFocus) {
+        this.active = index;
+        this.tabs.forEach((tab, i) => {
+          tab.setAttribute("aria-selected", String(i === index));
+          tab.tabIndex = i === index ? 0 : -1;
+        });
+        this.panels.forEach((panel, i) => { panel.hidden = i !== index; });
+        if (moveFocus) this.tabs[index].focus();
+        this.resetCopy();
+        this.updateControls();
+        this.updateScrollable();
+      }
+
+      activePanel() { return this.tabs.length ? this.panels[this.active] : this.panels[0]; }
+
+      /* ----- controls ----- */
+
+      updateControls() {
+        const hasCode = !!this.sources.get(this.activePanel());
+        if (this.copyBtn) this.copyBtn.disabled = !hasCode;
+        if (this.wrapBtn) this.wrapBtn.disabled = !hasCode;
+      }
+
+      setWrap(on) {
+        this.root.classList.toggle("is-wrap", on);
+        if (this.wrapBtn) this.wrapBtn.setAttribute("aria-pressed", String(on));
+        this.updateScrollable();
+      }
+
+      /** The code area is only a tab stop and a named region while it really scrolls. */
+      updateScrollable() {
+        this.panels.forEach((panel) => {
+          const pre = panel.querySelector("pre");
+          if (!pre) return;
+          const scrolls = pre.clientWidth > 0 && (pre.scrollWidth > pre.clientWidth + 1 || pre.scrollHeight > pre.clientHeight + 1);
+          if (scrolls) {
+            pre.tabIndex = 0;
+            pre.setAttribute("role", "region");
+            pre.setAttribute("aria-label", `${panel.dataset.label} code`);
+          } else {
+            pre.removeAttribute("tabindex");
+            pre.removeAttribute("role");
+            pre.removeAttribute("aria-label");
+          }
+        });
+      }
+
+      /* ----- copy ----- */
+
+      async copy() {
+        const panel = this.activePanel();
+        const entry = this.sources.get(panel);
+        if (!entry || this.copyBtn.disabled) return;
+        const ok = await this.write(entry.copyText);
+        this.root.dispatchEvent(new CustomEvent("wt-code:copy", { bubbles: true, detail: { ok, label: entry.label, text: entry.copyText } }));
+        if (ok) {
+          this.setCopyState("copied", "Copied", "");
+          this.announce(`Copied ${entry.label} to the clipboard.`);
+          this.copyTimer = setTimeout(() => this.resetCopy(), COPIED_MS);
+        } else {
+          this.selectCode(panel);
+          const key = shortcutKey();
+          this.setCopyState("manual", `Press ${key}`, "");
+          this.announce(`Could not copy automatically. The code is selected: press ${key} to copy it.`);
+          this.copyTimer = setTimeout(() => this.resetCopy(), MANUAL_MS);
+        }
+      }
+
+      /** Clipboard API first, then a hidden textarea and execCommand. A host writer replaces both. */
+      async write(text) {
+        clearTimeout(this.copyTimer);
+        const strategies = this.writeText
+          ? [this.writeText]
+          : [(t) => navigator.clipboard.writeText(t), (t) => this.legacyWrite(t)];
+        for (const strategy of strategies) {
+          try {
+            const result = await strategy(text);
+            if (result !== false) return true;
+          } catch (error) { /* try the next strategy; the caller reports the failure */ }
+        }
+        return false;
+      }
+
+      legacyWrite(text) {
+        const area = make("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+        document.body.append(area);
+        area.select();
+        let done = false;
+        try { done = document.execCommand("copy"); } catch (error) { done = false; }
+        area.remove();
+        this.copyBtn.focus({ preventScroll: true });
+        return done;
+      }
+
+      selectCode(panel) {
+        const code = panel.querySelector("code");
+        if (!code) return;
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+
+      setCopyState(state, label, hint) {
+        this.copyBtn.dataset.state = state;
+        this.copyLabel.textContent = label;
+        this.copyHint.textContent = hint === undefined ? "" : hint;
+      }
+
+      resetCopy() {
+        clearTimeout(this.copyTimer);
+        if (!this.copyBtn) return;
+        this.setCopyState("idle", "Copy", " code");
+      }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-code]").forEach((root) => new CodeBlock(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>

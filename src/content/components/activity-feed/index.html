@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity feed · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #8C9098;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 760px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-btn {
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .spec-btn:hover { background: var(--wt-surface-2); }
+  .spec-btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-tools { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin-bottom: calc(var(--wt-space) * 4); }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+    .spec-btn { min-height: 44px; }
+  }
+
+  /* component: start */
+  .wt-feed {
+    container: wt-feed / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-feed *, .wt-feed *::before, .wt-feed *::after { box-sizing: border-box; }
+  .wt-feed [hidden] { display: none !important; }
+  .wt-feed__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-feed__head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--wt-space) * 3); margin-bottom: calc(var(--wt-space) * 2); }
+  .wt-feed__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-feed__count { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+
+  .wt-feed__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-feed__btn:hover { background: var(--wt-surface-2); }
+  .wt-feed__btn:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-feed__btn--primary { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); }
+  .wt-feed__btn--primary:hover { background: var(--wt-accent); text-decoration: underline; }
+  .wt-feed__pending { position: sticky; top: calc(var(--wt-space) * 2); z-index: 1; display: flex; justify-content: center; margin-bottom: calc(var(--wt-space) * 2); }
+
+  .wt-feed__list { border-top: 1px solid var(--wt-border); }
+  .wt-feed__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: calc(var(--wt-space) * 3);
+    padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3.5);
+    border-bottom: 1px solid var(--wt-border);
+    scroll-margin-block: calc(var(--wt-space) * 4);
+  }
+  .wt-feed__item:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+  .wt-feed__item[data-new] { box-shadow: inset 2px 0 0 var(--wt-accent); }
+  .wt-feed__avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--wt-surface-2);
+    color: var(--wt-text);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .wt-feed__main { min-width: 0; }
+  .wt-feed__line { margin: 0; overflow-wrap: anywhere; }
+  .wt-feed__line a { color: var(--wt-text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--wt-border-strong); text-underline-offset: 3px; }
+  .wt-feed__line a:hover { text-decoration-color: currentColor; }
+  .wt-feed__line a:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; border-radius: var(--wt-radius-sm); }
+  .wt-feed__line strong { font-weight: 600; }
+  .wt-feed__outcome { font-weight: 600; }
+  .wt-feed__outcome--failed { color: var(--wt-danger); }
+  .wt-feed__body { margin: calc(var(--wt-space) * 2) 0 0; padding: 0 0 0 calc(var(--wt-space) * 3); border-left: 2px solid var(--wt-border); color: var(--wt-text); overflow-wrap: anywhere; }
+  .wt-feed__body p { margin: 0; }
+  .wt-feed__files { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin: calc(var(--wt-space) * 2) 0 0; padding: 0; list-style: none; }
+  .wt-feed__file {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--wt-space) * 1.5);
+    max-width: 100%;
+    padding: calc(var(--wt-space) * 1) calc(var(--wt-space) * 2.5);
+    border: 1px solid var(--wt-border);
+    border-radius: var(--wt-radius-sm);
+    background: var(--wt-surface);
+    font-size: 13px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+  }
+  .wt-feed__file svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--wt-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-feed__size { color: var(--wt-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-feed__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(var(--wt-space) * 2); margin: calc(var(--wt-space) * 1) 0 0; color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-feed__new-word { color: var(--wt-accent); font-weight: 600; }
+  .wt-feed__new-word::before { content: ""; display: inline-block; width: 4px; height: 4px; margin-right: calc(var(--wt-space) * 2); border-radius: 50%; background: var(--wt-muted); vertical-align: middle; }
+
+  /* Loading skeleton items: decoration, hidden from assistive technology. */
+  .wt-feed__skel-item { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3.5); border-bottom: 1px solid var(--wt-border); }
+  .wt-feed__skel { display: block; height: 12px; max-width: 100%; margin: calc(var(--wt-space) * 1.5) 0; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-feed-pulse 1.4s ease-in-out infinite; }
+  .wt-feed__skel--avatar { width: 36px; height: 36px; margin: 0; border-radius: 50%; }
+  @keyframes wt-feed-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-feed__skel { animation: none; }
+  }
+
+  /* Below the list: the button, or the reason there is no button. */
+  .wt-feed__foot { display: grid; justify-items: center; gap: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 4) 0 0; text-align: center; }
+  .wt-feed__note { margin: 0; max-width: 46ch; color: var(--wt-muted); }
+  .wt-feed__note strong { color: var(--wt-text); font-weight: 600; }
+  .wt-feed__note--error strong { color: var(--wt-danger); }
+  .wt-feed__state { display: grid; justify-self: stretch; justify-items: center; gap: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 10) calc(var(--wt-space) * 4); border-top: 1px solid var(--wt-border); border-bottom: 1px solid var(--wt-border); text-align: center; }
+
+  @container wt-feed (max-width: 479px) {
+    .wt-feed__item, .wt-feed__skel-item { grid-template-columns: 32px minmax(0, 1fr); gap: calc(var(--wt-space) * 2.5); padding-right: calc(var(--wt-space) * 2); padding-left: calc(var(--wt-space) * 3); }
+    .wt-feed__avatar, .wt-feed__skel--avatar { width: 32px; height: 32px; font-size: 11px; }
+    .wt-feed__btn { min-height: 44px; }
+    .wt-feed__pending .wt-feed__btn { width: 100%; }
+    .wt-feed__file { padding-block: calc(var(--wt-space) * 1.5); }
+  }
+  @media (forced-colors: active) {
+    .wt-feed__item[data-new] { border-left: 3px solid Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Activity feed</h1>
+      <p>A reverse-chronological list of what happened in a project. It follows the WAI-ARIA feed pattern: each entry is an article, Page Down and Page Up move between them, and more history loads as you go.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="spec-tools">
+      <button type="button" class="spec-btn" id="simulate-new">Simulate new activity</button>
+    </div>
+    <!-- component: start -->
+    <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+    <section class="wt-feed" id="project-feed" data-wt-feed data-title="Project activity" data-now="2026-12-05T11:00:00" data-source="#feed-first" data-more="true"></section>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example below is the same component with different data. Use Page Down and Page Up inside any feed, and Control+End to leave it.</p>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading the first page</h3>
+        <p>Skeleton entries, hidden from assistive technology, while the feed is marked busy. A screen reader hears "Loading activity."</p>
+        <section class="wt-feed" data-wt-feed data-title="Project activity" data-state="loading"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty</h3>
+        <p>A new project with nothing yet. The message says what will appear here.</p>
+        <section class="wt-feed" data-wt-feed data-title="Project activity" data-state="empty"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Could not load</h3>
+        <p>The first page failed. Try again asks the host to load it once more; this example fails again so the state stays on show.</p>
+        <section class="wt-feed" id="error-feed" data-wt-feed data-title="Project activity" data-state="error"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-end">
+        <h3 id="st-end">The whole history, with failures and long content</h3>
+        <p>Everything fits on one page, so there is no button and the feed says it has reached the start. It also shows a failed deployment, a long unbroken file name and a long comment.</p>
+        <section class="wt-feed" data-wt-feed data-title="Project activity" data-now="2026-12-05T11:00:00" data-source="#feed-short" data-done="true"></section>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>The avatar shrinks, the entries tighten, and the buttons grow to 44px.</p>
+        <div class="spec-narrow">
+          <section class="wt-feed" data-wt-feed data-title="Project activity" data-now="2026-12-05T11:00:00" data-source="#feed-short" data-done="true"></section>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="feed-first">
+[
+  { "id": "a01", "at": "2026-12-05T10:42:00", "actor": "Priya Raman", "action": "commented on", "target": "Gallery grid", "body": "Switched to a CSS grid so the captions line up. Can someone check it on a phone?", "new": true },
+  { "id": "a02", "at": "2026-12-05T09:14:00", "actor": "Dov Hallett", "action": "moved", "target": "Fix footer links", "suffix": "from In review to Done", "new": true },
+  { "id": "a03", "at": "2026-12-05T08:05:00", "actor": "Imre Kovacs", "action": "deployed", "target": "v0.14.2", "suffix": "to staging", "outcome": "Build passed in 2 min 14 s, 3 commits" },
+  { "id": "a04", "at": "2026-12-04T17:30:00", "actor": "Maren Oyelaran", "action": "uploaded 2 files to", "target": "Brand assets", "files": [{ "name": "logo-lockup.svg", "size": "14 KB" }, { "name": "palette.pdf", "size": "212 KB" }] },
+  { "id": "a05", "at": "2026-12-04T16:42:00", "actor": "Dov Hallett", "action": "commented on", "target": "Gallery grid", "body": "The first row still jumps when the images load. I think the aspect ratio is missing." },
+  { "id": "a06", "at": "2026-12-04T11:20:00", "actor": "Imre Kovacs", "action": "assigned", "target": "Contact form", "suffix": "to Priya Raman" },
+  { "id": "a07", "at": "2026-12-03T15:10:00", "actor": "Pia Lindqvist", "action": "moved", "target": "Newsletter signup", "suffix": "from Backlog to In progress" },
+  { "id": "a08", "at": "2026-12-03T10:03:00", "actor": "Priya Raman", "action": "created", "target": "Gallery grid", "suffix": "in Homepage" },
+  { "id": "a09", "at": "2026-12-02T16:55:00", "actor": "Imre Kovacs", "action": "deployed", "target": "v0.14.1", "suffix": "to production", "outcome": "Build passed in 1 min 58 s, 1 commit" },
+  { "id": "a10", "at": "2026-12-02T09:30:00", "actor": "Maren Oyelaran", "action": "commented on", "target": "Brand assets", "body": "The new palette needs a dark variant before we can ship the footer. I will draft one tomorrow." }
+]
+</script>
+<script type="application/json" id="feed-more-1">
+[
+  { "id": "a11", "at": "2026-12-01T14:12:00", "actor": "Dov Hallett", "action": "uploaded 1 file to", "target": "Gallery grid", "files": [{ "name": "photo-set-03.zip", "size": "48.2 MB" }] },
+  { "id": "a12", "at": "2026-12-01T10:40:00", "actor": "Pia Lindqvist", "action": "moved", "target": "Brand assets", "suffix": "from In progress to In review" },
+  { "id": "a13", "at": "2026-11-30T17:05:00", "actor": "Imre Kovacs", "action": "assigned", "target": "Fix footer links", "suffix": "to Dov Hallett" },
+  { "id": "a14", "at": "2026-11-30T09:12:00", "actor": "Priya Raman", "action": "commented on", "target": "Contact form", "body": "Honeypot field added. Spam test passed 20 of 20." },
+  { "id": "a15", "at": "2026-11-27T16:20:00", "actor": "Maren Oyelaran", "action": "created", "target": "Brand assets", "suffix": "in Design" },
+  { "id": "a16", "at": "2026-11-27T11:48:00", "actor": "Imre Kovacs", "action": "deployed", "target": "v0.14.0", "suffix": "to staging", "outcome": "Build failed after 3 min 02 s, 2 commits", "failed": true },
+  { "id": "a17", "at": "2026-11-26T15:33:00", "actor": "Pia Lindqvist", "action": "commented on", "target": "Newsletter signup", "body": "The provider quote is £19 a month for up to 2,000 subscribers." },
+  { "id": "a18", "at": "2026-11-26T09:02:00", "actor": "Imre Kovacs", "action": "created the project", "target": "Quayside website rebuild" }
+]
+</script>
+<script type="application/json" id="feed-more-2">
+[
+  { "id": "a19", "at": "2026-11-25T14:00:00", "actor": "Imre Kovacs", "action": "commented on", "target": "Quayside website rebuild", "body": "Kick-off notes are in the shared drive. The first milestone is the homepage by Friday 18 December." },
+  { "id": "a20", "at": "2026-11-24T16:30:00", "actor": "Imre Kovacs", "action": "assigned", "target": "Brand assets", "suffix": "to Maren Oyelaran" },
+  { "id": "a21", "at": "2026-11-24T10:00:00", "actor": "Imre Kovacs", "action": "created", "target": "Design", "suffix": "board" }
+]
+</script>
+<script type="application/json" id="feed-short">
+[
+  { "id": "s1", "at": "2026-12-05T10:50:00", "actor": "Imre Kovacs", "action": "deployed", "target": "v0.14.3", "suffix": "to staging", "outcome": "Build failed after 3 min 02 s, 2 commits", "failed": true, "new": true },
+  { "id": "s2", "at": "2026-12-05T08:40:00", "actor": "Maren Oyelaran", "action": "uploaded 1 file to", "target": "Brand assets", "files": [{ "name": "northfield-ceramics-wholesale-price-list-autumn-winter-2026-revised-final-v3.pdf", "size": "1.4 MB" }] },
+  { "id": "s3", "at": "2026-12-04T12:15:00", "actor": "Pia Lindqvist", "action": "commented on", "target": "Newsletter signup", "body": "Before we choose a provider, three questions for the client: who writes the monthly issue, who approves it, and whether the list may be imported from the old shop. If the answer to the last is yes we need consent records for every address, and that changes the estimate." }
+]
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const FOCUSABLE = "a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])";
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const SKELETON_COUNT = 3;
+    const dayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    const dayYearFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const clockFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const fullFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+
+    /** "Just now", "12 min ago", "Today, 09:14", "Yesterday, 17:30", "Thu 3 Dec, 15:10", "3 Dec 2025". */
+    function formatWhen(at, now) {
+      const minutes = Math.floor((now - at) / 60000);
+      if (minutes < 1) return "Just now";
+      if (minutes < 60) return `${minutes} min ago`;
+      const clock = clockFormat.format(at);
+      if (sameDay(at, now)) return `Today, ${clock}`;
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
+      if (sameDay(at, yesterday)) return `Yesterday, ${clock}`;
+      if (at.getFullYear() === now.getFullYear()) return `${dayFormat.format(at).replace(",", "")}, ${clock}`;
+      return dayYearFormat.format(at);
+    }
+
+    function paperclip() {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", "M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6.5 -6.5");
+      svg.append(path);
+      return svg;
+    }
+
+    class ActivityFeed {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-feed-${++instanceCount}`;
+        this.now = root.dataset.now ? new Date(root.dataset.now) : new Date();
+        this.title = root.dataset.title || "Activity";
+        this.items = [];
+        this.queued = [];
+        this.more = false;
+        this.done = false;
+        this.loadingMore = false;
+        this.moreError = false;
+        this.state = "ready";
+        this.pendingFocus = false;
+        this.cache = new Map();
+        this.build();
+        this.bind();
+
+        const source = root.dataset.source ? document.querySelector(root.dataset.source) : null;
+        if (root.dataset.state === "loading" || root.dataset.state === "error" || root.dataset.state === "empty") {
+          this.setState(root.dataset.state, true);
+        } else if (source) {
+          this.setItems(JSON.parse(source.textContent), { more: root.dataset.more === "true", done: root.dataset.done === "true" });
+        } else {
+          this.setItems([]);
+        }
+      }
+
+      build() {
+        const heading = make("h3", "wt-feed__title", this.title);
+        heading.id = `${this.uid}-title`;
+        this.heading = heading;
+        this.count = make("span", "wt-feed__count");
+        const head = make("div", "wt-feed__head");
+        head.append(heading, this.count);
+
+        this.pill = make("button", "wt-feed__btn wt-feed__btn--primary");
+        this.pill.type = "button";
+        this.pending = make("div", "wt-feed__pending");
+        this.pending.hidden = true;
+        this.pending.append(this.pill);
+
+        this.list = make("div", "wt-feed__list");
+        this.list.setAttribute("role", "feed");
+        this.list.setAttribute("aria-labelledby", heading.id);
+        this.list.setAttribute("aria-busy", "false");
+
+        this.foot = make("div", "wt-feed__foot");
+        this.live = make("div", "wt-feed__sr");
+        this.live.setAttribute("role", "status");
+        this.root.replaceChildren(head, this.pending, this.list, this.foot, this.live);
+      }
+
+      bind() {
+        this.list.addEventListener("keydown", (event) => this.onKey(event));
+        this.pill.addEventListener("click", () => this.showQueued());
+      }
+
+      /* ---------- Data ---------- */
+
+      setItems(items, { more = false, done = false } = {}) {
+        this.items = items.slice();
+        this.more = more && !done;
+        this.done = done || (!more && items.length > 0);
+        this.state = items.length ? "ready" : "empty";
+        this.loadingMore = false;
+        this.moreError = false;
+        this.render();
+      }
+
+      /** Add older entries to the end. Focus goes to the first new one if the person asked for them with the keyboard or the button. */
+      append(items, { done = false } = {}) {
+        const start = this.items.length;
+        this.items.push(...items);
+        this.loadingMore = false;
+        this.moreError = false;
+        this.more = !done;
+        this.done = done;
+        this.render();
+        this.say(done ? `${items.length} earlier updates loaded. This is the start of the history.` : `${items.length} earlier updates loaded.`);
+        if (this.pendingFocus && this.list.children[start]) this.list.children[start].focus();
+        this.pendingFocus = false;
+      }
+
+      /** The load failed. The button comes back as Try again, and nothing already loaded is lost. */
+      fail() {
+        this.loadingMore = false;
+        this.moreError = true;
+        this.pendingFocus = false;
+        this.render();
+        this.say("Earlier activity could not be loaded.");
+        this.foot.querySelector("button")?.focus();
+      }
+
+      /** New entries wait behind a button so the list does not jump under someone reading it. */
+      queueNew(items) {
+        this.queued.push(...items.map((item) => ({ ...item, new: true })));
+        this.renderPending();
+        this.say(`${this.queued.length} new update${this.queued.length === 1 ? "" : "s"} available.`);
+      }
+
+      showQueued() {
+        if (!this.queued.length) return;
+        const added = this.queued.length;
+        this.items.unshift(...this.queued);
+        this.queued = [];
+        this.state = "ready";
+        this.render();
+        this.list.children[0].focus();
+        this.say(`${added} new update${added === 1 ? "" : "s"} shown.`);
+      }
+
+      setState(state, quiet = false) {
+        this.state = state;
+        this.items = state === "ready" ? this.items : [];
+        this.render();
+        if (!quiet) this.say(state === "loading" ? "Loading activity." : state === "error" ? "Activity could not be loaded." : "");
+      }
+
+      requestMore() {
+        if (!this.more || this.loadingMore) return;
+        this.loadingMore = true;
+        this.moreError = false;
+        this.render();
+        this.say("Loading earlier activity.");
+        this.root.dispatchEvent(new CustomEvent("wt-feed:loadmore", { bubbles: true, detail: { count: this.items.length } }));
+      }
+
+      /* ---------- Render ---------- */
+
+      render() {
+        const busy = this.state === "loading" || this.loadingMore;
+        this.list.setAttribute("aria-busy", String(busy));
+        const nodes = this.state === "ready" ? this.items.map((item) => this.articleFor(item)) : [];
+        if (busy) nodes.push(...this.skeletons());
+        this.reconcile(this.list, nodes);
+        this.number();
+        this.list.hidden = this.state === "empty" || this.state === "error";
+        this.count.textContent = this.state === "ready" ? (this.done ? `${this.items.length} updates` : `${this.items.length} so far`) : "";
+        this.renderFoot();
+        this.renderPending();
+      }
+
+      /** An entry keeps its element for as long as it is in the feed, so focus is not lost when others are added around it. */
+      articleFor(item) {
+        let node = this.cache.get(item.id);
+        if (!node) {
+          node = this.article(item);
+          this.cache.set(item.id, node);
+        }
+        return node;
+      }
+
+      /** Put `nodes` in order under `parent`, touching only what is out of place. */
+      reconcile(parent, nodes) {
+        nodes.forEach((node, i) => {
+          if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] || null);
+        });
+        while (parent.children.length > nodes.length) parent.lastElementChild.remove();
+      }
+
+      number() {
+        const total = this.done ? this.items.length : -1;
+        [...this.list.querySelectorAll("article")].forEach((article, i) => {
+          article.setAttribute("aria-posinset", String(i + 1));
+          article.setAttribute("aria-setsize", String(total));
+        });
+      }
+
+      renderPending() {
+        const n = this.queued.length;
+        this.pending.hidden = n === 0;
+        this.pill.textContent = `${n} new update${n === 1 ? "" : "s"}`;
+      }
+
+      renderFoot() {
+        const nodes = [];
+        if (this.state === "loading") {
+          // The skeleton entries are decoration, so this line is what a screen reader finds.
+          this.foot.replaceChildren(make("p", "wt-feed__sr", "Loading activity."));
+          return;
+        }
+        if (this.state === "empty") {
+          const box = make("div", "wt-feed__state");
+          const strong = make("p", "wt-feed__note");
+          strong.append(make("strong", null, "No activity yet. "), "Comments, uploads, status changes and deployments from your team appear here, newest first.");
+          box.append(strong);
+          nodes.push(box);
+        } else if (this.state === "error") {
+          const box = make("div", "wt-feed__state");
+          const note = make("p", "wt-feed__note wt-feed__note--error");
+          note.append(make("strong", null, "Activity could not be loaded. "), "The connection dropped before the list arrived. Nothing was changed.");
+          const retry = make("button", "wt-feed__btn", "Try again");
+          retry.type = "button";
+          retry.addEventListener("click", () => {
+            // The button is about to go away; park focus on the heading so it is not lost.
+            this.heading.tabIndex = -1;
+            this.heading.focus();
+            this.root.dispatchEvent(new CustomEvent("wt-feed:retry", { bubbles: true }));
+          });
+          box.append(note, retry);
+          nodes.push(box);
+        } else if (this.loadingMore) {
+          // The skeleton entries above say it; the foot stays empty.
+        } else if (this.moreError) {
+          const note = make("p", "wt-feed__note wt-feed__note--error");
+          note.append(make("strong", null, "Earlier activity could not be loaded. "), "What is shown is unchanged.");
+          const retry = make("button", "wt-feed__btn", "Try again");
+          retry.type = "button";
+          retry.addEventListener("click", () => { this.pendingFocus = true; this.requestMore(); });
+          nodes.push(note, retry);
+        } else if (this.more) {
+          const more = make("button", "wt-feed__btn", "Show earlier activity");
+          more.type = "button";
+          more.addEventListener("click", () => { this.pendingFocus = true; this.requestMore(); });
+          nodes.push(more);
+        } else if (this.done) {
+          const note = make("p", "wt-feed__note");
+          note.append(make("strong", null, "You are up to date. "), "This is the start of the history.");
+          nodes.push(note);
+        }
+        this.foot.replaceChildren(...nodes);
+      }
+
+      skeletons() {
+        return Array.from({ length: SKELETON_COUNT }, () => {
+          const item = make("div", "wt-feed__skel-item");
+          item.setAttribute("aria-hidden", "true");
+          const lines = make("div");
+          [["90%"], ["60%"]].forEach(([width]) => { const bar = make("span", "wt-feed__skel"); bar.style.width = width; lines.append(bar); });
+          item.append(make("span", "wt-feed__skel wt-feed__skel--avatar"), lines);
+          return item;
+        });
+      }
+
+      article(item) {
+        const at = new Date(item.at);
+        const article = make("article", "wt-feed__item");
+        article.tabIndex = 0;
+        const titleId = `${this.uid}-${item.id}-t`;
+        article.setAttribute("aria-labelledby", titleId);
+        if (item.new) article.dataset.new = "";
+
+        const avatar = make("span", "wt-feed__avatar", initials(item.actor));
+        avatar.setAttribute("aria-hidden", "true");
+        const main = make("div", "wt-feed__main");
+
+        const line = make("p", "wt-feed__line");
+        line.id = titleId;
+        line.append(make("strong", null, item.actor), ` ${item.action} `);
+        const link = make("a", null, item.target);
+        link.href = item.href || "#";
+        line.append(link);
+        if (item.suffix) line.append(` ${item.suffix}`);
+        main.append(line);
+
+        const describedBy = [];
+        if (item.outcome) {
+          const outcome = make("p", `wt-feed__line wt-feed__outcome${item.failed ? " wt-feed__outcome--failed" : ""}`, `${item.failed ? "Failed. " : "Succeeded. "}${item.outcome}.`);
+          outcome.id = `${titleId}-o`;
+          describedBy.push(outcome.id);
+          main.append(outcome);
+        }
+        if (item.body) {
+          const body = make("blockquote", "wt-feed__body");
+          body.id = `${titleId}-b`;
+          body.append(make("p", null, item.body));
+          describedBy.push(body.id);
+          main.append(body);
+        }
+        if (item.files && item.files.length) {
+          const files = make("ul", "wt-feed__files");
+          item.files.forEach((file) => {
+            const chip = make("li", "wt-feed__file");
+            chip.append(paperclip(), make("span", null, file.name), make("span", "wt-feed__size", file.size));
+            files.append(chip);
+          });
+          files.id = `${titleId}-f`;
+          describedBy.push(files.id);
+          main.append(files);
+        }
+        if (describedBy.length) article.setAttribute("aria-describedby", describedBy.join(" "));
+
+        const meta = make("p", "wt-feed__meta");
+        const time = make("time", null, formatWhen(at, this.now));
+        time.dateTime = item.at;
+        time.title = fullFormat.format(at);
+        meta.append(time);
+        if (item.new) meta.append(make("span", "wt-feed__new-word", "New"));
+        main.append(meta);
+
+        article.append(avatar, main);
+        return article;
+      }
+
+      /* ---------- Keyboard (APG feed) ---------- */
+
+      onKey(event) {
+        const target = event.target;
+        if (target.matches("input, textarea, select, [contenteditable]")) return;
+        const article = target.closest("article");
+        if (!article || !this.list.contains(article)) return;
+        const articles = [...this.list.querySelectorAll(":scope > article")];
+        const index = articles.indexOf(article);
+        let handled = true;
+        if (event.key === "PageDown" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          if (index < articles.length - 1) articles[index + 1].focus();
+          else if (this.more && !this.loadingMore) { this.pendingFocus = true; this.requestMore(); }
+          else this.leave(1);
+        } else if (event.key === "PageUp" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          if (index > 0) articles[index - 1].focus();
+          else this.leave(-1);
+        } else if (event.key === "End" && event.ctrlKey) this.leave(1);
+        else if (event.key === "Home" && event.ctrlKey) this.leave(-1);
+        else handled = false;
+        if (handled) event.preventDefault();
+      }
+
+      /** Control+End and Control+Home: move to the first focusable thing after or before the feed. */
+      leave(direction) {
+        const focusables = [...document.querySelectorAll(FOCUSABLE)].filter((node) => node.getClientRects().length > 0);
+        const inside = focusables.filter((node) => this.list.contains(node));
+        if (!inside.length) return;
+        const edge = direction > 0 ? focusables.indexOf(inside[inside.length - 1]) + 1 : focusables.indexOf(inside[0]) - 1;
+        const next = focusables[edge];
+        if (next) next.focus();
+      }
+
+      say(message) {
+        clearTimeout(this.timer);
+        this.live.textContent = "";
+        if (!message) return;
+        this.timer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-feed]").forEach((root) => {
+      root.wtFeed = new ActivityFeed(root);
+    });
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, kept in step with a host that sets data-theme itself.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+
+<script>
+  // Specimen only: what a host does. It answers the feed's requests from three local pages and a pretend server.
+  (() => {
+    const read = (id) => JSON.parse(document.getElementById(id).textContent);
+    document.addEventListener("click", (event) => {
+      if (event.target.closest(".wt-feed__line a")) event.preventDefault();
+    });
+
+    // The main feed: two more pages of history, the second one the last. The first load of the second page fails once.
+    const feed = document.getElementById("project-feed").wtFeed;
+    const pages = [read("feed-more-1"), read("feed-more-2")];
+    let failedOnce = false;
+    document.getElementById("project-feed").addEventListener("wt-feed:loadmore", () => {
+      setTimeout(() => {
+        if (pages.length === 1 && !failedOnce) { failedOnce = true; feed.fail(); return; }
+        feed.append(pages.shift(), { done: pages.length === 0 });
+      }, 700);
+    });
+
+    // New activity arrives while the person is reading.
+    let sent = 0;
+    document.getElementById("simulate-new").addEventListener("click", () => {
+      sent += 1;
+      feed.queueNew([{ id: `n${sent}`, at: "2026-12-05T10:58:00", actor: "Pia Lindqvist", action: "commented on", target: "Newsletter signup", body: sent === 1 ? "Client confirmed: Imre writes the issue, Maren approves it." : "Provider trial account is ready." }]);
+    });
+
+    // The failed first page keeps failing, so the state stays visible.
+    const errorFeed = document.getElementById("error-feed");
+    errorFeed.addEventListener("wt-feed:retry", () => {
+      errorFeed.wtFeed.setState("loading");
+      setTimeout(() => errorFeed.wtFeed.setState("error"), 1200);
+    });
+  })();
+</script>
+</body>
+</html>

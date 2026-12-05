@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modal dialog · Plain Stock component</title>
+<meta name="description" content="A focus-trapped modal dialog on the native dialog element: four sizes, header, scrolling body and footer actions, alert dialogs, a busy state, and a guard against losing unsaved work.">
+<style>
+/* component: start (tokens, then the modal and its buttons) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #8C9098;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  /* Derived from the table above, not a new colour: the layer behind a modal. */
+  --wt-scrim: color-mix(in srgb, var(--wt-text) 45%, transparent);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #6B7079;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  --wt-scrim: color-mix(in srgb, var(--wt-bg) 72%, transparent);
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    --wt-scrim: color-mix(in srgb, var(--wt-bg) 72%, transparent);
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+/* Page scroll lock while any modal is open. The script sets --wt-lock-gap to the width of the
+   scrollbar it removes, so the page behind does not jump sideways. */
+html.wt-lock {
+  overflow: hidden;
+  padding-right: var(--wt-lock-gap, 0px);
+}
+
+/* The dialog element is the full-viewport frame: clicks on it (outside the panel) are backdrop clicks. */
+dialog.wt-modal {
+  --wt-modal-w: 560px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--wt-space) * 4);
+  overflow: visible;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: transparent;
+  border: 0;
+}
+dialog.wt-modal[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+}
+dialog.wt-modal::backdrop {
+  background: var(--wt-scrim);
+  animation: wt-modal-fade calc(var(--wt-duration) * 1.5) ease-out;
+}
+dialog.wt-modal *,
+dialog.wt-modal *::before,
+dialog.wt-modal *::after { box-sizing: border-box; }
+dialog.wt-modal[data-size="sm"] { --wt-modal-w: 400px; }
+dialog.wt-modal[data-size="md"] { --wt-modal-w: 560px; }
+dialog.wt-modal[data-size="lg"] { --wt-modal-w: 760px; }
+dialog.wt-modal[data-size="full"] { padding: 0; }
+
+.wt-modal__panel {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--wt-modal-w, 560px);
+  max-height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--wt-text) 18%, transparent);
+}
+dialog.wt-modal[open] .wt-modal__panel {
+  animation: wt-modal-in calc(var(--wt-duration) * 1.5) ease-out;
+}
+dialog.wt-modal[data-size="full"] .wt-modal__panel {
+  max-width: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+dialog.wt-modal.is-nudged .wt-modal__panel {
+  border-color: var(--wt-focus);
+  animation: wt-modal-nudge calc(var(--wt-duration) * 2) ease-out;
+}
+@keyframes wt-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes wt-modal-fade { from { opacity: 0; } }
+@keyframes wt-modal-nudge { 50% { transform: scale(1.015); } }
+
+.wt-modal__head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 3);
+  padding: calc(var(--wt-space) * 4) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 5);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-modal__head[data-stuck] { border-bottom-color: var(--wt-border); }
+.wt-modal__titles { flex: 1 1 auto; min-width: 0; }
+.wt-modal__title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wt-modal__title:focus { outline: none; }
+.wt-modal__title:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-modal__desc {
+  margin: calc(var(--wt-space) * 0.5) 0 0;
+  color: var(--wt-muted);
+}
+.wt-modal__close {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: calc(var(--wt-space) * -0.5) 0 0;
+  padding: 0;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: color var(--wt-duration) ease, background-color var(--wt-duration) ease;
+}
+.wt-modal__close:hover { color: var(--wt-text); background: var(--wt-surface-2); }
+.wt-modal__close:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-modal__close[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
+.wt-modal__close[aria-disabled="true"]:hover { color: var(--wt-muted); background: transparent; }
+
+.wt-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: calc(var(--wt-space) * 1) calc(var(--wt-space) * 5) calc(var(--wt-space) * 5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wt-modal__body:focus { outline: none; }
+.wt-modal__body:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: -2px;
+}
+.wt-modal__body > :first-child { margin-top: 0; }
+.wt-modal__body > :last-child { margin-bottom: 0; }
+
+.wt-modal__foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--wt-space) * 2);
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 5) calc(var(--wt-space) * 4);
+  border-top: 1px solid transparent;
+  transition: border-color var(--wt-duration) ease;
+}
+.wt-modal__foot[data-stuck] { border-top-color: var(--wt-border); }
+.wt-modal__foot-start { margin-right: auto; }
+
+/* Inline notice inside the body (a failed save, a warning). The script announces it; no live role here. */
+.wt-modal__alert {
+  display: flex;
+  gap: calc(var(--wt-space) * 2);
+  margin: 0 0 calc(var(--wt-space) * 4);
+  padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-danger);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-modal__alert[hidden] { display: none; }
+.wt-modal__alert[data-tone="warning"] { border-color: var(--wt-warning); }
+.wt-modal__alert svg { flex: none; margin-top: 1px; color: var(--wt-danger); }
+.wt-modal__alert[data-tone="warning"] svg { color: var(--wt-warning); }
+.wt-modal__alert p { margin: 0; }
+.wt-modal__alert strong { display: block; color: var(--wt-danger); }
+.wt-modal__alert[data-tone="warning"] strong { color: var(--wt-warning); }
+
+.wt-modal__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The panel is the container, so a narrow panel on a wide screen behaves like a narrow screen. */
+@container (max-width: 380px) {
+  .wt-modal__head { padding-left: calc(var(--wt-space) * 4); }
+  .wt-modal__body { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .wt-modal__foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding-left: calc(var(--wt-space) * 4);
+    padding-right: calc(var(--wt-space) * 4);
+  }
+  .wt-modal__foot-start { margin: 0; text-align: center; }
+  .wt-modal__foot .wt-btn { min-height: 44px; }
+  .wt-modal__close { width: 44px; height: 44px; margin: calc(var(--wt-space) * -2) calc(var(--wt-space) * -1) 0 0; }
+}
+@media (max-width: 560px) {
+  dialog.wt-modal { padding: calc(var(--wt-space) * 3); }
+  dialog.wt-modal[data-size="full"] { padding: 0; }
+}
+@media (pointer: coarse) {
+  .wt-modal__foot .wt-btn { min-height: 44px; }
+  .wt-modal__close { width: 44px; height: 44px; margin: calc(var(--wt-space) * -2) calc(var(--wt-space) * -1) 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.wt-modal[open] .wt-modal__panel,
+  dialog.wt-modal::backdrop,
+  dialog.wt-modal.is-nudged .wt-modal__panel { animation: none; }
+}
+/* component: end */
+
+/* component: start (buttons used by the footer; skip this block if your page already has buttons) */
+.wt-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--wt-space) * 2);
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease, border-color var(--wt-duration) ease;
+}
+.wt-btn:hover { background: var(--wt-surface-2); }
+.wt-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.wt-btn--primary {
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border-color: var(--wt-accent);
+}
+.wt-btn--primary:hover { background: color-mix(in srgb, var(--wt-accent) 86%, var(--wt-text)); }
+.wt-btn--danger {
+  color: var(--wt-on-accent);
+  background: var(--wt-danger);
+  border-color: var(--wt-danger);
+}
+.wt-btn--danger:hover { background: color-mix(in srgb, var(--wt-danger) 86%, var(--wt-text)); }
+.wt-btn--quiet {
+  background: transparent;
+  border-color: transparent;
+}
+.wt-btn--quiet:hover { background: var(--wt-surface-2); }
+.wt-btn[aria-disabled="true"]:not(.is-busy) {
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: not-allowed;
+}
+.wt-btn.is-busy { cursor: progress; }
+.wt-btn.is-busy::before {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  content: "";
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: wt-modal-spin 800ms linear infinite;
+}
+@keyframes wt-modal-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .wt-btn.is-busy::before { animation: none; border-right-color: currentColor; }
+}
+/* component: end */
+
+/* specimen: start (page chrome and demo content around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-check input:focus-visible,
+.sp-field input:focus-visible,
+.sp-field select:focus-visible,
+.sp-field textarea:focus-visible,
+.sp-plan input:focus-visible + .sp-plan__body {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-card {
+  max-width: 620px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4);
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4);
+}
+.sp-row + .sp-row { border-top: 1px solid var(--wt-border); }
+.sp-row__text { flex: 1 1 220px; min-width: 0; }
+.sp-row__text strong { display: block; font-weight: 600; }
+.sp-row__text span { color: var(--wt-muted); }
+.sp-row__act { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); }
+.sp-live-opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 6);
+  max-width: 620px;
+  margin-top: calc(var(--wt-space) * 4);
+}
+.sp-check { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); cursor: pointer; }
+.sp-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--wt-accent); }
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+
+/* demo content that lives inside the dialogs */
+.sp-field { display: block; margin: 0 0 calc(var(--wt-space) * 4); }
+.sp-field > label { display: block; margin-bottom: var(--wt-space); font-weight: 600; }
+.sp-field input[type="text"],
+.sp-field input[type="email"],
+.sp-field select,
+.sp-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 2.5);
+  font: inherit;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  /* --wt-border-strong is 2.96:1 on --wt-surface in the light theme, so a little text colour is mixed in. */
+  border: 1px solid color-mix(in srgb, var(--wt-border-strong) 85%, var(--wt-text));
+  border-radius: var(--wt-radius);
+}
+.sp-field textarea { min-height: 72px; resize: vertical; }
+.sp-field input[aria-invalid="true"] { border-color: var(--wt-danger); }
+.sp-field input:focus-visible,
+.sp-field select:focus-visible,
+.sp-field textarea:focus-visible { outline-offset: 0; }
+.sp-hint { margin: var(--wt-space) 0 0; color: var(--wt-muted); }
+.sp-error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: var(--wt-space) 0 0;
+  color: var(--wt-danger);
+}
+.sp-error[hidden] { display: none; }
+.sp-error svg { flex: none; margin-top: 1px; }
+.sp-count { float: right; color: var(--wt-muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+.sp-plans { margin: 0 0 calc(var(--wt-space) * 4); padding: 0; border: 0; }
+.sp-plans legend { padding: 0; margin-bottom: calc(var(--wt-space) * 2); font-weight: 600; }
+.sp-plan { display: block; position: relative; margin-bottom: calc(var(--wt-space) * 2); }
+.sp-plan input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sp-plan__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 calc(var(--wt-space) * 4);
+  padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-plan input:checked + .sp-plan__body { border-color: var(--wt-accent); box-shadow: inset 0 0 0 1px var(--wt-accent); }
+.sp-plan input:disabled + .sp-plan__body { background: var(--wt-surface); cursor: not-allowed; }
+.sp-plan input:disabled + .sp-plan__body strong { color: var(--wt-muted); }
+.sp-plan__body strong { font-weight: 600; }
+.sp-plan__body span { color: var(--wt-muted); }
+.sp-plan__body .sp-plan__price { grid-row: span 2; align-self: center; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--wt-text); }
+.sp-plan input:disabled + .sp-plan__body .sp-plan__price { color: var(--wt-muted); }
+.sp-plan__note { margin: 0; color: var(--wt-warning); }
+.sp-legal h3 { margin: calc(var(--wt-space) * 4) 0 var(--wt-space); font-size: 14px; line-height: 20px; font-weight: 600; }
+.sp-legal h3:first-child { margin-top: 0; }
+.sp-legal p { margin: 0 0 calc(var(--wt-space) * 2); }
+.sp-log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sp-log th,
+.sp-log td { padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3) calc(var(--wt-space) * 2) 0; text-align: left; vertical-align: top; border-top: 1px solid var(--wt-border); }
+.sp-log thead th { color: var(--wt-muted); font-weight: 400; border-top: 0; }
+.sp-log td:first-child { white-space: nowrap; color: var(--wt-muted); }
+@container (max-width: 520px) {
+  .sp-log, .sp-log tbody { display: block; }
+  .sp-log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .sp-log tr { display: block; padding: calc(var(--wt-space) * 2) 0; border-top: 1px solid var(--wt-border); }
+  .sp-log tbody tr:first-child { border-top: 0; }
+  .sp-log td { display: block; padding: 0; border: 0; }
+  .sp-log td:nth-child(2) { font-weight: 600; }
+}
+.sp-confirm-input { margin-top: calc(var(--wt-space) * 3); }
+.sp-code { font-family: var(--wt-font-mono); font-size: 13px; }
+
+/* states */
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state--wide { grid-column: 1 / -1; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-stage {
+  display: grid;
+  place-items: center;
+  padding: calc(var(--wt-space) * 5);
+  background-color: var(--wt-bg);
+  background-image: linear-gradient(var(--wt-scrim), var(--wt-scrim));
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-stage > .wt-modal__panel { margin: 0; }
+.sp-stage--narrow { justify-items: center; }
+.sp-stage--narrow > .wt-modal__panel { max-width: 320px; }
+.sp-stage--full { padding: 0; height: 360px; overflow: hidden; }
+.sp-stage--full > .wt-modal__panel { max-width: none; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-stage { padding: calc(var(--wt-space) * 3); }
+  .sp-scheme button { min-height: 40px; }
+  .sp-row__act .wt-btn { min-height: 44px; }
+  .sp-check { min-height: 44px; }
+}
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>Modal dialog</h1>
+      <p>A dialog that blocks the page behind it until it is answered. Built on the native <code>dialog</code> element, with four sizes, a scrolling body between a header and footer, alert dialogs for destructive questions, a busy state, and a guard against losing unsaved work.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <div>
+        <h2 id="sp-live-h" class="wt-modal__sr">Live example</h2>
+        <ul class="sp-card" aria-label="Workspace settings">
+          <li class="sp-row">
+            <div class="sp-row__text"><strong>Members</strong><span>8 people and 2 pending invitations</span></div>
+            <div class="sp-row__act"><button class="wt-btn" type="button" data-wt-modal-open="#dlg-invite">Invite people</button></div>
+          </li>
+          <li class="sp-row">
+            <div class="sp-row__text"><strong>Plan</strong><span>Team, 8 seats, $96.00 a month. Renews Sun 3 Jan 2027.</span></div>
+            <div class="sp-row__act"><button class="wt-btn" type="button" data-wt-modal-open="#dlg-plan">Change plan</button></div>
+          </li>
+          <li class="sp-row">
+            <div class="sp-row__text"><strong>Data processing addendum</strong><span>Version 3 starts on Fri 1 Jan 2027</span></div>
+            <div class="sp-row__act"><button class="wt-btn" type="button" data-wt-modal-open="#dlg-terms">Read version 3</button></div>
+          </li>
+          <li class="sp-row">
+            <div class="sp-row__text"><strong>Audit log</strong><span>Last event Fri 4 Dec 2026 at 17:42</span></div>
+            <div class="sp-row__act"><button class="wt-btn" type="button" data-wt-modal-open="#dlg-log">Open full screen</button></div>
+          </li>
+          <li class="sp-row">
+            <div class="sp-row__text"><strong>Danger zone</strong><span>These ask you to confirm first</span></div>
+            <div class="sp-row__act">
+              <button class="wt-btn" type="button" data-wt-modal-open="#dlg-remove">Remove a member…</button>
+              <button class="wt-btn" type="button" data-wt-modal-open="#dlg-delete">Delete workspace…</button>
+            </div>
+          </li>
+        </ul>
+        <div class="sp-live-opts">
+          <label class="sp-check"><input type="checkbox" id="sp-fail"> Make the next invitation fail</label>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+      </div>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd> <kbd>Shift</kbd>+<kbd>Tab</kbd></th><td>Move through the dialog; from the last control back to the first</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd></th><td>Close, unless a save is running or unsaved work needs a decision</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd></th><td>In a form, send it. On a button, press it</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd></th><td>Press the focused button or toggle the focused choice</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>PgDn</kbd></th><td>Scroll long content when it has focus</td></tr>
+            <tr><th scope="row">Click outside</th><td>Close, unless the dialog asks a question</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <p class="sp-hint" style="margin: 0 0 24px; max-width: 70ch;">These are copies of the dialogs above, shown in place and switched off so you can read them side by side. The live ones open from the buttons.</p>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Small, 400px</strong> <span>One question and two answers. This is also the alert dialog: it has <code>role="alertdialog"</code> and starts with focus on the safe choice, Cancel.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-remove"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Discard changes</strong> <span>Small and static: it cannot be dismissed by a click outside. You see it when you close the form with work in it. Closing it returns you to the form.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-discard"></div>
+        </figure>
+
+        <figure class="sp-state sp-state--wide">
+          <figcaption><strong>Medium, 560px</strong> <span>The default. A short form: title and description, labelled fields, Cancel and the main action.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-invite"></div>
+        </figure>
+
+        <figure class="sp-state sp-state--wide">
+          <figcaption><strong>Large, 760px</strong> <span>For choices that need room. An option that cannot be picked is disabled and says why. The primary action stays disabled until something changes.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-plan"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Field error</strong> <span>The field is marked invalid, its message is tied to it, and focus goes to it.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-invite" data-mod="invalid"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Busy</strong> <span>The save is running. The primary button shows progress, Close is disabled, Esc and a click outside do nothing.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-invite" data-mod="busy"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Save failed</strong> <span>A notice in the body names what went wrong and what happened to the input. The form stays filled in.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-invite" data-mod="failed"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Type to confirm</strong> <span>The delete button is disabled, not removed, until the name matches, so keyboard and screen reader users can find it and read why.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-delete"></div>
+        </figure>
+
+        <figure class="sp-state sp-state--wide">
+          <figcaption><strong>Long content</strong> <span>The header and footer stay put; a rule appears under the header once the body has scrolled. The body is a focusable region so the keyboard can scroll it.</span></figcaption>
+          <div class="sp-stage" data-clone="#dlg-terms" data-height="360"></div>
+        </figure>
+
+        <figure class="sp-state sp-state--wide">
+          <figcaption><strong>Full screen</strong> <span>For a table or a review that needs the whole window. It fills the viewport with no radius.</span></figcaption>
+          <div class="sp-stage sp-stage--full" data-clone="#dlg-log"></div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Narrow</strong> <span>Under 380px of panel width, which is any phone in portrait the buttons stack with the main action on top, 44px tall, and the close button grows to 44px.</span></figcaption>
+          <div class="sp-stage sp-stage--narrow" data-clone="#dlg-invite"></div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- component: start (markup; one <dialog class="wt-modal"> per dialog, placed anywhere in the body) -->
+<!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="wt-i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="wt-i-alert-circle" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+</svg>
+
+<dialog class="wt-modal" id="dlg-invite" data-size="md" aria-labelledby="dlg-invite-title" aria-describedby="dlg-invite-desc">
+  <form class="wt-modal__panel" id="invite-form" novalidate>
+    <header class="wt-modal__head">
+      <div class="wt-modal__titles">
+        <h2 class="wt-modal__title" id="dlg-invite-title">Invite people to Kestrel Row</h2>
+        <p class="wt-modal__desc" id="dlg-invite-desc">They get an email with a link that works for 7 days.</p>
+      </div>
+      <button class="wt-modal__close" type="button" data-wt-modal-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-modal__body">
+      <div class="wt-modal__alert" data-tone="danger" hidden>
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-alert-circle"/></svg>
+        <p><strong>The invitation was not sent</strong>We could not reach the server. Nothing was lost; check your connection and try again.</p>
+      </div>
+      <div class="sp-field">
+        <label for="invite-email">Email address</label>
+        <input type="email" id="invite-email" name="email" autocomplete="off" spellcheck="false" aria-describedby="invite-email-hint invite-email-error" placeholder="name@company.example">
+        <p class="sp-hint" id="invite-email-hint">One person at a time.</p>
+        <p class="sp-error" id="invite-email-error" hidden><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-alert-circle"/></svg><span></span></p>
+      </div>
+      <div class="sp-field">
+        <label for="invite-role">Role</label>
+        <select id="invite-role" name="role">
+          <option>Viewer</option>
+          <option selected>Editor</option>
+          <option>Admin</option>
+        </select>
+      </div>
+      <div class="sp-field">
+        <label for="invite-note">Note <span class="sp-count" id="invite-count">0 of 200</span></label>
+        <textarea id="invite-note" name="note" maxlength="200" aria-describedby="invite-count" placeholder="Optional. Say why you are inviting them."></textarea>
+      </div>
+    </div>
+    <footer class="wt-modal__foot">
+      <button class="wt-btn" type="button" data-wt-modal-close>Cancel</button>
+      <button class="wt-btn wt-btn--primary" type="submit" data-wt-modal-primary data-busy-label="Sending…"><span class="wt-btn__label">Send invitation</span></button>
+    </footer>
+    <div class="wt-modal__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </form>
+</dialog>
+
+<dialog class="wt-modal" id="dlg-discard" role="alertdialog" data-size="sm" data-backdrop="static" aria-labelledby="dlg-discard-title" aria-describedby="dlg-discard-desc">
+  <div class="wt-modal__panel">
+    <header class="wt-modal__head">
+      <div class="wt-modal__titles">
+        <h2 class="wt-modal__title" id="dlg-discard-title">Discard this invitation?</h2>
+        <p class="wt-modal__desc" id="dlg-discard-desc">What you typed will be lost.</p>
+      </div>
+    </header>
+    <footer class="wt-modal__foot">
+      <button class="wt-btn" type="button" data-wt-modal-close value="discard">Discard</button>
+      <button class="wt-btn wt-btn--primary" type="button" data-wt-modal-close value="keep" data-wt-initial-focus>Keep editing</button>
+    </footer>
+    <div class="wt-modal__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</dialog>
+
+<dialog class="wt-modal" id="dlg-plan" data-size="lg" aria-labelledby="dlg-plan-title" aria-describedby="dlg-plan-desc">
+  <form class="wt-modal__panel" id="plan-form" novalidate>
+    <header class="wt-modal__head">
+      <div class="wt-modal__titles">
+        <h2 class="wt-modal__title" id="dlg-plan-title">Change plan</h2>
+        <p class="wt-modal__desc" id="dlg-plan-desc">Prices are per member, per month, for your 8 members. Changes start today.</p>
+      </div>
+      <button class="wt-modal__close" type="button" data-wt-modal-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-modal__body">
+      <fieldset class="sp-plans">
+        <legend>Plan</legend>
+        <label class="sp-plan">
+          <input type="radio" name="plan" value="starter" disabled>
+          <span class="sp-plan__body"><strong>Starter</strong><span class="sp-plan__price">$0.00</span><span>Up to 3 members. Not available: you have 8. Remove 5 members first.</span></span>
+        </label>
+        <label class="sp-plan">
+          <input type="radio" name="plan" value="team" checked data-total="96">
+          <span class="sp-plan__body"><strong>Team (current)</strong><span class="sp-plan__price">$96.00</span><span>$12 per member. Projects, 50 GB of files, 90 days of history.</span></span>
+        </label>
+        <label class="sp-plan">
+          <input type="radio" name="plan" value="business" data-total="192">
+          <span class="sp-plan__body"><strong>Business</strong><span class="sp-plan__price">$192.00</span><span>$24 per member. Single sign-on, unlimited history, audit log export.</span></span>
+        </label>
+      </fieldset>
+      <p class="sp-plan__note">The next charge is on Sun 3 Jan 2027, pro-rated for the days left in this cycle.</p>
+    </div>
+    <footer class="wt-modal__foot">
+      <button class="wt-btn" type="button" data-wt-modal-close>Cancel</button>
+      <button class="wt-btn wt-btn--primary" type="submit" aria-disabled="true" data-wt-modal-primary data-busy-label="Switching…"><span class="wt-btn__label">Choose a different plan</span></button>
+    </footer>
+    <div class="wt-modal__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </form>
+</dialog>
+
+<dialog class="wt-modal" id="dlg-remove" role="alertdialog" data-size="sm" aria-labelledby="dlg-remove-title" aria-describedby="dlg-remove-desc">
+  <div class="wt-modal__panel">
+    <header class="wt-modal__head">
+      <div class="wt-modal__titles">
+        <h2 class="wt-modal__title" id="dlg-remove-title">Remove Amara Nwosu?</h2>
+        <p class="wt-modal__desc" id="dlg-remove-desc">She loses access to all 14 projects now. Her comments and files stay.</p>
+      </div>
+    </header>
+    <footer class="wt-modal__foot">
+      <button class="wt-btn" type="button" data-wt-modal-close data-wt-initial-focus>Cancel</button>
+      <button class="wt-btn wt-btn--danger" type="button" data-wt-modal-close value="remove">Remove member</button>
+    </footer>
+    <div class="wt-modal__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</dialog>
+
+<dialog class="wt-modal" id="dlg-delete" role="alertdialog" data-size="sm" data-backdrop="static" aria-labelledby="dlg-delete-title" aria-describedby="dlg-delete-desc">
+  <form class="wt-modal__panel" id="delete-form" novalidate>
+    <header class="wt-modal__head">
+      <div class="wt-modal__titles">
+        <h2 class="wt-modal__title" id="dlg-delete-title">Delete the Kestrel Row workspace?</h2>
+        <p class="wt-modal__desc" id="dlg-delete-desc">This removes 14 projects, 212 files and access for all 8 members. It cannot be undone.</p>
+      </div>
+      <button class="wt-modal__close" type="button" data-wt-modal-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-modal__body">
+      <div class="sp-field sp-confirm-input">
+        <label for="delete-name">Type <span class="sp-code">kestrel-row</span> to confirm</label>
+        <input type="text" id="delete-name" autocomplete="off" autocapitalize="off" spellcheck="false" data-wt-initial-focus aria-describedby="delete-hint">
+        <p class="sp-hint" id="delete-hint">The delete button turns on when the name matches.</p>
+      </div>
+    </div>
+    <footer class="wt-modal__foot">
+      <button class="wt-btn" type="button" data-wt-modal-close>Cancel</button>
+      <button class="wt-btn wt-btn--danger" type="submit" aria-disabled="true" data-wt-modal-primary data-busy-label="Deleting…"><span class="wt-btn__label">Delete workspace</span></button>
+    </footer>
+    <div class="wt-modal__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </form>
+</dialog>
+
+<dialog class="wt-modal" id="dlg-terms" data-size="lg" aria-labelledby="dlg-terms-title" aria-describedby="dlg-terms-desc">
+  <div class="wt-modal__panel">
+    <header class="wt-modal__head">
+      <div class="wt-modal__titles">
+        <h2 class="wt-modal__title" id="dlg-terms-title" tabindex="-1" data-wt-initial-focus>Data processing addendum, version 3</h2>
+        <p class="wt-modal__desc" id="dlg-terms-desc">Takes effect on Fri 1 Jan 2027. You accepted version 2 on Thu 26 Nov 2026.</p>
+      </div>
+      <button class="wt-modal__close" type="button" data-wt-modal-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-modal__body sp-legal">
+      <h3>1. What this covers</h3>
+      <p>This addendum describes how we handle personal data that your members and their guests put into the workspace. It applies from the date it takes effect and replaces version 2 for every workspace on a paid plan.</p>
+      <h3>2. Roles</h3>
+      <p>You decide why and how personal data in your workspace is used, and we process it only on your documented instructions. Where we use the data to run, secure and improve the service, we act as a controller for that limited purpose and say so in the privacy notice.</p>
+      <h3>3. Where data is stored</h3>
+      <p>Files and project data are stored in the region shown on the workspace settings page. Version 3 adds a second storage region in Frankfurt and moves backups for existing workspaces there by Sun 31 Jan 2027. You can keep backups in your current region by turning on regional backups before that date.</p>
+      <h3>4. Subprocessors</h3>
+      <p>We use a small number of subprocessors for hosting, email delivery and error reporting. The list, with the country of each, is kept on the trust page. We give 30 days' notice of a new subprocessor and you can object in that time; if we cannot meet your objection, you can end your plan and receive a pro-rated refund.</p>
+      <h3>5. Security</h3>
+      <p>Data is encrypted in transit and at rest. Access to production systems needs two-step sign-in and is logged. Version 3 commits us to review that access list every quarter and to report the result in the audit log of Business workspaces.</p>
+      <h3>6. Incidents</h3>
+      <p>If we learn of a breach affecting your data we tell your workspace admins without undue delay and in any case within 48 hours, with what we know, what we are doing and what we need from you. Version 2 allowed 72 hours.</p>
+      <h3>7. Requests from people</h3>
+      <p>When someone asks us for access to, correction of or deletion of their data and the request concerns your workspace, we pass it to you within 5 working days and help you answer it. Admins can export a member's data from the audit log.</p>
+      <h3>8. Deletion</h3>
+      <p>When a workspace is deleted, its data is removed from live systems within 30 days and from backups within 90 days. After a member is removed, their name stays on comments and files they created unless an admin changes it.</p>
+      <h3>9. Audits</h3>
+      <p>Once a year, or after an incident, you may ask for our latest independent security report. If it does not answer your questions, you can ask for an audit by a third party you choose, at your cost, with 30 days' notice and during working hours.</p>
+      <h3>10. Changes</h3>
+      <p>We may update this addendum to follow the law or to improve protection for you. We tell admins by email at least 30 days before a change takes effect. Using the service after that date means you accept it.</p>
+    </div>
+    <footer class="wt-modal__foot">
+      <span class="wt-modal__foot-start sp-hint" style="margin:0">Last updated Mon 30 Nov 2026</span>
+      <button class="wt-btn" type="button" data-wt-modal-close>Close</button>
+      <button class="wt-btn wt-btn--primary" type="button" data-wt-modal-close value="accept">Accept version 3</button>
+    </footer>
+    <div class="wt-modal__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</dialog>
+
+<dialog class="wt-modal" id="dlg-log" data-size="full" aria-labelledby="dlg-log-title">
+  <div class="wt-modal__panel">
+    <header class="wt-modal__head">
+      <div class="wt-modal__titles">
+        <h2 class="wt-modal__title" id="dlg-log-title">Audit log</h2>
+        <p class="wt-modal__desc">The last 10 events in Kestrel Row, newest first. Times are UTC.</p>
+      </div>
+      <button class="wt-modal__close" type="button" data-wt-modal-close aria-label="Close"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#wt-i-x"/></svg></button>
+    </header>
+    <div class="wt-modal__body">
+      <table class="sp-log">
+        <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Event</th></tr></thead>
+        <tbody>
+          <tr><td>Fri 4 Dec 2026, 17:42</td><td>Imani Okafor</td><td>Invited dara.quill@mapleshift.example as Editor</td></tr>
+          <tr><td>Fri 4 Dec 2026, 11:08</td><td>Piotr Lindqvist</td><td>Created the project "Q1 launch checklist"</td></tr>
+          <tr><td>Thu 3 Dec 2026, 16:31</td><td>Imani Okafor</td><td>Changed the role of Wen Zhao-Hart from Viewer to Editor</td></tr>
+          <tr><td>Thu 3 Dec 2026, 09:55</td><td>System</td><td>Billed $96.00 for 8 seats on the Team plan</td></tr>
+          <tr><td>Wed 2 Dec 2026, 14:20</td><td>Piotr Lindqvist</td><td>Deleted 3 files from "Brand assets"</td></tr>
+          <tr><td>Wed 2 Dec 2026, 10:12</td><td>Amara Nwosu</td><td>Signed in from a new device</td></tr>
+          <tr><td>Tue 1 Dec 2026, 15:47</td><td>Imani Okafor</td><td>Turned on two-step sign-in for all members</td></tr>
+          <tr><td>Mon 30 Nov 2026, 13:03</td><td>Wen Zhao-Hart</td><td>Exported "Support tickets" as CSV</td></tr>
+          <tr><td>Fri 27 Nov 2026, 09:30</td><td>Amara Nwosu</td><td>Joined the workspace</td></tr>
+          <tr><td>Thu 26 Nov 2026, 18:14</td><td>Imani Okafor</td><td>Accepted the data processing addendum, version 2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="wt-modal__foot">
+      <button class="wt-btn" type="button" data-wt-modal-close>Close</button>
+    </footer>
+    <div class="wt-modal__sr" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</dialog>
+<!-- component: end -->
+
+<script>
+/* component: start (behaviour; no globals, one instance per dialog.wt-modal) */
+(() => {
+  "use strict";
+
+  const root = document.documentElement;
+  const TABBABLE = "a[href], button, input:not([type='hidden']), select, textarea, summary, [tabindex], [contenteditable='true']";
+  let locks = 0;
+
+  /** Page scroll lock shared by every open modal; the last one to close releases it. */
+  function lockScroll() {
+    if (locks++ > 0) return;
+    root.style.setProperty("--wt-lock-gap", window.innerWidth - root.clientWidth + "px");
+    root.classList.add("wt-lock");
+  }
+  function unlockScroll() {
+    if (locks === 0 || --locks > 0) return;
+    root.classList.remove("wt-lock");
+    root.style.removeProperty("--wt-lock-gap");
+  }
+
+  function isVisible(el) {
+    return el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.getClientRects().length > 0;
+  }
+  /** Radios form one tab stop per group: the checked one, or the first when none is checked. */
+  function isRadioTabStop(el) {
+    if (el.type !== "radio" || !el.name) return true;
+    const scope = el.form || document;
+    const group = Array.from(scope.querySelectorAll("input[type='radio']")).filter((r) => r.name === el.name && !r.disabled);
+    const checked = group.find((r) => r.checked);
+    return (checked || group[0]) === el;
+  }
+  function tabbables(container) {
+    return [...container.querySelectorAll(TABBABLE)].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && !el.closest("[inert], [hidden]") && isVisible(el) && isRadioTabStop(el)
+    );
+  }
+
+  class Modal {
+    constructor(el) {
+      this.el = el;
+      this.panel = el.querySelector(".wt-modal__panel");
+      this.head = el.querySelector(".wt-modal__head");
+      this.body = el.querySelector(".wt-modal__body");
+      this.foot = el.querySelector(".wt-modal__foot");
+      this.titleEl = el.querySelector(".wt-modal__title");
+      this.status = el.querySelector(".wt-modal__sr[role='status']");
+      this.busy = false;
+      this.opener = null;
+      this.pressedBackdrop = false;
+      this.nudgeTimer = 0;
+      this.announceTimer = 0;
+
+      el.setAttribute("aria-modal", "true");
+      el.addEventListener("keydown", (e) => this.onKeydown(e));
+      // Fallback for closes the keydown handler never sees (the Android back gesture, a close watcher).
+      el.addEventListener("cancel", (e) => { e.preventDefault(); this.requestClose("escape"); });
+      el.addEventListener("close", () => this.afterClose());
+      el.addEventListener("pointerdown", (e) => { this.pressedBackdrop = e.target === el; });
+      // A press on the backdrop must not pull focus out of the field the person was typing in.
+      el.addEventListener("mousedown", (e) => { if (e.target === el) e.preventDefault(); });
+      el.addEventListener("click", (e) => this.onClick(e));
+      if (this.body) {
+        this.body.addEventListener("scroll", () => this.syncEdges(), { passive: true });
+        this.resizeObserver = new ResizeObserver(() => this.syncScrollable());
+      }
+      el.wtModal = this;
+    }
+
+    /** Opens the dialog; `opener` gets focus back on close (defaults to the focused element). */
+    open(opener) {
+      if (this.el.open) return;
+      this.opener = opener || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      this.el.showModal();
+      lockScroll();
+      if (this.resizeObserver) this.resizeObserver.observe(this.body);
+      this.syncScrollable();
+      this.focusInitial();
+      this.el.dispatchEvent(new CustomEvent("wt-modal-open", { bubbles: true }));
+    }
+
+    /** Closes without asking anyone; `value` becomes dialog.returnValue. */
+    close(value = "") {
+      if (this.el.open) this.el.close(value);
+    }
+
+    /**
+     * Closes because a person asked to (Esc, the backdrop, a close button). Ignored while busy, and
+     * the host can veto it by calling preventDefault() on the wt-modal-dismiss event.
+     */
+    requestClose(reason, value = "") {
+      if (this.busy) { this.nudge(); return false; }
+      if (reason === "backdrop" && this.el.dataset.backdrop === "static") { this.nudge(); return false; }
+      const allowed = this.el.dispatchEvent(new CustomEvent("wt-modal-dismiss", { bubbles: true, cancelable: true, detail: { reason, value } }));
+      if (allowed) this.close(value);
+      return allowed;
+    }
+
+    /** Blocks dismissal and marks the primary button as working. */
+    setBusy(on, announcement = "") {
+      this.busy = on;
+      this.panel.setAttribute("aria-busy", String(on));
+      const primary = this.el.querySelector("[data-wt-modal-primary]");
+      const label = primary && primary.querySelector(".wt-btn__label");
+      if (primary && label) {
+        // Remember what the host had set, so ending a save puts a disabled button back as it was.
+        if (on) {
+          primary.dataset.idleLabel = label.textContent;
+          primary.dataset.idleDisabled = primary.getAttribute("aria-disabled") || "";
+          label.textContent = primary.dataset.busyLabel || label.textContent;
+          primary.setAttribute("aria-disabled", "true");
+        } else if ("idleLabel" in primary.dataset) {
+          label.textContent = primary.dataset.idleLabel;
+          if (primary.dataset.idleDisabled) primary.setAttribute("aria-disabled", primary.dataset.idleDisabled);
+          else primary.removeAttribute("aria-disabled");
+          delete primary.dataset.idleLabel;
+          delete primary.dataset.idleDisabled;
+        }
+        primary.classList.toggle("is-busy", on);
+      }
+      this.el.querySelectorAll(".wt-modal__close").forEach((b) => {
+        if (on) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+      });
+      if (announcement) this.announce(announcement);
+    }
+
+    /** Polite announcement; emptied first so the same sentence is read again. */
+    announce(text) {
+      if (!this.status) return;
+      clearTimeout(this.announceTimer);
+      this.status.textContent = "";
+      this.announceTimer = setTimeout(() => { this.status.textContent = text; }, 60);
+    }
+
+    /** A short pulse that says "this does not close that way". */
+    nudge() {
+      this.el.classList.remove("is-nudged");
+      void this.el.offsetWidth;
+      this.el.classList.add("is-nudged");
+      clearTimeout(this.nudgeTimer);
+      this.nudgeTimer = setTimeout(() => this.el.classList.remove("is-nudged"), 300);
+    }
+
+    /**
+     * Focus order for a new dialog: [data-wt-initial-focus], then [autofocus], then the first control in
+     * the body, then the last button in the footer (the main action), then the panel itself.
+     */
+    focusInitial() {
+      const pick =
+        this.el.querySelector("[data-wt-initial-focus]") ||
+        this.el.querySelector("[autofocus]") ||
+        (this.body && tabbables(this.body)[0]) ||
+        (this.foot && tabbables(this.foot).pop());
+      if (pick) { pick.focus(); return; }
+      this.panel.tabIndex = -1;
+      this.panel.focus();
+    }
+
+    onKeydown(e) {
+      if (e.key === "Escape" && !e.isComposing) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.requestClose("escape");
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = tabbables(this.el);
+      if (items.length === 0) { e.preventDefault(); this.panel.focus(); return; }
+      // Wrap when nothing tabbable lies in the direction of travel. Comparing document positions (not
+      // only first and last) also covers focus sitting on the title or the panel, which are not tab stops.
+      const active = document.activeElement;
+      const towards = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+      const somethingAhead = items.some((item) => item !== active && active.compareDocumentPosition(item) & towards);
+      if (somethingAhead && this.el.contains(active)) return;
+      e.preventDefault();
+      (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+    }
+
+    onClick(e) {
+      if (e.target === this.el) {
+        // Only a press that started on the backdrop counts, so dragging a text selection out of the panel is safe.
+        if (this.pressedBackdrop) this.requestClose("backdrop");
+        this.pressedBackdrop = false;
+        return;
+      }
+      const closer = e.target.closest("[data-wt-modal-close]");
+      if (!closer || !this.el.contains(closer)) return;
+      this.requestClose("button", closer.value || "");
+    }
+
+    afterClose() {
+      unlockScroll();
+      if (this.resizeObserver) this.resizeObserver.disconnect();
+      if (this.busy) this.setBusy(false);
+      this.el.classList.remove("is-nudged");
+      // The opener may have been removed or hidden meanwhile; data-return-focus names a fallback.
+      const opener = this.opener && this.opener.isConnected && isVisible(this.opener) ? this.opener : null;
+      const back = opener || (this.el.dataset.returnFocus && document.querySelector(this.el.dataset.returnFocus));
+      if (back) back.focus({ preventScroll: true });
+      this.el.dispatchEvent(new CustomEvent("wt-modal-close", { bubbles: true, detail: { returnValue: this.el.returnValue } }));
+    }
+
+    /** A scrolling body becomes a labelled, focusable region so the keyboard can scroll it. */
+    syncScrollable() {
+      if (!this.body) return;
+      const scrolls = this.body.scrollHeight > this.body.clientHeight + 1;
+      if (scrolls) {
+        this.body.tabIndex = 0;
+        this.body.setAttribute("role", "region");
+        if (this.titleEl && this.titleEl.id) this.body.setAttribute("aria-labelledby", this.titleEl.id);
+      } else {
+        this.body.removeAttribute("tabindex");
+        this.body.removeAttribute("role");
+        this.body.removeAttribute("aria-labelledby");
+      }
+      this.syncEdges();
+    }
+
+    /** Rules under the header and above the footer appear only when content is hidden behind them. */
+    syncEdges() {
+      const { scrollTop, scrollHeight, clientHeight } = this.body;
+      this.head.toggleAttribute("data-stuck", scrollTop > 0);
+      if (this.foot) this.foot.toggleAttribute("data-stuck", scrollTop + clientHeight < scrollHeight - 1);
+    }
+  }
+
+  /** Wires every dialog.wt-modal and trigger that is not wired yet. Dispatch `wt-modal-scan` on the document after adding new ones. */
+  function scan() {
+    document.querySelectorAll("dialog.wt-modal").forEach((el) => { if (!el.wtModal) new Modal(el); });
+    document.querySelectorAll("[data-wt-modal-open]").forEach((t) => t.setAttribute("aria-haspopup", "dialog"));
+  }
+  scan();
+  document.addEventListener("wt-modal-scan", scan);
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("[data-wt-modal-open]");
+    if (!trigger) return;
+    const dialog = document.querySelector(trigger.dataset.wtModalOpen);
+    if (dialog && dialog.wtModal) dialog.wtModal.open(trigger);
+  });
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch, demo behaviour and the state copies; not part of the component) */
+(() => {
+  "use strict";
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+
+  // Colour scheme switch
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+
+  const saved = $("#sp-saved");
+  const say = (text) => { saved.textContent = ""; setTimeout(() => { saved.textContent = text; }, 60); };
+
+  // Invite people: validation, a guard against losing input, a simulated send
+  const invite = $("#dlg-invite");
+  const form = $("#invite-form");
+  const email = $("#invite-email");
+  const emailError = $("#invite-email-error");
+  const note = $("#invite-note");
+  const count = $("#invite-count");
+  const alertBox = $(".wt-modal__alert", invite);
+  const snapshot = () => JSON.stringify([email.value.trim(), $("#invite-role").value, note.value.trim()]);
+  let initial = snapshot();
+
+  function setEmailError(message) {
+    emailError.hidden = !message;
+    $("span", emailError).textContent = message || "";
+    if (message) email.setAttribute("aria-invalid", "true"); else email.removeAttribute("aria-invalid");
+  }
+  note.addEventListener("input", () => { count.textContent = note.value.length + " of 200"; });
+  email.addEventListener("input", () => { if (!emailError.hidden) setEmailError(""); });
+  invite.addEventListener("wt-modal-open", () => {
+    form.reset(); setEmailError(""); alertBox.hidden = true; count.textContent = "0 of 200"; initial = snapshot();
+  });
+  invite.addEventListener("wt-modal-dismiss", (e) => {
+    if (snapshot() === initial) return;
+    e.preventDefault();
+    $("#dlg-discard").wtModal.open();
+  });
+  $("#dlg-discard").addEventListener("wt-modal-close", (e) => {
+    if (e.detail.returnValue === "discard") invite.wtModal.close("discarded");
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const modal = invite.wtModal;
+    if (modal.busy) return;
+    alertBox.hidden = true;
+    const value = email.value.trim();
+    if (!value) { setEmailError("Enter an email address."); email.focus(); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) { setEmailError("That does not look like an email address. Try name@company.example."); email.focus(); return; }
+    modal.setBusy(true, "Sending invitation");
+    setTimeout(() => {
+      modal.setBusy(false);
+      if ($("#sp-fail").checked) {
+        alertBox.hidden = false;
+        modal.announce("The invitation was not sent. We could not reach the server. Nothing was lost.");
+        return;
+      }
+      initial = snapshot();
+      modal.close("sent");
+      say("Invitation sent to " + value + ".");
+    }, 900);
+  });
+
+  // Change plan: the primary action turns on when another plan is chosen
+  const plan = $("#plan-form");
+  const planButton = $("[data-wt-modal-primary]", plan);
+  const planLabel = $(".wt-btn__label", planButton);
+  const dollars = (n) => "$" + n.toFixed(2);
+  function syncPlan() {
+    const chosen = plan.querySelector("input[name='plan']:checked");
+    const changed = chosen.value !== "team";
+    if (changed) planButton.removeAttribute("aria-disabled"); else planButton.setAttribute("aria-disabled", "true");
+    planLabel.textContent = changed ? "Switch to Business, " + dollars(Number(chosen.dataset.total)) + " a month" : "Choose a different plan";
+  }
+  plan.addEventListener("change", syncPlan);
+  $("#dlg-plan").addEventListener("wt-modal-open", () => { plan.reset(); syncPlan(); });
+  plan.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const modal = $("#dlg-plan").wtModal;
+    if (planButton.getAttribute("aria-disabled") === "true" || modal.busy) return;
+    modal.setBusy(true, "Switching plan");
+    setTimeout(() => { modal.setBusy(false); modal.close("business"); say("Plan changed to Business, $192.00 a month."); }, 800);
+  });
+
+  // Remove a member (alert dialog) and the terms dialog report through their return value
+  $("#dlg-remove").addEventListener("wt-modal-close", (e) => { if (e.detail.returnValue === "remove") say("Amara Nwosu removed from Kestrel Row."); });
+  $("#dlg-terms").addEventListener("wt-modal-close", (e) => { if (e.detail.returnValue === "accept") say("Version 3 of the addendum accepted."); });
+
+  // Delete workspace: type the name to turn the button on
+  const del = $("#dlg-delete");
+  const delForm = $("#delete-form");
+  const delInput = $("#delete-name");
+  const delButton = $("[data-wt-modal-primary]", delForm);
+  const matches = () => delInput.value.trim() === "kestrel-row";
+  const syncDelete = () => { if (matches()) delButton.removeAttribute("aria-disabled"); else delButton.setAttribute("aria-disabled", "true"); };
+  delInput.addEventListener("input", syncDelete);
+  del.addEventListener("wt-modal-open", () => { delForm.reset(); syncDelete(); });
+  delForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const modal = del.wtModal;
+    if (modal.busy) return;
+    if (!matches()) { delInput.focus(); modal.announce("Type kestrel-row exactly to turn on the delete button."); return; }
+    modal.setBusy(true, "Deleting workspace");
+    setTimeout(() => { modal.setBusy(false); modal.close("deleted"); say("This is a demo, so nothing was deleted."); }, 1000);
+  });
+
+  // State copies: clone each source panel, strip ids so nothing is duplicated, switch it off
+  document.querySelectorAll("[data-clone]").forEach((stage) => {
+    const source = $(stage.dataset.clone);
+    const copy = $(".wt-modal__panel", source).cloneNode(true);
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    copy.querySelectorAll("[for], [aria-labelledby], [aria-describedby]").forEach((n) => {
+      n.removeAttribute("for"); n.removeAttribute("aria-labelledby"); n.removeAttribute("aria-describedby");
+    });
+    copy.querySelectorAll("[data-wt-initial-focus]").forEach((n) => n.removeAttribute("data-wt-initial-focus"));
+    copy.removeAttribute("aria-busy");
+    const mod = stage.dataset.mod;
+    if (mod === "invalid") {
+      const input = $("input[type='email']", copy);
+      input.setAttribute("aria-invalid", "true");
+      input.value = "wen.zhao-hart";
+      const err = $(".sp-error", copy);
+      err.hidden = false;
+      $("span", err).textContent = "That does not look like an email address. Try name@company.example.";
+    }
+    if (mod === "busy") {
+      $("input[type='email']", copy).value = "dara.quill@mapleshift.example";
+      const primary = $("[data-wt-modal-primary]", copy);
+      primary.classList.add("is-busy");
+      primary.setAttribute("aria-disabled", "true");
+      $(".wt-btn__label", primary).textContent = primary.dataset.busyLabel;
+      $(".wt-modal__close", copy).setAttribute("aria-disabled", "true");
+      copy.setAttribute("aria-busy", "true");
+    }
+    if (mod === "failed") {
+      $("input[type='email']", copy).value = "dara.quill@mapleshift.example";
+      $(".wt-modal__alert", copy).hidden = false;
+    }
+    copy.style.setProperty("--wt-modal-w", getComputedStyle(source).getPropertyValue("--wt-modal-w"));
+    if (stage.dataset.height) {
+      copy.style.maxHeight = stage.dataset.height + "px";
+      copy.style.height = stage.dataset.height + "px";
+    }
+    stage.append(copy);
+    stage.setAttribute("inert", "");
+  });
+  document.querySelectorAll(".sp-stage .wt-modal__body").forEach((b) => {
+    const head = b.parentElement.querySelector(".wt-modal__head");
+    if (b.scrollHeight > b.clientHeight + 1) { b.parentElement.querySelector(".wt-modal__foot")?.setAttribute("data-stuck", ""); }
+    b.addEventListener("scroll", () => head.toggleAttribute("data-stuck", b.scrollTop > 0));
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>

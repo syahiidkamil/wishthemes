@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar month view · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #8C9098;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #6B7079;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1040px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-cal {
+    container: wt-cal / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-cal *, .wt-cal *::before, .wt-cal *::after { box-sizing: border-box; }
+  .wt-cal :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-cal [hidden] { display: none !important; }
+  .wt-cal__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-cal svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  .wt-cal__bar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); margin-bottom: calc(var(--wt-space) * 3); }
+  .wt-cal__title { margin: 0; min-width: 9ch; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-cal__nav { display: flex; gap: var(--wt-space); }
+  .wt-cal__note { margin-left: auto; color: var(--wt-muted); }
+  .wt-cal__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-cal__btn--icon { padding: 0; }
+  .wt-cal__btn svg { width: 16px; height: 16px; }
+  .wt-cal__btn:hover { background: var(--wt-surface-2); }
+
+  .wt-cal__banner { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); margin-bottom: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); border: 1px solid var(--wt-danger); border-radius: var(--wt-radius); }
+  .wt-cal__banner strong { color: var(--wt-danger); }
+
+  .wt-cal__grid { --wt-cal-chips: 3; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); overflow: hidden; background: var(--wt-bg); }
+  .wt-cal__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .wt-cal__row + .wt-cal__row { border-top: 1px solid var(--wt-border); }
+  .wt-cal__dow { padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 2); background: var(--wt-surface); color: var(--wt-muted); font-weight: 600; font-size: 12px; line-height: 16px; text-align: left; }
+  .wt-cal__dow abbr { text-decoration: none; }
+  .wt-cal__cell {
+    position: relative;
+    min-width: 0;
+    min-height: 112px;
+    padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 1);
+    border-left: 1px solid var(--wt-border);
+    background: var(--wt-bg);
+    cursor: pointer;
+    outline: 0;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-cal__cell:first-child { border-left: 0; }
+  .wt-cal__cell[data-weekend] { background: var(--wt-surface); }
+  .wt-cal__cell[data-outside] .wt-cal__num { color: var(--wt-muted); }
+  .wt-cal__cell[data-outside] .wt-cal__chips { opacity: 1; }
+  @media (hover: hover) { .wt-cal__cell:hover { background: var(--wt-surface-2); } }
+  .wt-cal__cell[aria-selected="true"] { background: var(--wt-surface-2); box-shadow: inset 0 3px 0 var(--wt-accent); }
+  .wt-cal__cell:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -3px; z-index: 1; }
+  .wt-cal__num { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--wt-space); border-radius: 12px; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .wt-cal__cell[data-today] .wt-cal__num { background: var(--wt-text); color: var(--wt-bg); font-weight: 700; }
+  .wt-cal__chips { display: grid; gap: 2px; margin-top: var(--wt-space); }
+
+  .wt-cal__chip {
+    display: flex;
+    align-items: center;
+    gap: var(--wt-space);
+    min-width: 0;
+    height: 20px;
+    padding: 0 calc(var(--wt-space) * 1.5);
+    border-left: 3px solid var(--wt-border-strong);
+    border-radius: 0 var(--wt-radius-sm) var(--wt-radius-sm) 0;
+    font-size: 12px;
+    line-height: 20px;
+  }
+  .wt-cal__chip[data-allday] { background: var(--wt-surface-2); }
+  .wt-cal__cell[aria-selected="true"] .wt-cal__chip[data-allday], .wt-cal__cell:hover .wt-cal__chip[data-allday] { background: var(--wt-bg); }
+  .wt-cal__chip[data-type="deadline"] { border-left-color: var(--wt-danger); }
+  .wt-cal__chip[data-type="release"] { border-left-color: var(--wt-success); }
+  .wt-cal__chip[data-type="holiday"] { border-left-color: var(--wt-warning); }
+  .wt-cal__chip[data-type="leave"] { border-left-style: dashed; color: var(--wt-muted); }
+  .wt-cal__chip svg { width: 12px; height: 12px; }
+  .wt-cal__chip[data-type="deadline"] svg { color: var(--wt-danger); }
+  .wt-cal__chip[data-type="release"] svg { color: var(--wt-success); }
+  .wt-cal__chip[data-type="holiday"] svg { color: var(--wt-warning); }
+  .wt-cal__chip[data-span="mid"], .wt-cal__chip[data-span="end"] { border-left-width: 0; border-radius: 0 var(--wt-radius-sm) var(--wt-radius-sm) 0; margin-left: -6px; padding-left: calc(var(--wt-space) * 3); }
+  .wt-cal__chip[data-span="start"], .wt-cal__chip[data-span="mid"] { margin-right: -6px; border-radius: 0; }
+  .wt-cal__chip[data-span] { position: relative; z-index: 1; }
+  .wt-cal__time { flex: none; font-family: var(--wt-font-mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--wt-muted); }
+  .wt-cal__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wt-cal__more { height: 20px; padding: 0 calc(var(--wt-space) * 1.5); font-size: 12px; line-height: 20px; font-weight: 600; color: var(--wt-text); text-decoration: underline; text-underline-offset: 2px; }
+  .wt-cal__dots { display: none; }
+  .wt-cal__skel { display: block; height: 14px; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-cal-pulse 1.4s ease-in-out infinite; }
+  .wt-cal__skel:nth-child(2) { width: 70%; }
+  @keyframes wt-cal-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .wt-cal__skel { animation: none; } }
+
+  /* The day panel under the grid. */
+  .wt-cal__panel { margin-top: calc(var(--wt-space) * 4); padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); }
+  .wt-cal__panel-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .wt-cal__panel-title span { margin-left: calc(var(--wt-space) * 2); color: var(--wt-muted); font-weight: 400; }
+  .wt-cal__list { margin: calc(var(--wt-space) * 2) 0 0; padding: 0; list-style: none; }
+  .wt-cal__list li + li { border-top: 1px solid var(--wt-border); }
+  .wt-cal__item {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    gap: 0 calc(var(--wt-space) * 3);
+    width: 100%;
+    min-height: 40px;
+    padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 1);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .wt-cal__item:hover { background: var(--wt-surface-2); }
+  .wt-cal__item-time { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-cal__item-title { font-weight: 500; overflow-wrap: anywhere; }
+  .wt-cal__item-meta { grid-column: 2; color: var(--wt-muted); }
+  .wt-cal__empty { margin: calc(var(--wt-space) * 2) 0 0; color: var(--wt-muted); }
+
+  /* Under 560px of container width the chips become a few marks and the panel carries the detail. */
+  @container wt-cal (min-width: 560px) and (max-width: 759px) { .wt-cal__grid { --wt-cal-chips: 2; } }
+  @container wt-cal (max-width: 559px) {
+    .wt-cal__grid { --wt-cal-chips: 0; }
+    .wt-cal__cell { min-height: 56px; padding: calc(var(--wt-space) * 1); text-align: center; }
+    .wt-cal__chips { display: none; }
+    .wt-cal__dots { display: flex; justify-content: center; gap: 3px; margin-top: 2px; }
+    .wt-cal__dots i { width: 6px; height: 6px; border-radius: 1px; background: var(--wt-border-strong); }
+    .wt-cal__dots i[data-type="deadline"] { background: var(--wt-danger); }
+    .wt-cal__dots i[data-type="release"] { background: var(--wt-success); }
+    .wt-cal__dots i[data-type="holiday"] { background: var(--wt-warning); }
+    .wt-cal__dots i[data-type="leave"] { background: var(--wt-muted); border-radius: 50%; }
+    .wt-cal__dow abbr { font-size: 11px; }
+    .wt-cal__btn { min-height: 44px; min-width: 44px; }
+    .wt-cal__item { min-height: 44px; grid-template-columns: 6.25rem minmax(0, 1fr); }
+    .wt-cal__note { flex: 1 1 100%; margin-left: 0; }
+  }
+  @media (forced-colors: active) {
+    .wt-cal__cell[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    .wt-cal__cell[data-today] .wt-cal__num { border: 1px solid CanvasText; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Calendar month view</h1>
+      <p>A month grid with events as chips, overflow into a "more" count, a today marker and a day panel. Arrow keys move by day and week, Page Up and Page Down by month. Weeks start on Monday and today is Saturday 5 December 2026.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Icons: drawn in the Tabler Icons outline style (24px grid, round caps); several are Tabler Icons, Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+    <!-- component: start -->
+    <section class="wt-cal" id="team-calendar" data-wt-calendar data-events="#wt-cal-events" data-today="2026-12-05" data-selected="2026-12-05" aria-label="Team calendar">
+      <div class="wt-cal__bar">
+        <h2 class="wt-cal__title" data-title></h2>
+        <div class="wt-cal__nav">
+          <button type="button" class="wt-cal__btn wt-cal__btn--icon" data-nav="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6l6 6"/></svg></button>
+          <button type="button" class="wt-cal__btn wt-cal__btn--icon" data-nav="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>
+          <button type="button" class="wt-cal__btn" data-nav="today">Today</button>
+        </div>
+        <span class="wt-cal__note" data-note></span>
+      </div>
+      <div class="wt-cal__banner" data-banner role="alert" hidden>
+        <span><strong>Error:</strong> Events could not be loaded. The dates are right, but events are missing.</span>
+        <button type="button" class="wt-cal__btn" data-action="retry">Try again</button>
+      </div>
+      <div class="wt-cal__grid" role="grid" data-grid aria-labelledby="" aria-readonly="true"></div>
+      <section class="wt-cal__panel" data-panel aria-live="off"></section>
+      <div class="wt-cal__sr" role="status" aria-live="polite" data-live></div>
+    </section>
+    <script type="application/json" id="wt-cal-events">
+      [
+        { "id": "c01", "date": "2026-11-30", "title": "Quarter close", "type": "deadline" },
+        { "id": "c02", "date": "2026-12-01", "start": "09:30", "finish": "10:30", "title": "Sprint planning", "type": "meeting" },
+        { "id": "c03", "date": "2026-12-01", "start": "14:00", "finish": "15:00", "title": "Design review", "type": "meeting" },
+        { "id": "c04", "date": "2026-12-02", "start": "10:00", "finish": "10:30", "title": "1:1 with Priya", "type": "meeting" },
+        { "id": "c05", "date": "2026-12-03", "title": "Pen test report due", "type": "deadline" },
+        { "id": "c06", "date": "2026-12-03", "start": "11:00", "finish": "11:45", "title": "Vendor call", "type": "meeting" },
+        { "id": "c07", "date": "2026-12-03", "start": "15:00", "finish": "16:00", "title": "Retro", "type": "meeting" },
+        { "id": "c08", "date": "2026-12-03", "start": "16:30", "finish": "17:00", "title": "Board prep", "type": "meeting" },
+        { "id": "c09", "date": "2026-12-04", "title": "Release 4.12", "type": "release" },
+        { "id": "c10", "date": "2026-12-04", "start": "09:30", "finish": "09:45", "title": "Stand-up", "type": "meeting" },
+        { "id": "c11", "date": "2026-12-05", "start": "08:00", "finish": "12:00", "title": "Warehouse stock count", "type": "meeting" },
+        { "id": "c12", "date": "2026-12-07", "end": "2026-12-11", "title": "Mateus on leave", "type": "leave" },
+        { "id": "c13", "date": "2026-12-08", "start": "09:30", "finish": "10:30", "title": "Sprint planning", "type": "meeting" },
+        { "id": "c14", "date": "2026-12-10", "start": "10:00", "finish": "12:00", "title": "Lift inspection at customer site", "type": "meeting" },
+        { "id": "c15", "date": "2026-12-14", "end": "2026-12-15", "title": "Team offsite", "type": "meeting", "allDay": true },
+        { "id": "c16", "date": "2026-12-15", "start": "09:30", "finish": "10:30", "title": "Sprint planning", "type": "meeting" },
+        { "id": "c17", "date": "2026-12-17", "start": "09:30", "finish": "09:45", "title": "Stand-up", "type": "meeting" },
+        { "id": "c18", "date": "2026-12-17", "start": "10:00", "finish": "11:00", "title": "Roadmap review", "type": "meeting" },
+        { "id": "c19", "date": "2026-12-17", "start": "11:30", "finish": "12:00", "title": "1:1 with Mateus", "type": "meeting" },
+        { "id": "c20", "date": "2026-12-17", "start": "13:30", "finish": "14:30", "title": "Design critique", "type": "meeting" },
+        { "id": "c21", "date": "2026-12-17", "start": "15:00", "finish": "15:30", "title": "On-call handover", "type": "meeting" },
+        { "id": "c22", "date": "2026-12-17", "title": "Year-end budget lock", "type": "deadline" },
+        { "id": "c23", "date": "2026-12-18", "title": "Release 4.13", "type": "release" },
+        { "id": "c24", "date": "2026-12-18", "start": "18:00", "finish": "21:00", "title": "Holiday party", "type": "meeting" },
+        { "id": "c25", "date": "2026-12-21", "end": "2026-12-24", "title": "Code freeze", "type": "release" },
+        { "id": "c26", "date": "2026-12-25", "title": "Christmas Day", "type": "holiday" },
+        { "id": "c27", "date": "2026-12-26", "title": "Boxing Day", "type": "holiday" },
+        { "id": "c28", "date": "2026-12-28", "title": "Bank holiday", "type": "holiday" },
+        { "id": "c29", "date": "2026-12-31", "title": "Invoices out", "type": "deadline" },
+        { "id": "c30", "date": "2027-01-01", "title": "New Year's Day", "type": "holiday" }
+      ]
+    </script>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Try the arrow keys in the grid above: they move by day and week, Home and End go to the start and end of the week, Page Up and Page Down change month, and Enter selects a day for the panel below. Click a day, or its chips, to do the same. The 3rd and the 17th have more events than fit.</p>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">A month with nothing in it</h3>
+        <p>The grid and the today marker stay, and the bar says so in words.</p>
+        <div data-clone data-month="2027-03-10" data-today="2026-12-05" data-heading="March 2027 calendar" data-only="" data-selected=""></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading events</h3>
+        <p>Dates are drawn at once; skeleton bars stand in for events and the grid is marked busy.</p>
+        <div data-clone data-state="loading" data-heading="Calendar (loading)" data-selected=""></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Events could not be loaded</h3>
+        <p>An alert says so in words and offers Try again. This example fails again so the state stays on show.</p>
+        <div data-clone data-state="error" data-heading="Calendar (error)" data-retry-fails data-selected=""></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long titles</h3>
+        <p>Titles are cut with an ellipsis in the cell and shown in full in the panel.</p>
+        <div data-clone data-events-id="#wt-cal-long" data-month="2026-12-10" data-heading="Calendar (long titles)" data-selected="2026-12-10" data-narrower></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>Chips become small marks, cells grow to 56px, and the panel under the grid lists the day's events with 44px targets.</p>
+        <div class="spec-narrow"><div data-clone data-heading="Calendar (narrow)"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script type="application/json" id="wt-cal-long">
+  [
+    { "id": "x1", "date": "2026-12-10", "start": "09:00", "finish": "17:00", "title": "Annual regional operations review with the eastern and northern branch managers", "type": "meeting" },
+    { "id": "x2", "date": "2026-12-10", "title": "Submission of the supplementary statutory return and signed declaration", "type": "deadline" },
+    { "id": "x3", "date": "2026-12-11", "end": "2026-12-14", "title": "Winter closure of the Quayside Road distribution centre", "type": "leave" }
+  ]
+</script>
+
+<script>
+  // Specimen only: build each state from the live calendar, before the component initialises.
+  (() => {
+    const source = document.getElementById("team-calendar");
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      const copy = source.cloneNode(true);
+      const d = slot.dataset;
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-label", d.heading || "Calendar");
+      if (d.eventsId) copy.dataset.events = d.eventsId;
+      if (d.only != null) copy.dataset.events = "";
+      if (d.month) copy.dataset.focus = d.month;
+      if (d.today) copy.dataset.today = d.today;
+      if (d.state) copy.dataset.state = d.state;
+      if ("retryFails" in d) copy.dataset.retryFails = "";
+      if (d.selected != null) { if (d.selected) copy.dataset.selected = d.selected; else copy.removeAttribute("data-selected"); }
+      if (d.narrower != null) copy.style.maxWidth = "640px";
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const DAY = 86400000;
+    const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const TYPE_ORDER = { holiday: 0, leave: 1, deadline: 2, release: 3, meeting: 4 };
+    const TYPE_WORDS = { deadline: "deadline", release: "release", leave: "leave", holiday: "holiday" };
+    const ICONS = {
+      deadline: "M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9zM5 21v-7",
+      release: "M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5zM12 12l8 -4.5M12 12v9M12 12l-8 -4.5",
+      holiday: "M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 12h1M12 3v1M20 12h1M12 20v1M5.6 5.6l.7 .7M18.4 5.6l-.7 .7M17.7 17.7l.7 .7M6.3 17.7l-.7 .7",
+      leave: "M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z",
+    };
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (type) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      ICONS[type].split(/(?=M)/).forEach((d) => {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      });
+      return svg;
+    };
+
+    /* ----- dates are ISO strings, and all arithmetic is in UTC so no daylight saving can shift a day ----- */
+    const toTime = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+    const fromTime = (t) => new Date(t).toISOString().slice(0, 10);
+    const addDays = (iso, n) => fromTime(toTime(iso) + n * DAY);
+    const weekdayOf = (iso) => (new Date(toTime(iso)).getUTCDay() + 6) % 7;
+    const monthKey = (iso) => iso.slice(0, 7);
+    const addMonths = (iso, n) => {
+      const y = +iso.slice(0, 4);
+      const m = +iso.slice(5, 7) - 1 + n;
+      const first = Date.UTC(y, m, 1);
+      const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      return fromTime(first + (Math.min(+iso.slice(8, 10), last) - 1) * DAY);
+    };
+    const longDate = (iso) => `${WEEKDAYS[weekdayOf(iso)]} ${+iso.slice(8, 10)} ${MONTHS[+iso.slice(5, 7) - 1]}`;
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+    class Calendar {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-cal-${++instanceCount}`;
+        const d = root.dataset;
+        const q = (selector) => root.querySelector(selector);
+        this.titleEl = q("[data-title]");
+        this.noteEl = q("[data-note]");
+        this.grid = q("[data-grid]");
+        this.panel = q("[data-panel]");
+        this.banner = q("[data-banner]");
+        this.live = q("[data-live]");
+        this.today = d.today || new Date().toISOString().slice(0, 10);
+        const start = d.focus ? (d.focus.length === 7 ? `${d.focus}-01` : d.focus) : this.today;
+        this.focusDate = start;
+        this.selected = d.selected || null;
+        this.state = d.state === "loading" || d.state === "error" ? d.state : "ready";
+        this.events = this.read(d.events);
+        this.titleEl.id = `${this.uid}-title`;
+        this.grid.setAttribute("aria-labelledby", this.titleEl.id);
+        this.chipLimit = 3;
+
+        root.querySelectorAll("[data-nav]").forEach((b) => b.addEventListener("click", () => this.navigate(b.dataset.nav)));
+        root.querySelector("[data-action='retry']").addEventListener("click", () => this.root.dispatchEvent(new CustomEvent("wt-calendar:retry", { bubbles: true })));
+        this.grid.addEventListener("keydown", (event) => this.onKey(event));
+        this.grid.addEventListener("click", (event) => this.onClick(event));
+        this.panel.addEventListener("click", (event) => {
+          const item = event.target.closest("[data-event-id]");
+          if (item) this.root.dispatchEvent(new CustomEvent("wt-calendar:open", { bubbles: true, detail: { id: item.dataset.eventId } }));
+        });
+        new ResizeObserver(() => this.onResize()).observe(root);
+        this.render(false);
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtCalendar = {
+          setEvents: (events) => { this.events = this.normalise(events); this.state = "ready"; this.render(false); },
+          setState: (state) => { this.state = state === "loading" || state === "error" ? state : "ready"; this.render(false); },
+          goTo: (iso) => { this.focusDate = iso; this.render(false); },
+          getSelected: () => this.selected,
+          get month() { return monthKey(root.querySelector("[role=gridcell][tabindex='0']").dataset.date); },
+        };
+      }
+
+      read(selector) {
+        if (selector === undefined) return [];
+        const node = selector ? document.querySelector(selector) : null;
+        try { return this.normalise(JSON.parse(node ? node.textContent : "[]")); } catch (error) { console.error("wt-calendar: events are not valid JSON", error); return []; }
+      }
+
+      normalise(list) {
+        return (Array.isArray(list) ? list : []).filter((e) => e && e.date).map((e) => ({ ...e, end: e.end && e.end > e.date ? e.end : e.date }));
+      }
+
+      /** Events on a day, all-day first by kind, then timed by start. */
+      eventsOn(iso) {
+        return this.events.filter((e) => e.date <= iso && iso <= e.end).sort((a, b) => {
+          const ta = a.start ? 1 : 0;
+          const tb = b.start ? 1 : 0;
+          return ta - tb || (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9) || (a.start || "").localeCompare(b.start || "") || a.title.localeCompare(b.title);
+        });
+      }
+
+      /* ----- rendering ----- */
+
+      render(moveFocus) {
+        this.measure();
+        const month = monthKey(this.focusDate);
+        const first = `${month}-01`;
+        const gridStart = addDays(first, -weekdayOf(first));
+        this.grid.replaceChildren();
+        this.cells = new Map();
+        this.grid.setAttribute("aria-busy", String(this.state === "loading"));
+        const head = make("div", "wt-cal__row");
+        head.setAttribute("role", "row");
+        WEEKDAYS.forEach((name, i) => {
+          const cell = make("div", "wt-cal__dow");
+          cell.setAttribute("role", "columnheader");
+          const abbr = make("abbr", "", SHORT[i]);
+          abbr.title = name;
+          abbr.setAttribute("aria-label", name);
+          cell.append(abbr);
+          head.append(cell);
+        });
+        this.grid.append(head);
+        // Only the weeks the month touches: five or six rows.
+        const daysInMonth = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
+        const weeks = Math.ceil((weekdayOf(first) + daysInMonth) / 7);
+        for (let w = 0; w < weeks; w += 1) {
+          const row = make("div", "wt-cal__row");
+          row.setAttribute("role", "row");
+          for (let i = 0; i < 7; i += 1) row.append(this.cell(addDays(gridStart, w * 7 + i), month));
+          this.grid.append(row);
+        }
+        this.titleEl.textContent = `${MONTHS[+month.slice(5) - 1]} ${month.slice(0, 4)}`;
+        const total = new Set(this.events.filter((e) => monthKey(e.date) <= month && monthKey(e.end) >= month).map((e) => e.id)).size;
+        this.noteEl.textContent = this.state === "ready" ? (total ? plural(total, "event", "events") : "No events this month") : "";
+        this.banner.hidden = this.state !== "error";
+        this.renderPanel();
+        if (moveFocus) this.cells.get(this.focusDate).focus();
+      }
+
+      cell(iso, month) {
+        const cell = make("div", "wt-cal__cell");
+        const day = +iso.slice(8, 10);
+        cell.setAttribute("role", "gridcell");
+        cell.dataset.date = iso;
+        cell.tabIndex = iso === this.focusDate ? 0 : -1;
+        cell.setAttribute("aria-selected", String(iso === this.selected));
+        if (weekdayOf(iso) >= 5) cell.dataset.weekend = "";
+        if (monthKey(iso) !== month) cell.dataset.outside = "";
+        if (iso === this.today) cell.dataset.today = "";
+        const events = this.state === "ready" ? this.eventsOn(iso) : [];
+        const num = make("span", "wt-cal__num", String(day));
+        num.setAttribute("aria-hidden", "true");
+        const sr = make("span", "wt-cal__sr");
+        sr.id = `${this.uid}-${iso}`;
+        const words = [`${longDate(iso)} ${iso.slice(0, 4)}`];
+        if (iso === this.today) words.push("today");
+        if (monthKey(iso) !== month) words.push("outside this month");
+        sr.textContent = words.join(", ") + (this.state === "loading" ? ", loading events" : events.length ? `, ${plural(events.length, "event", "events")}` : this.state === "ready" ? ", no events" : "");
+        cell.setAttribute("aria-labelledby", sr.id);
+        cell.append(num, sr);
+        if (events.length) {
+          const list = make("span", "wt-cal__sr", events.map((e) => this.describe(e)).join("; "));
+          list.id = `${this.uid}-${iso}-d`;
+          cell.append(list);
+          cell.setAttribute("aria-describedby", list.id);
+        }
+        cell.append(this.chips(iso, events), this.dots(events));
+        this.cells.set(iso, cell);
+        return cell;
+      }
+
+      describe(e) {
+        const bits = [e.start ? `${e.start} ${e.title}` : e.title];
+        if (TYPE_WORDS[e.type]) bits.push(TYPE_WORDS[e.type]);
+        if (e.end > e.date) bits.push(`until ${longDate(e.end)}`);
+        return bits.join(", ");
+      }
+
+      /** Chips are decoration: the cell's description already lists every event, so assistive technology skips them. */
+      chips(iso, events) {
+        const box = make("span", "wt-cal__chips");
+        box.setAttribute("aria-hidden", "true");
+        if (this.state === "loading") {
+          if (weekdayOf(iso) < 5) box.append(make("i", "wt-cal__skel"), make("i", "wt-cal__skel"));
+          return box;
+        }
+        const limit = this.chipLimit;
+        const shown = events.length > limit ? events.slice(0, Math.max(0, limit - 1)) : events;
+        shown.forEach((e) => box.append(this.chip(e, iso)));
+        if (shown.length < events.length) box.append(make("span", "wt-cal__more", `+${events.length - shown.length} more`));
+        return box;
+      }
+
+      chip(e, iso) {
+        const chip = make("span", "wt-cal__chip");
+        chip.dataset.type = e.type;
+        if (!e.start) chip.dataset.allday = "";
+        const multi = e.end > e.date;
+        if (multi) chip.dataset.span = iso === e.date ? "start" : iso === e.end ? "end" : "mid";
+        if (ICONS[e.type]) chip.append(icon(e.type));
+        // A multi-day event names itself on its first day and on each Monday, and is a bare bar between.
+        const named = !multi || iso === e.date || weekdayOf(iso) === 0;
+        if (e.start && !multi) chip.append(make("span", "wt-cal__time", e.start));
+        chip.append(make("span", "wt-cal__label", named ? e.title : " "));
+        return chip;
+      }
+
+      dots(events) {
+        const box = make("span", "wt-cal__dots");
+        box.setAttribute("aria-hidden", "true");
+        events.slice(0, 3).forEach((e) => { const dot = make("i"); dot.dataset.type = e.type; box.append(dot); });
+        return box;
+      }
+
+      renderPanel() {
+        const iso = this.selected;
+        this.panel.replaceChildren();
+        this.panel.hidden = !iso;
+        if (!iso) return;
+        const events = this.state === "ready" ? this.eventsOn(iso) : [];
+        const title = make("h3", "wt-cal__panel-title", longDate(iso));
+        title.id = `${this.uid}-panel-title`;
+        this.panel.setAttribute("aria-labelledby", title.id);
+        title.append(make("span", "", this.state !== "ready" ? "" : events.length ? plural(events.length, "event", "events") : "No events"));
+        this.panel.append(title);
+        if (!events.length) {
+          this.panel.append(make("p", "wt-cal__empty", this.state === "ready" ? "Nothing is planned for this day." : this.state === "loading" ? "Loading events." : "Events are not available."));
+          return;
+        }
+        const list = make("ul", "wt-cal__list");
+        events.forEach((e) => {
+          const li = make("li");
+          const button = make("button", "wt-cal__item");
+          button.type = "button";
+          button.dataset.eventId = e.id;
+          const time = e.start ? `${e.start} to ${e.finish || e.start}` : "All day";
+          button.append(make("span", "wt-cal__item-time", e.end > e.date ? "Several days" : time), make("span", "wt-cal__item-title", e.title));
+          const meta = [TYPE_WORDS[e.type] ? TYPE_WORDS[e.type][0].toUpperCase() + TYPE_WORDS[e.type].slice(1) : "", e.end > e.date ? `${longDate(e.date)} to ${longDate(e.end)}` : ""].filter(Boolean).join(", ");
+          if (meta) button.append(make("span", "wt-cal__item-meta", meta));
+          li.append(button);
+          list.append(li);
+        });
+        this.panel.append(list);
+      }
+
+      /** How many chips fit follows the width of the component, through a custom property set in CSS. */
+      measure() {
+        const n = parseInt(getComputedStyle(this.grid).getPropertyValue("--wt-cal-chips"), 10);
+        const next = Number.isFinite(n) ? n : 3;
+        if (next === this.chipLimit) return false;
+        this.chipLimit = next;
+        return true;
+      }
+
+      onResize() {
+        if (this.measure()) this.render(false);
+      }
+
+      /* ----- navigation and selection ----- */
+
+      navigate(which) {
+        if (which === "today") this.focusDate = this.today;
+        else this.focusDate = addMonths(this.focusDate, which === "next" ? 1 : -1);
+        this.render(false);
+        this.monthChanged();
+      }
+
+      monthChanged() {
+        const month = monthKey(this.focusDate);
+        const total = this.events.filter((e) => monthKey(e.date) <= month && monthKey(e.end) >= month).length;
+        this.announce(`${this.titleEl.textContent}. ${this.state === "ready" ? (total ? plural(total, "event", "events") : "No events") : ""}`.trim());
+        this.root.dispatchEvent(new CustomEvent("wt-calendar:monthchange", { bubbles: true, detail: { month } }));
+      }
+
+      moveTo(iso) {
+        const crossed = monthKey(iso) !== monthKey(this.focusDate);
+        this.focusDate = iso;
+        if (crossed) { this.render(true); this.monthChanged(); return; }
+        this.cells.forEach((cell, date) => { cell.tabIndex = date === iso ? 0 : -1; });
+        this.cells.get(iso).focus();
+      }
+
+      select(iso) {
+        this.selected = iso;
+        this.cells.forEach((cell, date) => cell.setAttribute("aria-selected", String(date === iso)));
+        this.renderPanel();
+        const n = this.state === "ready" ? this.eventsOn(iso).length : 0;
+        this.announce(`${longDate(iso)} selected, ${n ? plural(n, "event", "events") : "no events"}. The day's events are listed below the calendar.`);
+        this.root.dispatchEvent(new CustomEvent("wt-calendar:select", { bubbles: true, detail: { date: iso } }));
+      }
+
+      onKey(event) {
+        const cell = event.target.closest("[role=gridcell]");
+        if (!cell || event.altKey || event.ctrlKey || event.metaKey) return;
+        const iso = cell.dataset.date;
+        const dow = weekdayOf(iso);
+        const moves = {
+          ArrowLeft: () => addDays(iso, -1),
+          ArrowRight: () => addDays(iso, 1),
+          ArrowUp: () => addDays(iso, -7),
+          ArrowDown: () => addDays(iso, 7),
+          Home: () => addDays(iso, -dow),
+          End: () => addDays(iso, 6 - dow),
+          PageUp: () => addMonths(iso, event.shiftKey ? -12 : -1),
+          PageDown: () => addMonths(iso, event.shiftKey ? 12 : 1),
+        };
+        if (moves[event.key]) { event.preventDefault(); this.moveTo(moves[event.key]()); return; }
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); this.select(iso); }
+      }
+
+      onClick(event) {
+        const cell = event.target.closest("[role=gridcell]");
+        if (!cell) return;
+        const iso = cell.dataset.date;
+        if (monthKey(iso) !== monthKey(this.focusDate)) { this.focusDate = iso; this.render(true); this.monthChanged(); }
+        else { this.focusDate = iso; this.cells.forEach((c, date) => { c.tabIndex = date === iso ? 0 : -1; }); cell.focus(); }
+        this.select(iso);
+      }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-calendar]").forEach((root) => new Calendar(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, and a retry that fails again so the error stays on show.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+    document.querySelectorAll("[data-retry-fails]").forEach((el) => {
+      el.addEventListener("wt-calendar:retry", () => {
+        el.wtCalendar.setState("loading");
+        setTimeout(() => el.wtCalendar.setState("error"), 1200);
+      });
+    });
+  })();
+</script>
+</body>
+</html>
