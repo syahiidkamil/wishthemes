@@ -1,0 +1,4551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redrive: Webhook delivery for SaaS products</title>
+<meta name="description" content="Redrive signs and sends your webhooks, retries them on a published schedule and keeps every failed message for 30 days, so your customer can replay it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%23141618'/%3E%3Crect x='3' y='6' width='4.5' height='2' rx='1' fill='%23ECEFF2'/%3E%3Crect x='3' y='11' width='9' height='2' rx='1' fill='%23ECEFF2'/%3E%3Crect x='3' y='16' width='18' height='2' rx='1' fill='%23ECEFF2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Recursive:wght,MONO@300..1000,0..1&display=swap" rel="stylesheet">
+<!-- Icons: Lucide, copyright (c) Lucide Contributors, ISC licence. -->
+<style>
+:root {
+  /* Palette (measured WCAG AA pairs) */
+  --ground: #141618;
+  --on-ground: #ECEFF2;
+  --ground-2: #101214;
+  --on-ground-2: #ECEFF2;
+  --panel: #1C1F22;
+  --on-panel: #ECEFF2;
+  --raise: #23272B;
+  --on-raise: #ECEFF2;
+
+  --line: #2D3237;
+  --line-strong: #6B747C;
+
+  --text: #ECEFF2;
+  --muted: #9BA3AB;
+
+  --code-str: #C3CBD2;
+  --code-dim: #8A939B;
+
+  --accent: #6FD6EE;
+  --accent-hover: #8BE0F3;
+  --on-accent: #0B2A33;
+
+  --ok: #4CC38A;
+  --ok-tint: #16291F;
+  --on-ok-tint: #4CC38A;
+
+  --warn: #F1B33C;
+  --warn-tint: #2B2412;
+  --on-warn-tint: #F1B33C;
+
+  --bad: #F0705F;
+  --bad-tint: #2E1B19;
+  --on-bad-tint: #F0705F;
+
+  /* Typography */
+  --font-sans: "Recursive", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Recursive", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Type scale */
+  --text-h1: clamp(34px, 4.1vw, 54px);
+  --text-h2: clamp(26px, 2.8vw, 36px);
+  --text-h3: 20px;
+  --text-quote: clamp(22px, 2.3vw, 28px);
+  --text-body: 17px;
+  --text-sm: 14px;
+  --text-mono: 13px;
+  --text-mono-sm: 12px;
+
+  /* Spacing scale (4px base, --space-1 through --space-10) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+
+  /* Layout */
+  --page-max: 1200px;
+  --gutter: 32px;
+  --section-pad: 112px;
+  --header-height: 64px;
+  --control-height: 40px;
+  --border-width: 1px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Shape (flat developer tool; nothing rounder than 6px) */
+  --radius-1: 4px;
+  --radius-2: 6px;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --ease: ease-out;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --section-pad: 72px;
+    --control-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --gutter: 20px;
+  }
+}
+
+/* ---------- Base reset ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-height) + var(--space-5));
+  background: var(--ground);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-variation-settings: "MONO" 0;
+  font-size: var(--text-body);
+  font-weight: 400;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+h1, h2, h3, h4, p, dl, dt, dd, blockquote, pre, figure {
+  margin: 0;
+}
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+code, pre {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Focus rings (2px near-white, never cyan) ---------- */
+:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- Skip link ---------- */
+.skip-link {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-4);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-1);
+  background: var(--text);
+  color: var(--ground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-220%);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* ---------- Layout helpers ---------- */
+.container {
+  width: 100%;
+  max-width: calc(var(--page-max) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.section {
+  padding-block: var(--section-pad);
+  border-top: var(--border-width) solid var(--line);
+}
+
+.eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: var(--text-mono-sm);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+h1 {
+  font-size: var(--text-h1);
+  font-weight: 620;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.h1-line {
+  display: block;
+}
+
+h2 {
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+h3 {
+  font-size: var(--text-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.section-head {
+  max-width: 64ch;
+}
+
+.section-head h2 {
+  margin-top: var(--space-3);
+}
+
+.section-intro {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-body);
+  max-width: 62ch;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-2);
+  border: var(--border-width) solid transparent;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+
+.btn:hover,
+.btn:focus-visible {
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.btn-secondary:hover {
+  background: var(--raise);
+  border-color: var(--line-strong);
+}
+
+.btn-sm {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-1);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-1);
+  border: var(--border-width) solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease),
+              border-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+
+.btn-copy:hover {
+  background: var(--raise);
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.btn-copy svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.btn:disabled,
+.btn-copy:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .btn-sm,
+  .btn-copy {
+    min-height: 44px;
+    padding-inline: var(--space-3);
+  }
+}
+
+/* ---------- Status chips (always glyph + word, never colour alone) ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-1);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.chip svg,
+.state-inline svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.chip-ok {
+  background: var(--ok-tint);
+  color: var(--ok);
+}
+
+.chip-warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.chip-bad {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+
+.state-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.state-ok {
+  color: var(--ok);
+}
+
+.state-warn {
+  color: var(--warn);
+}
+
+.state-bad {
+  color: var(--bad);
+}
+
+/* ---------- Monochrome code styling (three greys only, zero syntax hues) ---------- */
+.code-pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: var(--text-mono);
+  line-height: 1.65;
+  color: var(--text);
+  overflow-x: auto;
+  tab-size: 2;
+}
+
+.tok-str {
+  color: var(--code-str);
+}
+
+.tok-dim {
+  color: var(--code-dim);
+}
+
+.scroll-region {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-region:focus-visible {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: -2px;
+}
+
+/* ---------- 1. Header ---------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--header-height);
+  background: var(--ground);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.header-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-7);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-decoration: none;
+  flex: none;
+}
+
+.wordmark:hover,
+.wordmark:focus-visible {
+  text-decoration: none;
+}
+
+.wordmark svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  color: var(--text);
+}
+
+.primary-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.primary-nav a {
+  font-size: var(--text-sm);
+  font-weight: 450;
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: var(--space-2);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.primary-nav a:hover,
+.primary-nav a:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.header-signin {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  padding-block: var(--space-2);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.header-signin:hover,
+.header-signin:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.header-actions .btn-primary {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+}
+
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-1);
+  border: var(--border-width) solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.menu-btn:hover {
+  background: var(--raise);
+}
+
+.menu-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mobile-sheet {
+  position: fixed;
+  inset: var(--header-height) 0 auto 0;
+  z-index: 39;
+  background: var(--panel);
+  border-bottom: var(--border-width) solid var(--line-strong);
+  padding: var(--space-4) var(--gutter) var(--space-6);
+}
+
+.mobile-sheet-nav {
+  display: flex;
+  flex-direction: column;
+  border-bottom: var(--border-width) solid var(--line);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.mobile-sheet-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.mobile-sheet-nav a:hover,
+.mobile-sheet-nav a:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.mobile-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mobile-sheet-actions .btn {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .primary-nav,
+  .header-actions {
+    display: none;
+  }
+
+  .menu-btn {
+    display: inline-flex;
+  }
+}
+
+/* ---------- 2. First view ---------- */
+.hero {
+  padding-top: 32px;
+  padding-bottom: var(--space-8);
+}
+
+.hero-lead {
+  margin-top: var(--space-4);
+  font-size: 17.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 76ch;
+}
+
+.install-row {
+  margin-top: var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.install-widget {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: var(--control-height);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.pm-tabs {
+  display: inline-flex;
+  align-items: stretch;
+  border-right: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+  flex: none;
+}
+
+.pm-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+
+.pm-tab:hover {
+  color: var(--text);
+}
+
+.pm-tab[aria-selected="true"] {
+  background: var(--raise);
+  color: var(--text);
+}
+
+.pm-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.install-cmd-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  min-width: 0;
+}
+
+.install-cmd {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: var(--text-mono);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.install-prompt {
+  color: var(--code-dim);
+  margin-right: 6px;
+  user-select: none;
+}
+
+.install-cta-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.hero-docs-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.install-caption {
+  margin: 0 0 0 var(--space-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .hero {
+    padding-top: var(--space-6);
+    padding-bottom: var(--space-8);
+  }
+
+  .install-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .install-widget {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .pm-tabs {
+    border-right: 0;
+    border-bottom: var(--border-width) solid var(--line);
+  }
+
+  .pm-tab {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .install-cmd-wrap {
+    justify-content: space-between;
+    padding: 4px 6px 4px var(--space-3);
+    min-height: 44px;
+    overflow-x: auto;
+  }
+
+  .install-cta-group {
+    width: 100%;
+    gap: var(--space-3);
+  }
+
+  .install-cta-group .btn-primary {
+    flex: 1;
+  }
+}
+
+/* ---------- 2b. The Console ---------- */
+.console {
+  margin-top: var(--space-5);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  overflow: hidden;
+}
+
+.console-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.console-pane-request {
+  border-right: var(--border-width) solid var(--line);
+}
+
+.console-pane-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+  padding: 0 var(--space-4);
+  background: var(--ground-2);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.pane-label {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.console-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-4);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.lang-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lang-tab {
+  min-height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-1);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+
+.lang-tab:hover {
+  color: var(--text);
+}
+
+.lang-tab[aria-selected="true"] {
+  background: var(--raise);
+  color: var(--text);
+}
+
+.console-send-btn {
+  min-height: var(--control-height);
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+.console-code-box {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.console-code-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.console-code-box .code-pre {
+  padding-right: 0;
+}
+
+.console-response {
+  border-top: var(--border-width) solid var(--line);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--ground-2);
+  flex: 1 0 auto; /* takes the spare height under the code, so the pane ends flush with the log */
+}
+
+.response-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.response-status {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.console-response .code-pre {
+  font-size: 12.5px;
+  line-height: 1.44;
+}
+
+/* Right pane: segmented switch, meta line, log, footer */
+.console-head-log {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.switch-label {
+  font-size: 13px;
+  color: var(--muted);
+  margin-right: auto;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: stretch;
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--ground-2);
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-option {
+  position: relative;
+  display: inline-flex;
+}
+
+.seg-radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.seg-text {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+
+.seg-text:hover {
+  color: var(--text);
+}
+
+.seg-radio:checked + .seg-text {
+  background: var(--raise);
+  color: var(--text);
+}
+
+.seg-radio:focus-visible + .seg-text {
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+.mode-caption-bar {
+  padding: 7px var(--space-4);
+  border-bottom: var(--border-width) solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.log-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 9px var(--space-4);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+  min-width: 0;
+}
+
+.log-meta-text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.log-meta-id {
+  color: var(--text);
+  flex: none;
+}
+
+.log-meta-type {
+  color: var(--code-str);
+  flex: none;
+}
+
+.log-meta-url {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.tag-last-run {
+  flex: none;
+  padding: 1px 7px;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-1);
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.log-body {
+  flex: 1 1 auto;
+  padding: var(--space-2) var(--space-4);
+  min-height: 318px; /* nine rows, so a long run does not push the page down */
+  display: flex;
+  flex-direction: column;
+}
+
+.console-log {
+  display: flex;
+  flex-direction: column;
+}
+
+.log-row {
+  padding: 6px 0;
+  border-bottom: var(--border-width) solid var(--line);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: var(--text-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.log-row:last-child {
+  border-bottom: 0;
+}
+
+.log-row.is-entering {
+  animation: rowFadeIn var(--dur-fast) var(--ease) both;
+}
+
+@keyframes rowFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.log-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+.log-row-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.log-row-right {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  margin-left: auto;
+}
+
+.log-num {
+  color: var(--muted);
+  min-width: 20px;
+}
+
+.log-time {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.log-result {
+  color: var(--text);
+  min-width: 0;
+}
+
+.log-dur {
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.log-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--warn);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.log-next svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+/* A row that has no next attempt keeps an empty slot, so the durations line up down the log. */
+.log-next-none {
+  display: none;
+}
+
+@media (min-width: 740px) and (max-width: 900px), (min-width: 1240px) {
+  .log-dur {
+    min-width: 52px;
+  }
+
+  .log-next {
+    min-width: 142px;
+    justify-content: flex-end;
+  }
+
+  .log-next-none {
+    display: inline-flex;
+  }
+}
+
+.log-late-note {
+  margin-top: 6px;
+  padding-left: 0;
+  font-family: var(--font-sans);
+  font-variation-settings: "MONO" 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.log-disabled-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-1);
+  background: var(--bad-tint);
+  color: var(--bad);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.log-disabled-notice svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+}
+
+.live-cursor-wrap {
+  padding-top: var(--space-2);
+  display: flex;
+  align-items: center;
+}
+
+.live-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  background: var(--accent);
+}
+
+.console-footer {
+  border-top: var(--border-width) solid var(--line);
+  padding: var(--space-3) var(--space-4);
+  background: var(--ground-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.console-summary {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.45;
+  min-height: 2.9em; /* the give-up line takes two lines; reserve them so the console does not grow at the end of a run */
+}
+
+@media (max-width: 900px) {
+  .console-summary {
+    min-height: 0;
+  }
+}
+
+.console-summary.is-ok {
+  color: var(--ok);
+}
+
+.console-summary.is-bad {
+  color: var(--bad);
+}
+
+.console-summary.is-wait {
+  color: var(--muted);
+}
+
+.console-disclaimer {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .console {
+    grid-template-columns: 1fr;
+  }
+
+  .console-pane-request {
+    border-right: 0;
+    border-bottom: var(--border-width) solid var(--line-strong);
+  }
+
+  .log-body {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .console-head {
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .console-pane-bar,
+  .mode-caption-bar,
+  .log-meta-bar,
+  .log-body,
+  .console-footer,
+  .console-code-box,
+  .console-response {
+    padding-inline: var(--space-3);
+  }
+
+  .lang-tab {
+    min-height: 44px;
+    padding-inline: 10px;
+  }
+
+  .console-send-btn {
+    width: 100%;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+
+  .seg-option {
+    flex: 1;
+  }
+
+  .seg-text {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 11.5px;
+  }
+
+  .log-meta-text {
+    flex-wrap: wrap;
+    gap: 4px var(--space-2);
+  }
+
+  .log-row-main {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .log-row-right {
+    margin-left: 0;
+  }
+
+  .log-dur {
+    text-align: left;
+  }
+
+  .log-late-note {
+    padding-left: 0;
+  }
+}
+
+/* ---------- 3. What you stop building (4 distinct artefact rows) ---------- */
+.artefact-row {
+  padding-top: var(--space-8);
+  margin-top: var(--space-8);
+  border-top: var(--border-width) solid var(--line);
+}
+
+.artefact-row:first-of-type {
+  margin-top: var(--space-7);
+}
+
+.row-split-4-8 {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--space-6) var(--space-7);
+  align-items: start;
+}
+
+.row-split-7-5 {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-6) var(--space-7);
+  align-items: start;
+}
+
+.artefact-copy h3 {
+  margin-top: var(--space-2);
+}
+
+.artefact-copy p {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.58;
+}
+
+.artefact-panel {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--ground-2);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.panel-title {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.panel-sub {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Footnotes under Retries text */
+.retry-footnotes {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.retry-footnotes li {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  padding-left: 14px;
+  position: relative;
+}
+
+.retry-footnotes li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 6px;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+/* Tables (shared disciplined rules) */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.data-table th {
+  padding: 10px var(--space-4);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: var(--text-mono-sm);
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+  vertical-align: bottom;
+}
+
+.data-table td {
+  padding: 10px var(--space-4);
+  height: 40px;
+  border-bottom: var(--border-width) solid var(--line);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table .col-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table th.col-num {
+  text-align: right;
+}
+
+.data-table tr.row-delivered td {
+  background: var(--raise);
+}
+
+.data-table tr.row-replay td {
+  border-top: 2px solid var(--line-strong);
+  background: var(--ground-2);
+}
+
+.outage-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.outage-clock {
+  color: var(--text);
+}
+
+.outage-not-needed {
+  color: var(--muted);
+}
+
+.table-caption-bar {
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.table-premise {
+  border-top: 0;
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--panel);
+}
+
+.data-table th,
+.data-table td {
+  padding-inline: 14px;
+}
+
+/* 02 Signatures (full width) */
+.sig-header {
+  max-width: 68ch;
+  margin-bottom: var(--space-5);
+}
+
+.sig-header h3 {
+  margin-top: var(--space-2);
+}
+
+.sig-header p {
+  margin-top: var(--space-3);
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.sig-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.raw-request-wrap {
+  padding: var(--space-4);
+}
+
+.raw-request-pre {
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sig-warn {
+  color: var(--warn);
+}
+
+.sig-caption {
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.signing-strip {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+}
+
+.signing-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+}
+
+.formula-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  color: var(--text);
+}
+
+.formula-dot {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.signing-secret-note {
+  margin-top: var(--space-3);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.signing-secret-note code {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.verify-body {
+  padding: var(--space-4);
+}
+
+.verify-note {
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* 03 Event types (list-detail) */
+.events-shell {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 460px;
+}
+
+.events-list-col {
+  border-right: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+  padding: var(--space-3) 0;
+}
+
+.event-group + .event-group {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--line);
+}
+
+.event-group-label {
+  padding: 0 var(--space-4) var(--space-1);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.event-item {
+  width: 100%;
+  display: block;
+  text-align: left;
+  padding: 8px var(--space-4);
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: background-color var(--dur-fast) var(--ease),
+              color var(--dur-fast) var(--ease);
+}
+
+.event-item:hover {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.event-item[aria-selected="true"] {
+  background: var(--raise);
+  color: var(--text);
+  border-left-color: var(--text);
+  font-weight: 500;
+}
+
+.event-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.event-detail-col {
+  padding: var(--space-4) var(--space-5);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.event-detail-name {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.event-detail-summary {
+  margin-top: 4px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.event-fields-wrap {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-1);
+  overflow: hidden;
+}
+
+.event-fields-wrap .data-table th,
+.event-fields-wrap .data-table td {
+  padding: 8px var(--space-3);
+  height: 36px;
+  font-size: 12.5px;
+}
+
+.event-payload-box {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-1);
+  background: var(--ground-2);
+  overflow: hidden;
+}
+
+.event-payload-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--space-3);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.event-payload-box .code-pre {
+  padding: var(--space-3);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* 04 The portal */
+.portal-crumb {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.portal-crumb strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.portal-section {
+  padding: var(--space-4);
+}
+
+.portal-section + .portal-section {
+  border-top: var(--border-width) solid var(--line);
+}
+
+.portal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+}
+
+.portal-bar-title {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.portal-add-form {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-1);
+  background: var(--ground-2);
+}
+
+.portal-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.field-input,
+.field-select {
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13.5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.field-input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.field-error {
+  margin-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--bad);
+}
+
+.field-error svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.endpoint-list {
+  display: flex;
+  flex-direction: column;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-1);
+}
+
+.endpoint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px var(--space-3);
+  border-bottom: var(--border-width) solid var(--line);
+  flex-wrap: wrap;
+}
+
+.endpoint-row:last-child {
+  border-bottom: 0;
+}
+
+.endpoint-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.endpoint-url {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12.5px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.endpoint-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.endpoint-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.portal-feedback {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-1);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.portal-feedback svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.portal-feedback.is-bad {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+
+.portal-feedback.is-ok {
+  background: var(--ok-tint);
+  color: var(--ok);
+}
+
+.portal-table-wrap {
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-1);
+}
+
+.portal-table th,
+.portal-table td {
+  padding: 9px 8px;
+  font-size: 12.5px;
+}
+
+.portal-table td:nth-child(3) {
+  white-space: nowrap; /* "Fri 4 Dec 14:03" stays on one line */
+}
+
+/* Phone: the retry table drops its Wait column (the wait moves under the running total) and the
+   portal's message table becomes a list of small cards, so nothing important sits behind a sideways scroll. */
+@media (max-width: 560px) {
+  .retry-table th:nth-child(2),
+  .retry-table td:nth-child(2) {
+    display: none;
+  }
+
+  .retry-table th,
+  .retry-table td {
+    padding-inline: 8px;
+  }
+
+  .retry-table th:nth-child(1) {
+    font-size: 0; /* "Attempt" shortens to "#" so the last column has room */
+  }
+
+  .retry-table th:nth-child(1)::before {
+    content: "#";
+    font-size: var(--text-mono-sm);
+  }
+
+  .retry-table td {
+    height: auto;
+    padding-block: 8px;
+  }
+
+  .retry-table,
+  .retry-table .mono,
+  .retry-table .state-inline {
+    font-size: 12px;
+  }
+
+  .retry-table .outage-cell {
+    gap: 5px;
+  }
+
+  .retry-table td:nth-child(3)::after {
+    content: attr(data-wait);
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .portal-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .portal-table,
+  .portal-table tbody {
+    display: block;
+  }
+
+  .portal-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "id status" "type action" "sent attempts";
+    gap: 6px 12px;
+    padding: 12px;
+    border-bottom: var(--border-width) solid var(--line);
+  }
+
+  .portal-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .portal-table td {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .portal-table td:nth-child(1) { grid-area: id; }
+  .portal-table td:nth-child(2) { grid-area: type; align-self: center; }
+  .portal-table td:nth-child(3) { grid-area: sent; color: var(--muted); }
+  .portal-table td:nth-child(4) { grid-area: attempts; text-align: right; color: var(--muted); }
+  .portal-table td:nth-child(5) { grid-area: status; }
+  .portal-table td:nth-child(6) { grid-area: action; text-align: right; }
+}
+
+.portal-status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.portal-sub-line {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 11.5px;
+  color: var(--muted);
+  max-width: 20ch; /* a replay note wraps under its chip instead of widening the table */
+}
+
+.portal-sub-line.is-ok {
+  color: var(--ok);
+}
+
+.portal-sub-line.is-bad {
+  color: var(--bad);
+}
+
+.portal-sub-line.is-warn {
+  color: var(--warn);
+}
+
+.portal-note-below {
+  margin-top: var(--space-4);
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* The portal's table needs about 700px. Below 1200px its row stacks; from 1200px up the panel gets 8 of 11 columns. */
+#portal.row-split-4-8 {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 8fr);
+}
+
+@media (max-width: 1199px) {
+  #portal.row-split-4-8 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The catalogue's list, fields and payload need more than the 7 of 12 columns gives them below 1100px. */
+@media (max-width: 1099px) {
+  .row-split-7-5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row-split-7-5 .artefact-copy {
+    order: -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .row-split-4-8,
+  .row-split-7-5,
+  .sig-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .row-split-7-5 .artefact-copy {
+    order: -1;
+  }
+
+  .portal-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .events-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .events-list-col {
+    border-right: 0;
+    border-bottom: var(--border-width) solid var(--line);
+  }
+
+  .event-item {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .event-detail-col {
+    padding: var(--space-4);
+  }
+}
+
+/* ---------- 4. Quote ---------- */
+.quote-block {
+  max-width: none;
+}
+
+.quote-text {
+  max-width: 27em;
+  font-size: var(--text-quote);
+  font-weight: 480;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.quote-attrib {
+  margin-top: var(--space-5);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: var(--text-mono);
+  color: var(--muted);
+}
+
+/* ---------- 5. Quickstart ---------- */
+.steps-grid {
+  margin-top: var(--space-7);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.step-card {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--panel);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.step-card-head {
+  padding: var(--space-5);
+}
+
+.step-num {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.step-card-head h3 {
+  margin-top: 6px;
+  font-size: 18px;
+}
+
+.step-card-head p {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.step-code-wrap {
+  border-left: var(--border-width) solid var(--line);
+  background: var(--ground-2);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.step-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--space-3) 6px var(--space-4);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.step-code-wrap .code-pre {
+  font-size: 12.5px;
+  line-height: 1.6;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.sdk-line {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.sdk-line strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .step-card {
+    grid-template-columns: 1fr;
+  }
+  .step-code-wrap {
+    border-left: 0;
+    border-top: var(--border-width) solid var(--line);
+  }
+}
+
+/* ---------- 6. What Redrive does not promise ---------- */
+.limits-list {
+  margin-top: var(--space-7);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-8);
+}
+
+.limit-item {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+}
+
+.limit-item dt {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.limit-item dd {
+  margin-top: var(--space-2);
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .limits-list {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+}
+
+/* ---------- 7. Pricing ---------- */
+.pricing-grid {
+  margin-top: var(--space-7);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-6) var(--space-8);
+  align-items: start;
+}
+
+.pricing-rate {
+  font-size: clamp(22px, 2.2vw, 26px);
+  font-weight: 550;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.pricing-per-million {
+  margin-top: var(--space-2);
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pricing-def {
+  margin-top: var(--space-4);
+  font-size: 15.5px;
+  line-height: 1.58;
+  color: var(--muted);
+  max-width: 44ch;
+}
+
+.pricing-table td {
+  font-size: 14px;
+}
+
+.pricing-table tr.pricing-total-row td {
+  border-top: 2px solid var(--line-strong);
+  background: var(--ground-2);
+  font-weight: 400;
+  color: var(--text);
+}
+
+.pricing-includes {
+  margin-top: var(--space-7);
+  padding-top: var(--space-6);
+  border-top: var(--border-width) solid var(--line);
+}
+
+.includes-list {
+  margin-top: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-7);
+}
+
+.includes-list li {
+  font-size: 15px;
+  color: var(--text);
+  padding-left: 16px;
+  position: relative;
+}
+
+.includes-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 6px;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.pricing-notes {
+  margin-top: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .pricing-grid,
+  .includes-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 8. Docs row ---------- */
+.docs-grid {
+  margin-top: var(--space-6);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: var(--border-width) solid var(--line);
+  border-left: var(--border-width) solid var(--line);
+}
+
+.doc-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-4) var(--space-5);
+  border-right: var(--border-width) solid var(--line);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--ground);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.doc-link:hover {
+  background: var(--panel);
+  text-decoration: none;
+}
+
+.doc-link:hover .doc-link-title,
+.doc-link:focus-visible .doc-link-title {
+  text-decoration: underline;
+}
+
+.doc-link:focus-visible {
+  outline-offset: -2px;
+  text-decoration: none;
+}
+
+.doc-link-title {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.doc-link-desc {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.closing-cta {
+  margin-top: var(--space-7);
+  padding-top: var(--space-6);
+  border-top: var(--border-width) solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.closing-cta-copy {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.closing-cta-copy strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .docs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .docs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- 9. Footer ---------- */
+.site-footer {
+  background: var(--ground-2);
+  border-top: var(--border-width) solid var(--line);
+  padding-block: var(--space-8) var(--space-7);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.footer-entity {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.footer-vat {
+  margin-top: var(--space-2);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.footer-col-title {
+  font-family: var(--font-mono);
+  font-variation-settings: "MONO" 1;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: var(--space-3);
+}
+
+.footer-col ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.footer-col a {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.footer-col a:hover,
+.footer-col a:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer-brand-col {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .live-cursor-wrap {
+    display: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- Inline SVG sprite: three state glyphs, copy, check, menu, close -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <symbol id="g-ok" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="7" fill="currentColor"/>
+      <path d="M5.1 8.2L7.1 10.2L11.1 6.1" fill="none" stroke="#141618" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="g-bad" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="7" fill="currentColor"/>
+      <path d="M5.6 5.6L10.4 10.4M10.4 5.6L5.6 10.4" fill="none" stroke="#141618" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="g-warn" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M8 4.6V8.2L10.4 9.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 16 16">
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <path d="M10.5 5.5V3.7C10.5 3 10 2.5 9.3 2.5H3.7C3 2.5 2.5 3 2.5 3.7V9.3C2.5 10 3 10.5 3.7 10.5H5.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 16 16">
+      <path d="M3.5 8.5L6.5 11.5L12.5 4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 7H20M4 12H20M4 17H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="live-copy" class="sr-only" aria-live="polite"></div>
+
+<!-- 1. Header -->
+<header class="site-header">
+  <div class="container header-inner">
+    <div class="header-left">
+      <a class="wordmark" href="#top" aria-label="Redrive home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="0" y="6" width="6" height="2" rx="1"/>
+          <rect x="0" y="11" width="12" height="2" rx="1"/>
+          <rect x="0" y="16" width="24" height="2" rx="1"/>
+        </svg>
+        <span>Redrive</span>
+      </a>
+      <nav class="primary-nav" aria-label="Primary">
+        <a href="#docs">Docs</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#">Changelog</a>
+        <a href="#">Status</a>
+      </nav>
+    </div>
+
+    <div class="header-actions">
+      <a class="header-signin" href="#">Sign in</a>
+      <a class="btn btn-primary" href="#quickstart">Start free</a>
+    </div>
+
+    <button type="button" id="menu-toggle" class="menu-btn" aria-expanded="false" aria-controls="mobile-sheet" aria-label="Open menu">
+      <svg aria-hidden="true"><use id="menu-icon-use" href="#i-menu"/></svg>
+    </button>
+  </div>
+</header>
+
+<div id="mobile-sheet" class="mobile-sheet" hidden>
+  <nav class="mobile-sheet-nav" aria-label="Mobile navigation">
+    <a href="#docs">Docs</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#">Changelog</a>
+    <a href="#">Status</a>
+  </nav>
+  <div class="mobile-sheet-actions">
+    <a class="btn btn-secondary" href="#">Sign in</a>
+    <a class="btn btn-primary" href="#quickstart">Start free</a>
+  </div>
+</div>
+
+<main id="main">
+  <!-- 2. First view -->
+  <section id="top" class="hero">
+    <div class="container">
+      <h1>
+        <span class="h1-line">Their endpoint was down for six hours.</span>
+        <span class="h1-line">None of your events were lost.</span>
+      </h1>
+      <p id="hero-lead" class="hero-lead"></p>
+
+      <div class="install-row">
+        <div class="install-widget" data-install-widget="hero">
+          <div class="pm-tabs" role="tablist" aria-label="Package manager"></div>
+          <div class="install-cmd-wrap">
+            <span class="install-cmd"><span class="install-prompt" aria-hidden="true">$</span><span class="install-cmd-text"></span></span>
+            <button type="button" class="btn-copy install-copy-btn" aria-label="Copy install command">
+              <svg aria-hidden="true"><use href="#i-copy"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+        <div class="install-cta-group">
+          <a class="btn btn-primary" href="#quickstart">Start free</a>
+          <a class="hero-docs-link" href="#docs">Read the docs</a>
+        </div>
+        <p id="hero-install-caption" class="install-caption tabular"></p>
+      </div>
+
+      <!-- The Console -->
+      <div class="console" aria-label="Webhook delivery console">
+        <!-- Left pane: Your request -->
+        <div class="console-pane console-pane-request">
+          <div class="console-pane-bar">
+            <span class="pane-label">Your request</span>
+            <span class="pane-label" id="console-event-label"></span>
+          </div>
+          <div class="console-head">
+            <div id="lang-tabs" class="lang-tabs" role="tablist" aria-label="Request language"></div>
+            <button type="button" id="console-send-btn" class="btn btn-primary console-send-btn">Send test event</button>
+          </div>
+          <div class="console-code-box">
+            <div class="console-code-top">
+              <span class="pane-label">POST /v1/events</span>
+              <button type="button" id="console-code-copy" class="btn-copy" aria-label="Copy request code">
+                <svg aria-hidden="true"><use href="#i-copy"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre id="console-code-pre" class="code-pre scroll-region" tabindex="0" aria-label="Webhook send request code"></pre>
+          </div>
+          <div class="console-response">
+            <div class="response-head">
+              <span class="pane-label">Response</span>
+              <span class="response-status tabular">202 Accepted</span>
+            </div>
+            <pre id="console-response-pre" class="code-pre scroll-region" tabindex="0" aria-label="Webhook API response JSON"></pre>
+          </div>
+        </div>
+
+        <!-- Right pane: Delivery log -->
+        <div class="console-pane console-pane-log">
+          <div class="console-pane-bar">
+            <span class="pane-label" id="log-pane-title">Delivery log</span>
+            <span class="pane-label" id="console-endpoint-label"></span>
+          </div>
+          <div class="console-head console-head-log">
+            <span id="switch-group-label" class="switch-label">Customer endpoint answers</span>
+            <div id="mode-switch" class="segmented" role="radiogroup" aria-labelledby="switch-group-label"></div>
+          </div>
+          <div id="mode-caption" class="mode-caption-bar"></div>
+          <div class="log-meta-bar">
+            <div class="log-meta-text mono">
+              <span id="log-msg-id" class="log-meta-id"></span>
+              <span id="log-msg-type" class="log-meta-type"></span>
+              <span id="log-msg-url" class="log-meta-url"></span>
+            </div>
+            <span id="log-last-run-tag" class="tag-last-run mono">Last run</span>
+          </div>
+          <div class="log-body">
+            <ol id="console-log" class="console-log" role="log" aria-live="polite" aria-label="Delivery attempts"></ol>
+            <div id="live-cursor-wrap" class="live-cursor-wrap" hidden>
+              <span class="live-cursor" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="console-footer">
+            <p id="console-summary" class="console-summary tabular" data-inv="summary" aria-live="polite"></p>
+            <p class="console-disclaimer">Waits are compressed to under a second. Times in the log follow the <a href="#retries">schedule</a>. All times UTC.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. What you stop building -->
+  <section id="stop" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">What you stop building</span>
+        <h2>Four things that start as a weekend script.</h2>
+        <p class="section-intro">These are the real outputs, computed from the same message as the console above.</p>
+      </div>
+
+      <!-- 01 Retries -->
+      <div id="retries" class="artefact-row row-split-4-8">
+        <div class="artefact-copy">
+          <span class="eyebrow">01 / Retries</span>
+          <h3>A schedule you can read, and an outage you can plan around</h3>
+          <p id="retries-para"></p>
+          <ul id="retries-footnotes" class="retry-footnotes"></ul>
+        </div>
+
+        <div class="artefact-panel">
+          <div class="panel-header">
+            <span class="panel-title">Retry schedule</span>
+            <span class="panel-sub tabular" id="schedule-span-sub"></span>
+          </div>
+          <p id="outage-premise" class="table-caption-bar table-premise"></p>
+          <div class="scroll-region" tabindex="0" aria-label="Retry schedule and six-hour outage table">
+            <table class="data-table retry-table">
+              <thead>
+                <tr>
+                  <th scope="col">Attempt</th>
+                  <th scope="col" class="col-num">Wait</th>
+                  <th scope="col" class="col-num">Since the first</th>
+                  <th scope="col" id="outage-col-head"></th>
+                </tr>
+              </thead>
+              <tbody id="schedule-tbody"></tbody>
+            </table>
+          </div>
+          <p id="outage-summary" class="table-caption-bar"></p>
+        </div>
+      </div>
+
+      <!-- 02 Signatures (full width) -->
+      <div id="signatures" class="artefact-row">
+        <div class="sig-header">
+          <span class="eyebrow">02 / Signatures</span>
+          <h3>Every request signed to the Standard Webhooks spec</h3>
+          <p>Redrive follows the open Standard Webhooks specification: three headers and an HMAC-SHA256 over the id, the timestamp and the exact body. The signature here is computed in your browser, from the demo secret.</p>
+        </div>
+
+        <div class="sig-grid">
+          <div class="artefact-panel">
+            <div class="panel-header">
+              <span class="panel-title">Raw HTTP request</span>
+              <span id="sig-attempt-tag" class="panel-sub tabular"></span>
+            </div>
+            <div class="raw-request-wrap">
+              <pre id="raw-request-pre" class="code-pre raw-request-pre scroll-region" tabindex="0" aria-label="Signed raw HTTP webhook request"></pre>
+            </div>
+            <p id="sig-request-caption" class="sig-caption"></p>
+            <div class="signing-strip">
+              <span class="eyebrow">How it is signed</span>
+              <div class="signing-formula" aria-label="webhook-id dot webhook-timestamp dot body">
+                <span class="formula-chip">webhook-id</span>
+                <span class="formula-dot" aria-hidden="true">.</span>
+                <span class="formula-chip">webhook-timestamp</span>
+                <span class="formula-dot" aria-hidden="true">.</span>
+                <span class="formula-chip">body</span>
+              </div>
+              <p id="signing-secret-note" class="signing-secret-note"></p>
+            </div>
+            <p class="verify-note">A retry keeps the same <span class="mono">webhook-id</span> and carries a new timestamp, so its signature is different. Receivers can use the id to skip a message they have already handled.</p>
+          </div>
+
+          <div class="artefact-panel">
+            <div class="panel-header">
+              <span class="panel-title">verify.js</span>
+              <button type="button" id="verify-copy-btn" class="btn-copy" aria-label="Copy verification code">
+                <svg aria-hidden="true"><use href="#i-copy"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <div class="verify-body">
+              <pre id="verify-code-pre" class="code-pre scroll-region" tabindex="0" aria-label="Node.js signature verification function"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 03 Event types (artefact left 7, text right 5) -->
+      <div id="events" class="artefact-row row-split-7-5">
+        <div class="artefact-panel">
+          <div class="panel-header">
+            <span class="panel-title">Event catalogue</span>
+            <span id="events-count-sub" class="panel-sub tabular"></span>
+          </div>
+          <div class="events-shell">
+            <div id="events-list" class="events-list-col" role="listbox" aria-label="Event types" aria-controls="event-detail"></div>
+            <div id="event-detail" class="event-detail-col" role="region" aria-label="Selected event type"></div>
+          </div>
+        </div>
+
+        <div class="artefact-copy">
+          <span class="eyebrow">03 / Event types</span>
+          <h3>An event catalogue your customers can read</h3>
+          <p id="events-copy-para"></p>
+        </div>
+      </div>
+
+      <!-- 04 The portal (text left 4, artefact right 8) -->
+      <div id="portal" class="artefact-row row-split-4-8">
+        <div class="artefact-copy">
+          <span class="eyebrow">04 / The portal</span>
+          <h3>A portal in your app, with replay</h3>
+          <p>Your customers add their own endpoints, read every message and replay the ones that failed, without opening a support ticket. Embed it as a component or an iframe.</p>
+          <p class="portal-note-below">Connected to the console above: <span class="mono" id="portal-linked-ep"></span> reflects deliveries, disables and replay outcomes live.</p>
+        </div>
+
+        <div class="artefact-panel">
+          <div class="panel-header">
+            <span class="portal-crumb">Linden Billing / Settings / <strong>Webhooks</strong></span>
+            <span id="portal-owner-label" class="panel-sub"></span>
+          </div>
+
+          <div class="portal-section">
+            <div class="portal-bar">
+              <span class="portal-bar-title">Endpoints</span>
+              <button type="button" id="portal-add-toggle" class="btn btn-secondary btn-sm" aria-expanded="false" aria-controls="portal-add-form">Add endpoint</button>
+            </div>
+
+            <form id="portal-add-form" class="portal-add-form" novalidate hidden>
+              <div class="portal-form-grid">
+                <div class="field-group">
+                  <label class="field-label" for="portal-url-input">Endpoint URL</label>
+                  <input id="portal-url-input" class="field-input mono" type="url" placeholder="https://api.brandtaho.example/hooks/finance" aria-describedby="portal-url-error" aria-invalid="false">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="portal-events-select">Events</label>
+                  <select id="portal-events-select" class="field-select">
+                    <option value="All events">All events</option>
+                    <option value="invoice.*">invoice.*</option>
+                    <option value="subscription.*">subscription.*</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Add</button>
+              </div>
+              <div id="portal-url-error" class="field-error" role="alert" hidden>
+                <svg aria-hidden="true"><use href="#g-bad"/></svg>
+                <span>Endpoints must use https.</span>
+              </div>
+            </form>
+
+            <ul id="portal-endpoints-list" class="endpoint-list"></ul>
+          </div>
+
+          <div class="portal-section">
+            <div class="portal-bar">
+              <span class="portal-bar-title">Messages</span>
+              <button type="button" id="portal-replay-all" class="btn btn-secondary btn-sm"></button>
+            </div>
+
+            <div id="portal-feedback" class="portal-feedback" aria-live="polite" hidden></div>
+
+            <div class="portal-table-wrap scroll-region" tabindex="0" aria-label="Portal webhook messages">
+              <table class="data-table portal-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Message</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Sent (UTC)</th>
+                    <th scope="col" class="col-num">Attempts</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="col-num">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="portal-messages-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Quote -->
+  <section class="section" aria-label="Customer quote">
+    <div class="container">
+      <figure class="quote-block">
+        <blockquote class="quote-text">
+          <p>&ldquo;When a customer&rsquo;s endpoint was down for an afternoon, we found out from their support ticket. Now the failed messages are in a portal and they replay them themselves.&rdquo;</p>
+        </blockquote>
+        <figcaption class="quote-attrib">Priit Salu, backend engineer, Linden Billing</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 5. Quickstart -->
+  <section id="quickstart" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Quickstart</span>
+        <h2>Three steps to the first delivery.</h2>
+      </div>
+
+      <div id="quickstart-steps" class="steps-grid"></div>
+
+      <p class="sdk-line"><strong>SDKs:</strong> Node.js 22+, Python 3.11+, Go 1.26+, Ruby 3.3+, Java 21+, PHP 8.3+, .NET 10. Or call the HTTP API from anything that can POST.</p>
+    </div>
+  </section>
+
+  <!-- 6. What Redrive does not promise -->
+  <section id="limits" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Limits</span>
+        <h2>What Redrive does not promise.</h2>
+      </div>
+
+      <dl id="limits-list" class="limits-list"></dl>
+    </div>
+  </section>
+
+  <!-- 7. Pricing -->
+  <section id="pricing" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Pricing</span>
+        <h2>Priced per message.</h2>
+      </div>
+
+      <div class="pricing-grid">
+        <div>
+          <p id="pricing-rate" class="pricing-rate tabular"></p>
+          <p id="pricing-per-million" class="pricing-per-million tabular"></p>
+          <p class="pricing-def">A message is one event delivered to one endpoint. Attempts, replays and test events are not counted.</p>
+        </div>
+
+        <div class="artefact-panel">
+          <div class="panel-header">
+            <span class="panel-title">Worked example</span>
+            <span class="panel-sub">Monthly bill</span>
+          </div>
+          <div class="scroll-region" tabindex="0" aria-label="Worked pricing calculation">
+            <table class="data-table pricing-table">
+              <tbody id="pricing-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="pricing-includes">
+        <span class="eyebrow">Every account includes</span>
+        <ul id="pricing-includes-list" class="includes-list"></ul>
+        <div class="pricing-notes">
+          <p>Longer history, single sign-on or a private region: ask for the Enterprise plan.</p>
+          <p>Prices in euro. VAT added where it applies.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Docs row -->
+  <section id="docs" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Documentation</span>
+        <h2>Everything you need to integrate.</h2>
+      </div>
+
+      <div class="docs-grid" role="navigation" aria-label="Documentation links">
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">Quickstart</span>
+          <span class="doc-link-desc">First signed delivery in three steps</span>
+        </a>
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">API reference</span>
+          <span class="doc-link-desc">Events, endpoints, messages and replay</span>
+        </a>
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">Verifying signatures</span>
+          <span class="doc-link-desc">HMAC-SHA256 and five-minute replay window</span>
+        </a>
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">Retry schedule</span>
+          <span class="doc-link-desc" id="doc-retry-desc"></span>
+        </a>
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">Event types</span>
+          <span class="doc-link-desc">Schemas, samples and prefix filters</span>
+        </a>
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">Replaying messages</span>
+          <span class="doc-link-desc">Single message and batch recovery</span>
+        </a>
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">Endpoint portal</span>
+          <span class="doc-link-desc">Embed as a component or an iframe</span>
+        </a>
+        <a class="doc-link" href="#">
+          <span class="doc-link-title">Changelog</span>
+          <span class="doc-link-desc">API updates and SDK release notes</span>
+        </a>
+      </div>
+
+      <div class="closing-cta">
+        <div class="closing-cta-copy">
+          <strong>Start sending in minutes.</strong> <span id="closing-free-note" class="tabular"></span>
+        </div>
+        <div class="install-row" style="margin-top:0">
+          <div class="install-widget" data-install-widget="closing">
+            <div class="pm-tabs" role="tablist" aria-label="Package manager"></div>
+            <div class="install-cmd-wrap">
+              <span class="install-cmd"><span class="install-prompt" aria-hidden="true">$</span><span class="install-cmd-text"></span></span>
+              <button type="button" class="btn-copy install-copy-btn" aria-label="Copy install command">
+                <svg aria-hidden="true"><use href="#i-copy"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+          </div>
+          <a class="btn btn-primary" href="#top">Start free</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 9. Footer -->
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand-col">
+      <a class="wordmark" href="#top" aria-label="Redrive home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="0" y="6" width="6" height="2" rx="1"/>
+          <rect x="0" y="11" width="12" height="2" rx="1"/>
+          <rect x="0" y="16" width="24" height="2" rx="1"/>
+        </svg>
+        <span>Redrive</span>
+      </a>
+      <p class="footer-entity">Redrive OÜ, Tallinn, Estonia</p>
+      <p class="footer-vat">Prices in euro. VAT added where it applies.</p>
+    </div>
+
+    <div class="footer-col">
+      <h3 class="footer-col-title">Product</h3>
+      <ul>
+        <li><a href="#retries">Retries</a></li>
+        <li><a href="#signatures">Signatures</a></li>
+        <li><a href="#events">Event types</a></li>
+        <li><a href="#portal">Portal</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h3 class="footer-col-title">Developers</h3>
+      <ul>
+        <li><a href="#docs">Docs</a></li>
+        <li><a href="#">API reference</a></li>
+        <li><a href="#">Changelog</a></li>
+        <li><a href="#">Status</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h3 class="footer-col-title">Company</h3>
+      <ul>
+        <li><a href="#">About</a></li>
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">Careers</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h3 class="footer-col-title">Legal</h3>
+      <ul>
+        <li><a href="#">Privacy</a></li>
+        <li><a href="#">Terms</a></li>
+        <li><a href="#">Data processing</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+/* DATA:start */
+const DATA = {
+  // The moment of the demo: Friday 4 December 2026, 14:12:30 UTC. All times on the page are UTC.
+  nowIso: "2026-12-04T14:12:30Z",
+  // The run already in the console when the page loads: the endpoint answered 500 twice, then 200.
+  firstRunIso: "2026-12-04T14:03:40Z",
+  firstRunModes: ["error", "error", "ok"],
+  attemptsMax: 9,
+  timeoutMs: 30000,
+  // Seconds from the START of an attempt to the START of the next one. The shortest (60 s) is longer than the
+  // timeout (30 s), so attempts never overlap and the log follows the table to the second in every mode.
+  waitsSeconds: [60, 240, 900, 3600, 14400, 28800, 86400, 86400],
+  retentionDays: 30,
+  // What the customer's endpoint does. The three states of the switch in the console.
+  modes: {
+    ok:      { label: "200 OK",    caption: "Answers 200 OK in about 120 ms.", status: 200,  ms: 118 },
+    error:   { label: "500 error", caption: "Answers 500 Internal Server Error in about 200 ms.", status: 500, ms: 212 },
+    timeout: { label: "Times out", caption: "Answers 200 OK after 31 s. Redrive stops waiting at 30 s, so the attempt fails.", status: null, ms: 30000, wouldAnswerAtMs: 31000,
+      lateNote: "The endpoint would have answered 200 at 31 s. Redrive stops waiting at 30 s, so this counts as failed. Its handler did the work anyway, so the retry is a duplicate: skip it by webhook-id." }
+  },
+  // The console traces this one endpoint. Endpoints added in the portal are listed but receive no traffic in the demo.
+  endpoint: { id: "ep_7Qd2Xk", url: "https://api.brandtaho.example/hooks/billing", host: "api.brandtaho.example", path: "/hooks/billing", owner: "Brandt & Aho Freight", customer: "cus_4410" },
+  defaultLang: "curl",
+  userAgent: "Redrive/1.0",
+  secret: "whsec_mHBmxQ6r74oeUBrhdOKTOKMrSXStePwM",
+  // What the sender (the SaaS company, here "Linden Billing") sends. One event feeds the request pane, the log and the signed anatomy.
+  event: { type: "invoice.paid", data: { invoice: "inv_8f3a21", amount: 18400, currency: "eur" } },
+  packageManagers: [
+    { id: "npm",  line: "npm install redrive" },
+    { id: "pnpm", line: "pnpm add redrive" },
+    { id: "yarn", line: "yarn add redrive" }
+  ],
+  // The six-hour outage of the worked example. The endpoint refuses connections at once, so attempts take no time.
+  outage: { startIso: "2026-12-03T06:00:00Z", endIso: "2026-12-03T12:00:00Z", sentIso: "2026-12-03T06:10:00Z", replayIso: "2026-12-03T12:03:00Z" },
+  // EUR 0.10 per 1,000 messages is EUR 100 per million. A message is one event delivered to one endpoint; retries,
+  // replays and test events are not counted. Every figure on the page is computed from these numbers.
+  pricing: { currency: "EUR", freeMessages: 10000, centsPerThousand: 10, example: { events: 1200000, endpointsPerEvent: 2 } },
+  // The event catalogue a customer browses in the portal. One sample payload each, in the Standard Webhooks shape (type, timestamp, data).
+  events: [
+    { type: "invoice.created",        summary: "A draft invoice was finalised and is ready to send.", data: { invoice: "inv_8f3a20", amount: 18400, currency: "eur", due: "2026-12-18" } },
+    { type: "invoice.paid",           summary: "An invoice was paid in full.", data: { invoice: "inv_8f3a21", amount: 18400, currency: "eur" } },
+    { type: "invoice.payment_failed", summary: "A payment attempt was declined. The invoice stays open.", data: { invoice: "inv_8f3a22", amount: 9200, currency: "eur", reason: "card_declined" } },
+    { type: "refund.issued",          summary: "A refund was sent back to the original payment method.", data: { refund: "re_31c7", invoice: "inv_8f3a09", amount: 2500, currency: "eur" } },
+    { type: "subscription.started",   summary: "A customer started a subscription.", data: { subscription: "sub_5d02", plan: "team_monthly", amount: 4900, currency: "eur" } },
+    { type: "subscription.renewed",   summary: "A subscription renewed for another period.", data: { subscription: "sub_5d02", plan: "team_monthly", period_end: "2027-01-04" } },
+    { type: "subscription.cancelled", summary: "A subscription was cancelled and will end at the period end.", data: { subscription: "sub_41b9", plan: "team_monthly", ends: "2026-12-31" } },
+    { type: "customer.updated",       summary: "A customer's billing details changed.", data: { customer: "cus_4410", fields: ["billing_email", "vat_id"] } }
+  ],
+  // Messages already in the customer's portal at the demo moment. modes = what the endpoint answered, attempt by attempt
+  // (the last answer repeats). The two that failed all nine attempts did not disable the endpoint: it delivered other
+  // messages inside their windows (see disablesEndpoint).
+  portal: [
+    { k: 102, type: "invoice.payment_failed", sentIso: "2026-12-04T13:58:20Z", modes: ["error"] },
+    { k: 101, type: "invoice.paid",           sentIso: "2026-12-04T13:52:08Z", modes: ["ok"] },
+    { k: 103, type: "subscription.renewed",   sentIso: "2026-12-04T12:30:40Z", modes: ["ok"] },
+    { k: 104, type: "invoice.paid",           sentIso: "2026-12-03T16:44:30Z", modes: ["ok"] },
+    { k: 105, type: "customer.updated",       sentIso: "2026-12-03T12:41:02Z", modes: ["ok"] },
+    { k: 109, type: "subscription.started",   sentIso: "2026-12-01T14:20:05Z", modes: ["ok"] },
+    { k: 106, type: "invoice.created",        sentIso: "2026-12-01T10:05:57Z", modes: ["error"] },
+    { k: 107, type: "invoice.payment_failed", sentIso: "2026-11-30T08:14:40Z", modes: ["error"] },
+    { k: 108, type: "invoice.paid",           sentIso: "2026-11-30T07:58:19Z", modes: ["ok"] }
+  ],
+  limits: [
+    { name: "Delivery", text: "At least once. A message can arrive twice, so a receiver should skip a webhook-id it has already handled." },
+    { name: "Order", text: "Not guaranteed. A retried message arrives after newer ones. Use the timestamp in the body to decide which is current." },
+    { name: "Timeout", text: "30 seconds. A slower answer counts as a failed attempt, even a correct one." },
+    { name: "Redirects", text: "Not followed. A 3xx answer is a failed attempt, so update the endpoint's URL instead." },
+    { name: "Gone", text: "A 410 answer disables the endpoint at once and stops every retry for it." },
+    { name: "Transport", text: "HTTPS only, with a certificate that browsers would accept." },
+    { name: "Size", text: "256 KB per message body." }
+  ]
+};
+/* DATA:end */
+
+/* LOGIC:start */
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const pad2 = (n) => String(n).padStart(2, "0");
+const ms = (iso) => Date.parse(iso);
+
+/** "14:07:22" in UTC, seconds floored. */
+function fmtClock(t) { const d = new Date(t); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`; }
+/** "Fri 4 Dec" in UTC. */
+function fmtDay(t) { const d = new Date(t); return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; }
+/** The label of an attempt's time in the log: the clock, with the weekday in front once the date differs from the first attempt's ("Sat 03:32:30"). The log header names the first day. */
+function fmtAttemptTime(t, firstStartMs) {
+  const same = new Date(t).toISOString().slice(0, 10) === new Date(firstStartMs).toISOString().slice(0, 10);
+  return same ? fmtClock(t) : `${WEEKDAYS[new Date(t).getUTCDay()]} ${fmtClock(t)}`;
+}
+/** Whole seconds as "61 h 20 min"; zero parts are left out; 86400 is "24 h", never days. */
+function fmtSpan(totalSeconds) {
+  const s = Math.round(totalSeconds);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const parts = [];
+  if (h) parts.push(`${h} h`);
+  if (m) parts.push(`${m} min`);
+  if (r || !parts.length) parts.push(`${r} s`);
+  return parts.join(" ");
+}
+
+/** The schedule as table rows: attempt n, the wait before it, and the time since the first attempt began. */
+function scheduleRows() {
+  let sum = 0;
+  return [{ n: 1, waitSeconds: 0, sumSeconds: 0 }].concat(DATA.waitsSeconds.map((w, i) => { sum += w; return { n: i + 2, waitSeconds: w, sumSeconds: sum }; }));
+}
+const totalWaitSeconds = () => DATA.waitsSeconds.reduce((a, b) => a + b, 0);
+
+/** Deterministic message id: "msg_" and 27 base62 characters, the same in the browser and in Node. */
+function messageId(k) {
+  const A = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+  let s = Math.imul(k, 2654435761) >>> 0;
+  let out = "";
+  for (let i = 0; i < 27; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; out += A[s % 62]; }
+  return "msg_" + out;
+}
+
+/** The event id of run k, "evt_" and 27 base62 characters. One event can fan out to several endpoints, each with its own message. */
+function eventId(k) { return "evt_" + messageId(k + 7000).slice(4); }
+
+/** The API's answer to a send: the event, and one message per endpoint it reached. */
+function responseFor(k) { return { event: eventId(k), messages: [{ id: messageId(k), endpoint: DATA.endpoint.id, status: "queued" }] }; }
+
+/** Content-Length of a body in bytes, for the raw request block. */
+function contentLength(body) { return new TextEncoder().encode(body).length; }
+
+/** The start of run k in the console. Run 1 is the one already shown on load; later runs start at the demo moment, 61 s apart. */
+function runStart(k) { return k === 1 ? ms(DATA.firstRunIso) : ms(DATA.nowIso) + (k - 2) * 61000; }
+
+/** The delivered body, compact, in the Standard Webhooks shape. These exact bytes are signed. */
+function bodyFor(event, createdMs) {
+  return JSON.stringify({ type: event.type, timestamp: new Date(createdMs).toISOString().replace(".000Z", "Z"), data: event.data });
+}
+
+function b64ToBytes(b64) { const bin = atob(b64); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function bytesToB64(bytes) { let bin = ""; for (const b of bytes) bin += String.fromCharCode(b); return btoa(bin); }
+
+/** ASYNC. The webhook-signature value: "v1," and base64(HMAC-SHA256(secret, "id.timestamp.body")). WebCrypto, so it is computed, not typed. */
+async function signature(secret, id, timestampSeconds, body) {
+  const key = await crypto.subtle.importKey("raw", b64ToBytes(secret.replace(/^whsec_/, "")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${timestampSeconds}.${body}`));
+  return "v1," + bytesToB64(new Uint8Array(mac));
+}
+
+/** ASYNC. The three headers of one attempt. A retry keeps webhook-id and gets a new timestamp, so a new signature. */
+async function headersFor(id, attemptStartMs, body) {
+  const ts = Math.floor(attemptStartMs / 1000);
+  return { "webhook-id": id, "webhook-timestamp": String(ts), "webhook-signature": await signature(DATA.secret, id, ts, body) };
+}
+
+/** Attempt n of a delivery whose first attempt began at firstStartMs. Attempts sit on the schedule, whatever the endpoint does. */
+function attemptAt(n, firstStartMs, modeKey) {
+  const m = DATA.modes[modeKey];
+  const startMs = firstStartMs + scheduleRows()[n - 1].sumSeconds * 1000;
+  const ok = m.status !== null && m.status >= 200 && m.status < 300;
+  const row = { n, startMs, endMs: startMs + m.ms, durationMs: m.ms, mode: modeKey, status: m.status, ok, late: m.wouldAnswerAtMs ? true : false };
+  if (ok) row.outcome = "delivered";
+  else if (n >= DATA.attemptsMax) row.outcome = "failed";
+  else { row.outcome = "retrying"; row.waitMs = DATA.waitsSeconds[n - 1] * 1000; row.nextStartMs = startMs + row.waitMs; }
+  return row;
+}
+
+/** What a row says in the log. */
+function describeAttempt(row) {
+  if (row.mode === "timeout") return "No response in 30 s";
+  return row.status === 200 ? "200 OK" : "500 Internal Server Error";
+}
+
+/** A whole delivery, given what the endpoint does at each attempt (an array of mode keys; the last one repeats). */
+function runDelivery(firstStartMs, modeKeys) {
+  const rows = [];
+  for (let n = 1; n <= DATA.attemptsMax; n++) {
+    const row = attemptAt(n, firstStartMs, modeKeys[Math.min(n - 1, modeKeys.length - 1)]);
+    rows.push(row);
+    if (row.outcome !== "retrying") break;
+  }
+  const last = rows[rows.length - 1];
+  return { rows, outcome: last.outcome, firstStartMs, endMs: last.endMs };
+}
+
+/** An endpoint is disabled when a message has used all its attempts and the endpoint delivered nothing since that message was first sent. */
+function disablesEndpoint(run, deliveredTimesMs) {
+  if (run.outcome !== "failed") return false;
+  return !deliveredTimesMs.some((t) => t > run.firstStartMs && t <= run.endMs);
+}
+
+/** The line under the log when a delivery ends. The spans are the schedule's own, so they match the table to the second. */
+function summaryOf(run, endpointDisabled) {
+  const last = run.rows[run.rows.length - 1];
+  if (run.outcome === "delivered") {
+    return last.n === 1 ? `Delivered on attempt 1 in ${last.durationMs} ms.` : `Delivered on attempt ${last.n}, ${fmtSpan(scheduleRows()[last.n - 1].sumSeconds)} after the first attempt.`;
+  }
+  return `Gave up after ${last.n} attempts, ${fmtSpan(totalWaitSeconds())} after the first. ${endpointDisabled ? "Endpoint disabled. " : ""}The message is kept for ${DATA.retentionDays} days for replay.`;
+}
+
+/** The run shown in the console on load. */
+function demoRun() {
+  const start = runStart(1);
+  const run = runDelivery(start, DATA.firstRunModes);
+  return { id: messageId(1), createdMs: start, run, body: bodyFor(DATA.event, start), deliveredRow: run.rows[run.rows.length - 1] };
+}
+
+/** The worked example: a six-hour outage and a message sent ten minutes into it. Attempts take no time here. */
+function outageExample() {
+  const o = DATA.outage, sent = ms(o.sentIso), end = ms(o.endIso), start = ms(o.startIso);
+  const attempts = scheduleRows().map((r) => {
+    const at = sent + r.sumSeconds * 1000;
+    return { n: r.n, atMs: at, failed: at >= start && at < end };
+  });
+  const firstGood = attempts.find((a) => !a.failed);
+  // Attempts after the delivery are never made: the table shows "not needed" for them and no clock.
+  attempts.forEach((a) => { a.needed = a.n <= firstGood.n; });
+  return { attempts, deliveredAttempt: firstGood.n, deliveredAtMs: firstGood.atMs, lateSeconds: (firstGood.atMs - sent) / 1000, replayAtMs: ms(o.replayIso), replayAfterSeconds: (ms(o.replayIso) - sent) / 1000 };
+}
+
+/** Billing: a message is one event delivered to one endpoint. Attempts, replays and test events are free. */
+function pricingExample() {
+  const p = DATA.pricing, e = p.example;
+  const messages = e.events * e.endpointsPerEvent;
+  const billable = Math.max(0, messages - p.freeMessages);
+  return { messages, billable, costCents: (billable * p.centsPerThousand) / 1000 };
+}
+const eur = (cents) => "€" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** The portal's seeded rows at the demo moment, computed from the seed and the schedule. */
+function portalState() {
+  const now = ms(DATA.nowIso);
+  const runs = DATA.portal.map((p) => ({ p, run: runDelivery(ms(p.sentIso), p.modes) }));
+  const delivered = runs.filter(({ run }) => run.outcome === "delivered").map(({ run }) => run.endMs).filter((t) => t <= now);
+  const rows = runs.map(({ p, run }) => {
+    const done = run.rows.filter((r) => r.startMs <= now);
+    let status = "delivered", nextMs = null, disables = false;
+    if (run.outcome === "delivered" && done.length === run.rows.length) status = "delivered";
+    else if (run.outcome === "failed" && run.endMs <= now) { status = "failed"; disables = disablesEndpoint(run, delivered); }
+    else { status = "retrying"; nextMs = run.rows[done.length].startMs; }
+    const lastMs = done.length ? done[done.length - 1].endMs : run.firstStartMs;
+    return { id: messageId(p.k), type: p.type, sentMs: run.firstStartMs, status, attempts: done.length, nextMs, lastMs, disables };
+  });
+  return { rows, endpointDisabled: rows.some((r) => r.disables) };
+}
+
+/** When a replay happens: at the demo moment, or later when the console's clock has moved past it, and never before the message's last attempt. */
+function replayTimeMs(lastAttemptMs, consoleClockMs) { return Math.max(ms(DATA.nowIso), consoleClockMs, lastAttemptMs); }
+/** "14:12", with the weekday in front when the replay falls on another UTC date than the message was sent ("Mon 03:33"). */
+function fmtReplayTime(t, sentMs) {
+  const d = new Date(t), hm = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+  return d.toISOString().slice(0, 10) === new Date(sentMs).toISOString().slice(0, 10) ? hm : `${WEEKDAYS[d.getUTCDay()]} ${hm}`;
+}
+
+/** The rows of the Fields table for one catalogue sample. */
+function fieldsOf(data) {
+  return Object.entries(data).map(([name, v]) => ({
+    name,
+    type: Array.isArray(v) ? "array of string" : Number.isInteger(v) ? (name === "amount" ? "integer, cents" : "integer") : "string",
+    example: Array.isArray(v) ? v.join(", ") : String(v)
+  }));
+}
+
+/** The same request in four languages, from the one event. */
+function codeSample(lang) {
+  const ev = DATA.event, c = DATA.endpoint.customer;
+  const d = ev.data;
+  // Every line is at most 58 characters, so the sample fits the request pane of the console without scrolling.
+  if (lang === "curl") return [
+    "curl https://api.redrive.example/v1/events \\",
+    "  -H \"Authorization: Bearer $REDRIVE_API_KEY\" \\",
+    "  -H \"Content-Type: application/json\" \\",
+    "  -d '{",
+    `    "customer": "${c}",`,
+    `    "type": "${ev.type}",`,
+    `    "data": { "invoice": "${d.invoice}", "amount": ${d.amount},`,
+    `              "currency": "${d.currency}" }`,
+    "  }'"
+  ].join("\n");
+  if (lang === "node") return [
+    'import { Redrive } from "redrive";',
+    "",
+    "const redrive = new Redrive(process.env.REDRIVE_API_KEY);",
+    "",
+    "const message = await redrive.events.send({",
+    `  customer: "${c}",`,
+    `  type: "${ev.type}",`,
+    `  data: { invoice: "${d.invoice}", amount: ${d.amount},`,
+    `          currency: "${d.currency}" },`,
+    "});",
+    "console.log(message.id);"
+  ].join("\n");
+  if (lang === "python") return [
+    "import os",
+    "from redrive import Redrive",
+    "",
+    'redrive = Redrive(os.environ["REDRIVE_API_KEY"])',
+    "",
+    "message = redrive.events.send(",
+    `    customer="${c}",`,
+    `    type="${ev.type}",`,
+    `    data={"invoice": "${d.invoice}", "amount": ${d.amount},`,
+    `          "currency": "${d.currency}"},`,
+    ")",
+    "print(message.id)"
+  ].join("\n");
+  return [
+    'client := redrive.New(os.Getenv("REDRIVE_API_KEY"))',
+    "",
+    "msg, err := client.Events.Send(ctx, redrive.Event{",
+    `\tCustomer: "${c}",`,
+    `\tType:     "${ev.type}",`,
+    `\tData: map[string]any{"invoice": "${d.invoice}",`,
+    `\t\t"amount": ${d.amount}, "currency": "${d.currency}"},`,
+    "})",
+    "fmt.Println(msg.ID, err)"
+  ].join("\n");
+}
+/* LOGIC:end */
+
+  const VERIFY_SNIPPET = [
+    'import { createHmac, timingSafeEqual } from "node:crypto";',
+    '',
+    '// secret: the whsec_ string you were given.',
+    '// headers: the three webhook-* headers.',
+    '// body: the raw request body, exactly as received.',
+    'export function verify(secret, headers, body) {',
+    '  const ts = headers["webhook-timestamp"];',
+    '  const age = Math.abs(Date.now() / 1000 - Number(ts));',
+    '  if (!(age <= 300)) return false; // five minute replay window',
+    '',
+    '  const key = Buffer.from(secret.replace("whsec_", ""), "base64");',
+    '  const signed = `${headers["webhook-id"]}.${ts}.${body}`;',
+    '  const mac = createHmac("sha256", key)',
+    '    .update(signed)',
+    '    .digest("base64");',
+    '  const expected = Buffer.from("v1," + mac);',
+    '',
+    '  const sigs = (headers["webhook-signature"] ?? "").split(" ");',
+    '  return sigs.some((sig) => {',
+    '    const got = Buffer.from(sig);',
+    '    return got.length === expected.length',
+    '      && timingSafeEqual(got, expected);',
+    '  });',
+    '}'
+  ].join("\n");
+
+  const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const liveCopyEl = document.getElementById("live-copy");
+
+  /* ---------- Utilities ---------- */
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function fmtHourMin(t) {
+    const d = new Date(t);
+    return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+  }
+
+  function fmtPortalSent(t) {
+    return `${fmtDay(t)} ${fmtHourMin(t)}`;
+  }
+
+  function fmtInt(n) {
+    return n.toLocaleString("en-US");
+  }
+
+  /**
+   * Monochrome code formatter: strictly three greys only.
+   * --text for identifiers/keys/calls, --code-str for strings, --code-dim for comments and punctuation.
+   */
+  function monoHighlight(source) {
+    const tokenRe = /((?:^|[ \t])\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[{}()[\].,:;=?+\-*\/\\<>|&!]+)/gm;
+    let out = "";
+    let lastIndex = 0;
+    let match;
+    while ((match = tokenRe.exec(source)) !== null) {
+      if (match.index > lastIndex) {
+        out += esc(source.slice(lastIndex, match.index));
+      }
+      const tok = match[0];
+      if (tok.trimStart().startsWith("//")) {
+        const leadLen = tok.length - tok.trimStart().length;
+        if (leadLen > 0) out += esc(tok.slice(0, leadLen));
+        out += '<span class="tok-dim">' + esc(tok.slice(leadLen)) + "</span>";
+      } else if (tok[0] === '"' || tok[0] === "'" || tok[0] === "`") {
+        out += '<span class="tok-str">' + esc(tok) + "</span>";
+      } else {
+        out += '<span class="tok-dim">' + esc(tok) + "</span>";
+      }
+      lastIndex = tokenRe.lastIndex;
+    }
+    if (lastIndex < source.length) {
+      out += esc(source.slice(lastIndex));
+    }
+    return out;
+  }
+
+  function chipHtml(kind, label) {
+    const glyph = kind === "ok" ? "#g-ok" : kind === "warn" ? "#g-warn" : "#g-bad";
+    return `<span class="chip chip-${kind}"><svg aria-hidden="true"><use href="${glyph}"/></svg><span>${esc(label)}</span></span>`;
+  }
+
+  function copyWithFeedback(text, btn, sourceEl) {
+    const labelSpan = btn.querySelector("span");
+    const iconUse = btn.querySelector("use");
+    const origText = btn.dataset.origLabel || "Copy";
+    btn.dataset.origLabel = origText;
+
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+
+    function showDone(label, copiedOk) {
+      if (labelSpan) labelSpan.textContent = label;
+      if (iconUse && copiedOk) iconUse.setAttribute("href", "#i-check");
+      liveCopyEl.textContent = copiedOk ? "Copied to clipboard." : "Text selected. Press Ctrl+C to copy.";
+      btn._copyTimer = setTimeout(function () {
+        if (labelSpan) labelSpan.textContent = origText;
+        if (iconUse) iconUse.setAttribute("href", "#i-copy");
+      }, copiedOk ? 1500 : 2500);
+    }
+
+    function fallbackSelect() {
+      if (sourceEl) {
+        const range = document.createRange();
+        range.selectNodeContents(sourceEl);
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      }
+      showDone("Press Ctrl+C", false);
+    }
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(
+        function () { showDone("Copied", true); },
+        function () { fallbackSelect(); }
+      );
+    } else {
+      fallbackSelect();
+    }
+  }
+
+  /* ---------- 1. Header mobile sheet ---------- */
+  const menuToggle = document.getElementById("menu-toggle");
+  const mobileSheet = document.getElementById("mobile-sheet");
+  const menuIconUse = document.getElementById("menu-icon-use");
+
+  function setMenuOpen(open, restoreFocus) {
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    menuIconUse.setAttribute("href", open ? "#i-close" : "#i-menu");
+    mobileSheet.hidden = !open;
+    if (!open && restoreFocus) menuToggle.focus();
+  }
+
+  menuToggle.addEventListener("click", function () {
+    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    setMenuOpen(!isOpen, false);
+  });
+
+  mobileSheet.addEventListener("click", function (e) {
+    if (e.target.closest("a")) setMenuOpen(false, false);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
+      setMenuOpen(false, true);
+    }
+  });
+
+  /* ---------- 2. Hero copy & install widgets ---------- */
+  document.getElementById("hero-lead").textContent =
+    `Redrive signs and sends your webhooks, retries them on a published schedule and keeps every failed message for ${DATA.retentionDays} days, so your customer can replay it.`;
+
+  const freeText = `Free up to ${fmtInt(DATA.pricing.freeMessages)} messages a month.`;
+  document.getElementById("hero-install-caption").textContent = freeText;
+  document.getElementById("closing-free-note").textContent = freeText;
+
+  let activePm = DATA.packageManagers[0].id;
+
+  function renderInstallWidgets() {
+    const pmObj = DATA.packageManagers.find((p) => p.id === activePm) || DATA.packageManagers[0];
+    document.querySelectorAll("[data-install-widget]").forEach(function (widget) {
+      const tabsEl = widget.querySelector(".pm-tabs");
+      const cmdEl = widget.querySelector(".install-cmd-text");
+      tabsEl.innerHTML = DATA.packageManagers.map(function (pm) {
+        const sel = pm.id === pmObj.id;
+        return `<button type="button" class="pm-tab" role="tab" data-pm="${esc(pm.id)}" aria-selected="${sel}" tabindex="${sel ? "0" : "-1"}">${esc(pm.id)}</button>`;
+      }).join("");
+      cmdEl.textContent = pmObj.line;
+    });
+  }
+
+  document.querySelectorAll("[data-install-widget]").forEach(function (widget) {
+    const tabsEl = widget.querySelector(".pm-tabs");
+    const copyBtn = widget.querySelector(".install-copy-btn");
+    const cmdTextEl = widget.querySelector(".install-cmd-text");
+
+    tabsEl.addEventListener("click", function (e) {
+      const tab = e.target.closest(".pm-tab");
+      if (!tab) return;
+      activePm = tab.dataset.pm;
+      renderInstallWidgets();
+      const target = widget.querySelector(`.pm-tab[data-pm="${activePm}"]`);
+      if (target) target.focus();
+    });
+
+    tabsEl.addEventListener("keydown", function (e) {
+      const tab = e.target.closest(".pm-tab");
+      if (!tab) return;
+      const tabs = Array.from(tabsEl.querySelectorAll(".pm-tab"));
+      const idx = tabs.indexOf(tab);
+      let next = -1;
+      if (e.key === "ArrowRight") next = (idx + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") next = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tabs.length - 1;
+      if (next !== -1) {
+        e.preventDefault();
+        activePm = tabs[next].dataset.pm;
+        renderInstallWidgets();
+        const target = widget.querySelector(`.pm-tab[data-pm="${activePm}"]`);
+        if (target) target.focus();
+      }
+    });
+
+    copyBtn.addEventListener("click", function () {
+      const pmObj = DATA.packageManagers.find((p) => p.id === activePm) || DATA.packageManagers[0];
+      copyWithFeedback(pmObj.line, copyBtn, cmdTextEl);
+    });
+  });
+
+  renderInstallWidgets();
+
+  /* ---------- Shared demo state (console + portal) ---------- */
+  const DEMO = demoRun();
+  const INITIAL_PORTAL = portalState();
+
+  const deliveredTimesMs = DATA.portal
+    .map((p) => runDelivery(ms(p.sentIso), p.modes))
+    .filter((r) => r.outcome === "delivered" && r.endMs <= ms(DATA.nowIso))
+    .map((r) => r.endMs);
+  deliveredTimesMs.push(DEMO.deliveredRow.endMs);
+
+  // The latest clock the console has shown; a replay is timed at or after it (see replayTimeMs).
+  let consoleClockMs = ms(DATA.nowIso);
+
+  let endpointDisabled = INITIAL_PORTAL.endpointDisabled;
+  let currentLang = DATA.defaultLang;
+  let currentMode = "ok";
+  let runCounter = 1;
+  let isRunning = false;
+  let activeRunTimer = null;
+
+  const extraEndpoints = [];
+  const EXTRA_EP_IDS = ["ep_9Km4Lp", "ep_2Rt8Vn", "ep_5Wx3Bq", "ep_8Nz6Yc", "ep_4Jp7Hd"];
+
+  // Portal messages: console run 1 is the top row, followed by the 9 seeded messages.
+  const portalMessages = [
+    {
+      id: DEMO.id,
+      type: DATA.event.type,
+      sentMs: DEMO.createdMs,
+      status: DEMO.run.outcome,
+      attempts: DEMO.run.rows.length,
+      nextMs: null,
+      lastMs: DEMO.run.endMs,
+      replayNote: null,
+      replayKind: null
+    }
+  ].concat(
+    INITIAL_PORTAL.rows.map(function (r) {
+      return {
+        id: r.id,
+        type: r.type,
+        sentMs: r.sentMs,
+        status: r.status,
+        attempts: r.attempts,
+        nextMs: r.nextMs,
+        lastMs: r.lastMs,
+        replayNote: null,
+        replayKind: null
+      };
+    })
+  );
+
+  /* ---------- 2b. The Console ---------- */
+  const LANGS = [
+    { id: "curl", label: "curl" },
+    { id: "node", label: "Node.js" },
+    { id: "python", label: "Python" },
+    { id: "go", label: "Go" }
+  ];
+  const MODE_KEYS = ["ok", "error", "timeout"];
+
+  const langTabsEl = document.getElementById("lang-tabs");
+  const consoleCodePre = document.getElementById("console-code-pre");
+  const consoleCodeCopy = document.getElementById("console-code-copy");
+  const consoleResponsePre = document.getElementById("console-response-pre");
+  const consoleSendBtn = document.getElementById("console-send-btn");
+  const modeSwitchEl = document.getElementById("mode-switch");
+  const modeCaptionEl = document.getElementById("mode-caption");
+  const logMsgIdEl = document.getElementById("log-msg-id");
+  const logMsgTypeEl = document.getElementById("log-msg-type");
+  const logMsgUrlEl = document.getElementById("log-msg-url");
+  const logLastRunTag = document.getElementById("log-last-run-tag");
+  const consoleLogEl = document.getElementById("console-log");
+  const liveCursorWrap = document.getElementById("live-cursor-wrap");
+  const consoleSummaryEl = document.getElementById("console-summary");
+
+  document.getElementById("console-event-label").textContent = DATA.event.type;
+  document.getElementById("console-endpoint-label").textContent = DATA.endpoint.id;
+
+  function renderLangTabs() {
+    langTabsEl.innerHTML = LANGS.map(function (l) {
+      const sel = l.id === currentLang;
+      return `<button type="button" class="lang-tab" role="tab" data-lang="${l.id}" aria-selected="${sel}" tabindex="${sel ? "0" : "-1"}">${esc(l.label)}</button>`;
+    }).join("");
+    consoleCodePre.innerHTML = monoHighlight(codeSample(currentLang));
+  }
+
+  langTabsEl.addEventListener("click", function (e) {
+    const tab = e.target.closest(".lang-tab");
+    if (!tab) return;
+    currentLang = tab.dataset.lang;
+    renderLangTabs();
+    const focused = langTabsEl.querySelector(`.lang-tab[data-lang="${currentLang}"]`);
+    if (focused) focused.focus();
+  });
+
+  langTabsEl.addEventListener("keydown", function (e) {
+    const tab = e.target.closest(".lang-tab");
+    if (!tab) return;
+    const tabs = Array.from(langTabsEl.querySelectorAll(".lang-tab"));
+    const idx = tabs.indexOf(tab);
+    let next = -1;
+    if (e.key === "ArrowRight") next = (idx + 1) % tabs.length;
+    else if (e.key === "ArrowLeft") next = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    if (next !== -1) {
+      e.preventDefault();
+      currentLang = tabs[next].dataset.lang;
+      renderLangTabs();
+      const focused = langTabsEl.querySelector(`.lang-tab[data-lang="${currentLang}"]`);
+      if (focused) focused.focus();
+    }
+  });
+
+  consoleCodeCopy.addEventListener("click", function () {
+    copyWithFeedback(codeSample(currentLang), consoleCodeCopy, consoleCodePre);
+  });
+
+  /* The API answer, set in five lines so every line fits the request pane. */
+  function renderResponseBlock(k) {
+    const r = responseFor(k), m = r.messages[0];
+    const json =
+      `{ "event": "${r.event}",\n` +
+      `  "messages": [{\n` +
+      `    "id": "${m.id}",\n` +
+      `    "endpoint": "${m.endpoint}", "status": "${m.status}" }] }`;
+    consoleResponsePre.innerHTML = monoHighlight(json);
+  }
+
+  function renderModeSwitch() {
+    modeSwitchEl.innerHTML = MODE_KEYS.map(function (key) {
+      const m = DATA.modes[key];
+      const checked = key === currentMode;
+      return (
+        `<label class="seg-option">` +
+        `<input class="seg-radio" type="radio" name="endpoint-mode" value="${key}"${checked ? " checked" : ""}>` +
+        `<span class="seg-text">${esc(m.label)}</span>` +
+        `</label>`
+      );
+    }).join("");
+    modeCaptionEl.textContent = DATA.modes[currentMode].caption;
+  }
+
+  modeSwitchEl.addEventListener("change", function (e) {
+    const radio = e.target.closest(".seg-radio");
+    if (!radio) return;
+    currentMode = radio.value;
+    modeCaptionEl.textContent = DATA.modes[currentMode].caption;
+  });
+
+  function renderLogMeta(id, isLastRun, startMs) {
+    document.getElementById("log-pane-title").textContent = `Delivery log, ${fmtDay(startMs)} UTC`;
+    logMsgIdEl.textContent = id;
+    logMsgIdEl.title = id;
+    logMsgTypeEl.textContent = DATA.event.type;
+    logMsgUrlEl.textContent = DATA.endpoint.url;
+    logMsgUrlEl.title = DATA.endpoint.url;
+    logLastRunTag.hidden = !isLastRun;
+  }
+
+  function buildAttemptLi(row, firstStartMs, showLateNote, animate) {
+    const li = document.createElement("li");
+    li.className = "log-row" + (animate ? " is-entering" : "");
+    li.setAttribute("data-inv", "attempt");
+
+    const chip = row.ok ? chipHtml("ok", "Delivered") : chipHtml("bad", "Failed");
+    const timeLabel = fmtAttemptTime(row.startMs, firstStartMs);
+    const resultText = describeAttempt(row);
+    const durText = row.mode === "timeout" ? `${DATA.timeoutMs / 1000} s` : `${row.durationMs} ms`;
+    const nextHtml = row.outcome === "retrying"
+      ? `<span class="log-next"><svg aria-hidden="true"><use href="#g-warn"/></svg><span>next ${esc(fmtAttemptTime(row.nextStartMs, firstStartMs))}</span></span>`
+      : `<span class="log-next log-next-none" aria-hidden="true"></span>`;
+
+    let html =
+      `<div class="log-row-main">` +
+      `<span class="log-row-left">` +
+      chip +
+      `<span class="log-num">#${row.n}</span>` +
+      `<span class="log-time">${esc(timeLabel)}</span>` +
+      `<span class="log-result">${esc(resultText)}</span>` +
+      `</span>` +
+      `<span class="log-row-right">` +
+      `<span class="log-dur">${esc(durText)}</span>` +
+      nextHtml +
+      `</span>` +
+      `</div>`;
+
+    if (showLateNote && DATA.modes.timeout.lateNote) {
+      html += `<p class="log-late-note">${esc(DATA.modes.timeout.lateNote)}</p>`;
+    }
+
+    li.innerHTML = html;
+    return li;
+  }
+
+  function setSummary(text, stateClass) {
+    consoleSummaryEl.textContent = text;
+    consoleSummaryEl.className = "console-summary tabular " + stateClass;
+  }
+
+  function renderInitialConsole() {
+    renderLangTabs();
+    renderResponseBlock(1);
+    renderModeSwitch();
+    renderLogMeta(DEMO.id, true, DEMO.run.firstStartMs);
+    consoleLogEl.innerHTML = "";
+    let shownTimeoutNote = false;
+    DEMO.run.rows.forEach(function (row) {
+      const lateNote = row.mode === "timeout" && !shownTimeoutNote;
+      if (lateNote) shownTimeoutNote = true;
+      consoleLogEl.appendChild(buildAttemptLi(row, DEMO.run.firstStartMs, lateNote, false));
+    });
+    liveCursorWrap.hidden = true;
+    setSummary(summaryOf(DEMO.run, false), "is-ok");
+  }
+
+  function startConsoleRun() {
+    if (isRunning) return;
+
+    if (endpointDisabled) {
+      logLastRunTag.hidden = true;
+      consoleLogEl.innerHTML =
+        `<li class="log-disabled-notice">` +
+        `<svg aria-hidden="true"><use href="#g-bad"/></svg>` +
+        `<span>Endpoint disabled. Enable it in the portal to deliver.</span>` +
+        `</li>`;
+      liveCursorWrap.hidden = true;
+      setSummary("Endpoint disabled. Enable it in the portal to deliver.", "is-bad");
+      return;
+    }
+
+    runCounter += 1;
+    const k = runCounter;
+    const id = messageId(k);
+    const firstStartMs = runStart(k);
+
+    renderResponseBlock(k);
+    renderLogMeta(id, false, firstStartMs);
+    consoleLogEl.innerHTML = "";
+
+    const portalEntry = {
+      id: id,
+      type: DATA.event.type,
+      sentMs: firstStartMs,
+      status: "retrying",
+      attempts: 0,
+      nextMs: firstStartMs,
+      lastMs: firstStartMs,
+      replayNote: null,
+      replayKind: null
+    };
+    portalMessages.unshift(portalEntry);
+    renderPortalMessages();
+
+    if (reduceMotionQuery.matches) {
+      const fullRun = runDelivery(firstStartMs, [currentMode]);
+      let shownTimeoutNote = false;
+      fullRun.rows.forEach(function (row) {
+        const lateNote = row.mode === "timeout" && !shownTimeoutNote;
+        if (lateNote) shownTimeoutNote = true;
+        consoleLogEl.appendChild(buildAttemptLi(row, firstStartMs, lateNote, false));
+      });
+      finishRun(fullRun, portalEntry);
+      return;
+    }
+
+    isRunning = true;
+    consoleSendBtn.disabled = true;
+    consoleSendBtn.textContent = "Sending";
+    liveCursorWrap.hidden = false;
+
+    const rows = [];
+    let shownTimeoutNote = false;
+
+    function runStep(n) {
+      const modeNow = currentMode;
+      const row = attemptAt(n, firstStartMs, modeNow);
+      rows.push(row);
+
+      const showLate = row.mode === "timeout" && !shownTimeoutNote;
+      if (showLate) shownTimeoutNote = true;
+
+      consoleLogEl.appendChild(buildAttemptLi(row, firstStartMs, showLate, true));
+
+      portalEntry.attempts = n;
+      portalEntry.status = row.outcome;
+      portalEntry.nextMs = row.nextStartMs || null;
+      portalEntry.lastMs = row.endMs;
+      consoleClockMs = Math.max(consoleClockMs, row.endMs);
+      renderPortalMessages();
+
+      if (row.outcome === "retrying") {
+        setSummary(`Waiting for attempt ${n + 1} at ${fmtAttemptTime(row.nextStartMs, firstStartMs)}`, "is-wait");
+        activeRunTimer = setTimeout(function () {
+          runStep(n + 1);
+        }, 700);
+      } else {
+        const completedRun = { rows: rows, outcome: row.outcome, firstStartMs: firstStartMs, endMs: row.endMs };
+        finishRun(completedRun, portalEntry);
+      }
+    }
+
+    runStep(1);
+  }
+
+  function finishRun(completedRun, portalEntry) {
+    isRunning = false;
+    activeRunTimer = null;
+    consoleSendBtn.disabled = false;
+    consoleSendBtn.textContent = "Send test event";
+    liveCursorWrap.hidden = true;
+
+    const last = completedRun.rows[completedRun.rows.length - 1];
+    portalEntry.attempts = completedRun.rows.length;
+    portalEntry.status = completedRun.outcome;
+    portalEntry.nextMs = null;
+    portalEntry.lastMs = completedRun.endMs;
+    consoleClockMs = Math.max(consoleClockMs, completedRun.endMs);
+
+    if (completedRun.outcome === "delivered") {
+      deliveredTimesMs.push(completedRun.endMs);
+      setSummary(summaryOf(completedRun, false), "is-ok");
+    } else {
+      const didDisable = disablesEndpoint(completedRun, deliveredTimesMs);
+      if (didDisable) {
+        endpointDisabled = true;
+      }
+      setSummary(summaryOf(completedRun, didDisable), "is-bad");
+    }
+
+    renderPortalEndpoints();
+    renderPortalMessages();
+  }
+
+  consoleSendBtn.addEventListener("click", startConsoleRun);
+
+  /* ---------- 3.01 Retries table ---------- */
+  function renderRetriesSection() {
+    const totalSpan = fmtSpan(totalWaitSeconds());
+    const timeoutSec = DATA.timeoutMs / 1000;
+    const outage = outageExample();
+    const rows = scheduleRows();
+
+    document.getElementById("schedule-span-sub").textContent = `${DATA.attemptsMax} attempts over ${totalSpan}`;
+    document.getElementById("doc-retry-desc").textContent = `${DATA.attemptsMax} attempts over ${totalSpan}`;
+
+    document.getElementById("retries-para").textContent =
+      `${DATA.attemptsMax} attempts over ${totalSpan}. Redrive does not shorten the schedule when an endpoint comes back: your customer replays instead, and the message is sent again immediately.`;
+
+    const footnotes = [
+      `Each wait is counted from the start of the previous attempt, and the shortest is longer than the ${timeoutSec} s timeout, so attempts never overlap.`,
+      `A ${timeoutSec} s timeout counts as a failure.`,
+      `A 410 answer disables the endpoint at once.`,
+      `After attempt ${DATA.attemptsMax} the message is marked Failed and kept for ${DATA.retentionDays} days. If the endpoint delivered nothing since that message was first sent, Redrive also disables it and emails its owner.`,
+      `This example assumes the endpoint refuses connections at once.`
+    ];
+    document.getElementById("retries-footnotes").innerHTML = footnotes.map((f) => `<li>${esc(f)}</li>`).join("");
+
+    document.getElementById("outage-premise").textContent =
+      `The customer's endpoint is down from ${fmtHourMin(ms(DATA.outage.startIso))} to ${fmtHourMin(ms(DATA.outage.endIso))} UTC on ${fmtDay(ms(DATA.outage.startIso))}. A message is sent at ${fmtClock(ms(DATA.outage.sentIso))}.`;
+    document.getElementById("outage-col-head").textContent = `Sent at ${fmtHourMin(ms(DATA.outage.sentIso))}`;
+
+    const scheduleHtml = rows.map(function (r, idx) {
+      const a = outage.attempts[idx];
+      let outageHtml = "";
+      let rowClass = "";
+      if (!a.needed) {
+        outageHtml = `<span class="outage-not-needed mono">not needed</span>`;
+      } else if (a.failed) {
+        outageHtml =
+          `<span class="outage-cell">` +
+          `<span class="outage-clock mono">${esc(fmtClock(a.atMs))}</span>` +
+          `<span class="state-inline state-bad mono"><svg aria-hidden="true"><use href="#g-bad"/></svg><span>Fails</span></span>` +
+          `</span>`;
+      } else {
+        rowClass = "row-delivered";
+        outageHtml =
+          `<span class="outage-cell">` +
+          `<span class="outage-clock mono">${esc(fmtClock(a.atMs))}</span>` +
+          `<span class="state-inline state-ok mono"><svg aria-hidden="true"><use href="#g-ok"/></svg><span>Delivered</span></span>` +
+          `</span>`;
+      }
+      const waitLabel = r.waitSeconds === 0 ? "0 s" : fmtSpan(r.waitSeconds);
+      const sumLabel = r.sumSeconds === 0 ? "0 s" : fmtSpan(r.sumSeconds);
+      return (
+        `<tr data-inv="schedule-row"${rowClass ? ` class="${rowClass}"` : ""}>` +
+        `<td class="mono">#${r.n}</td>` +
+        `<td class="col-num mono">${esc(waitLabel)}</td>` +
+        `<td class="col-num mono" data-wait="${esc(r.n === 1 ? "first attempt" : "wait " + waitLabel)}">${esc(sumLabel)}</td>` +
+        `<td>${outageHtml}</td>` +
+        `</tr>`
+      );
+    }).join("");
+
+    const replayRowHtml =
+      `<tr class="row-replay">` +
+      `<td class="mono">Replay</td>` +
+      `<td class="col-num mono">Manual</td>` +
+      `<td class="col-num mono" data-wait="by hand">${esc(fmtSpan(outage.replayAfterSeconds))}</td>` +
+      `<td><span class="outage-cell">` +
+      `<span class="outage-clock mono">${esc(fmtClock(outage.replayAtMs))}</span>` +
+      `<span class="state-inline state-ok mono"><svg aria-hidden="true"><use href="#g-ok"/></svg><span>Delivered</span></span>` +
+      `</span></td>` +
+      `</tr>`;
+
+    document.getElementById("schedule-tbody").innerHTML = scheduleHtml + replayRowHtml;
+
+    document.getElementById("outage-summary").textContent =
+      `Sent at ${fmtClock(ms(DATA.outage.sentIso))}, delivered by attempt ${outage.deliveredAttempt} at ${fmtClock(outage.deliveredAtMs)}, ${fmtSpan(outage.lateSeconds)} after it was sent. A replay at ${fmtHourMin(outage.replayAtMs)} gets it there ${fmtSpan(outage.replayAfterSeconds)} after it was sent.`;
+  }
+
+  /* ---------- 3.02 Signatures ---------- */
+  async function renderSignaturesSection() {
+    document.getElementById("sig-attempt-tag").textContent = `Attempt ${DEMO.deliveredRow.n}`;
+    document.getElementById("sig-request-caption").textContent =
+      `Attempt ${DEMO.deliveredRow.n} of message ${DEMO.id}. The body's timestamp is when the event happened; the header's timestamp is when this attempt was made.`;
+    document.getElementById("signing-secret-note").innerHTML =
+      `HMAC-SHA256 with the secret (<code>${esc(DATA.secret)}</code>, demo secret), base64, prefixed <code>v1,</code>.`;
+
+    const verifyPre = document.getElementById("verify-code-pre");
+    verifyPre.innerHTML = monoHighlight(VERIFY_SNIPPET);
+    const verifyCopyBtn = document.getElementById("verify-copy-btn");
+    verifyCopyBtn.addEventListener("click", function () {
+      copyWithFeedback(VERIFY_SNIPPET, verifyCopyBtn, verifyPre);
+    });
+
+    const ts = String(Math.floor(DEMO.deliveredRow.startMs / 1000));
+    const byteLen = contentLength(DEMO.body);
+    let sigValue = "";
+    let sigMissingCrypto = false;
+
+    if (window.crypto && window.crypto.subtle) {
+      try {
+        const hdrs = await headersFor(DEMO.id, DEMO.deliveredRow.startMs, DEMO.body);
+        sigValue = hdrs["webhook-signature"];
+      } catch (_err) {
+        sigMissingCrypto = true;
+      }
+    } else {
+      sigMissingCrypto = true;
+    }
+
+    const sigSpan = sigMissingCrypto
+      ? `<span data-inv="signature" class="sig-warn">Signature needs a secure page (https)</span>`
+      : `<span data-inv="signature" class="tok-str">${esc(sigValue)}</span>`;
+
+    const rawHtml =
+      `POST ${esc(DATA.endpoint.path)} <span class="tok-dim">HTTP/1.1</span>\n` +
+      `<span class="tok-dim">Host:</span> ${esc(DATA.endpoint.host)}\n` +
+      `<span class="tok-dim">User-Agent:</span> ${esc(DATA.userAgent)}\n` +
+      `<span class="tok-dim">Content-Type:</span> application/json\n` +
+      `<span class="tok-dim">Content-Length:</span> ${byteLen}\n` +
+      `<span class="tok-dim">webhook-id:</span> <span class="tok-str">${esc(DEMO.id)}</span>\n` +
+      `<span class="tok-dim">webhook-timestamp:</span> <span class="tok-str">${esc(ts)}</span>\n` +
+      `<span class="tok-dim">webhook-signature:</span> ${sigSpan}\n\n` +
+      monoHighlight(DEMO.body);
+
+    document.getElementById("raw-request-pre").innerHTML = rawHtml;
+  }
+
+  /* ---------- 3.03 Event catalogue ---------- */
+  let selectedEventType = DATA.event.type;
+  const eventsListEl = document.getElementById("events-list");
+  const eventDetailEl = document.getElementById("event-detail");
+
+  document.getElementById("events-count-sub").textContent = `${DATA.events.length} types`;
+  document.getElementById("events-copy-para").textContent =
+    `${DATA.events.length} types here, each with a sample body and its fields. Customers choose which types each endpoint receives, and Redrive filters before it sends.`;
+
+  function renderEventsList() {
+    const groups = [];
+    const seen = new Map();
+    DATA.events.forEach(function (ev) {
+      const prefix = ev.type.split(".")[0];
+      if (!seen.has(prefix)) {
+        const g = { prefix: prefix, items: [] };
+        seen.set(prefix, g);
+        groups.push(g);
+      }
+      seen.get(prefix).items.push(ev);
+    });
+
+    eventsListEl.innerHTML = groups.map(function (g) {
+      const btns = g.items.map(function (ev) {
+        const active = ev.type === selectedEventType;
+        // A listbox whose selection follows focus: one tab stop (the selected option), arrows move within it.
+        return `<button type="button" role="option" class="event-item" data-event-type="${esc(ev.type)}" aria-selected="${active ? "true" : "false"}" tabindex="${active ? "0" : "-1"}">${esc(ev.type)}</button>`;
+      }).join("");
+      return `<div class="event-group" role="group" aria-labelledby="event-group-${esc(g.prefix)}"><div class="event-group-label" id="event-group-${esc(g.prefix)}">${esc(g.prefix)}</div>${btns}</div>`;
+    }).join("");
+  }
+
+  function renderEventDetail() {
+    const ev = DATA.events.find((e) => e.type === selectedEventType) || DATA.events[0];
+    const fields = fieldsOf(ev.data);
+    const sampleJson = JSON.stringify({ type: ev.type, timestamp: DATA.nowIso, data: ev.data }, null, 2);
+
+    const fieldsHtml = fields.map(function (f) {
+      return (
+        `<tr>` +
+        `<td class="mono">${esc(f.name)}</td>` +
+        `<td class="mono" style="color:var(--muted)">${esc(f.type)}</td>` +
+        `<td class="mono">${esc(f.example)}</td>` +
+        `</tr>`
+      );
+    }).join("");
+
+    eventDetailEl.innerHTML =
+      `<div>` +
+      `<div class="event-detail-name">${esc(ev.type)}</div>` +
+      `<p class="event-detail-summary">${esc(ev.summary)}</p>` +
+      `</div>` +
+      `<div class="event-fields-wrap scroll-region" tabindex="0" aria-label="Fields for ${esc(ev.type)}">` +
+      `<table class="data-table"><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Example</th></tr></thead><tbody>${fieldsHtml}</tbody></table>` +
+      `</div>` +
+      `<div class="event-payload-box">` +
+      `<div class="event-payload-head">` +
+      `<span class="pane-label">Sample delivery body</span>` +
+      `<button type="button" id="event-payload-copy" class="btn-copy" aria-label="Copy sample payload for ${esc(ev.type)}">` +
+      `<svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>` +
+      `</div>` +
+      `<pre id="event-payload-pre" class="code-pre scroll-region" tabindex="0" aria-label="Sample JSON payload for ${esc(ev.type)}">${monoHighlight(sampleJson)}</pre>` +
+      `</div>`;
+
+    const copyBtn = document.getElementById("event-payload-copy");
+    const preEl = document.getElementById("event-payload-pre");
+    copyBtn.addEventListener("click", function () {
+      copyWithFeedback(sampleJson, copyBtn, preEl);
+    });
+  }
+
+  eventsListEl.addEventListener("click", function (e) {
+    const btn = e.target.closest(".event-item");
+    if (!btn) return;
+    selectedEventType = btn.dataset.eventType;
+    renderEventsList();
+    renderEventDetail();
+    const refocused = eventsListEl.querySelector(`.event-item[data-event-type="${selectedEventType}"]`);
+    if (refocused) refocused.focus();
+  });
+
+  eventsListEl.addEventListener("keydown", function (e) {
+    const btn = e.target.closest(".event-item");
+    if (!btn) return;
+    const btns = Array.from(eventsListEl.querySelectorAll(".event-item"));
+    const idx = btns.indexOf(btn);
+    let next = -1;
+    if (e.key === "ArrowDown") next = (idx + 1) % btns.length;
+    else if (e.key === "ArrowUp") next = (idx - 1 + btns.length) % btns.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = btns.length - 1;
+    if (next !== -1) {
+      e.preventDefault();
+      selectedEventType = btns[next].dataset.eventType;
+      renderEventsList();
+      renderEventDetail();
+      const refocused = eventsListEl.querySelector(`.event-item[data-event-type="${selectedEventType}"]`);
+      if (refocused) refocused.focus();
+    }
+  });
+
+  /* ---------- 3.04 Portal ---------- */
+  const portalEndpointsList = document.getElementById("portal-endpoints-list");
+  const portalMessagesTbody = document.getElementById("portal-messages-tbody");
+  const portalReplayAllBtn = document.getElementById("portal-replay-all");
+  const portalFeedbackEl = document.getElementById("portal-feedback");
+  const portalAddToggle = document.getElementById("portal-add-toggle");
+  const portalAddForm = document.getElementById("portal-add-form");
+  const portalUrlInput = document.getElementById("portal-url-input");
+  const portalEventsSelect = document.getElementById("portal-events-select");
+  const portalUrlError = document.getElementById("portal-url-error");
+
+  document.getElementById("portal-linked-ep").textContent = DATA.endpoint.id;
+  document.getElementById("portal-owner-label").textContent = DATA.endpoint.owner;
+
+  function showPortalFeedback(kind, message) {
+    if (!message) {
+      portalFeedbackEl.hidden = true;
+      portalFeedbackEl.innerHTML = "";
+      return;
+    }
+    const glyph = kind === "ok" ? "#g-ok" : "#g-bad";
+    portalFeedbackEl.className = `portal-feedback is-${kind}`;
+    portalFeedbackEl.innerHTML = `<svg aria-hidden="true"><use href="${glyph}"/></svg><span>${esc(message)}</span>`;
+    portalFeedbackEl.hidden = false;
+  }
+
+  function renderPortalEndpoints() {
+    const primaryStatus = endpointDisabled ? chipHtml("bad", "Disabled") : chipHtml("ok", "Active");
+    const enableBtn = endpointDisabled
+      ? `<button type="button" id="portal-enable-btn" class="btn btn-secondary btn-sm">Enable</button>`
+      : "";
+
+    const primaryHtml =
+      `<li class="endpoint-row">` +
+      `<div class="endpoint-info">` +
+      `<span class="endpoint-url">${esc(DATA.endpoint.url)}</span>` +
+      `<div class="endpoint-meta"><span class="mono">${esc(DATA.endpoint.id)}</span><span>All events</span></div>` +
+      `</div>` +
+      `<div class="endpoint-actions">${primaryStatus}${enableBtn}</div>` +
+      `</li>`;
+
+    const extraHtml = extraEndpoints.map(function (ep) {
+      return (
+        `<li class="endpoint-row">` +
+        `<div class="endpoint-info">` +
+        `<span class="endpoint-url">${esc(ep.url)}</span>` +
+        `<div class="endpoint-meta"><span class="mono">${esc(ep.id)}</span><span>${esc(ep.events)}</span><span>No traffic in this demo</span></div>` +
+        `</div>` +
+        `<div class="endpoint-actions">${chipHtml("ok", "Active")}</div>` +
+        `</li>`
+      );
+    }).join("");
+
+    portalEndpointsList.innerHTML = primaryHtml + extraHtml;
+
+    const enBtn = document.getElementById("portal-enable-btn");
+    if (enBtn) {
+      enBtn.addEventListener("click", function () {
+        endpointDisabled = false;
+        showPortalFeedback("ok", `Endpoint ${DATA.endpoint.id} re-enabled.`);
+        renderPortalEndpoints();
+        renderPortalMessages();
+        portalReplayAllBtn.focus();
+      });
+    }
+  }
+
+  function renderPortalMessages() {
+    const failedCount = portalMessages.filter((m) => m.status === "failed").length;
+    portalReplayAllBtn.textContent = `Replay all failed (${failedCount})`;
+    portalReplayAllBtn.disabled = failedCount === 0;
+
+    portalMessagesTbody.innerHTML = portalMessages.map(function (m) {
+      let statusHtml = "";
+      if (m.status === "delivered") {
+        statusHtml = chipHtml("ok", "Delivered");
+      } else if (m.status === "retrying") {
+        const nextStr = m.nextMs ? `<span class="portal-sub-line is-warn">next ${esc(fmtClock(m.nextMs))}</span>` : "";
+        statusHtml = chipHtml("warn", "Retrying") + nextStr;
+      } else {
+        statusHtml = chipHtml("bad", "Failed");
+      }
+
+      if (m.replayNote) {
+        statusHtml += `<span class="portal-sub-line is-${m.replayKind}">${esc(m.replayNote)}</span>`;
+      }
+
+      const actionHtml = m.status === "failed"
+        ? `<button type="button" class="btn btn-secondary btn-sm portal-replay-one" data-msg-id="${esc(m.id)}">Replay</button>`
+        : "";
+
+      return (
+        `<tr data-inv="portal-row">` +
+        `<td class="mono" title="${esc(m.id)}">${esc(m.id.slice(0, 12))}</td>` +
+        `<td class="mono">${esc(m.type)}</td>` +
+        `<td class="mono">${esc(fmtPortalSent(m.sentMs))}</td>` +
+        `<td class="col-num mono">${m.attempts} of ${DATA.attemptsMax}</td>` +
+        `<td><div class="portal-status-cell">${statusHtml}</div></td>` +
+        `<td class="col-num">${actionHtml}</td>` +
+        `</tr>`
+      );
+    }).join("");
+  }
+
+  function replayOneMessage(msg) {
+    const at = replayTimeMs(msg.lastMs, consoleClockMs);
+    const clock = fmtReplayTime(at, msg.sentMs);
+    msg.lastMs = at;
+    consoleClockMs = Math.max(consoleClockMs, at);
+    if (currentMode === "ok") {
+      msg.status = "delivered";
+      msg.replayNote = `Replayed ${clock}, 200 OK, ${DATA.modes.ok.ms} ms`;
+      msg.replayKind = "ok";
+      deliveredTimesMs.push(at);
+    } else if (currentMode === "error") {
+      msg.status = "failed";
+      msg.replayNote = `Replay failed, ${DATA.modes.error.status}`;
+      msg.replayKind = "bad";
+    } else {
+      msg.status = "failed";
+      msg.replayNote = `Replay failed, no response in ${DATA.timeoutMs / 1000} s`;
+      msg.replayKind = "bad";
+    }
+  }
+
+  portalMessagesTbody.addEventListener("click", function (e) {
+    const btn = e.target.closest(".portal-replay-one");
+    if (!btn) return;
+    if (endpointDisabled) {
+      showPortalFeedback("bad", "Enable the endpoint first.");
+      return;
+    }
+    const id = btn.dataset.msgId;
+    const msg = portalMessages.find((m) => m.id === id);
+    if (!msg) return;
+    replayOneMessage(msg);
+    showPortalFeedback(msg.replayKind, `${msg.id.slice(0, 12)}: ${msg.replayNote}`);
+    renderPortalMessages();
+    const stillBtn = portalMessagesTbody.querySelector(`.portal-replay-one[data-msg-id="${id}"]`);
+    if (stillBtn) stillBtn.focus();
+    else portalReplayAllBtn.focus();
+  });
+
+  let isReplayingAll = false;
+
+  portalReplayAllBtn.addEventListener("click", function () {
+    if (isReplayingAll) return;
+    if (endpointDisabled) {
+      showPortalFeedback("bad", "Enable the endpoint first.");
+      return;
+    }
+    const failed = portalMessages.filter((m) => m.status === "failed");
+    if (!failed.length) return;
+
+    if (reduceMotionQuery.matches) {
+      failed.forEach(replayOneMessage);
+      renderPortalMessages();
+      const remaining = portalMessages.filter((m) => m.status === "failed").length;
+      showPortalFeedback(remaining === 0 ? "ok" : "bad",
+        remaining === 0 ? `Replayed ${failed.length} failed messages.` : `Replay failed for ${remaining} messages.`);
+      return;
+    }
+
+    let idx = 0;
+    isReplayingAll = true;
+    portalReplayAllBtn.disabled = true;
+
+    function nextReplay() {
+      if (endpointDisabled || idx >= failed.length) {
+        isReplayingAll = false;
+        const remaining = portalMessages.filter((m) => m.status === "failed").length;
+        renderPortalMessages();
+        showPortalFeedback(remaining === 0 ? "ok" : "bad",
+          remaining === 0 ? `Replayed ${failed.length} failed messages.` : `Replay failed for ${remaining} messages.`);
+        return;
+      }
+      replayOneMessage(failed[idx]);
+      idx += 1;
+      renderPortalMessages();
+      portalReplayAllBtn.disabled = true;
+      setTimeout(nextReplay, 180);
+    }
+    nextReplay();
+  });
+
+  function setAddFormOpen(open) {
+    portalAddToggle.setAttribute("aria-expanded", String(open));
+    portalAddForm.hidden = !open;
+    if (open) {
+      portalUrlError.hidden = true;
+      portalUrlInput.setAttribute("aria-invalid", "false");
+      portalUrlInput.focus();
+    }
+  }
+
+  portalAddToggle.addEventListener("click", function () {
+    const isOpen = portalAddToggle.getAttribute("aria-expanded") === "true";
+    setAddFormOpen(!isOpen);
+  });
+
+  portalAddForm.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      setAddFormOpen(false);
+      portalAddToggle.focus();
+    }
+  });
+
+  portalUrlInput.addEventListener("input", function () {
+    if (portalUrlInput.getAttribute("aria-invalid") === "true" && portalUrlInput.value.trim().startsWith("https://")) {
+      portalUrlError.hidden = true;
+      portalUrlInput.setAttribute("aria-invalid", "false");
+    }
+  });
+
+  portalAddForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const url = portalUrlInput.value.trim();
+    if (!url.startsWith("https://") || url.length <= 10 || /\s/.test(url)) {
+      portalUrlError.hidden = false;
+      portalUrlInput.setAttribute("aria-invalid", "true");
+      portalUrlInput.focus();
+      return;
+    }
+    const nextId = EXTRA_EP_IDS[extraEndpoints.length] || `ep_${String(extraEndpoints.length + 10).padStart(6, "0")}`;
+    extraEndpoints.push({ id: nextId, url: url, events: portalEventsSelect.value });
+    portalUrlInput.value = "";
+    portalEventsSelect.value = "All events";
+    setAddFormOpen(false);
+    renderPortalEndpoints();
+    showPortalFeedback("ok", `Added endpoint ${nextId}.`);
+    portalAddToggle.focus();
+  });
+
+  /* ---------- 5. Quickstart ---------- */
+  function renderQuickstart() {
+    const steps = [
+      {
+        num: "01",
+        lang: "Shell",
+        title: "Install",
+        desc: "Use a test key from the dashboard.",
+        code: `${DATA.packageManagers[0].line}\nexport REDRIVE_API_KEY=rd_test_...`
+      },
+      {
+        num: "02",
+        lang: "Node.js",
+        title: "Add an endpoint",
+        desc: "The response carries the signing secret.",
+        code:
+          `await redrive.endpoints.create({\n` +
+          `  customer: "${DATA.endpoint.customer}",\n` +
+          `  url: "${DATA.endpoint.url}",\n` +
+          `  events: ["invoice.*"],\n` +
+          `});`
+      },
+      {
+        num: "03",
+        lang: "Node.js",
+        title: "Send an event",
+        desc: "Same call as the console above.",
+        code: codeSample("node")
+      }
+    ];
+
+    const grid = document.getElementById("quickstart-steps");
+    grid.innerHTML = steps.map(function (s, idx) {
+      return (
+        `<article class="step-card">` +
+        `<div class="step-card-head">` +
+        `<span class="step-num">${s.num}</span>` +
+        `<h3>${esc(s.title)}</h3>` +
+        `<p>${esc(s.desc)}</p>` +
+        `</div>` +
+        `<div class="step-code-wrap">` +
+        `<div class="step-code-head">` +
+        `<span class="pane-label">${esc(s.lang)}</span>` +
+        `<button type="button" class="btn-copy step-copy-btn" data-step-idx="${idx}" aria-label="Copy step ${s.num} code">` +
+        `<svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>` +
+        `</div>` +
+        `<pre class="code-pre scroll-region" id="step-pre-${idx}" tabindex="0" aria-label="Quickstart step ${s.num} code">${monoHighlight(s.code)}</pre>` +
+        `</div>` +
+        `</article>`
+      );
+    }).join("");
+
+    grid.querySelectorAll(".step-copy-btn").forEach(function (btn) {
+      const idx = Number(btn.dataset.stepIdx);
+      const pre = document.getElementById(`step-pre-${idx}`);
+      btn.addEventListener("click", function () {
+        copyWithFeedback(steps[idx].code, btn, pre);
+      });
+    });
+  }
+
+  /* ---------- 6. What Redrive does not promise ---------- */
+  function renderLimits() {
+    document.getElementById("limits-list").innerHTML = DATA.limits.map(function (item) {
+      return (
+        `<div class="limit-item">` +
+        `<dt>${esc(item.name)}</dt>` +
+        `<dd>${esc(item.text)}</dd>` +
+        `</div>`
+      );
+    }).join("");
+  }
+
+  /* ---------- 7. Pricing ---------- */
+  function renderPricing() {
+    const p = DATA.pricing;
+    const ex = pricingExample();
+    const ratePerThousand = eur(p.centsPerThousand);
+    const ratePerMillion = eur(p.centsPerThousand * 1000);
+
+    document.getElementById("pricing-rate").textContent =
+      `Free up to ${fmtInt(p.freeMessages)} messages a month. Then ${ratePerThousand} per 1,000.`;
+    document.getElementById("pricing-per-million").textContent =
+      `${ratePerMillion} per million messages.`;
+
+    const rows = [
+      { label: "Events a month", value: fmtInt(p.example.events) },
+      { label: "Endpoints per event", value: fmtInt(p.example.endpointsPerEvent) },
+      { label: "Messages", value: fmtInt(ex.messages) },
+      { label: "Free", value: fmtInt(p.freeMessages) },
+      { label: "Billable", value: fmtInt(ex.billable) },
+      { label: "Rate", value: `${ratePerThousand} per 1,000` }
+    ];
+
+    const bodyHtml = rows.map(function (r) {
+      return `<tr><td>${esc(r.label)}</td><td class="col-num mono">${esc(r.value)}</td></tr>`;
+    }).join("");
+
+    const totalHtml =
+      `<tr class="pricing-total-row">` +
+      `<td>Total</td>` +
+      `<td class="col-num mono"><span data-inv="price-total">${esc(eur(ex.costCents))} a month</span></td>` +
+      `</tr>`;
+
+    document.getElementById("pricing-tbody").innerHTML = bodyHtml + totalHtml;
+
+    const includes = [
+      `The retry schedule above (${DATA.attemptsMax} attempts over ${fmtSpan(totalWaitSeconds())})`,
+      `Signed delivery to the Standard Webhooks specification`,
+      `The customer portal`,
+      `${DATA.retentionDays} days of message history`,
+      `Message bodies stored in the EU`
+    ];
+    document.getElementById("pricing-includes-list").innerHTML = includes.map((line) => `<li>${esc(line)}</li>`).join("");
+  }
+
+  /* ---------- Initialise page ---------- */
+  renderInitialConsole();
+  renderRetriesSection();
+  renderSignaturesSection();
+  renderEventsList();
+  renderEventDetail();
+  renderPortalEndpoints();
+  renderPortalMessages();
+  renderQuickstart();
+  renderLimits();
+  renderPricing();
+})();
+</script>
+</body>
+</html>
