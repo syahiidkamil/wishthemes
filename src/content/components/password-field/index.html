@@ -880,17 +880,19 @@ kbd {
     get strength() { const level = this.evaluate().level; return { level, word: LEVEL_WORDS[level] }; }
 
     /** Switches the field between dots and text, keeping any selection or caret in it. */
-    reveal(show) {
+    reveal(show, byPointer = false) {
       if (this.disabled) return;
       const { selectionStart: a, selectionEnd: b, selectionDirection: dir } = this.input;
       this.setRevealed(show);
       if (a === null) return;
       const restore = () => this.input.setSelectionRange(a, b, dir || "none");
+      const value = this.input.value;
       const active = document.activeElement;
       // Changing the type clears the range, and Chromium only takes a new one at once when the field has focus.
-      // Clicking the button has already moved focus off the field, so the field gets it for a moment and the button
-      // gets it back. Touch screens skip that (it could flash the on-screen keyboard) and rely on the next frame.
-      if (active !== this.input && !window.matchMedia("(pointer: coarse)").matches) {
+      // A mouse click has already moved focus off the field, so the field gets it for a moment and the button gets it
+      // back. That fires focus and blur on the field, so it is done for a pointer click only: from the keyboard, and on
+      // touch screens (where it could flash the on-screen keyboard), the next frame's restore below does the work.
+      if (byPointer && active !== this.input && !window.matchMedia("(pointer: coarse)").matches) {
         this.input.focus({ preventScroll: true });
         restore();
         if (active && active !== document.body && typeof active.focus === "function") active.focus({ preventScroll: true });
@@ -898,7 +900,12 @@ kbd {
       } else {
         restore();
       }
-      requestAnimationFrame(() => { if (this.input.selectionStart !== a || this.input.selectionEnd !== b) restore(); });
+      // An unfocused field is cleared once more a frame later (the touch path relies on this). Put the range back then,
+      // but never over a field that has been focused or edited in the meantime: that would select text mid-typing.
+      requestAnimationFrame(() => {
+        if (document.activeElement === this.input || this.input.value !== value) return;
+        if (this.input.selectionStart !== a || this.input.selectionEnd !== b) restore();
+      });
     }
 
     /** Applies the shown or hidden state without touching the selection (first paint, form submit). */
@@ -957,7 +964,7 @@ kbd {
       this.input.addEventListener("keydown", (e) => this.onKey(e));
       this.input.addEventListener("keyup", (e) => this.onKey(e));
       this.input.addEventListener("blur", () => this.setCaps(false));
-      this.toggle.addEventListener("click", () => this.reveal(!this.revealed));
+      this.toggle.addEventListener("click", (e) => this.reveal(!this.revealed, e.detail > 0));
       if (this.contextSource) this.contextSource.addEventListener("input", () => this.update({ announce: false }));
       const form = this.root.closest("form");
       if (form) form.addEventListener("submit", () => { if (!this.disabled) this.setRevealed(false); }); // hide it again once it is sent

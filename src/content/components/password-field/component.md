@@ -114,6 +114,11 @@ Nothing is trapped and no custom shortcuts are added: a password manager's own s
 - **Descriptions.** The hint is always in `aria-describedby`; the Caps Lock note is added only while it
   shows, so the description never ends with "Caps Lock is on." when it is off. On error the error id
   is put first and removed again when the error clears.
+- **Selection.** Changing the input type clears its selection, and Chromium only takes a new one at once
+  when the field has focus. On a mouse click on a fine-pointer device the field therefore takes focus for
+  a moment and the button gets it back, which fires `focus`, `blur`, `focusin` and `focusout` on the
+  field; validate-on-blur code in a host page sees them. From the keyboard, and on touch screens, no
+  focus events fire and the range is put back a frame later (never over a field that was typed into).
 - **Live region.** One polite `role=status` region per field. It announces the strength word after 700ms
   without typing, only when the word changed, and "Caps Lock is on." once. The region is emptied and
   refilled after 60ms so an identical message is read again when it should be.

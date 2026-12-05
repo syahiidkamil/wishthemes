@@ -696,7 +696,8 @@ kbd {
       this.render();
       // A row of `max` stars wider than its container would spill out; shrink the stars to fit instead.
       this.fit();
-      new ResizeObserver(() => this.fit()).observe(root);
+      // Deferred a frame: resizing the observed element inside its own callback raises "ResizeObserver loop completed".
+      new ResizeObserver(() => requestAnimationFrame(() => this.fit())).observe(root);
       if (!this.isDisplay && "demoPreview" in d) this.preview(Number(d.demoPreview));
       if (!this.isDisplay && "error" in d && this.requiredMessage) this.setError(this.requiredMessage);
 
@@ -705,15 +706,15 @@ kbd {
 
     /** Caps the star size so `max` stars fit the width available (the number wraps below instead). */
     fit() {
-      const room = this.root.clientWidth;
       const natural = parseFloat(getComputedStyle(this.root).getPropertyValue("--wt-rate-size"));
-      if (!room || !natural) return;
-      const size = natural * this.max <= room ? "" : `${Math.max(MIN_STAR_PX, Math.floor(room / this.max))}px`;
-      if (size === this.root.style.getPropertyValue("--wt-rate-fit")) return;
+      if (!natural) return;
       // A change of container is not a change of rating: the fill jumps to its new width instead of sliding there.
       this.root.classList.add("is-fitting");
-      if (size) this.root.style.setProperty("--wt-rate-fit", size);
-      else this.root.style.removeProperty("--wt-rate-fit");
+      // Measure with the cap off. In a container that wraps its content (a flex row, an auto column) the width at the
+      // cap would be the capped row itself, and the stars could never grow back when the container did.
+      this.root.style.removeProperty("--wt-rate-fit");
+      const room = this.root.clientWidth;
+      if (room && natural * this.max > room) this.root.style.setProperty("--wt-rate-fit", `${Math.max(MIN_STAR_PX, Math.floor(room / this.max))}px`);
       void this.root.offsetWidth;
       this.root.classList.remove("is-fitting");
     }
