@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server-side data table · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-sdt {
+    container: wt-sdt / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-sdt *, .wt-sdt *::before, .wt-sdt *::after { box-sizing: border-box; }
+  .wt-sdt :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-sdt [hidden] { display: none !important; }
+  .wt-sdt__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-sdt svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Filters: one control per filterable column. */
+  .wt-sdt__filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--wt-space) * 3); margin-bottom: calc(var(--wt-space) * 3); }
+  .wt-sdt__field { display: grid; gap: var(--wt-space); min-width: 0; }
+  .wt-sdt__field > span:first-child { color: var(--wt-muted); font-size: 12px; line-height: 16px; font-weight: 600; }
+  .wt-sdt__input, .wt-sdt__select {
+    height: 36px;
+    min-width: 0;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    transition: border-color var(--wt-duration);
+  }
+  .wt-sdt__input { width: 17rem; max-width: 100%; }
+  .wt-sdt__input::placeholder { color: var(--wt-muted); }
+  .wt-sdt__select { appearance: none; width: 100%; padding-right: calc(var(--wt-space) * 8); cursor: pointer; }
+  /* The chevron is its own SVG beside the select (a select cannot hold one), coloured by a token so it follows the theme. */
+  .wt-sdt__sel { position: relative; display: block; }
+  .wt-sdt .wt-sdt__chev { position: absolute; top: 50%; right: 10px; width: 12px; height: 12px; margin-top: -6px; fill: none; stroke: var(--wt-muted); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .wt-sdt__input:hover, .wt-sdt__select:hover { border-color: var(--wt-text); }
+  .wt-sdt__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--wt-space) * 1.5);
+    min-height: 36px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--wt-duration);
+  }
+  .wt-sdt__btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--wt-surface-2); }
+  .wt-sdt__btn:disabled, .wt-sdt__btn[aria-disabled="true"] { border-color: var(--wt-border); color: var(--wt-muted); cursor: not-allowed; }
+  .wt-sdt__btn--primary { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); }
+  .wt-sdt__btn--primary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--wt-accent); text-decoration: underline; }
+  .wt-sdt__btn--primary:disabled, .wt-sdt__btn--primary[aria-disabled="true"] { border-color: var(--wt-border); background: var(--wt-surface-2); color: var(--wt-muted); }
+  .wt-sdt__btn--quiet { border-color: transparent; background: transparent; }
+  .wt-sdt__btn svg { width: 16px; height: 16px; }
+  .wt-sdt__sortpick { display: none; }
+
+  /* Bulk bar: always there, so nothing jumps when a row is ticked. */
+  .wt-sdt__bulk { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); min-height: 48px; padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); border: 1px solid var(--wt-border); border-bottom: 0; border-radius: var(--wt-radius) var(--wt-radius) 0 0; background: var(--wt-bg); }
+  .wt-sdt__bulk[data-active] { border-color: var(--wt-border-strong); box-shadow: inset 0 2px 0 var(--wt-accent); }
+  .wt-sdt__selected { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .wt-sdt__selected[data-none] { color: var(--wt-muted); font-weight: 400; }
+  .wt-sdt__actions { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin-left: auto; }
+  .wt-sdt__flash { flex: 1 1 100%; margin: 0; color: var(--wt-text); }
+  .wt-sdt__flash[data-error]::before { content: "Error: "; font-weight: 600; color: var(--wt-danger); }
+  .wt-sdt__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); flex: 1 1 100%; }
+  .wt-sdt__confirm p { margin: 0; font-weight: 600; }
+
+  .wt-sdt__banner { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 1) calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 3); border: 1px solid var(--wt-border); border-bottom: 0; background: var(--wt-bg); }
+  .wt-sdt__banner p { margin: 0; }
+  .wt-sdt__link { min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--wt-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .wt-sdt__error { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); margin-bottom: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); border: 1px solid var(--wt-danger); border-radius: var(--wt-radius); }
+  .wt-sdt__error strong { color: var(--wt-danger); }
+
+  /* The table: the scroll box owns the sticky header, a thin bar shows a request in flight. */
+  .wt-sdt__scroll { position: relative; max-height: 34rem; overflow: auto; border: 1px solid var(--wt-border); border-radius: 0 0 var(--wt-radius) var(--wt-radius); background: var(--wt-bg); }
+  .wt-sdt__progress { position: sticky; top: 0; z-index: 3; height: 2px; margin-bottom: -2px; overflow: hidden; }
+  .wt-sdt__progress::before { content: ""; display: block; width: 30%; height: 100%; background: var(--wt-text); animation: wt-sdt-slide 1.1s ease-in-out infinite; }
+  @keyframes wt-sdt-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  @media (prefers-reduced-motion: reduce) { .wt-sdt__progress::before { width: 100%; animation: none; } }
+  .wt-sdt__table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .wt-sdt__caption { caption-side: top; padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 2); text-align: left; font-weight: 600; }
+  .wt-sdt__count, .wt-sdt__updating { margin-left: calc(var(--wt-space) * 2); color: var(--wt-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .wt-sdt__table thead th { position: sticky; top: 0; z-index: 2; height: 40px; padding: 0 calc(var(--wt-space) * 3); border-top: 1px solid var(--wt-border); border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); text-align: left; font-weight: 600; white-space: nowrap; }
+  .wt-sdt__table thead th[data-type="number"] { text-align: right; }
+  .wt-sdt__sort { display: inline-flex; align-items: center; gap: var(--wt-space); height: 32px; margin: 0 calc(var(--wt-space) * -2); padding: 0 calc(var(--wt-space) * 2); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; transition: background-color var(--wt-duration); }
+  th[data-type="number"] .wt-sdt__sort { flex-direction: row-reverse; }
+  .wt-sdt__sort:hover { background: var(--wt-surface-2); }
+  .wt-sdt__sort svg { width: 12px; height: 12px; stroke: var(--wt-muted); stroke-width: 1.5; }
+  th[aria-sort] .wt-sdt__sort svg { stroke: var(--wt-text); stroke-width: 2; }
+  th[aria-sort="ascending"] .wt-sdt__sort-down, th[aria-sort="descending"] .wt-sdt__sort-up { display: none; }
+  .wt-sdt__table td, .wt-sdt__table tbody th { padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); border-bottom: 1px solid var(--wt-border); text-align: left; font-weight: 400; vertical-align: middle; overflow-wrap: anywhere; }
+  .wt-sdt__table tbody tr:last-child > * { border-bottom: 0; }
+  .wt-sdt__table tbody th { font-weight: 500; }
+  @media (hover: hover) { .wt-sdt__row:hover > * { background: var(--wt-surface-2); } }
+  .wt-sdt__row.is-selected > * { background: var(--wt-surface-2); }
+  .wt-sdt__row.is-selected > :first-child { box-shadow: inset 2px 0 0 var(--wt-accent); }
+  .wt-sdt__label { display: none; }
+  .wt-sdt__table .wt-sdt__check { width: 52px; padding: 2px calc(var(--wt-space) * 2); }
+  .wt-sdt__table .wt-sdt__num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-sdt__table td.wt-sdt__num { overflow-wrap: normal; }
+  .wt-sdt__date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wt-sdt__code { font-family: var(--wt-font-mono); font-size: 13px; }
+  .wt-sdt__none { color: var(--wt-muted); }
+  .wt-sdt__status { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 1.5); white-space: nowrap; }
+  .wt-sdt__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: currentColor; }
+  .wt-sdt__status--paid .wt-sdt__dot { color: var(--wt-success); }
+  .wt-sdt__status--overdue { color: var(--wt-danger); font-weight: 600; }
+  .wt-sdt__status--draft { color: var(--wt-muted); }
+  .wt-sdt__status--draft .wt-sdt__dot { background: transparent; border: 1.5px solid currentColor; }
+
+  .wt-check { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; cursor: pointer; }
+  .wt-check input { grid-area: 1 / 1; width: 16px; height: 16px; margin: 0; appearance: none; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius-sm); background: var(--wt-bg); cursor: pointer; transition: background-color var(--wt-duration), border-color var(--wt-duration); }
+  .wt-check svg { grid-area: 1 / 1; width: 12px; height: 12px; pointer-events: none; stroke: var(--wt-on-accent); stroke-width: 2; }
+  .wt-check .wt-check__tick, .wt-check .wt-check__dash { display: none; }
+  .wt-check input:checked, .wt-check input:indeterminate { border-color: var(--wt-accent); background: var(--wt-accent); }
+  .wt-check input:checked:not(:indeterminate) ~ svg .wt-check__tick, .wt-check input:indeterminate ~ svg .wt-check__dash { display: inline; }
+  .wt-sdt thead .wt-check input:not(:checked):not(:indeterminate), .wt-sdt__row:hover .wt-check input:not(:checked):not(:indeterminate), .wt-sdt__row.is-selected .wt-check input:not(:checked):not(:indeterminate) { border-color: var(--wt-muted); }
+  .wt-check input:disabled { border-color: var(--wt-border); background: var(--wt-surface-2); cursor: not-allowed; }
+  .wt-check__text { display: none; }
+  @media (forced-colors: active) { .wt-check input { appearance: auto; } .wt-check svg { display: none; } }
+
+  .wt-sdt__skel { display: block; height: 12px; max-width: 100%; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-sdt-pulse 1.4s ease-in-out infinite; }
+  @keyframes wt-sdt-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .wt-sdt__skel { animation: none; } }
+  .wt-sdt__table td.wt-sdt__state { padding: calc(var(--wt-space) * 12) calc(var(--wt-space) * 6); text-align: center; }
+  .wt-sdt__state-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-sdt__state-text { max-width: 46ch; margin: var(--wt-space) auto calc(var(--wt-space) * 4); color: var(--wt-muted); }
+  .wt-sdt__state-text:last-child { margin-bottom: 0; }
+  .wt-sdt__state--error .wt-sdt__state-title { color: var(--wt-danger); }
+
+  .wt-sdt__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); margin-top: calc(var(--wt-space) * 3); }
+  .wt-sdt__size { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); color: var(--wt-muted); }
+  .wt-sdt__range { color: var(--wt-muted); font-variant-numeric: tabular-nums; }
+  .wt-sdt__pager { display: flex; align-items: center; gap: var(--wt-space); }
+  .wt-sdt__pages { display: flex; align-items: center; gap: var(--wt-space); margin: 0; padding: 0; list-style: none; }
+  .wt-sdt__page { min-width: 36px; padding: 0 calc(var(--wt-space) * 2); font-variant-numeric: tabular-nums; }
+  .wt-sdt__page[aria-current="page"] { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); font-weight: 600; }
+  .wt-sdt__ellipsis { display: inline-block; min-width: 20px; text-align: center; color: var(--wt-muted); }
+
+  /* Under 640px the header is hidden, a Sort by menu appears, and rows stack. */
+  @container wt-sdt (max-width: 639px) {
+    .wt-sdt__field { flex: 1 1 100%; }
+    .wt-sdt__input { width: 100%; }
+    .wt-sdt__input, .wt-sdt__select, .wt-sdt__btn { min-height: 44px; height: 44px; }
+    .wt-sdt__sortpick { display: grid; }
+    .wt-sdt__scroll { max-height: none; overflow: visible; }
+    .wt-sdt__table, .wt-sdt__table caption, .wt-sdt__table thead, .wt-sdt__table tbody { display: block; }
+    .wt-sdt__table thead tr { display: block; padding: var(--wt-space) calc(var(--wt-space) * 2); border-top: 1px solid var(--wt-border); border-bottom: 1px solid var(--wt-border); background: var(--wt-surface); }
+    .wt-sdt__table thead th { position: static; display: none; height: auto; padding: 0; border: 0; background: none; }
+    .wt-sdt__table thead th.wt-sdt__check { display: block; }
+    .wt-sdt__table thead .wt-check { width: auto; min-width: 44px; height: 44px; grid-template-columns: 44px auto; justify-items: start; }
+    .wt-sdt__table thead .wt-check input, .wt-sdt__table thead .wt-check svg { grid-area: 1 / 1; justify-self: center; }
+    .wt-check__text { display: inline; grid-area: 1 / 2; padding-right: calc(var(--wt-space) * 2); font-weight: 400; }
+    .wt-sdt__table tr.wt-sdt__row { position: relative; display: block; padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) calc(var(--wt-space) * 3) 52px; border-bottom: 1px solid var(--wt-border); }
+    .wt-sdt__table tbody tr:last-child { border-bottom: 0; }
+    .wt-sdt .wt-sdt__row > * { display: block; padding: 0; border: 0; background: transparent; box-shadow: none; }
+    .wt-sdt .wt-sdt__row.is-selected { background: var(--wt-surface-2); box-shadow: inset 2px 0 0 var(--wt-accent); }
+    .wt-sdt .wt-sdt__row > .wt-sdt__check { position: absolute; top: var(--wt-space); left: var(--wt-space); width: auto; padding: 0; }
+    .wt-sdt__row .wt-check { width: 44px; height: 44px; }
+    .wt-sdt__row [data-stack="title"] { min-height: 20px; padding-right: 96px; font-weight: 600; }
+    .wt-sdt__row [data-stack="aside"] { position: absolute; top: calc(var(--wt-space) * 3); right: calc(var(--wt-space) * 3); }
+    .wt-sdt__row [data-stack="subtitle"] { margin-top: 2px; }
+    .wt-sdt__row [data-stack="meta"] { display: flex; justify-content: space-between; gap: calc(var(--wt-space) * 4); margin-top: var(--wt-space); text-align: right; }
+    .wt-sdt__row [data-stack="meta"] .wt-sdt__label { display: inline; flex: none; color: var(--wt-muted); text-align: left; }
+    .wt-sdt__row .wt-sdt__skel { width: 60%; margin-top: 6px; }
+    .wt-sdt .wt-sdt__table td.wt-sdt__state { display: block; padding: calc(var(--wt-space) * 10) calc(var(--wt-space) * 4); }
+    .wt-sdt__range { order: -1; flex: 1 1 100%; }
+    .wt-sdt__pages { display: none; }
+    .wt-sdt__pager { flex: 1; justify-content: flex-end; }
+    .wt-sdt__actions { margin-left: 0; flex: 1 1 100%; }
+    .wt-sdt__actions .wt-sdt__btn { flex: 1; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Server-side data table</h1>
+      <p>A table whose rows live on a server. Filtering, sorting and paging are requests; the count, the pages and "select all matching" come from the server's total; answers that arrive late are ignored; and bulk actions run on the server too.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Icons: the select chevron, the sort carets, the pager chevrons and the check tick are plain polylines drawn for this component; no third-party icon set is used. -->
+    <!-- component: start -->
+    <section class="wt-sdt" id="invoices" data-wt-server-table data-page-size="10" data-sort="issued:descending" data-noun="invoice" data-noun-plural="invoices" aria-label="Invoices">
+      <div class="wt-sdt__filters" role="group" aria-label="Filters">
+        <label class="wt-sdt__field"><span>Search</span><input class="wt-sdt__input" type="search" data-filter="q" placeholder="Customer or invoice number" autocomplete="off" spellcheck="false"></label>
+        <label class="wt-sdt__field"><span>Status</span>
+          <span class="wt-sdt__sel"><select class="wt-sdt__select" data-filter="status">
+            <option value="">All statuses</option>
+            <option value="open">Open</option>
+            <option value="overdue">Overdue</option>
+            <option value="paid">Paid</option>
+            <option value="draft">Draft</option>
+          </select><svg class="wt-sdt__chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg></span>
+        </label>
+        <label class="wt-sdt__field"><span>Issued</span>
+          <span class="wt-sdt__sel"><select class="wt-sdt__select" data-filter="month">
+            <option value="">Any month</option>
+            <option value="2026-11">November 2026</option>
+            <option value="2026-10">October 2026</option>
+            <option value="2026-09">September 2026</option>
+            <option value="2026-08">August 2026</option>
+            <option value="2026-07">July 2026</option>
+            <option value="2026-06">June 2026</option>
+          </select><svg class="wt-sdt__chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg></span>
+        </label>
+        <label class="wt-sdt__field wt-sdt__sortpick"><span>Sort by</span>
+          <span class="wt-sdt__sel"><select class="wt-sdt__select" data-sort-select></select><svg class="wt-sdt__chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg></span>
+        </label>
+        <button type="button" class="wt-sdt__btn wt-sdt__btn--quiet" data-action="clear-filters" hidden>Clear filters</button>
+      </div>
+
+      <div class="wt-sdt__bulk" role="region" aria-label="Bulk actions" data-bulk>
+        <span class="wt-sdt__selected" data-selected></span>
+        <div class="wt-sdt__actions" data-actions>
+          <button type="button" class="wt-sdt__btn wt-sdt__btn--primary" data-bulk="paid">Mark as paid</button>
+          <button type="button" class="wt-sdt__btn" data-bulk="export">Export CSV</button>
+          <button type="button" class="wt-sdt__btn wt-sdt__btn--quiet" data-action="clear-selection">Clear selection</button>
+        </div>
+        <div class="wt-sdt__confirm" data-confirm hidden role="group" aria-label="Confirm bulk action">
+          <p data-confirm-text></p>
+          <button type="button" class="wt-sdt__btn wt-sdt__btn--primary" data-action="confirm">Confirm</button>
+          <button type="button" class="wt-sdt__btn" data-action="cancel">Cancel</button>
+        </div>
+        <p class="wt-sdt__flash" data-flash hidden></p>
+      </div>
+      <div class="wt-sdt__banner" data-banner hidden>
+        <p data-banner-text></p>
+        <button type="button" class="wt-sdt__link" data-action="select-matching"></button>
+      </div>
+      <div class="wt-sdt__error" data-alert role="alert" hidden>
+        <span data-alert-text></span>
+        <button type="button" class="wt-sdt__btn" data-action="retry">Try again</button>
+      </div>
+
+      <div class="wt-sdt__scroll">
+        <div class="wt-sdt__progress" data-progress hidden aria-hidden="true"></div>
+        <table class="wt-sdt__table" role="table">
+          <caption class="wt-sdt__caption"><span data-title>Invoices</span><span class="wt-sdt__count" data-count></span><span class="wt-sdt__updating" data-updating hidden>Updating</span></caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th class="wt-sdt__check" scope="col" role="columnheader">
+                <label class="wt-check">
+                  <input type="checkbox" data-select-page>
+                  <svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-check__tick" d="M2.5 6.2l2.3 2.3 4.7-5"/><path class="wt-check__dash" d="M3 6h6"/></svg>
+                  <span class="wt-check__text">Select all on this page</span>
+                </label>
+              </th>
+              <th scope="col" role="columnheader" data-key="number" data-type="text" data-format="code" data-row-header data-stack="title"><button type="button" class="wt-sdt__sort"><span data-label>Invoice</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-sdt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-sdt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button></th>
+              <th scope="col" role="columnheader" data-key="customer" data-type="text" data-stack="subtitle"><button type="button" class="wt-sdt__sort"><span data-label>Customer</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-sdt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-sdt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button></th>
+              <th scope="col" role="columnheader" data-key="status" data-format="status" data-stack="aside"><span data-label>Status</span></th>
+              <th scope="col" role="columnheader" data-key="issued" data-type="date" data-format="date" data-empty="Not sent" data-stack="meta"><button type="button" class="wt-sdt__sort"><span data-label>Issued</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-sdt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-sdt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button></th>
+              <th scope="col" role="columnheader" data-key="due" data-type="date" data-format="date" data-empty="Not sent" data-stack="meta"><button type="button" class="wt-sdt__sort"><span data-label>Due</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-sdt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-sdt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button></th>
+              <th scope="col" role="columnheader" data-key="amount" data-type="number" data-format="money" data-stack="meta"><button type="button" class="wt-sdt__sort"><span data-label>Amount</span><svg viewBox="0 0 12 12" aria-hidden="true"><path class="wt-sdt__sort-up" d="M3.5 4.5 6 2l2.5 2.5"/><path class="wt-sdt__sort-down" d="M3.5 7.5 6 10l2.5-2.5"/></svg></button></th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup" data-body></tbody>
+        </table>
+      </div>
+
+      <div class="wt-sdt__footer" data-footer>
+        <label class="wt-sdt__size"><span>Rows per page</span>
+          <span class="wt-sdt__sel"><select class="wt-sdt__select" data-page-size>
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select><svg class="wt-sdt__chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3"/></svg></span>
+        </label>
+        <span class="wt-sdt__range" data-range></span>
+        <nav class="wt-sdt__pager" aria-label="Invoices pages">
+          <button type="button" class="wt-sdt__btn" data-nav="prev"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>Previous</button>
+          <ul class="wt-sdt__pages" data-pages></ul>
+          <button type="button" class="wt-sdt__btn" data-nav="next">Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+        </nav>
+      </div>
+      <div class="wt-sdt__sr" role="status" aria-live="polite" data-live></div>
+    </section>
+    <!-- component: end -->
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>The table above talks to a pretend server holding 137 invoices, with about half a second of delay. The search box waits for you to stop typing, then asks. Tick a few rows, move to another page and back, then use Select all matching. Try the filters until nothing matches.</p>
+
+      <section class="spec-state" aria-labelledby="st-load">
+        <h3 id="st-load">First load, in flight</h3>
+        <p>Skeleton rows and a busy table until the first answer; the filters and the footer wait. This server never answers, so the state stays on show.</p>
+        <div data-clone data-demo="never" data-heading="Invoices (first load)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">First load fails</h3>
+        <p>With no rows to keep, the table says what happened and offers Try again. The server fails every time, so the state stays on show.</p>
+        <div data-clone data-demo="error" data-heading="Invoices (error)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-refresh">
+        <h3 id="st-refresh">A later request fails</h3>
+        <p>The first page loads, every request after it fails. Press Next or change a filter: the rows you had stay, an alert says so in words, and your ticked rows stay ticked.</p>
+        <div data-clone data-demo="refresh-fails" data-heading="Invoices (refresh fails)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">No invoices at all</h3>
+        <p>The server answers with a total of zero. Filters and bulk actions have nothing to act on.</p>
+        <div data-clone data-demo="empty" data-heading="Invoices (empty)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-bulk">
+        <h3 id="st-bulk">A bulk action fails</h3>
+        <p>Tick a row and press Mark as paid. The server refuses; the bar says so, keeps the selection and offers the action again.</p>
+        <div data-clone data-demo="bulk-fails" data-heading="Invoices (bulk fails)"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>Below 640px the header row gives way to a Sort by menu, rows stack with labels, and every target is 44px.</p>
+        <div class="spec-narrow"><div data-clone data-demo="normal" data-heading="Invoices (narrow)"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Specimen only: build each state from the live table, before the component initialises.
+  (() => {
+    const source = document.getElementById("invoices");
+    document.querySelectorAll("[data-clone]").forEach((slot) => {
+      const copy = source.cloneNode(true);
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-label", slot.dataset.heading);
+      copy.dataset.demo = slot.dataset.demo;
+      copy.dataset.pageSize = "10";
+      slot.replaceWith(copy);
+    });
+  })();
+</script>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SEARCH_DELAY_MS = 300;
+    const FLASH_MS = 6000;
+    const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+    const formatMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const formatDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const STATUS_LABELS = { paid: "Paid", open: "Open", overdue: "Overdue", draft: "Draft" };
+    const SKELETON_WIDTHS = ["64px", "70%", "56px", "80px", "80px", "72px"];
+    const SKELETON_ROWS = 8;
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+    /** Page numbers to show, with null where a run is elided: 1 … 4 5 6 … 14 */
+    function pageList(current, count) {
+      if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
+      const keep = new Set([1, count, current - 1, current, current + 1]);
+      if (current <= 4) [2, 3, 4, 5].forEach((p) => keep.add(p));
+      if (current >= count - 3) [count - 4, count - 3, count - 2, count - 1].forEach((p) => keep.add(p));
+      const sorted = [...keep].filter((p) => p >= 1 && p <= count).sort((a, b) => a - b);
+      const out = [];
+      sorted.forEach((p, i) => {
+        const gap = i ? p - sorted[i - 1] : 1;
+        if (gap === 2) out.push(p - 1);
+        else if (gap > 2) out.push(null);
+        out.push(p);
+      });
+      return out;
+    }
+
+    class ServerTable {
+      constructor(root) {
+        this.root = root;
+        this.uid = `wt-sdt-${++instanceCount}`;
+        this.noun = root.dataset.noun || "row";
+        this.nouns = root.dataset.nounPlural || `${this.noun}s`;
+        const q = (selector) => root.querySelector(selector);
+        this.body = q("[data-body]");
+        this.table = q(".wt-sdt__table");
+        this.live = q("[data-live]");
+        this.pageCheck = q("[data-select-page]");
+        this.columns = [...root.querySelectorAll("thead th[data-key]")].map((th) => ({
+          th,
+          key: th.dataset.key,
+          type: th.dataset.type || "text",
+          format: th.dataset.format || "text",
+          label: (th.querySelector("[data-label]") || th).textContent.trim(),
+          stack: th.dataset.stack || "meta",
+          empty: th.dataset.empty || "",
+          rowHeader: th.hasAttribute("data-row-header"),
+          button: th.querySelector("button"),
+        }));
+        const [sortKey, sortDir] = (root.dataset.sort || "").split(":");
+        this.query = {
+          page: 1,
+          pageSize: Number(root.dataset.pageSize) || 10,
+          sort: { key: sortKey || null, dir: sortDir === "ascending" ? "ascending" : "descending" },
+          filters: { q: "", status: "", month: "" },
+        };
+        // query is what the person asked for; shown is the query that produced the rows on screen.
+        this.shown = structuredClone(this.query);
+        this.rows = [];
+        this.total = null;
+        this.state = "idle";
+        this.firstLoad = true;
+        this.ids = new Set();
+        this.all = null;
+        this.requestId = 0;
+        this.controller = null;
+        this.source = null;
+        this.bulkHandler = null;
+        this.bulk = { state: "idle", action: null };
+        this.captionTitle = q("[data-title]").textContent.trim();
+
+        this.bind();
+        this.render();
+
+        // The public surface lives on the element, so nothing leaks to window.
+        root.wtServerTable = {
+          setSource: (fn) => { this.source = fn; this.load({ announce: false }); },
+          setBulkHandler: (fn) => { this.bulkHandler = fn; },
+          reload: () => this.load({ announce: false }),
+          getSelection: () => this.selectionDescriptor(),
+          clearSelection: () => this.clearSelection(),
+          getQuery: () => structuredClone({ ...this.query }),
+        };
+      }
+
+      bind() {
+        const root = this.root;
+        root.querySelectorAll("[data-filter]").forEach((control) => {
+          if (control.tagName === "SELECT") control.addEventListener("change", () => this.setFilter(control.dataset.filter, control.value));
+          else {
+            control.addEventListener("input", () => { clearTimeout(this.searchTimer); this.searchTimer = setTimeout(() => this.setFilter("q", control.value.trim()), SEARCH_DELAY_MS); });
+            control.addEventListener("keydown", (event) => { if (event.key === "Enter") { clearTimeout(this.searchTimer); this.setFilter("q", control.value.trim()); } });
+          }
+        });
+        this.columns.forEach((col) => col.button && col.button.addEventListener("click", () => this.sortBy(col.key)));
+        this.buildSortSelect();
+        root.querySelector("[data-sort-select]").addEventListener("change", (event) => { const [key, dir] = event.target.value.split(":"); this.setSort(key, dir); });
+        root.querySelector("[data-page-size]").addEventListener("change", (event) => { this.query.pageSize = Number(event.target.value); this.query.page = 1; this.load({ announce: true }); });
+        this.pageCheck.addEventListener("change", () => this.selectPage(this.pageCheck.checked));
+        this.body.addEventListener("change", (event) => {
+          const input = event.target.closest("input[data-id]");
+          if (input) this.toggleRow(input.dataset.id, input.checked);
+        });
+        root.addEventListener("click", (event) => {
+          const target = event.target.closest("button");
+          if (!target || !root.contains(target)) return;
+          // aria-disabled keeps a button focusable but it must not act, whether it is clicked or pressed.
+          if (target.getAttribute("aria-disabled") === "true") return;
+          if ("page" in target.dataset) this.goTo(Number(target.dataset.page));
+          else if (target.dataset.nav) this.goTo(this.pageBase() + (target.dataset.nav === "next" ? 1 : -1));
+          else if (target.dataset.bulk) this.askBulk(target.dataset.bulk);
+          else if (target.dataset.action) this.act(target.dataset.action);
+        });
+        root.addEventListener("keydown", (event) => { if (event.key === "Escape" && this.bulk.state === "confirm") this.act("cancel"); });
+      }
+
+      /** The Sort by menu for narrow layouts is built from the sortable columns, so it cannot drift from the header. */
+      buildSortSelect() {
+        const select = this.root.querySelector("[data-sort-select]");
+        select.replaceChildren();
+        this.columns.filter((c) => c.button).forEach((col) => {
+          [["ascending", col.type === "date" ? "oldest first" : col.type === "number" ? "low to high" : "A to Z"], ["descending", col.type === "date" ? "newest first" : col.type === "number" ? "high to low" : "Z to A"]].forEach(([dir, words]) => {
+            const option = make("option", "", `${col.label}, ${words}`);
+            option.value = `${col.key}:${dir}`;
+            select.append(option);
+          });
+        });
+      }
+
+      act(action) {
+        if (action === "clear-filters") this.clearFilters();
+        else if (action === "clear-selection") { this.clearSelection(); this.announce("Selection cleared."); this.pageCheck.focus(); }
+        else if (action === "select-matching") this.selectMatching();
+        else if (action === "retry") this.load({ announce: true });
+        else if (action === "confirm") this.runBulk(this.bulk.action);
+        else if (action === "cancel") { const btn = this.root.querySelector(`[data-bulk="${this.bulk.action}"]`); this.bulk = { state: "idle", action: null }; this.renderBulk(); if (btn) btn.focus(); }
+      }
+
+      /* ----- the request cycle ----- */
+
+      /**
+       * Asks the source for the current query. Only the newest request may change the screen:
+       * an older one is aborted, and if it answers anyway its answer is dropped.
+       */
+      async load({ announce }) {
+        if (!this.source) return;
+        const id = ++this.requestId;
+        if (this.controller) this.controller.abort();
+        const controller = (this.controller = new AbortController());
+        this.state = "loading";
+        this.renderBusy();
+        try {
+          const result = await this.source(structuredClone(this.query), { signal: controller.signal });
+          if (id !== this.requestId) return;
+          if (!result || !Array.isArray(result.rows) || !Number.isFinite(result.total)) throw new Error("The source must return { rows, total }.");
+          this.rows = result.rows;
+          this.total = result.total;
+          const lastPage = Math.max(1, Math.ceil(this.total / this.query.pageSize));
+          if (this.query.page > lastPage) { this.query.page = lastPage; this.load({ announce }); return; }
+          this.shown = structuredClone(this.query);
+          this.state = "ready";
+          this.firstLoad = false;
+          this.error = null;
+          this.render();
+          if (announce) this.announce([this.total ? `Showing ${this.rangeText()} ${this.nouns}.` : `No ${this.nouns} found.`, this.note].filter(Boolean).join(" "));
+          this.note = "";
+        } catch (error) {
+          if (id !== this.requestId || (error && error.name === "AbortError")) return;
+          console.warn("wt-server-table: the request failed", error);
+          this.state = "error";
+          this.error = error;
+          this.render();
+          this.announce(this.rows.length ? `${this.captionTitle} could not be updated. The previous rows are still shown.` : `${this.captionTitle} could not be loaded.`);
+        }
+      }
+
+      rangeText() {
+        const from = (this.shown.page - 1) * this.shown.pageSize + 1;
+        const to = Math.min(this.total, from + this.rows.length - 1);
+        return `${from} to ${to} of ${this.total}`;
+      }
+
+      /* ----- filters, sort, pages ----- */
+
+      get filtered() { return Object.values(this.query.filters).some(Boolean); }
+
+      setFilter(key, value) {
+        if (this.query.filters[key] === value) return;
+        this.query.filters[key] = value;
+        this.query.page = 1;
+        // Ticked rows belong to the old result; keeping them would act on rows the person no longer sees.
+        if (this.ids.size || this.all) { this.clearSelection(); this.note = "Selection cleared because the filter changed."; }
+        this.load({ announce: true });
+      }
+
+      clearFilters() {
+        this.root.querySelectorAll("[data-filter]").forEach((c) => { c.value = ""; });
+        this.query.filters = { q: "", status: "", month: "" };
+        this.query.page = 1;
+        if (this.ids.size || this.all) this.note = "Selection cleared because the filter changed.";
+        this.clearSelection();
+        this.load({ announce: true });
+        this.root.querySelector("[data-filter='q']").focus();
+      }
+
+      sortBy(key) {
+        const same = this.query.sort.key === key;
+        this.setSort(key, same && this.query.sort.dir === "ascending" ? "descending" : "ascending");
+      }
+
+      setSort(key, dir) {
+        this.query.sort = { key, dir };
+        this.query.page = 1;
+        this.load({ announce: false });
+        const col = this.columns.find((c) => c.key === key);
+        this.announce(`Sorted by ${col ? col.label : key}, ${dir}.`);
+      }
+
+      /** Rapid presses add up from the page last asked for; after a failure they start again from the page on screen. */
+      pageBase() { return this.state === "error" ? this.shown.page : this.query.page; }
+
+      goTo(page) {
+        const last = Math.max(1, Math.ceil((this.total || 0) / this.shown.pageSize));
+        const next = Math.min(last, Math.max(1, page));
+        if (next === this.query.page && this.state !== "error") return;
+        this.query.page = next;
+        this.load({ announce: true });
+      }
+
+      /* ----- selection: ids across pages, or every match ----- */
+
+      isSelected(id) { return this.all ? !this.all.excluded.has(id) : this.ids.has(id); }
+
+      selectedCount() { return this.all ? this.all.total - this.all.excluded.size : this.ids.size; }
+
+      toggleRow(id, on) {
+        if (this.all) on ? this.all.excluded.delete(id) : this.all.excluded.add(id);
+        else on ? this.ids.add(id) : this.ids.delete(id);
+        this.renderSelection();
+      }
+
+      selectPage(on) {
+        this.rows.forEach((row) => this.toggleRowQuiet(String(row.id), on));
+        this.renderSelection();
+      }
+
+      toggleRowQuiet(id, on) {
+        if (this.all) on ? this.all.excluded.delete(id) : this.all.excluded.add(id);
+        else on ? this.ids.add(id) : this.ids.delete(id);
+      }
+
+      selectMatching() {
+        this.all = { total: this.total, excluded: new Set(), query: structuredClone(this.query) };
+        this.ids = new Set();
+        this.renderSelection();
+        this.announce(`All ${this.total} matching ${this.nouns} selected.`);
+        this.root.querySelector("[data-banner] button").focus();
+      }
+
+      clearSelection() {
+        this.ids = new Set();
+        this.all = null;
+        this.bulk = { state: "idle", action: null };
+        this.renderSelection();
+      }
+
+      /** What a bulk handler receives: the ids, or the query that matches every row, minus exclusions. */
+      selectionDescriptor() {
+        if (this.all) return { mode: "matching", query: structuredClone(this.all.query), excluded: [...this.all.excluded], count: this.selectedCount() };
+        return { mode: "ids", ids: [...this.ids], count: this.ids.size };
+      }
+
+      /* ----- bulk actions ----- */
+
+      askBulk(action) {
+        if (this.bulk.state === "running" || !this.selectedCount()) return;
+        this.bulk = { state: this.all ? "confirm" : "idle", action };
+        if (this.all) { this.renderBulk(); this.root.querySelector("[data-action='confirm']").focus(); return; }
+        this.runBulk(action);
+      }
+
+      async runBulk(action) {
+        if (!this.bulkHandler) return;
+        const selection = this.selectionDescriptor();
+        const verb = action === "paid" ? "Marking as paid" : "Preparing export";
+        this.bulk = { state: "running", action };
+        this.flash = { text: `${verb}: ${plural(selection.count, this.noun, this.nouns)}.`, error: false };
+        this.renderBulk();
+        try {
+          const result = (await this.bulkHandler(action, selection)) || {};
+          this.ids = new Set();
+          this.all = null;
+          this.bulk = { state: "idle", action: null };
+          this.flash = { text: result.message || "Done.", error: false };
+          this.renderBulk();
+          this.renderSelection();
+          this.announce(this.flash.text);
+          this.root.dispatchEvent(new CustomEvent("wt-servertable:bulkdone", { bubbles: true, detail: { action, selection, result } }));
+          if (result.refresh !== false) this.load({ announce: false });
+          clearTimeout(this.flashTimer);
+          this.flashTimer = setTimeout(() => { this.flash = null; this.renderBulk(); }, FLASH_MS);
+        } catch (error) {
+          console.warn("wt-server-table: the bulk action failed", error);
+          this.bulk = { state: "idle", action: null };
+          this.flash = { text: `${action === "paid" ? "Could not mark the invoices as paid" : "Could not prepare the export"}. Your selection is kept.`, error: true };
+          this.renderBulk();
+          this.announce(`Error: ${this.flash.text}`);
+          const again = this.root.querySelector(`[data-bulk="${action}"]`);
+          if (again) again.focus();
+        }
+      }
+
+      /* ----- rendering ----- */
+
+      render() {
+        this.renderBusy();
+        this.renderBody();
+        this.renderFooter();
+        this.renderSelection();
+        this.renderFilters();
+        const errorBox = this.root.querySelector("[data-alert]");
+        const showAlert = this.state === "error" && this.rows.length > 0;
+        errorBox.hidden = !showAlert;
+        if (showAlert) errorBox.querySelector("[data-alert-text]").textContent = `Error: ${this.captionTitle} could not be updated. The rows below are from your last request.`;
+      }
+
+      renderBusy() {
+        const loading = this.state === "loading";
+        this.table.setAttribute("aria-busy", String(loading));
+        const progress = this.root.querySelector("[data-progress]");
+        progress.hidden = !loading;
+        this.root.querySelector("[data-updating]").hidden = !(loading && !this.firstLoad);
+        if (loading && this.firstLoad) this.renderBody();
+      }
+
+      renderFilters() {
+        const clear = this.root.querySelector("[data-action='clear-filters']");
+        clear.hidden = !this.filtered;
+        const disabled = this.firstLoad;
+        this.root.querySelectorAll("[data-filter], [data-sort-select], [data-page-size]").forEach((c) => { c.disabled = disabled; });
+        // The sort mark follows the request at once, and goes back to the rows on screen if the request fails.
+        const view = this.state === "error" ? this.shown : this.query;
+        this.root.querySelector("[data-sort-select]").value = `${view.sort.key}:${view.sort.dir}`;
+        this.columns.forEach((col) => {
+          if (col.key === view.sort.key && col.button) col.th.setAttribute("aria-sort", view.sort.dir);
+          else col.th.removeAttribute("aria-sort");
+        });
+        const count = this.root.querySelector("[data-count]");
+        const shownFiltered = Object.values(this.shown.filters).some(Boolean);
+        count.textContent = this.total == null ? "" : `${this.total} ${this.total === 1 ? this.noun : this.nouns}${shownFiltered ? " match" : ""}`;
+      }
+
+      renderBody() {
+        this.body.replaceChildren();
+        const cols = this.columns.length + 1;
+        if (this.state === "loading" && this.firstLoad) {
+          for (let i = 0; i < SKELETON_ROWS; i += 1) this.body.append(this.skeletonRow());
+          return;
+        }
+        if (this.state === "error" && !this.rows.length) {
+          this.body.append(this.stateRow(cols, "error", `${this.captionTitle} could not be loaded`, "The server did not answer. Nothing was changed.", "Try again", "retry"));
+          return;
+        }
+        if (!this.rows.length && this.total === 0) {
+          const none = Object.values(this.shown.filters).some(Boolean);
+          this.body.append(this.stateRow(cols, "empty", none ? `No ${this.nouns} match` : `No ${this.nouns} yet`, none ? "Nothing matches the search and filters you chose." : `${this.captionTitle} you create appear here.`, none ? "Clear filters" : "", "clear-filters"));
+          return;
+        }
+        this.rows.forEach((row) => this.body.append(this.buildRow(row)));
+      }
+
+      stateRow(cols, kind, title, text, label, action) {
+        const tr = make("tr");
+        tr.setAttribute("role", "row");
+        const td = make("td", `wt-sdt__state wt-sdt__state--${kind}`);
+        td.colSpan = cols;
+        td.setAttribute("role", "cell");
+        td.append(make("p", "wt-sdt__state-title", title), make("p", "wt-sdt__state-text", text));
+        if (label) {
+          const button = make("button", `wt-sdt__btn${kind === "error" ? " wt-sdt__btn--primary" : ""}`, label);
+          button.type = "button";
+          button.dataset.action = action;
+          td.append(button);
+        }
+        tr.append(td);
+        return tr;
+      }
+
+      skeletonRow() {
+        const tr = make("tr", "wt-sdt__row");
+        tr.setAttribute("role", "row");
+        tr.setAttribute("aria-hidden", "true");
+        tr.append(make("td", "wt-sdt__check"));
+        this.columns.forEach((col, i) => {
+          const td = make(col.rowHeader ? "th" : "td", col.type === "number" ? "wt-sdt__num" : "");
+          td.dataset.stack = col.stack;
+          const bar = make("span", "wt-sdt__skel");
+          bar.style.width = SKELETON_WIDTHS[i % SKELETON_WIDTHS.length];
+          td.append(bar);
+          tr.append(td);
+        });
+        return tr;
+      }
+
+      buildRow(row) {
+        const id = String(row.id);
+        const tr = make("tr", "wt-sdt__row");
+        tr.setAttribute("role", "row");
+        tr.dataset.id = id;
+        const check = make("td", "wt-sdt__check");
+        check.setAttribute("role", "cell");
+        const label = make("label", "wt-check");
+        const input = make("input");
+        input.type = "checkbox";
+        input.dataset.id = id;
+        input.checked = this.isSelected(id);
+        const rowHeader = this.columns.find((c) => c.rowHeader);
+        input.setAttribute("aria-label", `Select ${rowHeader ? row[rowHeader.key] : id}`);
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 12 12");
+        svg.setAttribute("aria-hidden", "true");
+        [["wt-check__tick", "M2.5 6.2l2.3 2.3 4.7-5"], ["wt-check__dash", "M3 6h6"]].forEach(([cls, d]) => {
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("class", cls);
+          path.setAttribute("d", d);
+          svg.append(path);
+        });
+        label.append(input, svg);
+        check.append(label);
+        tr.append(check);
+        this.columns.forEach((col) => {
+          const cell = make(col.rowHeader ? "th" : "td", col.type === "number" ? "wt-sdt__num" : "");
+          if (col.rowHeader) cell.scope = "row";
+          cell.setAttribute("role", col.rowHeader ? "rowheader" : "cell");
+          cell.dataset.stack = col.stack;
+          cell.append(make("span", "wt-sdt__label", col.label));
+          cell.append(this.formatCell(row[col.key], col));
+          tr.append(cell);
+        });
+        tr.classList.toggle("is-selected", input.checked);
+        return tr;
+      }
+
+      formatCell(value, col) {
+        if (value == null || value === "") return make("span", "wt-sdt__none wt-sdt__value", col.empty || "None");
+        const out = make("span", "wt-sdt__value");
+        if (col.format === "status") {
+          out.className = `wt-sdt__status wt-sdt__status--${value}`;
+          out.append(make("span", "wt-sdt__dot"), make("span", "", STATUS_LABELS[value] || value));
+          out.firstChild.setAttribute("aria-hidden", "true");
+        } else if (col.format === "money") out.textContent = formatMoney.format(value);
+        else if (col.format === "date") { out.className = "wt-sdt__value wt-sdt__date"; out.textContent = formatDate.format(new Date(`${value}T00:00:00Z`)); }
+        else if (col.format === "code") { out.className = "wt-sdt__value wt-sdt__code"; out.textContent = value; }
+        else out.textContent = value;
+        return out;
+      }
+
+      renderFooter() {
+        const footer = this.root.querySelector("[data-footer]");
+        footer.hidden = (!this.firstLoad && !this.total) || (this.state === "error" && !this.rows.length);
+        const count = Math.max(1, Math.ceil((this.total || 0) / this.shown.pageSize));
+        const page = this.shown.page;
+        this.root.querySelector("[data-range]").textContent = this.total ? this.rangeText() : "";
+        this.root.querySelector("[data-nav='prev']").disabled = page <= 1 || !this.total;
+        this.root.querySelector("[data-nav='next']").disabled = page >= count || !this.total;
+        const list = this.root.querySelector("[data-pages]");
+        list.replaceChildren();
+        if (this.total) {
+          pageList(page, count).forEach((p) => {
+            const li = make("li");
+            if (p == null) { const gap = make("span", "wt-sdt__ellipsis", "…"); gap.setAttribute("aria-hidden", "true"); li.append(gap); }
+            else {
+              const button = make("button", "wt-sdt__btn wt-sdt__page", String(p));
+              button.type = "button";
+              button.dataset.page = String(p);
+              button.setAttribute("aria-label", `Page ${p}`);
+              if (p === page) button.setAttribute("aria-current", "page");
+              li.append(button);
+            }
+            list.append(li);
+          });
+        }
+        this.root.querySelector("[data-page-size]").value = String(this.shown.pageSize);
+      }
+
+      renderSelection() {
+        const n = this.selectedCount();
+        this.body.querySelectorAll("input[data-id]").forEach((input) => {
+          input.checked = this.isSelected(input.dataset.id);
+          input.closest("tr").classList.toggle("is-selected", input.checked);
+        });
+        const onPage = this.rows.filter((r) => this.isSelected(String(r.id))).length;
+        this.pageCheck.checked = this.rows.length > 0 && onPage === this.rows.length;
+        this.pageCheck.indeterminate = onPage > 0 && onPage < this.rows.length;
+        this.pageCheck.disabled = !this.rows.length;
+        const label = this.root.querySelector("[data-selected]");
+        label.toggleAttribute("data-none", n === 0);
+        label.textContent = n === 0 ? "No rows selected" : this.all ? `${n} selected, every match${this.all.excluded.size ? ` except ${this.all.excluded.size}` : ""}` : `${n} selected`;
+        this.root.querySelector("[data-bulk]").toggleAttribute("data-active", n > 0);
+        this.renderBulk();
+        this.renderBanner(onPage);
+      }
+
+      renderBanner(onPage) {
+        const banner = this.root.querySelector("[data-banner]");
+        const text = banner.querySelector("[data-banner-text]");
+        const button = banner.querySelector("button");
+        const canOffer = !this.all && this.rows.length > 0 && onPage === this.rows.length && this.total > this.rows.length;
+        const inAll = !!this.all;
+        banner.hidden = !(canOffer || inAll);
+        if (canOffer) { text.textContent = `All ${this.rows.length} ${this.nouns} on this page are selected.`; button.textContent = `Select all ${this.total} matching ${this.nouns}`; button.dataset.action = "select-matching"; }
+        else if (inAll) { text.textContent = `All ${this.all.total} matching ${this.nouns} are selected${this.all.excluded.size ? ` except ${this.all.excluded.size}` : ""}.`; button.textContent = "Clear selection"; button.dataset.action = "clear-selection"; }
+      }
+
+      renderBulk() {
+        const n = this.selectedCount();
+        const running = this.bulk.state === "running";
+        const confirming = this.bulk.state === "confirm";
+        const actions = this.root.querySelector("[data-actions]");
+        actions.hidden = confirming;
+        // aria-disabled, not disabled: a button that goes quiet while it has focus must not drop focus.
+        actions.querySelectorAll("button").forEach((b) => b.setAttribute("aria-disabled", String(n === 0 || running)));
+        this.root.querySelector("[data-bulk]").setAttribute("aria-busy", String(running));
+        const confirm = this.root.querySelector("[data-confirm]");
+        confirm.hidden = !confirming;
+        if (confirming) {
+          const what = this.bulk.action === "paid" ? "Mark" : "Export";
+          confirm.querySelector("[data-confirm-text]").textContent = `${what} ${n === 1 ? `1 ${this.noun}` : `all ${n} ${this.nouns}`}${this.bulk.action === "paid" ? " as paid" : ""}? This covers rows on pages you have not opened.`;
+        }
+        const flash = this.root.querySelector("[data-flash]");
+        flash.hidden = !this.flash;
+        flash.toggleAttribute("data-error", !!(this.flash && this.flash.error));
+        flash.textContent = this.flash ? this.flash.text : "";
+      }
+
+      announce(message) {
+        clearTimeout(this.liveTimer);
+        this.live.textContent = "";
+        this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60);
+      }
+    }
+
+    document.querySelectorAll("[data-wt-server-table]").forEach((root) => new ServerTable(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: a pretend server with 137 invoices, latency, failures and a bulk endpoint.
+  (() => {
+    const TODAY = "2026-12-05";
+    const NAMES = ["Northfield Ceramics", "Halden Lift Services", "Bramble Street Books", "Quayside Sailmakers", "Oakhollow Veterinary Clinic", "Copperleaf Florists", "Ridgeway Print Cooperative", "Marisol Tile Works", "Tern Harbour Ferries", "Kestrel Hill Dairy", "Juniper & Vale Architects", "Lowmoor Climbing Wall", "Pell Street Dental", "Cobalt Yard Brewing", "Saltmarsh Cycle Repair", "Ashgrove Joinery", "Wrenfield Primary PTA", "Thistledown Physiotherapy", "Seven Wells Bakehouse", "Highbeck Mountain Rescue", "Orchard Row Pharmacy", "Fenmoor Allotment Holders", "Larkfield Driving School", "Mossgate Stationers", "Peregrine Surveyors", "Tallow Lane Candles", "Wharfedale Boatyard", "Elmstead Garden Centre", "Dunmere Opticians", "Skerry Fish Merchants"];
+    const wait = (ms, signal) => new Promise((resolve, reject) => {
+      const timer = setTimeout(resolve, ms);
+      if (signal) signal.addEventListener("abort", () => { clearTimeout(timer); reject(Object.assign(new Error("aborted"), { name: "AbortError" })); });
+    });
+    const addDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+    const fold = (s) => String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+    // 137 invoices, deterministic: numbers rise with the issue date, status follows the dates.
+    let seed = 20261205;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    const DB = Array.from({ length: 137 }, (_, i) => {
+      const draft = i >= 131;
+      const issued = draft ? null : addDays("2026-06-01", Math.floor(i * 1.37));
+      const terms = rand() < 0.5 ? 14 : 30;
+      const due = draft ? null : addDays(issued, terms);
+      let status = "open";
+      if (draft) status = "draft";
+      else if (due <= "2026-11-24" && rand() < 0.86) status = "paid";
+      else if (due < TODAY) status = "overdue";
+      const amount = Math.round((40 + rand() * rand() * 21000) * 100) / 100;
+      return { id: `INV-${String(512 + i).padStart(4, "0")}`, number: `INV-${String(512 + i).padStart(4, "0")}`, customer: NAMES[Math.floor(rand() * NAMES.length)], status, issued, due, amount };
+    });
+
+    function matches(row, f) {
+      if (f.status && row.status !== f.status) return false;
+      if (f.month && !(row.issued && row.issued.startsWith(f.month))) return false;
+      if (f.q) { const q = fold(f.q); if (!fold(row.customer).includes(q) && !fold(row.number).includes(q)) return false; }
+      return true;
+    }
+    function run(query) {
+      const rows = DB.filter((r) => matches(r, query.filters));
+      const { key, dir } = query.sort;
+      const sign = dir === "descending" ? -1 : 1;
+      rows.sort((a, b) => {
+        const va = a[key];
+        const vb = b[key];
+        if (va == null || vb == null) return (va == null) - (vb == null);
+        return sign * (typeof va === "number" ? va - vb : collator.compare(String(va), String(vb))) || collator.compare(a.number, b.number);
+      });
+      const from = (query.page - 1) * query.pageSize;
+      return { rows: rows.slice(from, from + query.pageSize).map((r) => ({ ...r })), total: rows.length };
+    }
+    // A short search is slow and a long one is quick, so a late answer to an old question really does arrive last.
+    const latencyFor = (query) => (query.filters.q && query.filters.q.length <= 1 ? 1100 : 450);
+
+    function sourceFor(demo) {
+      let calls = 0;
+      return async (query, { signal }) => {
+        calls += 1;
+        if (demo === "never") return new Promise(() => {});
+        await wait(latencyFor(query), signal);
+        if (demo === "error") throw new Error("503 Service Unavailable");
+        if (demo === "refresh-fails" && calls > 1) throw new Error("503 Service Unavailable");
+        if (demo === "empty") return { rows: [], total: 0 };
+        return run(query);
+      };
+    }
+    function bulkFor(demo) {
+      return async (action, selection) => {
+        await wait(800);
+        if (demo === "bulk-fails") throw new Error("403");
+        const targets = selection.mode === "ids"
+          ? DB.filter((r) => selection.ids.includes(r.id))
+          : DB.filter((r) => matches(r, selection.query.filters) && !selection.excluded.includes(r.id));
+        if (action === "export") return { message: `Export of ${targets.length} ${targets.length === 1 ? "invoice" : "invoices"} is ready.`, refresh: false };
+        const payable = targets.filter((r) => r.status === "open" || r.status === "overdue");
+        payable.forEach((r) => { r.status = "paid"; });
+        const skipped = targets.length - payable.length;
+        return { message: `${payable.length} ${payable.length === 1 ? "invoice" : "invoices"} marked as paid${skipped ? `, ${skipped} skipped because ${skipped === 1 ? "it was" : "they were"} already paid or still a draft` : ""}.` };
+      };
+    }
+
+    document.querySelectorAll("[data-wt-server-table]").forEach((el) => {
+      const demo = el.dataset.demo || "normal";
+      el.wtServerTable.setBulkHandler(bulkFor(demo));
+      el.wtServerTable.setSource(sourceFor(demo));
+    });
+
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+  })();
+</script>
+</body>
+</html>
