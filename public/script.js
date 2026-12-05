@@ -97,14 +97,19 @@
         mobileMenuBtn.focus();
       });
 
-      // A tap outside the panel closes it, and so does following a link:
-      // an in-page link ("#support" on the home page) does not reload.
-      document.addEventListener("click", (e) => {
+      // A press outside the panel closes it. pointerdown, not click: iOS
+      // Safari does not send click to the document for a tap on plain text.
+      document.addEventListener("pointerdown", (e) => {
         if (!isOpen()) return;
         const t = e.target;
         if (!(t instanceof Element)) return;
-        if (mobileMenuBtn.contains(t)) return;
-        if (!navMenu.contains(t) || t.closest("a")) setMenu(false);
+        if (!navMenu.contains(t) && !mobileMenuBtn.contains(t)) setMenu(false);
+      });
+
+      // Following a link closes it too: an in-page link ("#support" on the
+      // home page) does not reload the page.
+      navMenu.addEventListener("click", (e) => {
+        if (e.target instanceof Element && e.target.closest("a")) setMenu(false);
       });
     }
 
