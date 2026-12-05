@@ -248,7 +248,7 @@ Payroll is computed per person each month with simplified UK rules (personal all
 
 ## Imagery
 
-Twelve stock portraits from StockSnap, all CC0, cropped square to head and shoulders on plain or soft backgrounds and shipped as 256px WebP (about 5 KB each). They are a mix of ages and backgrounds. Everyone else shows initials on one of five quiet tints, which is honest for an HR tool: most people never upload a photo. No text is ever set on a photograph. See `PHOTOS.md` for sources and licences, which are not covered by the MIT licence.
+Eleven stock portraits from StockSnap, all CC0, cropped square to head and shoulders on plain or soft backgrounds and shipped as 256px WebP (about 5 KB each). They are a mix of ages and backgrounds. Everyone else shows initials on one of five quiet tints, which is honest for an HR tool: most people never upload a photo. No text is ever set on a photograph. See `PHOTOS.md` for sources and licences, which are not covered by the MIT licence.
 
 ## Dark mode
 

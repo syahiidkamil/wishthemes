@@ -50,5 +50,5 @@ For an HR, people or payroll product, or any admin app that needs a sidebar with
 - `index.html`: the full dashboard with its views and the ground truth for this theme. Your agent reads it to understand the design, and you can verify it by eye.
 - `components.html`: the same design's reusable components, standalone.
 - `design.md`: the tokens, layout, and reasoning, documented on top of `index.html`.
-- `photo-*.webp` and `PHOTOS.md`: twelve small avatar photographs, with the credit and licence for each. All are CC0. They are not covered by the MIT licence.
+- `photo-*.webp` and `PHOTOS.md`: eleven small avatar photographs, with the credit and licence for each. All are CC0. They are not covered by the MIT licence.
 - `index.md`: this file, the theme's metadata (title, category, tags, and the bundle paths above).
