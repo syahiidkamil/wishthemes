@@ -25,6 +25,23 @@ featured: true
 order: 6
 date: "2026-12-03"
 backlogId: "T107"
+inside:
+  unit: sections
+  scheme: light
+  parts:
+    - name: "Clothes worth keeping"
+      what: "Photograph of the studio rail beside the headline, a line on the new roll-neck and a button to the autumn edit."
+    - name: "Shop by category"
+      what: "Four category rows with piece counts. Each one jumps to the product grid and sets the Clothing or Shoes filter."
+    - name: "The autumn edit"
+      what: "Eight products to filter and sort. Add a size on hover or from a quick view; the bag drawer opens with steppers."
+    - name: "The cloth"
+      what: "Photograph of folded flannel, two paragraphs on the mill and a spec table: weight, fibre, where woven, this run."
+    - name: "Worn in, not dressed up"
+      what: "Four looks, each a photograph with its pieces and a Shop the look link. On a phone the row scrolls, with arrows."
+    - name: "Newsletter"
+      what: "Letters from the workroom: a sign-up that checks the email address and confirms in place."
+  notIncluded: "Product detail, collection and checkout pages; the quick view and bag drawer show their style. No backend: the bag resets on reload, search only suggests, footer links are placeholders."
 ---
 
 For a small clothing or accessories label that sells a short, considered range and wants the photographs to do the selling.

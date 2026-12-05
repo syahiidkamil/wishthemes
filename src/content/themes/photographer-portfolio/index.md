@@ -26,6 +26,23 @@ featured: true
 order: 9
 date: "2026-12-03"
 backlogId: "T084"
+inside:
+  unit: sections
+  scheme: both
+  parts:
+    - name: "Tove Brandel"
+      what: "Name, a line on her work, the next free dates with a link to ask about one, and plate 01 at full width."
+    - name: "Work"
+      what: "Six captioned photographs in an uneven grid. Each opens a lightbox of all 13 plates; arrow keys move through them."
+    - name: "Series"
+      what: "Two series, White rooms and What the weather keeps, each with a note, places, where it was shown and three plates."
+    - name: "About"
+      what: "Portrait, two paragraphs on her training and kit, and lists of publications, practices and books."
+    - name: "Commissions"
+      what: "Four steps from brief to delivery, a day rate table in euros and a worked example that totals €2,185."
+    - name: "Contact"
+      what: "Enquiry form with a choice of purpose. Each missing field gets its own message; a valid send thanks you by name."
+  notIncluded: "Series, journal and print sales pages: the Journal, Print sales and Press kit links are placeholders. No form backend; the enquiry confirms in the page only."
 ---
 
 For a photographer, illustrator or other solo creative whose work should fill the page, with availability and a way to commission them close at hand.

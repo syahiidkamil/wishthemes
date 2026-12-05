@@ -25,6 +25,25 @@ featured: true
 order: 5
 date: "2026-12-03"
 backlogId: "T043"
+inside:
+  unit: sections
+  scheme: light
+  parts:
+    - name: "Arden Lowe"
+      what: "The headline and a line on the six-person studio over a full-width photograph of the Cotton Mill Loft, with its caption."
+    - name: "Projects"
+      what: "Six projects in an uneven grid, filtered by type. Each opens a dialog of photographs and facts, with Previous and Next."
+    - name: "Approach"
+      what: "Four numbered stages from survey to handover, beside a photograph of the timber sample library."
+    - name: "Services"
+      what: "Six services, each with a short scope, beside a note on typical durations for homes and for hospitality work."
+    - name: "Studio"
+      what: "Photograph of the drawing table, the six people with their roles, and three figures: founded, projects, workshops."
+    - name: "Journal"
+      what: "Three dated entries, each with a title and a one-line summary."
+    - name: "Start a project"
+      what: "Enquiry form with project type and budget band. Empty fields get their own errors; a valid send shows a summary."
+  notIncluded: "Project and journal pages: the project dialog stands in for a case study, and journal links stay on this page. No form backend; the enquiry confirms in the page only."
 ---
 
 For an architecture, interiors or design studio that wins work through photographs of finished rooms and a short, plain account of how it works.

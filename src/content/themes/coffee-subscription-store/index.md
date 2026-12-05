@@ -25,6 +25,29 @@ links:
 featured: true
 date: "2026-12-03"
 backlogId: "T121"
+inside:
+  unit: sections
+  scheme: light
+  parts:
+    - name: "Brimwell"
+      what: "Pour-over photograph, the next roast date worked out from today, two buttons and a sample next-box card with its dates."
+    - name: "Plans"
+      what: "Pick coffee, size, grind and how often; the summary reprices delivery, cup, month and first box. Phones add a price bar."
+    - name: "Coffees"
+      what: "Four coffees with photographs, roast level, origin and tasting notes. Add to plan selects one and opens the plan drawer."
+    - name: "How it works"
+      what: "Three numbered steps from plan to doorstep: a mock of the plan choices, a roast photograph and a delivery timeline."
+    - name: "Sourcing"
+      what: "Two farm photographs, the family who grow El Mirlo and four figures, including the price paid at the farm gate."
+    - name: "What subscribers say"
+      what: "A 4.8 rating with a bar for each star level, and four review cards with portraits, names and plans."
+    - name: "Compared"
+      what: "Table of the plan against a supermarket bag on five questions, from roast date to price per cup."
+    - name: "Help"
+      what: "Six questions that open and close, the first one open, and the help email address."
+    - name: "The roast calendar"
+      what: "Footer sign-up that checks the email address and confirms in place, beside the shop, help and roastery links."
+  notIncluded: "Checkout, account and product detail pages: the drawer and summary show their style, and checkout only shows a note. No backend; the plan resets on reload and footer links stay on the page."
 ---
 
 For a direct-to-consumer brand that sells one thing on repeat and needs the plan, the price and the first delivery to be clear before checkout.
