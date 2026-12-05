@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rich text editor scaffold · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-main > label { display: block; margin-bottom: calc(var(--wt-space) * 2); font-weight: 600; }
+  .spec-tools { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin-top: calc(var(--wt-space) * 3); }
+  .spec-tools button { min-height: 32px; padding: 0 calc(var(--wt-space) * 3); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; cursor: pointer; }
+  .spec-tools button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--wt-space) * 4); margin-top: calc(var(--wt-space) * 4); }
+  .spec-out h2 { margin: 0 0 var(--wt-space); font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-out pre { height: 16rem; margin: 0; padding: calc(var(--wt-space) * 3); overflow: auto; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-surface); font: 12px/18px var(--wt-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  .spec-short { --wt-rte-height: 9rem; }
+  @media (max-width: 720px) {
+    .spec-out { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button, .spec-tools button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-rte {
+    container: wt-rte / inline-size;
+    --wt-rte-height: 18rem;
+    position: relative;
+    border: 1px solid var(--wt-border-strong);
+    border-radius: var(--wt-radius);
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .wt-rte *, .wt-rte *::before, .wt-rte *::after { box-sizing: border-box; }
+  .wt-rte [hidden] { display: none !important; }
+  .wt-rte :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-rte__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+  .wt-rte__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 2); border-bottom: 1px solid var(--wt-border); border-radius: calc(var(--wt-radius) - 1px) calc(var(--wt-radius) - 1px) 0 0; background: var(--wt-surface); }
+  .wt-rte__tool { display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 var(--wt-space); border: 1px solid transparent; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-text); font: 600 13px/1 var(--wt-font); cursor: pointer; transition: background-color var(--wt-duration); }
+  .wt-rte__tool:hover { background: var(--wt-surface-2); }
+  .wt-rte__tool[aria-pressed="true"] { border-color: var(--wt-accent); background: var(--wt-surface-2); color: var(--wt-accent); }
+  .wt-rte__tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-rte__gap { width: 1px; height: 20px; margin: 0 calc(var(--wt-space) * 1.5); background: var(--wt-border-strong); }
+
+  .wt-rte__editor { height: var(--wt-rte-height); min-height: 0; overflow: auto; padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); overflow-wrap: anywhere; outline: none; }
+  .wt-rte__editor:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; }
+  .wt-rte__editor[data-empty]::before { content: attr(data-placeholder); position: absolute; color: var(--wt-muted); pointer-events: none; }
+  .wt-rte__editor[contenteditable="false"] { background: var(--wt-surface); }
+  .wt-rte__editor > :first-child { margin-top: 0; }
+  .wt-rte__editor > :last-child { margin-bottom: 0; }
+  .wt-rte__editor :is(h1, h2, h3) { margin: calc(var(--wt-space) * 5) 0 calc(var(--wt-space) * 2); font-weight: 600; }
+  .wt-rte__editor h1 { font-size: 20px; line-height: 28px; }
+  .wt-rte__editor h2 { font-size: 18px; line-height: 26px; }
+  .wt-rte__editor h3 { font-size: 16px; line-height: 24px; }
+  .wt-rte__editor :is(p, ul, ol, blockquote, pre) { margin: 0 0 calc(var(--wt-space) * 3); }
+  .wt-rte__editor :is(ul, ol) { padding-left: calc(var(--wt-space) * 6); }
+  .wt-rte__editor li + li { margin-top: var(--wt-space); }
+  .wt-rte__editor blockquote { padding-left: calc(var(--wt-space) * 3); border-left: 3px solid var(--wt-border-strong); color: var(--wt-muted); }
+  .wt-rte__editor :is(code, pre) { font-family: var(--wt-font-mono); font-size: 13px; }
+  .wt-rte__editor code { padding: 0 var(--wt-space); border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); }
+  .wt-rte__editor pre { padding: calc(var(--wt-space) * 3); overflow: auto; border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); white-space: pre-wrap; }
+  .wt-rte__editor pre code { padding: 0; background: none; }
+  .wt-rte__editor hr { margin: calc(var(--wt-space) * 4) 0; border: 0; border-top: 1px solid var(--wt-border); }
+  .wt-rte__editor a { color: var(--wt-accent); text-underline-offset: 2px; }
+
+  .wt-rte__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--wt-space) calc(var(--wt-space) * 4); margin: 0; padding: calc(var(--wt-space) * 1.5) calc(var(--wt-space) * 3); border-top: 1px solid var(--wt-border); border-radius: 0 0 calc(var(--wt-radius) - 1px) calc(var(--wt-radius) - 1px); background: var(--wt-surface); color: var(--wt-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* Floating pieces: the selection menu and the "/" menu. */
+  .wt-rte__bubble { position: absolute; z-index: 10; display: flex; gap: 2px; padding: var(--wt-space); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-bg); box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent); }
+  .wt-rte__menu { position: absolute; z-index: 10; width: min(18rem, calc(100% - 16px)); margin: 0; padding: var(--wt-space); list-style: none; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-bg); box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent); }
+  .wt-rte__opt { display: flex; flex-direction: column; min-height: 40px; justify-content: center; padding: 0 calc(var(--wt-space) * 3); border-radius: var(--wt-radius-sm); cursor: pointer; }
+  .wt-rte__opt[aria-selected="true"] { background: var(--wt-surface-2); box-shadow: inset 2px 0 0 var(--wt-accent); }
+  .wt-rte__opt small { color: var(--wt-muted); font-size: 12px; line-height: 16px; }
+  .wt-rte__opt--none { color: var(--wt-muted); cursor: default; }
+
+  .wt-rte__dialog { width: min(24rem, calc(100vw - 32px)); padding: calc(var(--wt-space) * 5); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); box-shadow: 0 12px 32px color-mix(in srgb, var(--wt-text) 22%, transparent); }
+  .wt-rte__dialog::backdrop { background: color-mix(in srgb, var(--wt-text) 40%, transparent); }
+  .wt-rte__dialog h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-rte__dialog label { display: block; margin-bottom: var(--wt-space); font-weight: 500; }
+  .wt-rte__dialog input { display: block; width: 100%; height: 36px; padding: 0 calc(var(--wt-space) * 2.5); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; }
+  .wt-rte__dialog input[aria-invalid="true"] { border-color: var(--wt-danger); }
+  .wt-rte__error { margin: var(--wt-space) 0 0; color: var(--wt-danger); font-size: 13px; }
+  .wt-rte__row { display: flex; flex-wrap: wrap; gap: calc(var(--wt-space) * 2); margin-top: calc(var(--wt-space) * 4); }
+  .wt-rte__btn { min-height: 36px; padding: 0 calc(var(--wt-space) * 3.5); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; cursor: pointer; }
+  .wt-rte__btn--solid { border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); font-weight: 600; }
+  .wt-rte__btn--danger { border-color: var(--wt-danger); color: var(--wt-danger); }
+
+  @container wt-rte (max-width: 479px) {
+    .wt-rte__tool { min-width: 44px; height: 44px; }
+    .wt-rte__gap { display: none; }
+    .wt-rte__editor { font-size: 16px; line-height: 24px; }
+    .wt-rte__btn, .wt-rte__dialog input { min-height: 44px; }
+    .wt-rte__hint { display: none; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Rich text editor scaffold</h1>
+      <p>An editable document with a toolbar, a menu that appears over a selection, a menu of blocks opened with a slash, and a link dialog. It has no dependencies and keeps its content as the same JSON a Tiptap editor stores, so the page around it can stay when you swap in the library.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="spec-main">
+      <label id="main-label">Annual report introduction</label>
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <div class="wt-rte" id="rte-main" data-wt-rte data-source="#rte-main-doc" data-label="Annual report introduction" data-placeholder="Write something, or type / for blocks"></div>
+      <script type="application/json" id="rte-main-doc">
+        {
+          "type": "doc",
+          "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Pellwick Tool Library, the year in review" }] },
+            { "type": "paragraph", "content": [
+              { "type": "text", "text": "We lent " },
+              { "type": "text", "text": "1,204 tools", "marks": [{ "type": "bold" }] },
+              { "type": "text", "text": " this year, up from " },
+              { "type": "text", "text": "812", "marks": [{ "type": "italic" }] },
+              { "type": "text", "text": " last year. The most borrowed item was the " },
+              { "type": "text", "text": "cordless drill", "marks": [{ "type": "code" }] },
+              { "type": "text", "text": "; see the " },
+              { "type": "text", "text": "full lending list", "marks": [{ "type": "link", "attrs": { "href": "https://pellwick-tools.example/lending" } }] },
+              { "type": "text", "text": "." }
+            ] },
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "What we plan next" }] },
+            { "type": "bulletList", "content": [
+              { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Open a second site in the old library annex" }] }] },
+              { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Train six new repair volunteers" }] }] },
+              { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Replace the booking form" }] }] }
+            ] },
+            { "type": "orderedList", "attrs": { "start": 1 }, "content": [
+              { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Join as a member" }] }] },
+              { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Reserve a tool online" }] }] }
+            ] },
+            { "type": "blockquote", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "A drill that sits in a cupboard is a waste of a drill." }] }] },
+            { "type": "codeBlock", "attrs": { "language": null }, "content": [{ "type": "text", "text": "borrower,tool,due\nM. Okafor,belt sander,12 Dec" }] },
+            { "type": "horizontalRule" },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Thank you to everyone who lent a hand." }] }
+          ]
+        }
+      </script>
+      <!-- component: end -->
+      <div class="spec-tools" role="group" aria-label="Demo tools">
+        <button type="button" id="demo-paste">Paste sample HTML</button>
+        <button type="button" id="demo-hostile">Paste hostile HTML</button>
+        <button type="button" id="demo-reset">Reset document</button>
+      </div>
+      <div class="spec-out">
+        <div><h2 id="json-h">Document JSON</h2><pre id="out-json" tabindex="0" aria-labelledby="json-h"></pre></div>
+        <div><h2 id="html-h">Document HTML</h2><pre id="out-html" tabindex="0" aria-labelledby="html-h"></pre></div>
+      </div>
+    </div>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each editor is its own instance; they share nothing.</p>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty</h3>
+        <p>A placeholder, and a document that is one empty paragraph.</p>
+        <div class="spec-short"><div class="wt-rte" id="rte-empty" data-wt-rte data-label="Empty example" data-placeholder="Write something, or type / for blocks"></div></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-ro">
+        <h3 id="st-ro">Read only</h3>
+        <p>No toolbar and no editing; the document still follows <code>setContent</code>.</p>
+        <div class="spec-short"><div class="wt-rte" id="rte-readonly" data-wt-rte data-source="#rte-ro-doc" data-label="Read only example" data-readonly></div></div>
+        <script type="application/json" id="rte-ro-doc">
+          { "type": "doc", "content": [
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Archived notice" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Sent on 2 December. " }, { "type": "text", "text": "No further changes.", "marks": [{ "type": "bold" }] }] }
+          ] }
+        </script>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>44px controls and a 16px editing area; the toolbar wraps.</p>
+        <div class="spec-narrow"><div class="wt-rte" id="rte-narrow" data-wt-rte data-source="#rte-main-doc" data-label="Narrow example"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const MARK_ORDER = ["bold", "italic", "code", "link"];
+    const SAFE_HREF = /^(?:https?:\/\/|mailto:)\S+$/i;
+    // The modifier named in labels and the footer: Cmd on Apple platforms, Ctrl everywhere else.
+    const MOD = /mac|ios|iphone|ipad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform) ? "Cmd" : "Ctrl";
+    const SKIP = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "TEMPLATE", "NOSCRIPT", "SVG", "HEAD", "META", "LINK", "TITLE", "IMG", "VIDEO", "AUDIO", "CANVAS", "INPUT", "BUTTON", "SELECT", "TEXTAREA"]);
+    const CONTAINERS = new Set(["DIV", "SECTION", "ARTICLE", "MAIN", "HEADER", "FOOTER", "ASIDE", "NAV", "FIGURE", "FORM", "FIELDSET", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TD", "TH", "DL", "BODY", "HTML"]);
+    const OWN_BLOCKS = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "HR", "DT", "DD", "FIGCAPTION"]);
+    const isBlock = (n) => n.nodeType === 1 && (OWN_BLOCKS.has(n.tagName) || CONTAINERS.has(n.tagName));
+
+    const TOOLS = [
+      ["undo", "Undo", ["M9 14l-4 -4l4 -4", "M5 10h11a4 4 0 1 1 0 8h-1"], "Z"],
+      ["redo", "Redo", ["M15 14l4 -4l-4 -4", "M19 10h-11a4 4 0 1 0 0 8h1"], "Y"],
+      null,
+      ["bold", "Bold", ["M7 5h6a3.5 3.5 0 0 1 0 7h-6z", "M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7"], "B"],
+      ["italic", "Italic", ["M11 5l6 0", "M7 19l6 0", "M14 5l-4 14"], "I"],
+      ["code", "Inline code", ["M7 8l-4 4l4 4", "M17 8l4 4l-4 4", "M14 4l-4 16"], "E"],
+      ["link", "Link", ["M9 15l6 -6", "M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464", "M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"], "K"],
+      null,
+      ["h2", "Heading 2", "H2"],
+      ["h3", "Heading 3", "H3"],
+      ["ul", "Bulleted list", ["M9 6l11 0", "M9 12l11 0", "M9 18l11 0", "M5 6l0 .01", "M5 12l0 .01", "M5 18l0 .01"]],
+      ["ol", "Numbered list", ["M11 6h9", "M11 12h9", "M12 18h8", "M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4", "M6 10v-6l-2 2"]],
+      ["quote", "Quote", ["M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5", "M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5"]],
+      ["codeBlock", "Code block", ["M14 3v4a1 1 0 0 0 1 1h4", "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z", "M10 13l-1 2l1 2", "M14 13l1 2l-1 2"]],
+      ["rule", "Divider", ["M4 12l16 0", "M8 8l4 -4l4 4", "M16 16l-4 4l-4 -4"]],
+    ];
+    const BUBBLE = ["bold", "italic", "code", "link"];
+    const SLASH = [
+      ["h2", "Heading 2", "A section title", "heading title h2"], ["h3", "Heading 3", "A smaller title", "heading title h3"],
+      ["ul", "Bulleted list", "A list of points", "bullet unordered list"], ["ol", "Numbered list", "Steps in order", "ordered number list"],
+      ["quote", "Quote", "Set a passage apart", "quote blockquote"], ["codeBlock", "Code block", "Monospaced text", "code pre"], ["rule", "Divider", "A line between parts", "divider rule line hr"],
+    ];
+    const RULES = { "##": "h2", "###": "h3", "-": "ul", "*": "ul", "1.": "ol", ">": "quote" };
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (paths) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      paths.forEach((d) => { const p = document.createElementNS(SVG_NS, "path"); p.setAttribute("d", d); svg.append(p); });
+      return svg;
+    };
+
+    // ---------- The document model: ProseMirror-style JSON, read from and written to the DOM ----------
+    const sameMarks = (a = [], b = []) => JSON.stringify(a) === JSON.stringify(b);
+    const withMark = (marks, mark) => (marks.some((m) => m.type === mark.type) ? marks : [...marks, mark].sort((a, b) => MARK_ORDER.indexOf(a.type) - MARK_ORDER.indexOf(b.type)));
+    const textNode = (text, marks) => (marks.length ? { type: "text", text, marks } : { type: "text", text });
+    const merge = (nodes) => nodes.reduce((out, n) => {
+      const last = out[out.length - 1];
+      if (last && last.type === "text" && n.type === "text" && sameMarks(last.marks, n.marks)) last.text += n.text; else out.push(n);
+      return out;
+    }, []);
+    const content = (type, children, attrs) => {
+      const node = { type };
+      if (attrs) node.attrs = attrs;
+      if (children.length) node.content = children;
+      return node;
+    };
+
+    /** The marks an inline element adds, from its tag or from the styles a word processor leaves on a span. */
+    function markFor(el) {
+      const weight = el.style && el.style.fontWeight;
+      switch (el.tagName) {
+        case "B": case "STRONG": return { type: "bold" };
+        case "I": case "EM": return { type: "italic" };
+        case "CODE": return { type: "code" };
+        case "A": return SAFE_HREF.test(el.getAttribute("href") || "") ? { type: "link", attrs: { href: el.getAttribute("href") } } : null;
+        default:
+          if (weight === "bold" || Number(weight) >= 600) return { type: "bold" };
+          if (el.style && el.style.fontStyle === "italic") return { type: "italic" };
+          return null;
+      }
+    }
+
+    function inlineFromNodes(nodes, marks = []) {
+      const out = [];
+      nodes.forEach((n) => {
+        if (n.nodeType === 3) {
+          // A browser turns typed spaces into no-break spaces at the edges of words; the document keeps plain spaces.
+          const text = n.textContent.replace(/[​\r]/g, "").replace(/ /g, " ");
+          if (text) out.push(textNode(text, marks));
+        } else if (n.nodeType === 1 && !SKIP.has(n.tagName.toUpperCase()) && !isBlock(n)) {
+          if (n.tagName === "BR") out.push({ type: "hardBreak" });
+          else { const mark = markFor(n); out.push(...inlineFromNodes([...n.childNodes], mark ? withMark(marks, mark) : marks)); }
+        }
+      });
+      return merge(out);
+    }
+    const trimBreak = (nodes) => (nodes.length && nodes[nodes.length - 1].type === "hardBreak" ? nodes.slice(0, -1) : nodes);
+    const meaningful = (nodes) => nodes.some((n) => (n.nodeType === 3 ? n.textContent.trim() : n.nodeType === 1 && !SKIP.has(n.tagName.toUpperCase())));
+
+    function codeText(el) {
+      let text = "";
+      const walk = (n) => { if (n.nodeType === 3) text += n.textContent; else if (n.tagName === "BR") text += "\n"; else n.childNodes.forEach(walk); };
+      walk(el);
+      return el.lastChild && (el.lastChild.tagName === "BR" || (el.lastChild.lastChild && el.lastChild.lastChild.tagName === "BR")) ? text.replace(/\n$/, "") : text;
+    }
+
+    /** Blocks found among the children of a container; loose inline runs between them become paragraphs. */
+    function blocksFromNodes(nodes) {
+      const out = [];
+      let run = [];
+      const flush = () => {
+        if (meaningful(run)) { const inline = trimBreak(inlineFromNodes(run)); out.push(content("paragraph", inline)); }
+        run = [];
+      };
+      nodes.forEach((n) => {
+        if (n.nodeType === 1 && SKIP.has(n.tagName.toUpperCase())) return;
+        if (isBlock(n)) { flush(); out.push(...blockFromElement(n)); } else run.push(n);
+      });
+      flush();
+      return out;
+    }
+
+    function blockFromElement(el) {
+      const tag = el.tagName;
+      const kids = [...el.childNodes];
+      if (tag === "UL" || tag === "OL") {
+        const items = kids.filter((k) => k.tagName === "LI").map((li) => {
+          const blocks = blocksFromNodes([...li.childNodes]);
+          return content("listItem", blocks.length ? blocks : [content("paragraph", [])]);
+        });
+        if (!items.length) return [];
+        return [tag === "UL" ? content("bulletList", items) : content("orderedList", items, { start: Number(el.getAttribute("start")) || 1 })];
+      }
+      if (/^H[1-6]$/.test(tag)) return [content("heading", trimBreak(inlineFromNodes(kids)), { level: Math.min(3, Number(tag[1])) })];
+      if (tag === "BLOCKQUOTE") { const blocks = blocksFromNodes(kids); return [content("blockquote", blocks.length ? blocks : [content("paragraph", [])])]; }
+      if (tag === "PRE") { const text = codeText(el); return [content("codeBlock", text ? [{ type: "text", text }] : [], { language: null })]; }
+      if (tag === "HR") return [{ type: "horizontalRule" }];
+      if (tag === "P" || tag === "LI" || tag === "DT" || tag === "DD" || tag === "FIGCAPTION") {
+        return kids.some(isBlock) ? blocksFromNodes(kids) : [content("paragraph", trimBreak(inlineFromNodes(kids)))];
+      }
+      return blocksFromNodes(kids);
+    }
+
+    function domToJSON(rootEl) {
+      const blocks = blocksFromNodes([...rootEl.childNodes]);
+      return { type: "doc", content: blocks.length ? blocks : [{ type: "paragraph" }] };
+    }
+
+    function renderInline(nodes = [], parent) {
+      nodes.forEach((n) => {
+        if (n.type === "hardBreak") { parent.append(document.createElement("br")); return; }
+        if (n.type !== "text" || typeof n.text !== "string" || !n.text) return;
+        let node = document.createTextNode(n.text);
+        const marks = (n.marks || []).filter((m) => MARK_ORDER.includes(m.type) && (m.type !== "link" || SAFE_HREF.test((m.attrs && m.attrs.href) || "")));
+        marks.sort((a, b) => MARK_ORDER.indexOf(b.type) - MARK_ORDER.indexOf(a.type)).forEach((m) => {
+          const el = m.type === "bold" ? make("strong") : m.type === "italic" ? make("em") : m.type === "code" ? make("code") : Object.assign(make("a"), { href: m.attrs.href });
+          el.append(node);
+          node = el;
+        });
+        parent.append(node);
+      });
+      if (!parent.firstChild) parent.append(document.createElement("br"));
+    }
+
+    function renderBlock(node) {
+      const kids = node.content || [];
+      switch (node.type) {
+        case "paragraph": { const p = make("p"); renderInline(kids, p); return p; }
+        case "heading": { const h = make("h" + Math.min(3, Math.max(1, Number(node.attrs && node.attrs.level) || 2))); renderInline(kids, h); return h; }
+        case "bulletList": case "orderedList": {
+          const list = make(node.type === "bulletList" ? "ul" : "ol");
+          if (node.type === "orderedList" && node.attrs && node.attrs.start > 1) list.start = node.attrs.start;
+          kids.filter((k) => k.type === "listItem").forEach((item) => {
+            const li = make("li");
+            const [first, ...rest] = item.content || [];
+            if (first && first.type === "paragraph") renderInline(first.content, li); else if (first) li.append(renderBlock(first) || "");
+            rest.forEach((b) => { const el = renderBlock(b); if (el) li.append(el); });
+            if (!li.firstChild) li.append(document.createElement("br"));
+            list.append(li);
+          });
+          return list;
+        }
+        case "blockquote": { const q = make("blockquote"); kids.forEach((b) => { const el = renderBlock(b); if (el) q.append(el); }); if (!q.firstChild) q.append(renderBlock({ type: "paragraph" })); return q; }
+        case "codeBlock": { const pre = make("pre"); const code = make("code", "", kids.map((k) => k.text || "").join("")); if (!code.firstChild) code.append(document.createElement("br")); pre.append(code); return pre; }
+        case "horizontalRule": return make("hr");
+        default: return null;
+      }
+    }
+
+    /** A DocumentFragment for a JSON document. Unknown nodes and marks are dropped, unsafe link addresses too. */
+    function jsonToDom(json) {
+      const fragment = document.createDocumentFragment();
+      ((json && json.content) || []).forEach((b) => { const el = renderBlock(b); if (el) fragment.append(el); });
+      if (!fragment.firstChild) fragment.append(renderBlock({ type: "paragraph" }));
+      return fragment;
+    }
+
+    // ---------- The editor ----------
+    class RichTextEditor {
+      constructor(root) {
+        this.root = root;
+        this.uid = "wt-rte-" + ++instanceCount;
+        this.readonly = "readonly" in root.dataset;
+        this.slash = null;
+        this.saved = null;
+        this.build();
+        const source = root.dataset.source && document.querySelector(root.dataset.source);
+        let start = null;
+        if (source) { try { start = JSON.parse(source.textContent); } catch (error) { console.error("wt-rte: could not read the document", error); } }
+        document.execCommand("defaultParagraphSeparator", false, "p");
+        this.setContent(start);
+        this.wire();
+        root.wtRichText = this;
+      }
+
+      build() {
+        const { root, uid } = this;
+        const label = root.dataset.label || "Document";
+        const toolbar = make("div", "wt-rte__toolbar");
+        toolbar.setAttribute("role", "toolbar");
+        toolbar.setAttribute("aria-label", "Formatting");
+        toolbar.setAttribute("aria-controls", uid + "-editor");
+        this.tools = {};
+        TOOLS.forEach((tool, i) => {
+          if (!tool) { const gap = make("span", "wt-rte__gap"); gap.setAttribute("aria-hidden", "true"); toolbar.append(gap); return; }
+          toolbar.append(this.toolButton(tool, i === 0 ? 0 : -1, this.tools));
+        });
+        toolbar.hidden = this.readonly;
+        this.toolbar = toolbar;
+
+        const editor = make("div", "wt-rte__editor");
+        editor.id = uid + "-editor";
+        editor.contentEditable = this.readonly ? "false" : "true";
+        editor.setAttribute("role", "textbox");
+        editor.setAttribute("aria-multiline", "true");
+        editor.setAttribute("aria-label", label);
+        if (this.readonly) editor.setAttribute("aria-readonly", "true");
+        editor.dataset.placeholder = root.dataset.placeholder || "";
+        editor.setAttribute("aria-placeholder", root.dataset.placeholder || "");
+        editor.spellcheck = true;
+        editor.tabIndex = 0;
+        this.editor = editor;
+
+        const bubble = make("div", "wt-rte__bubble");
+        bubble.setAttribute("role", "toolbar");
+        bubble.setAttribute("aria-label", "Selection formatting");
+        bubble.setAttribute("aria-hidden", "true");
+        bubble.hidden = true;
+        this.bubbleTools = {};
+        BUBBLE.forEach((id) => bubble.append(this.toolButton(TOOLS.find((t) => t && t[0] === id), -1, this.bubbleTools)));
+        this.bubble = bubble;
+
+        const menu = make("ul", "wt-rte__menu");
+        menu.id = uid + "-menu";
+        menu.setAttribute("role", "listbox");
+        menu.setAttribute("aria-label", "Insert a block");
+        menu.hidden = true;
+        this.menu = menu;
+
+        this.status = make("p", "wt-rte__sr");
+        this.status.setAttribute("role", "status");
+        this.counts = make("span");
+        const foot = make("p", "wt-rte__foot");
+        foot.append(this.counts, make("span", "wt-rte__hint", "Type / for blocks, " + MOD + "+K for a link"));
+        this.foot = foot;
+        this.buildDialog();
+        root.replaceChildren(toolbar, editor, bubble, menu, foot, this.status, this.dialog);
+      }
+
+      toolButton([id, name, iconOrText, key], tabIndex, registry) {
+        const button = make("button", "wt-rte__tool");
+        const label = name + (key ? " (" + MOD + "+" + key + ")" : "");
+        button.type = "button";
+        button.dataset.cmd = id;
+        button.tabIndex = tabIndex;
+        button.setAttribute("aria-label", label);
+        button.title = label;
+        if (Array.isArray(iconOrText)) button.append(icon(iconOrText)); else button.textContent = iconOrText;
+        if (!["undo", "redo", "rule"].includes(id)) button.setAttribute("aria-pressed", "false");
+        registry[id] = button;
+        return button;
+      }
+
+      buildDialog() {
+        const dialog = make("dialog", "wt-rte__dialog");
+        const form = make("form");
+        form.method = "dialog";
+        const title = make("h2", "", "Link");
+        title.id = this.uid + "-dlg-title";
+        dialog.setAttribute("aria-labelledby", title.id);
+        const label = make("label", "", "Web or mail address");
+        const input = make("input");
+        input.id = this.uid + "-dlg-url";
+        label.htmlFor = input.id;
+        input.type = "text";
+        input.inputMode = "url";
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.setAttribute("aria-describedby", this.uid + "-dlg-err");
+        const error = make("p", "wt-rte__error");
+        error.id = this.uid + "-dlg-err";
+        error.hidden = true;
+        const row = make("div", "wt-rte__row");
+        this.dlgApply = make("button", "wt-rte__btn wt-rte__btn--solid", "Apply");
+        this.dlgApply.type = "submit";
+        this.dlgRemove = make("button", "wt-rte__btn wt-rte__btn--danger", "Remove link");
+        this.dlgRemove.type = "button";
+        const cancel = make("button", "wt-rte__btn", "Cancel");
+        cancel.type = "button";
+        row.append(this.dlgApply, this.dlgRemove, cancel);
+        form.append(title, label, input, error, row);
+        dialog.append(form);
+        this.dialog = dialog;
+        this.dlgInput = input;
+        this.dlgError = error;
+        cancel.addEventListener("click", () => dialog.close());
+        this.dlgRemove.addEventListener("click", () => { dialog.close(); this.restoreSelection(); document.execCommand("unlink"); this.saved = null; this.changed(); });
+        form.addEventListener("submit", (event) => { event.preventDefault(); this.applyLink(); });
+        dialog.addEventListener("close", () => { this.restoreSelection(); this.editor.focus(); this.refresh(); });
+      }
+
+      wire() {
+        const { editor, toolbar, bubble, menu } = this;
+        editor.addEventListener("input", () => { this.ensureBlock(); this.tidyQuotes(); this.changed(); this.checkSlash(); });
+        editor.addEventListener("keydown", (event) => this.onKey(event));
+        editor.addEventListener("paste", (event) => this.onPaste(event));
+        editor.addEventListener("drop", (event) => this.onDrop(event));
+        editor.addEventListener("dragstart", () => { this.dragFrom = this.selectionInside() ? getSelection().getRangeAt(0).cloneRange() : null; });
+        editor.addEventListener("dragend", () => { this.dragFrom = null; });
+        editor.addEventListener("blur", () => { this.closeSlash(); this.hideBubble(); });
+        document.addEventListener("selectionchange", () => this.refresh());
+        [toolbar, bubble].forEach((bar) => {
+          bar.addEventListener("mousedown", (event) => { if (event.target.closest("[data-cmd]")) event.preventDefault(); });
+          bar.addEventListener("click", (event) => {
+            const button = event.target.closest("[data-cmd]");
+            if (!button) return;
+            if (bar === toolbar) toolbar.querySelectorAll("[data-cmd]").forEach((b) => { b.tabIndex = b === button ? 0 : -1; });
+            this.command(button.dataset.cmd);
+          });
+        });
+        toolbar.addEventListener("keydown", (event) => this.onToolbarKey(event));
+        menu.addEventListener("mousedown", (event) => event.preventDefault());
+        menu.addEventListener("click", (event) => { const opt = event.target.closest("[data-id]"); if (opt) this.pickSlash(opt.dataset.id); });
+      }
+
+      // ---- Content in and out ----
+      getJSON() { return domToJSON(this.editor); }
+      getHTML() { const box = make("div"); box.append(jsonToDom(this.getJSON())); return box.innerHTML; }
+      setContent(json) {
+        this.editor.replaceChildren(jsonToDom(json && json.type === "doc" ? json : null));
+        this.updateMeta();
+      }
+      setEditable(on) { this.readonly = !on; this.editor.contentEditable = on ? "true" : "false"; this.editor.toggleAttribute("aria-readonly", !on); this.toolbar.hidden = !on; }
+      focus() { this.editor.focus(); }
+
+      changed() {
+        this.updateMeta();
+        this.root.dispatchEvent(new CustomEvent("wt-rte:update", { bubbles: true, detail: { json: this.getJSON() } }));
+      }
+      updateMeta() {
+        const json = domToJSON(this.editor);
+        const empty = json.content.length === 1 && json.content[0].type === "paragraph" && !json.content[0].content;
+        this.editor.toggleAttribute("data-empty", empty);
+        const text = this.editor.textContent.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        this.counts.textContent = new Intl.NumberFormat(this.root.dataset.locale || "en-GB").format(words) + (words === 1 ? " word" : " words");
+      }
+      /**
+       * Browsers make a quote from loose text and split it into several quotes on Enter. The model means one
+       * quote of paragraphs, so wrap loose text in paragraphs and join neighbouring quotes. These two edits
+       * touch the DOM directly, so an Undo straight after a quote change can take two presses.
+       */
+      tidyQuotes() {
+        const sel = getSelection();
+        const keep = sel.rangeCount ? [sel.anchorNode, sel.anchorOffset, sel.focusNode, sel.focusOffset] : null;
+        let changed = false;
+        for (let q = this.editor.firstElementChild; q;) {
+          const next = q.nextElementSibling;
+          if (q.tagName !== "BLOCKQUOTE") { q = next; continue; }
+          if (next && next.tagName === "BLOCKQUOTE") { q.append(...next.childNodes); next.remove(); changed = true; continue; }
+          let run = null;
+          [...q.childNodes].forEach((n) => {
+            if (n.nodeType === 1 && /^(?:P|UL|OL|PRE|H[1-3]|HR|BLOCKQUOTE)$/.test(n.tagName)) { run = null; return; }
+            if (!run) { run = make("p"); n.before(run); changed = true; }
+            run.append(n);
+          });
+          q = next;
+        }
+        if (changed && keep) sel.setBaseAndExtent(...keep);
+      }
+      /** A browser can empty the box completely; a document always has one block. */
+      ensureBlock() {
+        if (this.editor.firstChild) return;
+        this.editor.append(renderBlock({ type: "paragraph" }));
+        const range = document.createRange();
+        range.setStart(this.editor.firstChild, 0);
+        this.select(range);
+      }
+      select(range) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); }
+
+      // ---- Commands ----
+      command(id) {
+        if (this.readonly) return;
+        this.editor.focus();
+        const inside = (selector) => { const a = this.anchorElement(); return a && a.closest(selector) && this.editor.contains(a.closest(selector)); };
+        const toggleBlock = (tag, selector) => document.execCommand("formatBlock", false, inside(selector) ? "p" : tag);
+        switch (id) {
+          case "undo": document.execCommand("undo"); break;
+          case "redo": document.execCommand("redo"); break;
+          case "bold": document.execCommand("bold"); break;
+          case "italic": document.execCommand("italic"); break;
+          case "code": this.toggleCode(); break;
+          case "link": this.openLink(); return;
+          case "h2": toggleBlock("h2", "h2"); break;
+          case "h3": toggleBlock("h3", "h3"); break;
+          case "ul": document.execCommand("insertUnorderedList"); break;
+          case "ol": document.execCommand("insertOrderedList"); break;
+          case "quote": if (inside("blockquote")) document.execCommand("outdent"); else document.execCommand("formatBlock", false, "blockquote"); break;
+          case "codeBlock": if (inside("pre")) this.unwrapCode(); else document.execCommand("formatBlock", false, "pre"); break;
+          case "rule": document.execCommand("insertHorizontalRule"); break;
+          default: return;
+        }
+        this.ensureBlock();
+        this.tidyQuotes();
+        this.changed();
+        this.refresh();
+      }
+
+      /** Inline code has no browser command: wrap the selected text, or unwrap it. Goes through insertHTML to stay undoable. */
+      toggleCode() {
+        const sel = getSelection();
+        const here = this.anchorElement() && this.anchorElement().closest("code");
+        if (here && !here.closest("pre")) return this.unwrapInlineCode(here);
+        if (sel.isCollapsed) return;
+        const box = make("div");
+        box.append(make("code", "", sel.toString()));
+        document.execCommand("insertHTML", false, box.innerHTML);
+      }
+
+      /** Take the code mark off by rewriting the block it sits in: typing into a replaced span would stay code. */
+      unwrapInlineCode(code) {
+        const block = code.closest("p, li, h1, h2, h3");
+        const index = [...block.querySelectorAll("code")].indexOf(code);
+        const copy = block.cloneNode(true);
+        const target = copy.querySelectorAll("code")[index];
+        target.replaceWith(...target.childNodes);
+        const box = make("div");
+        box.append(...copy.childNodes);
+        const range = document.createRange();
+        range.selectNodeContents(block);
+        this.select(range);
+        document.execCommand("insertHTML", false, box.innerHTML);
+      }
+
+      /** A code block back to paragraphs, one per line. formatBlock cannot split a block on its newlines, so replace it whole. */
+      unwrapCode() {
+        const pre = this.anchorElement().closest("pre");
+        const lines = codeText(pre).split("\n");
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        this.select(range);
+        document.execCommand("delete");
+        document.execCommand("formatBlock", false, "p");
+        lines.forEach((line, i) => { if (i) document.execCommand("insertParagraph"); if (line) document.execCommand("insertText", false, line); });
+      }
+
+      anchorElement() { const n = getSelection().anchorNode; return n && (n.nodeType === 1 ? n : n.parentElement); }
+      selectionInside() { const sel = getSelection(); return sel.rangeCount > 0 && this.editor.contains(sel.anchorNode) && this.editor.contains(sel.focusNode); }
+
+      // ---- Links ----
+      /** The selection to come back to: the live one, or the last one seen in the editor if focus has already moved on. */
+      saveSelection() { this.saved = this.selectionInside() ? getSelection().getRangeAt(0).cloneRange() : this.lastRange || null; }
+      restoreSelection() { if (this.saved) { this.editor.focus(); this.select(this.saved); } }
+      /** The link a range sits in or touches: at either end, or any link it spans. Browsers disagree on which node a selection starts in. */
+      linkAt(range) {
+        const el = (n) => (n.nodeType === 1 ? n : n.parentElement);
+        let a = el(range.startContainer).closest("a") || el(range.endContainer).closest("a");
+        if (!a) { const scope = el(range.commonAncestorContainer); a = scope && [...scope.querySelectorAll("a")].find((link) => range.intersectsNode(link)); }
+        return a && this.editor.contains(a) ? a : null;
+      }
+      openLink() {
+        this.saveSelection();
+        const a = this.saved && this.linkAt(this.saved);
+        this.dlgInput.value = a ? a.getAttribute("href") : "";
+        this.dlgRemove.hidden = !a;
+        this.dlgError.hidden = true;
+        this.dlgInput.removeAttribute("aria-invalid");
+        this.dialog.showModal();
+        this.dlgInput.select();
+      }
+      applyLink() {
+        let href = this.dlgInput.value.trim();
+        if (href && !/^[a-z][a-z0-9+.-]*:/i.test(href)) href = /^\S+@\S+\.\S+$/.test(href) ? "mailto:" + href : "https://" + href;
+        if (!SAFE_HREF.test(href)) {
+          this.dlgError.textContent = "Use a web address (https://) or a mail address.";
+          this.dlgError.hidden = false;
+          this.dlgInput.setAttribute("aria-invalid", "true");
+          this.dlgInput.focus();
+          return;
+        }
+        // Close first: while the modal is open the editor behind it cannot take focus, and the command needs it.
+        this.dialog.close();
+        this.restoreSelection();
+        const a = getSelection().rangeCount ? this.linkAt(getSelection().getRangeAt(0)) : null;
+        if (a) { const r = document.createRange(); r.selectNodeContents(a); this.select(r); }
+        if (getSelection().isCollapsed) {
+          const link = make("a", "", href);
+          link.href = href;
+          const box = make("div");
+          box.append(link);
+          document.execCommand("insertHTML", false, box.innerHTML);
+        } else document.execCommand("createLink", false, href);
+        this.saved = null;
+        this.changed();
+        this.refresh();
+      }
+
+      // ---- Keys ----
+      onKey(event) {
+        if (event.isComposing || this.readonly) return;
+        const { key } = event;
+        const mod = event.ctrlKey || event.metaKey;
+        if (this.slash && this.slashKey(event)) return;
+        if (mod && !event.altKey && !event.shiftKey && ["k", "e"].includes(key.toLowerCase())) {
+          event.preventDefault();
+          this.command(key.toLowerCase() === "k" ? "link" : "code");
+          return;
+        }
+        if (key === " " && !mod && this.inputRule(event)) return;
+        if (key === "Enter" && !mod && !event.shiftKey) {
+          const a = this.anchorElement();
+          if (a && a.closest("pre") && this.editor.contains(a)) { event.preventDefault(); document.execCommand("insertText", false, "\n"); }
+          // Enter on an empty line of a quote steps out of it, as it does in a list.
+          const para = a && a.closest("blockquote > p");
+          if (para && this.editor.contains(para) && !para.textContent.trim()) { event.preventDefault(); document.execCommand("outdent"); this.ensureBlock(); this.changed(); this.refresh(); }
+        }
+      }
+
+      /** "## " at the start of an empty-so-far paragraph becomes a heading, "- " a list, and so on. */
+      inputRule(event) {
+        const sel = getSelection();
+        const block = this.topBlock();
+        if (!block || block.tagName !== "P" || !sel.isCollapsed) return false;
+        const text = block.textContent;
+        const cmd = RULES[text];
+        if (!cmd || !this.caretAtEnd(block)) return false;
+        event.preventDefault();
+        this.clearBlock(block);
+        this.command(cmd);
+        return true;
+      }
+      topBlock() { let n = this.anchorElement(); while (n && n.parentElement !== this.editor) n = n.parentElement; return n; }
+      caretAtEnd(block) { const r = getSelection().getRangeAt(0); const probe = document.createRange(); probe.selectNodeContents(block); probe.setStart(r.endContainer, r.endOffset); return probe.toString() === ""; }
+      clearBlock(block) { const r = document.createRange(); r.selectNodeContents(block); this.select(r); document.execCommand("delete"); }
+
+      onToolbarKey(event) {
+        const buttons = [...this.toolbar.querySelectorAll("[data-cmd]")];
+        const at = buttons.indexOf(document.activeElement);
+        if (at < 0) return;
+        const to = { ArrowRight: (at + 1) % buttons.length, ArrowLeft: (at - 1 + buttons.length) % buttons.length, Home: 0, End: buttons.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        buttons.forEach((b, i) => { b.tabIndex = i === to ? 0 : -1; });
+        buttons[to].focus();
+      }
+
+      // ---- Paste and drop: keep text and a short list of formatting, nothing else ----
+      onPaste(event) {
+        if (this.readonly) return;
+        event.preventDefault();
+        this.insertData(event.clipboardData);
+      }
+
+      /**
+       * A drop is handled here and never left to the browser, which would insert the dropped HTML as it is
+       * (images, frames, style attributes). It goes through the same filter as a paste, at the drop point.
+       * Text dragged from inside the editor moves (the original is deleted) unless the copy key is held.
+       */
+      onDrop(event) {
+        event.preventDefault();
+        const from = this.dragFrom;
+        this.dragFrom = null;
+        const at = this.readonly ? null : this.rangeAtPoint(event.clientX, event.clientY);
+        if (!at || !this.editor.contains(at.startContainer)) return;
+        const move = from && !event.ctrlKey && !event.altKey && !(event.dataTransfer && event.dataTransfer.dropEffect === "copy");
+        if (move && from.isPointInRange(at.startContainer, at.startOffset)) return;
+        if (move) { this.select(from); document.execCommand("delete"); }
+        this.select(at);
+        this.insertData(event.dataTransfer);
+      }
+
+      rangeAtPoint(x, y) {
+        if (document.caretPositionFromPoint) {
+          const spot = document.caretPositionFromPoint(x, y);
+          if (spot) { const range = document.createRange(); range.setStart(spot.offsetNode, spot.offset); range.collapse(true); return range; }
+        }
+        return document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+      }
+
+      /** Insert what a DataTransfer carries: its HTML through the allow-list, else its plain text. Files are ignored. */
+      insertData(data) {
+        const html = data && data.getData("text/html");
+        const plain = (data && data.getData("text/plain")) || "";
+        if (html) {
+          const parsed = new DOMParser().parseFromString(html, "text/html");
+          const blocks = blocksFromNodes([...parsed.body.childNodes]);
+          if (blocks.length) { this.insertBlocks(blocks); return; }
+        }
+        plain.replace(/\r/g, "").split("\n").forEach((line, i) => { if (i) document.execCommand("insertParagraph"); if (line) document.execCommand("insertText", false, line); });
+        this.changed();
+      }
+      insertBlocks(blocks) {
+        const box = make("div");
+        if (blocks.length === 1 && blocks[0].type === "paragraph") renderInline(blocks[0].content, box); else box.append(jsonToDom({ content: blocks }));
+        if (box.lastChild && box.lastChild.tagName === "BR" && box.childNodes.length === 1) box.lastChild.remove();
+        if (box.innerHTML) document.execCommand("insertHTML", false, box.innerHTML);
+        this.ensureBlock();
+        this.changed();
+      }
+
+      // ---- The "/" menu ----
+      checkSlash() {
+        const block = this.topBlock();
+        const match = block && block.tagName === "P" && getSelection().isCollapsed ? /^\/([A-Za-z0-9]*)$/.exec(block.textContent) : null;
+        if (!match) { this.dismissed = null; this.closeSlash(); return; }
+        if (this.dismissed === block) return; // Escape was pressed on this line: stay closed until it stops looking like a command
+        const query = match[1].toLowerCase();
+        const items = SLASH.filter(([, label, , words]) => !query || label.toLowerCase().includes(query) || words.includes(query));
+        const wasOpen = !!this.slash;
+        const previous = this.slash && this.slash.items[this.slash.index] && this.slash.items[this.slash.index][0];
+        this.slash = { block, query, items, index: Math.max(0, items.findIndex(([id]) => id === previous)) };
+        this.drawSlash();
+        this.say(items.length ? (wasOpen ? "" : "Insert a block. ") + items.length + (items.length === 1 ? " option. " : " options. ") + items[this.slash.index][1] : "No matching blocks");
+      }
+      drawSlash() {
+        const { menu, editor } = this;
+        const { items, index, block } = this.slash;
+        menu.replaceChildren(...(items.length ? items.map(([id, label, hint], i) => {
+          const opt = make("li", "wt-rte__opt");
+          opt.id = this.uid + "-opt-" + id;
+          opt.dataset.id = id;
+          opt.setAttribute("role", "option");
+          opt.setAttribute("aria-selected", String(i === index));
+          opt.append(make("span", "", label), make("small", "", hint));
+          return opt;
+        }) : [Object.assign(make("li", "wt-rte__opt wt-rte__opt--none", "No matching blocks"), { role: "presentation" })]));
+        const box = block.getBoundingClientRect();
+        const frame = this.root.getBoundingClientRect();
+        menu.style.top = box.bottom - frame.top + 4 + "px";
+        menu.style.left = Math.max(8, box.left - frame.left) + "px";
+        menu.hidden = false;
+        editor.setAttribute("aria-controls", menu.id);
+        if (items.length) editor.setAttribute("aria-activedescendant", this.uid + "-opt-" + items[index][0]); else editor.removeAttribute("aria-activedescendant");
+      }
+      closeSlash() {
+        if (!this.slash) return;
+        this.slash = null;
+        this.menu.hidden = true;
+        this.editor.removeAttribute("aria-controls");
+        this.editor.removeAttribute("aria-activedescendant");
+      }
+      /** True when the key was used by the menu. */
+      slashKey(event) {
+        const { items } = this.slash;
+        if (event.key === "Escape") { event.preventDefault(); this.dismissed = this.slash.block; this.closeSlash(); return true; }
+        if (!items.length) return false;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          this.slash.index = (this.slash.index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+          this.drawSlash();
+          this.say(items[this.slash.index][1]);
+          return true;
+        }
+        if (event.key === "Enter" || event.key === "Tab") { event.preventDefault(); this.pickSlash(items[this.slash.index][0]); return true; }
+        return false;
+      }
+      pickSlash(id) {
+        const { block } = this.slash;
+        this.closeSlash();
+        this.clearBlock(block);
+        this.command(id);
+      }
+      say(message) { clearTimeout(this.sayTimer); this.status.textContent = ""; this.sayTimer = setTimeout(() => { this.status.textContent = message; }, 60); }
+
+      // ---- State: pressed buttons and the selection menu ----
+      refresh() {
+        if (!this.selectionInside()) { this.hideBubble(); return; }
+        this.lastRange = getSelection().getRangeAt(0).cloneRange();
+        const a = this.anchorElement();
+        const within = (selector) => { const el = a && a.closest(selector); return !!el && this.editor.contains(el); };
+        const state = {
+          bold: within("b, strong"), italic: within("i, em"), code: within("code") && !within("pre"), link: within("a"),
+          h2: within("h2"), h3: within("h3"), ul: within("ul"), ol: within("ol"), quote: within("blockquote"), codeBlock: within("pre"),
+        };
+        [this.tools, this.bubbleTools].forEach((set) => Object.entries(state).forEach(([id, on]) => { if (set[id]) set[id].setAttribute("aria-pressed", String(on)); }));
+        const sel = getSelection();
+        if (sel.isCollapsed || this.readonly || document.activeElement !== this.editor) { this.hideBubble(); return; }
+        const rect = sel.getRangeAt(0).getBoundingClientRect();
+        const frame = this.root.getBoundingClientRect();
+        this.bubble.hidden = false;
+        const width = this.bubble.offsetWidth;
+        const left = Math.min(Math.max(4, rect.left - frame.left + rect.width / 2 - width / 2), frame.width - width - 4);
+        // Above the selection when the editing area has room for it, so the bubble never covers the toolbar; otherwise below.
+        const room = rect.top - this.editor.getBoundingClientRect().top - this.bubble.offsetHeight - 8;
+        this.bubble.style.left = left + "px";
+        this.bubble.style.top = (room >= 0 ? rect.top - frame.top - this.bubble.offsetHeight - 8 : rect.bottom - frame.top + 8) + "px";
+      }
+      hideBubble() { this.bubble.hidden = true; }
+    }
+
+    document.querySelectorAll("[data-wt-rte]").forEach((root) => new RichTextEditor(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, the live JSON and HTML, and the paste demos.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    const main = document.getElementById("rte-main").wtRichText;
+    const show = () => {
+      document.getElementById("out-json").textContent = JSON.stringify(main.getJSON(), null, 2);
+      document.getElementById("out-html").textContent = main.getHTML().replace(/></g, ">\n<");
+    };
+    document.getElementById("rte-main").addEventListener("wt-rte:update", show);
+    show();
+
+    const pasteHtml = (html) => {
+      const data = new DataTransfer();
+      data.setData("text/html", html);
+      data.setData("text/plain", "plain fallback");
+      main.focus();
+      main.editor.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    };
+    const open = (name) => "<" + name + ">";
+    const close = (name) => "</" + name + ">";
+    document.getElementById("demo-paste").addEventListener("click", () => pasteHtml(
+      open("h2") + "Pasted heading" + close("h2") + open("p") + "From a " + open("b") + "word processor" + close("b") + " with " + open("span style=\"font-style:italic\"") + "italic" + close("span") + " and a " + open("a href=\"https://ashby-garden.example\"") + "link" + close("a") + "." + close("p") + open("ul") + open("li") + "one" + close("li") + open("li") + "two" + close("li") + close("ul")));
+    document.getElementById("demo-hostile").addEventListener("click", () => pasteHtml(
+      open("p onclick=\"alert(1)\"") + "Hello " + open("b") + "bold" + close("b") + " " + open("script") + "alert(2)" + close("script") + open("img src=x onerror=\"alert(3)\"") + open("a href=\"javascript:alert(4)\"") + "bad link" + close("a") + " " + open("a href=\"https://ok.example\"") + "ok link" + close("a") + close("p") + open("style") + "p{color:red}" + close("style") + open("iframe src=\"https://evil.example\"") + close("iframe")));
+    document.getElementById("demo-reset").addEventListener("click", () => {
+      main.setContent(JSON.parse(document.getElementById("rte-main-doc").textContent));
+      show();
+    });
+  })();
+</script>
+</body>
+</html>

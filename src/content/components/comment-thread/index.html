@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comment thread · Wish Themes component</title>
+<script>
+  // Specimen only: follow the system colour scheme until the page or a host sets data-theme.
+  (() => {
+    const root = document.documentElement;
+    if (!root.dataset.theme) {
+      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+  })();
+</script>
+<style>
+  /* Plain Stock tokens. A host page overrides these to adopt the component. */
+  :root {
+    --wt-bg: #FFFFFF;
+    --wt-surface: #F6F6F4;
+    --wt-surface-2: #ECECE8;
+    --wt-text: #1A1B1E;
+    --wt-muted: #5F636B;
+    --wt-border: #D7D8D4;
+    --wt-border-strong: #80848C;
+    --wt-accent: #1F5FBF;
+    --wt-on-accent: #FFFFFF;
+    --wt-danger: #B3261E;
+    --wt-success: #1E7A4E;
+    --wt-warning: #8A5A00;
+    --wt-focus: #1F5FBF;
+    --wt-radius: 6px;
+    --wt-radius-sm: 3px;
+    --wt-font: ui-sans-serif, system-ui, sans-serif;
+    --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --wt-space: 4px;
+    --wt-duration: 120ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --wt-duration: 0ms; }
+  }
+
+  /* ---------- Specimen page (not part of the component) ---------- */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--wt-bg);
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+  }
+  .spec { max-width: 1120px; margin: 0 auto; padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16); }
+  .spec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: calc(var(--wt-space) * 4);
+    margin-bottom: calc(var(--wt-space) * 6);
+  }
+  .spec-head h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .spec-head p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-theme { display: inline-flex; border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); padding: 2px; gap: 2px; }
+  .spec-theme button {
+    min-height: 30px;
+    padding: 0 calc(var(--wt-space) * 3);
+    border: 0;
+    border-radius: var(--wt-radius-sm);
+    background: transparent;
+    color: var(--wt-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  .spec-theme button[aria-pressed="true"] { background: var(--wt-surface-2); color: var(--wt-text); font-weight: 600; }
+  .spec-theme button:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-main { max-width: 760px; }
+  .spec-main > h2 { margin: 0 0 calc(var(--wt-space) * 3); font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-article { margin: 0 0 calc(var(--wt-space) * 6); padding-bottom: calc(var(--wt-space) * 4); border-bottom: 1px solid var(--wt-border); color: var(--wt-muted); }
+  .spec-viewas { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3); margin-bottom: calc(var(--wt-space) * 4); color: var(--wt-muted); }
+  .spec-viewas select { max-width: 100%; height: 32px; padding: 0 calc(var(--wt-space) * 2); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; }
+  .spec-viewas select:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .spec-states { margin-top: calc(var(--wt-space) * 12); padding-top: calc(var(--wt-space) * 6); border-top: 1px solid var(--wt-border); }
+  .spec-states > h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .spec-states > p { margin: var(--wt-space) 0 0; max-width: 70ch; color: var(--wt-muted); }
+  .spec-state { margin-top: calc(var(--wt-space) * 10); max-width: 760px; }
+  .spec-state h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .spec-state > p { margin: 2px 0 calc(var(--wt-space) * 3); max-width: 70ch; color: var(--wt-muted); }
+  .spec-narrow { max-width: 340px; }
+  @media (max-width: 560px) {
+    .spec { padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4) calc(var(--wt-space) * 12); }
+    .spec-theme button { min-height: 40px; }
+  }
+
+  /* component: start */
+  .wt-cmt {
+    container: wt-cmt / inline-size;
+    color: var(--wt-text);
+    font: 14px/20px var(--wt-font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wt-cmt *, .wt-cmt *::before, .wt-cmt *::after { box-sizing: border-box; }
+  .wt-cmt :focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-cmt [hidden] { display: none !important; }
+  .wt-cmt__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wt-cmt p, .wt-cmt ol, .wt-cmt h2 { margin: 0; }
+
+  .wt-cmt__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--wt-space) * 3) calc(var(--wt-space) * 5); margin-bottom: calc(var(--wt-space) * 4); }
+  .wt-cmt__title { font-size: 16px; line-height: 24px; font-weight: 600; }
+  .wt-cmt__tools { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 4); color: var(--wt-muted); }
+  .wt-cmt__select { height: 36px; padding: 0 calc(var(--wt-space) * 2); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; }
+  .wt-cmt__lock { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 36px; cursor: pointer; }
+  .wt-cmt__lock input { position: relative; flex: none; width: 36px; height: 20px; margin: 0; appearance: none; border: 1px solid var(--wt-border-strong); border-radius: 10px; background: var(--wt-bg); cursor: pointer; transition: background-color var(--wt-duration); }
+  .wt-cmt__lock input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--wt-muted); transition: transform var(--wt-duration); }
+  .wt-cmt__lock input:checked { border-color: var(--wt-accent); background: var(--wt-accent); }
+  .wt-cmt__lock input:checked::after { background: var(--wt-on-accent); transform: translateX(16px); }
+
+  /* Buttons: a quiet text button for actions, a solid one for posting. */
+  .wt-cmt__btn { display: inline-flex; align-items: center; gap: calc(var(--wt-space) * 1.5); min-height: 32px; padding: 0 calc(var(--wt-space) * 2.5); border: 1px solid transparent; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-muted); font: inherit; font-weight: 500; cursor: pointer; transition: background-color var(--wt-duration); }
+  .wt-cmt__btn:hover { background: var(--wt-surface-2); color: var(--wt-text); }
+  .wt-cmt__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-cmt__btn--solid { min-height: 36px; border-color: var(--wt-accent); background: var(--wt-accent); color: var(--wt-on-accent); font-weight: 600; }
+  .wt-cmt__btn--solid:hover { background: var(--wt-accent); color: var(--wt-on-accent); text-decoration: underline; }
+  .wt-cmt__btn--line { min-height: 36px; border-color: var(--wt-border-strong); background: var(--wt-bg); color: var(--wt-text); }
+  .wt-cmt__btn--danger { border-color: var(--wt-danger); background: var(--wt-bg); color: var(--wt-danger); font-weight: 600; min-height: 36px; }
+  .wt-cmt__btn:disabled { border-color: var(--wt-border); background: var(--wt-surface-2); color: var(--wt-muted); cursor: not-allowed; text-decoration: none; }
+  .wt-cmt__react { border-color: var(--wt-border-strong); color: var(--wt-text); font-variant-numeric: tabular-nums; }
+  .wt-cmt__react[aria-pressed="true"] { border-color: var(--wt-accent); background: var(--wt-surface-2); color: var(--wt-accent); font-weight: 600; }
+
+  /* Composer and inline forms share one look. */
+  .wt-cmt__form { display: grid; gap: calc(var(--wt-space) * 2); }
+  .wt-cmt__form--top { margin-bottom: calc(var(--wt-space) * 6); }
+  .wt-cmt__field { display: block; width: 100%; min-height: 72px; padding: calc(var(--wt-space) * 2.5) calc(var(--wt-space) * 3); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius); background: var(--wt-bg); color: var(--wt-text); font: inherit; resize: vertical; }
+  .wt-cmt__field::placeholder { color: var(--wt-muted); }
+  .wt-cmt__field:disabled { border-color: var(--wt-border); background: var(--wt-surface); cursor: not-allowed; }
+  .wt-cmt__row { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 2); }
+  .wt-cmt__hint { margin-left: auto; color: var(--wt-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .wt-cmt__hint[data-over] { color: var(--wt-danger); font-weight: 600; }
+  .wt-cmt__notice { padding: calc(var(--wt-space) * 3) calc(var(--wt-space) * 4); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-surface); color: var(--wt-muted); }
+
+  /* A comment: avatar, then author line, body, actions. Replies hang off a rule. */
+  .wt-cmt__list { margin: 0; padding: 0; list-style: none; }
+  .wt-cmt__list .wt-cmt__list { margin-left: calc(var(--wt-space) * 4.5); padding-left: calc(var(--wt-space) * 4); border-left: 1px solid var(--wt-border); }
+  .wt-cmt__item { padding-top: calc(var(--wt-space) * 4); }
+  .wt-cmt__comment { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: calc(var(--wt-space) * 3); padding: calc(var(--wt-space) * 1) 0; scroll-margin-top: calc(var(--wt-space) * 4); }
+  .wt-cmt__comment:focus { outline: none; }
+  .wt-cmt__comment:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: 2px; }
+  .wt-cmt__avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--wt-surface-2); font: 600 13px/1 var(--wt-font); }
+  .wt-cmt__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--wt-space) * 0.5) calc(var(--wt-space) * 2); }
+  .wt-cmt__author { font-weight: 600; overflow-wrap: anywhere; }
+  .wt-cmt__badge { padding: 0 calc(var(--wt-space) * 1.5); border: 1px solid var(--wt-border-strong); border-radius: var(--wt-radius-sm); font-size: 12px; line-height: 18px; }
+  .wt-cmt__meta { color: var(--wt-muted); font-size: 13px; }
+  .wt-cmt__flag { color: var(--wt-muted); font-size: 13px; }
+  .wt-cmt__flag--pin { color: var(--wt-text); font-weight: 600; }
+  .wt-cmt__to { display: block; color: var(--wt-muted); font-size: 13px; }
+  .wt-cmt__body { margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wt-cmt__body a { color: var(--wt-accent); text-underline-offset: 2px; }
+  .wt-cmt__body--muted { color: var(--wt-muted); white-space: normal; }
+  .wt-cmt__actions { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--wt-space) * 1) calc(var(--wt-space) * 1.5); margin: calc(var(--wt-space) * 2) 0 0; }
+  .wt-cmt__actions .wt-cmt__menuwrap { margin-left: auto; }
+  .wt-cmt__panel { margin-top: calc(var(--wt-space) * 2); padding: calc(var(--wt-space) * 3); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-surface); }
+  .wt-cmt__panel .wt-cmt__field { background: var(--wt-bg); }
+  .wt-cmt__panel p + * { margin-top: calc(var(--wt-space) * 2); }
+  .wt-cmt__reasons { display: grid; gap: var(--wt-space); margin: 0; padding: 0; border: 0; }
+  .wt-cmt__reasons legend { padding: 0; margin-bottom: var(--wt-space); font-weight: 600; }
+  .wt-cmt__reasons label { display: flex; align-items: center; gap: calc(var(--wt-space) * 2); min-height: 32px; cursor: pointer; }
+  .wt-cmt__reasons input { accent-color: var(--wt-accent); }
+  .wt-cmt__more { margin: calc(var(--wt-space) * 2) 0 0 0; }
+
+  /* Menu button popup. */
+  .wt-cmt__menuwrap { position: relative; }
+  .wt-cmt__menu { position: absolute; top: calc(100% + var(--wt-space)); right: 0; z-index: 20; min-width: 11rem; margin: 0; padding: var(--wt-space); list-style: none; border: 1px solid var(--wt-border); border-radius: var(--wt-radius); background: var(--wt-bg); box-shadow: 0 6px 16px color-mix(in srgb, var(--wt-text) 14%, transparent); }
+  .wt-cmt__menu button { display: block; width: 100%; min-height: 36px; padding: 0 calc(var(--wt-space) * 3); border: 0; border-radius: var(--wt-radius-sm); background: transparent; color: var(--wt-text); font: inherit; text-align: left; cursor: pointer; }
+  .wt-cmt__menu button:hover, .wt-cmt__menu button:focus-visible { background: var(--wt-surface-2); outline: none; }
+  .wt-cmt__menu button:focus-visible { box-shadow: inset 0 0 0 2px var(--wt-focus); }
+  .wt-cmt__menu .wt-cmt__danger { color: var(--wt-danger); }
+
+  .wt-cmt__skel { display: block; height: 14px; margin: calc(var(--wt-space) * 3) 0 0 calc(var(--wt-space) * 12); border-radius: var(--wt-radius-sm); background: var(--wt-surface-2); animation: wt-cmt-pulse 1.4s ease-in-out infinite; }
+  @keyframes wt-cmt-pulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wt-cmt__skel { animation: none; }
+  }
+  .wt-cmt__state { padding: calc(var(--wt-space) * 10) calc(var(--wt-space) * 4); text-align: center; }
+  .wt-cmt__state strong { display: block; font-size: 16px; line-height: 24px; }
+  .wt-cmt__state p { margin: var(--wt-space) auto calc(var(--wt-space) * 3); max-width: 42ch; color: var(--wt-muted); }
+  .wt-cmt__state--error strong { color: var(--wt-danger); }
+
+  @container wt-cmt (max-width: 479px) {
+    .wt-cmt__list .wt-cmt__list { margin-left: calc(var(--wt-space) * 2); padding-left: calc(var(--wt-space) * 2); }
+    .wt-cmt__comment { grid-template-columns: 28px minmax(0, 1fr); gap: calc(var(--wt-space) * 2); }
+    .wt-cmt__avatar { width: 28px; height: 28px; font-size: 11px; }
+    .wt-cmt__btn, .wt-cmt__select, .wt-cmt__lock { min-height: 44px; }
+    .wt-cmt__field { font-size: 16px; line-height: 24px; }
+    .wt-cmt__menu button, .wt-cmt__reasons label { min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .wt-cmt__react[aria-pressed="true"] { border-color: Highlight; }
+  }
+  /* component: end */
+</style>
+</head>
+<body>
+<div class="spec">
+  <header class="spec-head">
+    <div>
+      <h1>Comment thread</h1>
+      <p>Replies nested three levels deep and then kept flat, reactions as toggle buttons, a reply and edit form in place, a menu of actions that depends on who you are, and the moderator's tools: hide, pin and lock. The page decides what is saved.</p>
+    </div>
+    <div class="spec-theme" role="group" aria-label="Colour scheme">
+      <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+      <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="spec-main" aria-labelledby="main-h">
+      <h2 id="main-h">How we rebind a family cookery book</h2>
+      <p class="spec-article">Posted by Odile Marchetti, Saltgate Bindery, on 20 November 2026.</p>
+      <div class="spec-viewas">
+        <label for="viewas">View as</label>
+        <select id="viewas">
+          <option value="reader">A reader (you can edit and delete your own comments)</option>
+          <option value="moderator">A moderator</option>
+        </select>
+      </div>
+      <!-- component: start -->
+      <!-- Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License -->
+      <div class="wt-cmt" id="cmt-main" data-wt-cmt data-source="#cmt-main-data" data-label="Comments"
+           data-viewer-id="u-me" data-viewer-name="You" data-now="2026-12-05T10:40:00Z"></div>
+      <script type="application/json" id="cmt-main-data">
+        [
+          { "id": "c0", "author": { "id": "u-priya", "name": "Priya Raman", "role": "moderator" }, "body": "Welcome. Questions about a particular book are easier to answer from photographs, so please use the contact form for those. Be kind to each other here.", "at": "2026-11-20T09:00:00Z", "pinned": true, "reactions": { "helpful": { "count": 9 } } },
+          { "id": "c1", "author": { "id": "u-hannah", "name": "Hannah Brightwell" }, "body": "My grandmother's cookery book has pages in three different sizes and a cover that was recovered once already. Can it still be rebound, and will the notes in the margins survive?", "at": "2026-12-05T08:20:00Z", "reactions": { "helpful": { "count": 12 }, "agree": { "count": 3 }, "thanks": { "count": 5, "mine": true } } },
+          { "id": "c1a", "parentId": "c1", "author": { "id": "u-odile", "name": "Odile Marchetti", "role": "author" }, "body": "Almost always, and the notes stay exactly where she wrote them. We never trim a page that has writing on it. Send three photographs and we will say what it needs.", "at": "2026-12-05T08:55:00Z", "reactions": { "helpful": { "count": 7 } } },
+          { "id": "c1a1", "parentId": "c1a", "author": { "id": "u-hannah", "name": "Hannah Brightwell" }, "body": "Thank you, sending them today. https://pellwick.example/cookbook-photos has the first batch.", "at": "2026-12-05T09:10:00Z", "reactions": {} },
+          { "id": "c1a1a", "parentId": "c1a1", "author": { "id": "u-kofi", "name": "Kofi Mensah" }, "body": "Same here, mine is a church hymnal with a split spine. Good to know the notes are safe.", "at": "2026-12-05T09:42:00Z", "reactions": { "agree": { "count": 1 } } },
+          { "id": "c1a1a1", "parentId": "c1a1a", "author": { "id": "u-me", "name": "You" }, "body": "A hymnal is a good candidate. The sewing usually survives.", "at": "2026-12-05T10:05:00Z", "editedAt": "2026-12-05T10:08:00Z", "reactions": {} },
+          { "id": "c2", "author": { "id": "u-me", "name": "You" }, "body": "Does the cloth colour fade in daylight?", "at": "2026-12-04T14:00:00Z", "editedAt": "2026-12-04T14:20:00Z", "reactions": { "helpful": { "count": 2 } } },
+          { "id": "c2a", "parentId": "c2", "author": { "id": "u-odile", "name": "Odile Marchetti", "role": "author" }, "body": "Cotton cloths hold their colour well. The pale blues and creams show it first on a sunny shelf, so we suggest the darker ones for a book that stands in a window.", "at": "2026-12-04T15:30:00Z", "reactions": { "helpful": { "count": 4 }, "thanks": { "count": 1 } } },
+          { "id": "c3", "author": { "id": "u-tomasz", "name": "Tomasz Wieczorek" }, "body": "Cheap rebinding at discount-books.example, click now for a special price.", "at": "2026-12-03T11:12:00Z", "hidden": true, "reactions": {} },
+          { "id": "c4", "author": { "id": "u-ros", "name": "Rosalind Achebe-Dunn" }, "body": "Removed by the author.", "at": "2026-12-02T10:00:00Z", "deleted": true, "reactions": {} },
+          { "id": "c4a", "parentId": "c4", "author": { "id": "u-hannah", "name": "Hannah Brightwell" }, "body": "Same question, what was the answer?", "at": "2026-12-02T12:10:00Z", "reactions": {} },
+          { "id": "c4b", "parentId": "c4", "author": { "id": "u-odile", "name": "Odile Marchetti", "role": "author" }, "body": "It depends on the book. Send photographs and we will say.", "at": "2026-12-02T14:00:00Z", "reactions": { "helpful": { "count": 1 } } },
+          { "id": "c5", "author": { "id": "u-kofi", "name": "Kofi Mensah" }, "body": "How long is the queue before Christmas?", "at": "2026-11-28T16:45:00Z", "moreReplies": 3, "reactions": {} },
+          { "id": "c5a", "parentId": "c5", "author": { "id": "u-odile", "name": "Odile Marchetti", "role": "author" }, "body": "We close on Wednesday 23 December and reopen on Monday 4 January.", "at": "2026-11-28T17:30:00Z", "reactions": { "helpful": { "count": 3 } } }
+        ]
+      </script>
+      <!-- component: end -->
+    </section>
+
+    <section class="spec-states" aria-labelledby="states-h">
+      <h2 id="states-h">Every other state</h2>
+      <p>Each example is its own thread, driven through the same methods a page would use. The first has a moderator looking at it.</p>
+
+      <section class="spec-state" aria-labelledby="st-mod">
+        <h3 id="st-mod">Seen by a moderator</h3>
+        <p>The menu adds Hide, Pin and Delete; the hidden comment can be read behind a button; a switch locks the thread.</p>
+        <div class="wt-cmt" id="cmt-mod" data-wt-cmt data-source="#cmt-main-data" data-label="Comments, moderator view" data-viewer-id="u-priya" data-viewer-name="Priya Raman" data-viewer-role="moderator" data-now="2026-12-05T10:40:00Z"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-locked">
+        <h3 id="st-locked">Locked</h3>
+        <p>New comments and replies are off, with a notice instead of the form. Reactions still work.</p>
+        <div class="wt-cmt" id="cmt-locked" data-wt-cmt data-source="#cmt-main-data" data-label="Comments, locked" data-viewer-id="u-me" data-viewer-name="You" data-locked data-now="2026-12-05T10:40:00Z"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-loading">
+        <h3 id="st-loading">Loading</h3>
+        <p>Placeholder lines; the thread is marked busy and the form waits.</p>
+        <div class="wt-cmt" id="cmt-loading" data-wt-cmt data-label="Comments, loading" data-state="loading" data-viewer-id="u-me" data-viewer-name="You"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-error">
+        <h3 id="st-error">Could not load</h3>
+        <p>Try again fires <code>wt-comments:reload</code>; here it fails again after a moment so the state stays on show.</p>
+        <div class="wt-cmt" id="cmt-error" data-wt-cmt data-label="Comments, error" data-state="error" data-viewer-id="u-me" data-viewer-name="You"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-empty">
+        <h3 id="st-empty">Empty</h3>
+        <p>No comments yet. The form is the call to action.</p>
+        <div class="wt-cmt" id="cmt-empty" data-wt-cmt data-label="Comments, empty" data-viewer-id="u-me" data-viewer-name="You" data-now="2026-12-05T10:40:00Z"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-long">
+        <h3 id="st-long">Long content</h3>
+        <p>A long name, a long unbroken string, a link and typed markup, all kept inside the column.</p>
+        <div class="wt-cmt" id="cmt-long" data-wt-cmt data-label="Comments, long content" data-viewer-id="u-me" data-viewer-name="You" data-now="2026-12-05T10:40:00Z"></div>
+      </section>
+
+      <section class="spec-state" aria-labelledby="st-narrow">
+        <h3 id="st-narrow">Narrow container, 340px</h3>
+        <p>A smaller avatar, a tighter indent, 44px controls and a 16px field.</p>
+        <div class="spec-narrow"><div class="wt-cmt" id="cmt-narrow" data-wt-cmt data-source="#cmt-main-data" data-label="Comments, narrow" data-viewer-id="u-me" data-viewer-name="You" data-now="2026-12-05T10:40:00Z"></div></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<script>
+  /* component: start */
+  (() => {
+    "use strict";
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const MAX_DEPTH = 3;
+    const MAX_LENGTH = 2000;
+    const REACTIONS = [["helpful", "Helpful"], ["agree", "Agree"], ["thanks", "Thanks"]];
+    const REASONS = ["Spam or advertising", "Abusive or unkind", "Off topic", "Something else"];
+    const URL_PATTERN = /\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/g;
+    const REPLY_ICON = ["M6 6v6a3 3 0 0 0 3 3h10l-4 -4m0 8l4 -4"];
+    const DOTS_ICON = ["M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0", "M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"];
+    let instanceCount = 0;
+
+    const make = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const icon = (paths) => {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      paths.forEach((d) => {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.append(path);
+      });
+      return svg;
+    };
+    const button = (label, className, key, extra = {}) => {
+      const node = make("button", "wt-cmt__btn " + (className || ""), label);
+      node.type = "button";
+      node.dataset.key = key;
+      Object.entries(extra).forEach(([name, value]) => node.setAttribute(name, value));
+      return node;
+    };
+    const initials = (name) => {
+      const words = String(name).trim().split(/\s+/).filter(Boolean);
+      return ((words[0] || "?")[0] + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+    };
+    /** Text with its web addresses as links; everything else, including typed markup, stays text. */
+    function richText(text) {
+      const nodes = [];
+      let last = 0;
+      for (const match of text.matchAll(URL_PATTERN)) {
+        if (match.index > last) nodes.push(document.createTextNode(text.slice(last, match.index)));
+        const link = make("a", "", match[0]);
+        link.href = match[0];
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        nodes.push(link);
+        last = match.index + match[0].length;
+      }
+      if (last < text.length) nodes.push(document.createTextNode(text.slice(last)));
+      return nodes;
+    }
+
+    class CommentThread {
+      constructor(root) {
+        this.root = root;
+        this.uid = "wt-cmt-" + ++instanceCount;
+        this.label = root.dataset.label || "Comments";
+        this.viewer = { id: root.dataset.viewerId || "", name: root.dataset.viewerName || "You", role: root.dataset.viewerRole || "reader" };
+        this.now = () => (root.dataset.now ? Date.parse(root.dataset.now) : Date.now());
+        this.comments = [];
+        this.sort = "newest";
+        this.locked = "locked" in root.dataset;
+        this.state = root.dataset.state || "ready";
+        this.collapsed = new Set();
+        this.revealed = new Set();
+        this.drafts = new Map();
+        this.panel = null;
+        this.menu = null;
+        this.reported = new Set();
+        this.serial = 0;
+        root.addEventListener("click", (event) => this.onClick(event));
+        root.addEventListener("keydown", (event) => this.onKey(event));
+        root.addEventListener("input", (event) => this.onInput(event));
+        root.addEventListener("change", (event) => this.onChange(event));
+        document.addEventListener("pointerdown", (event) => { if (this.menu && !event.target.closest(".wt-cmt__menuwrap")) { this.menu = null; this.render(); } });
+        const source = root.dataset.source && document.querySelector(root.dataset.source);
+        if (source) {
+          try { this.comments = JSON.parse(source.textContent); } catch (error) { console.error("wt-cmt: could not read the comments", error); }
+        }
+        this.live = make("div", "wt-cmt__sr");
+        this.live.setAttribute("role", "status");
+        root.wtComments = this;
+        this.render();
+      }
+
+      emit(name, detail) { this.root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail })); }
+      announce(message) { clearTimeout(this.liveTimer); this.live.textContent = ""; this.liveTimer = setTimeout(() => { this.live.textContent = message; }, 60); }
+      can(action, comment) {
+        const mine = comment.author.id === this.viewer.id;
+        const mod = this.viewer.role === "moderator";
+        return { edit: mine, delete: mine || mod, report: !mine, hide: mod, pin: mod && !comment.parentId }[action];
+      }
+
+      // ---- Tree ----
+      children(parentId) {
+        const list = this.comments.filter((comment) => (comment.parentId || null) === parentId);
+        if (parentId) return list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+        const helpful = (c) => (c.reactions && c.reactions.helpful ? c.reactions.helpful.count : 0);
+        const order = { newest: (a, b) => Date.parse(b.at) - Date.parse(a.at), oldest: (a, b) => Date.parse(a.at) - Date.parse(b.at), helpful: (a, b) => helpful(b) - helpful(a) || Date.parse(b.at) - Date.parse(a.at) };
+        return list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || order[this.sort](a, b));
+      }
+      /** Comments the viewer can read, plus the replies the server has not sent yet (moreReplies), so the number is the whole thread. */
+      count() { return this.comments.filter((comment) => !comment.deleted && !(comment.hidden && this.viewer.role !== "moderator")).length + this.comments.reduce((sum, comment) => sum + (comment.moreReplies || 0), 0); }
+      isLive(comment) { return !comment.deleted || this.children(comment.id).length > 0; }
+
+      ago(iso) {
+        const seconds = Math.round((this.now() - Date.parse(iso)) / 1000);
+        const unit = (n, word) => n + " " + word + (n === 1 ? "" : "s") + " ago";
+        if (seconds < 60) return "just now";
+        if (seconds < 3600) return unit(Math.floor(seconds / 60), "minute");
+        if (seconds < 86400) return unit(Math.floor(seconds / 3600), "hour");
+        if (seconds < 86400 * 2) return "yesterday";
+        if (seconds < 86400 * 14) return unit(Math.floor(seconds / 86400), "day");
+        return new Intl.DateTimeFormat(this.root.dataset.locale || "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
+      }
+
+      // ---- Rendering ----
+      /** Draw the whole thread, then put focus back on the control that had it. Text being typed lives in this.drafts. */
+      render() {
+        const focused = document.activeElement && this.root.contains(document.activeElement) ? document.activeElement : null;
+        const key = focused && (focused.dataset.key || (focused.closest("[data-key]") || {}).dataset?.key);
+        const field = focused && focused.matches("textarea") ? [focused.dataset.draft, focused.selectionStart] : null;
+        const parts = [this.bar()];
+        if (this.state === "loading") parts.push(this.loadingBlock());
+        else if (this.state === "error") parts.push(this.errorBlock());
+        else {
+          parts.push(this.composer());
+          const top = this.children(null).filter((comment) => this.isLive(comment));
+          if (!top.length) parts.push(this.emptyBlock());
+          else parts.push(this.list(top, 0));
+        }
+        parts.push(this.live);
+        this.root.replaceChildren(...parts);
+        if (this.state === "loading") this.root.setAttribute("aria-busy", "true");
+        else this.root.removeAttribute("aria-busy");
+        if (this.pendingFocus) { const target = this.root.querySelector(this.pendingFocus); this.pendingFocus = null; if (target) { target.focus(); return; } }
+        if (field) { const area = this.root.querySelector('[data-draft="' + field[0] + '"]'); if (area) { area.focus(); area.setSelectionRange(field[1], field[1]); return; } }
+        if (key) { const target = this.root.querySelector('[data-key="' + key + '"]'); if (target) { target.focus(); return; } }
+        // The control that had focus is gone (a state change replaced it): park focus on the heading, not on the page.
+        if (focused) this.root.querySelector(".wt-cmt__title").focus();
+      }
+
+      bar() {
+        const bar = make("div", "wt-cmt__bar");
+        const title = make("h2", "wt-cmt__title", this.state === "ready" ? "Comments (" + this.count() + ")" : "Comments");
+        title.tabIndex = -1;
+        const tools = make("div", "wt-cmt__tools");
+        const label = make("label", "", "Sort by ");
+        const select = make("select", "wt-cmt__select");
+        select.dataset.key = "sort";
+        [["newest", "Newest"], ["oldest", "Oldest"], ["helpful", "Most helpful"]].forEach(([value, text]) => select.append(new Option(text, value, false, value === this.sort)));
+        label.append(select);
+        tools.append(label);
+        if (this.viewer.role === "moderator") {
+          const lock = make("label", "wt-cmt__lock");
+          const box = make("input");
+          box.type = "checkbox";
+          box.setAttribute("role", "switch");
+          box.checked = this.locked;
+          box.dataset.key = "lock";
+          lock.append(box, make("span", "", "Close comments"));
+          tools.append(lock);
+        }
+        bar.append(title, this.state === "ready" ? tools : make("span"));
+        return bar;
+      }
+
+      composer() {
+        if (this.locked) return Object.assign(make("p", "wt-cmt__notice", "Comments are closed on this article. Existing comments can still be read and marked helpful."), { style: "margin-bottom: 16px" });
+        return this.form("new", "Add a comment", "Post comment", "Write a comment", "wt-cmt__form--top");
+      }
+
+      form(draftKey, label, submit, placeholder, extraClass, cancel) {
+        const form = make("form", "wt-cmt__form " + (extraClass || ""));
+        form.dataset.form = draftKey;
+        const name = make("label", "wt-cmt__sr", label);
+        const area = make("textarea", "wt-cmt__field");
+        const id = this.uid + "-" + draftKey.replace(/[^a-z0-9]/gi, "-");
+        area.id = id;
+        name.htmlFor = id;
+        area.placeholder = placeholder;
+        area.maxLength = MAX_LENGTH;
+        area.dataset.draft = draftKey;
+        area.value = this.drafts.get(draftKey) || "";
+        const row = make("div", "wt-cmt__row");
+        const post = make("button", "wt-cmt__btn wt-cmt__btn--solid", submit);
+        post.type = "submit";
+        post.disabled = !area.value.trim();
+        row.append(post);
+        if (cancel) { const no = button("Cancel", "wt-cmt__btn--line", "cancel-" + draftKey, { "data-act": "cancel" }); row.append(no); }
+        const hint = make("span", "wt-cmt__hint", area.value ? String(MAX_LENGTH - area.value.length) + " left" : "");
+        hint.hidden = !area.value;
+        row.append(hint);
+        form.append(name, area, row);
+        form.addEventListener("submit", (event) => { event.preventDefault(); this.submit(draftKey); });
+        return form;
+      }
+
+      /** Every live reply below a comment, oldest first. Used where the nesting stops and the rest is a flat run. */
+      descendants(id) {
+        const out = [];
+        this.children(id).filter((reply) => this.isLive(reply)).forEach((reply) => out.push(reply, ...this.descendants(reply.id)));
+        return out.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+      }
+
+      moreButton(comment) {
+        const word = comment.moreReplies === 1 ? "reply" : "replies";
+        const li = make("li", "wt-cmt__item");
+        li.append(button("Show " + comment.moreReplies + " more " + word, "wt-cmt__btn--line wt-cmt__more", comment.id + ":more", { "data-act": "more", "data-id": comment.id }));
+        return li;
+      }
+
+      /** One level of the thread. At the last level of nesting, a comment's deeper replies follow it as siblings. */
+      list(comments, depth) {
+        const ol = make("ol", "wt-cmt__list");
+        const flat = depth >= MAX_DEPTH - 1;
+        comments.forEach((comment) => {
+          ol.append(this.item(comment, depth));
+          if (flat && !this.collapsed.has(comment.id)) this.descendants(comment.id).forEach((reply) => ol.append(this.item(reply, depth, true)));
+          if (flat && comment.moreReplies && !this.collapsed.has(comment.id)) ol.append(this.moreButton(comment));
+        });
+        return ol;
+      }
+
+      item(comment, depth, tail) {
+        const li = make("li", "wt-cmt__item");
+        const flat = depth >= MAX_DEPTH - 1;
+        const replies = flat ? [] : this.children(comment.id).filter((reply) => this.isLive(reply));
+        const replyCount = flat ? (tail ? 0 : this.descendants(comment.id).length) : replies.length;
+        const folded = this.collapsed.has(comment.id);
+        li.append(this.article(comment, depth, replyCount, folded));
+        if (flat) return li;
+        const more = comment.moreReplies && !folded;
+        if ((replies.length && !folded) || more) {
+          const inner = this.list(replies.length && !folded ? replies : [], depth + 1);
+          if (more) inner.append(this.moreButton(comment));
+          li.append(inner);
+        }
+        return li;
+      }
+
+      article(comment, depth, replyCount, folded) {
+        const mod = this.viewer.role === "moderator";
+        const hiddenFromMe = comment.hidden && !mod;
+        const showHidden = comment.hidden && mod && !this.revealed.has(comment.id);
+        const art = make("article", "wt-cmt__comment");
+        art.tabIndex = -1;
+        art.dataset.id = comment.id;
+        art.dataset.depth = String(depth);
+        art.dataset.key = comment.id + ":article";
+        const nameId = this.uid + "-" + comment.id + "-author";
+        art.setAttribute("aria-labelledby", nameId);
+        const gone = comment.deleted;
+        art.append(make("span", "wt-cmt__avatar", gone || hiddenFromMe ? "?" : initials(comment.author.name)));
+        art.firstChild.setAttribute("aria-hidden", "true");
+        const main = make("div", "wt-cmt__main");
+        const head = make("div", "wt-cmt__head");
+        const author = make("span", "wt-cmt__author", gone ? "Deleted comment" : hiddenFromMe ? "Hidden comment" : comment.author.name);
+        author.id = nameId;
+        head.append(author);
+        if (!gone && !hiddenFromMe) {
+          if (comment.author.role) head.append(make("span", "wt-cmt__badge", comment.author.role === "moderator" ? "Moderator" : "Author"));
+          const time = make("time", "wt-cmt__meta", this.ago(comment.at));
+          time.dateTime = comment.at;
+          head.append(time);
+          if (comment.editedAt) head.append(make("span", "wt-cmt__flag", "Edited"));
+          if (comment.pinned) head.append(make("span", "wt-cmt__flag wt-cmt__flag--pin", "Pinned by a moderator"));
+          if (this.reported.has(comment.id)) head.append(make("span", "wt-cmt__flag", "You reported this"));
+        }
+        main.append(head);
+        const parent = comment.parentId && this.comments.find((c) => c.id === comment.parentId);
+        if (parent && depth >= MAX_DEPTH - 1 && !gone && !hiddenFromMe) main.append(make("span", "wt-cmt__to", "Replying to " + parent.author.name));
+
+        if (gone) main.append(make("p", "wt-cmt__body wt-cmt__body--muted", "This comment was deleted."));
+        else if (hiddenFromMe) main.append(make("p", "wt-cmt__body wt-cmt__body--muted", "This comment was hidden by a moderator."));
+        else if (showHidden) {
+          main.append(make("p", "wt-cmt__body wt-cmt__body--muted", "Hidden by a moderator. Only moderators can read it."));
+          main.append(this.actionRow([button("Show comment", "", comment.id + ":reveal", { "data-act": "reveal", "data-id": comment.id, "aria-expanded": "false" }), this.menuButton(comment)]));
+        } else {
+          const body = make("p", "wt-cmt__body");
+          body.append(...richText(comment.body));
+          main.append(body);
+          if (this.panel && this.panel.id === comment.id && this.panel.kind === "edit") main.append(this.editPanel(comment));
+          main.append(this.actions(comment, replyCount, folded));
+          if (this.panel && this.panel.id === comment.id && this.panel.kind !== "edit") main.append(this.panelFor(comment));
+        }
+        art.append(main);
+        return art;
+      }
+
+      actionRow(buttons) { const row = make("div", "wt-cmt__actions"); row.append(...buttons); return row; }
+
+      actions(comment, replyCount, folded) {
+        const row = make("div", "wt-cmt__actions");
+        REACTIONS.forEach(([key, label]) => {
+          const state = (comment.reactions && comment.reactions[key]) || { count: 0 };
+          if (!state.count && !state.mine && key !== "helpful") return;
+          const btn = button(label + (state.count ? " " + state.count : ""), "wt-cmt__react", comment.id + ":react-" + key, { "data-act": "react", "data-id": comment.id, "data-reaction": key, "aria-pressed": String(!!state.mine) });
+          row.append(btn);
+        });
+        if (!this.locked && !comment.deleted) {
+          const reply = button("Reply", "", comment.id + ":reply", { "data-act": "reply", "data-id": comment.id });
+          reply.prepend(icon(REPLY_ICON));
+          reply.setAttribute("aria-label", "Reply to " + comment.author.name);
+          row.append(reply);
+        }
+        if (replyCount) {
+          const fold = button(folded ? "Show replies (" + replyCount + ")" : "Hide replies (" + replyCount + ")", "", comment.id + ":collapse", { "data-act": "collapse", "data-id": comment.id, "aria-expanded": String(!folded) });
+          row.append(fold);
+        }
+        row.append(this.menuButton(comment));
+        return row;
+      }
+
+      menuButton(comment) {
+        const wrap = make("span", "wt-cmt__menuwrap");
+        const open = this.menu && this.menu.id === comment.id;
+        const menuId = this.uid + "-" + comment.id + "-menu";
+        const btn = button("", "", comment.id + ":more-actions", { "data-act": "menu", "data-id": comment.id, "aria-haspopup": "menu", "aria-expanded": String(!!open), "aria-label": "More actions for " + comment.author.name + "'s comment", "aria-controls": menuId });
+        btn.append(icon(DOTS_ICON));
+        wrap.append(btn);
+        if (open) wrap.append(this.menuList(comment, menuId));
+        return wrap;
+      }
+
+      menuList(comment, id) {
+        const ul = make("ul", "wt-cmt__menu");
+        ul.id = id;
+        ul.setAttribute("role", "menu");
+        ul.setAttribute("aria-label", "Actions for " + comment.author.name + "'s comment");
+        const items = [];
+        if (this.can("edit", comment) && !comment.deleted) items.push(["edit", "Edit"]);
+        if (this.can("delete", comment) && !comment.deleted) items.push(["delete", "Delete", "wt-cmt__danger"]);
+        if (this.can("report", comment) && !comment.deleted && !this.reported.has(comment.id)) items.push(["report", "Report"]);
+        if (this.can("pin", comment) && !comment.deleted) items.push([comment.pinned ? "unpin" : "pin", comment.pinned ? "Unpin" : "Pin to the top"]);
+        if (this.can("hide", comment) && !comment.deleted) items.push([comment.hidden ? "unhide" : "hide", comment.hidden ? "Unhide" : "Hide from readers"]);
+        if (!items.length) items.push(["none", "No actions available"]);
+        items.forEach(([act, label, cls], i) => {
+          const li = make("li");
+          li.setAttribute("role", "none");
+          const item = make("button", cls || "", label);
+          item.type = "button";
+          item.setAttribute("role", "menuitem");
+          item.tabIndex = i === 0 ? 0 : -1;
+          item.dataset.item = act;
+          item.dataset.id = comment.id;
+          item.dataset.key = comment.id + ":item-" + act;
+          if (act === "none") item.setAttribute("aria-disabled", "true");
+          li.append(item);
+          ul.append(li);
+        });
+        return ul;
+      }
+
+      panelFor(comment) {
+        const box = make("div", "wt-cmt__panel");
+        const { kind } = this.panel;
+        if (kind === "reply") {
+          box.append(this.form("reply:" + comment.id, "Reply to " + comment.author.name, "Post reply", "Write a reply to " + comment.author.name, "", true));
+        } else if (kind === "delete") {
+          box.append(make("p", "", "Delete this comment? " + (this.children(comment.id).length ? "Its replies stay, under a note that it was deleted." : "This cannot be undone.")));
+          const row = make("div", "wt-cmt__row");
+          row.append(button("Delete", "wt-cmt__btn--danger", comment.id + ":confirm-delete", { "data-act": "confirm-delete", "data-id": comment.id }), button("Keep it", "wt-cmt__btn--line", comment.id + ":cancel", { "data-act": "cancel" }));
+          box.append(row);
+        } else if (kind === "report") {
+          const set = make("fieldset", "wt-cmt__reasons");
+          set.append(make("legend", "", "Why are you reporting this?"));
+          REASONS.forEach((reason, i) => {
+            const label = make("label");
+            const radio = make("input");
+            radio.type = "radio";
+            radio.name = this.uid + "-reason-" + comment.id;
+            radio.value = reason;
+            radio.checked = i === 0;
+            radio.dataset.key = comment.id + ":reason-" + i;
+            label.append(radio, make("span", "", reason));
+            set.append(label);
+          });
+          box.append(set);
+          const row = make("div", "wt-cmt__row");
+          row.append(button("Send report", "wt-cmt__btn--solid", comment.id + ":send-report", { "data-act": "send-report", "data-id": comment.id }), button("Cancel", "wt-cmt__btn--line", comment.id + ":cancel", { "data-act": "cancel" }));
+          box.append(row);
+        }
+        return box;
+      }
+
+      editPanel(comment) {
+        const box = make("div", "wt-cmt__panel");
+        if (!this.drafts.has("edit:" + comment.id)) this.drafts.set("edit:" + comment.id, comment.body);
+        box.append(this.form("edit:" + comment.id, "Edit your comment", "Save", "Edit your comment", "", true));
+        return box;
+      }
+
+      loadingBlock() {
+        const block = make("div");
+        for (let i = 0; i < 4; i++) { const line = make("span", "wt-cmt__skel"); line.style.width = [70, 90, 55, 80][i] + "%"; block.append(line); }
+        block.append(make("span", "wt-cmt__sr", "Loading comments"));
+        return block;
+      }
+
+      errorBlock() {
+        const box = make("div", "wt-cmt__state wt-cmt__state--error");
+        const retry = button("Try again", "wt-cmt__btn--line", "reload", { "data-act": "reload" });
+        box.append(make("strong", "", "Comments could not be loaded"), make("p", "", "The connection dropped before they arrived. Nothing was lost."), retry);
+        return box;
+      }
+
+      emptyBlock() {
+        const box = make("div", "wt-cmt__state");
+        box.append(make("strong", "", "No comments yet"), make("p", "", this.locked ? "Comments are closed on this article." : "Be the first to say something. Questions are welcome."));
+        return box;
+      }
+
+      // ---- Events ----
+      onInput(event) {
+        const area = event.target.closest("textarea[data-draft]");
+        if (!area) return;
+        this.drafts.set(area.dataset.draft, area.value);
+        const row = area.closest("form");
+        const left = MAX_LENGTH - area.value.length;
+        const hint = row.querySelector(".wt-cmt__hint");
+        hint.hidden = !area.value || left > 200;
+        hint.textContent = left + " left";
+        hint.toggleAttribute("data-over", left <= 0);
+        row.querySelector('button[type="submit"]').disabled = !area.value.trim();
+      }
+
+      onChange(event) {
+        if (event.target.dataset.key === "sort") { this.sort = event.target.value; this.render(); this.announce("Sorted by " + event.target.selectedOptions[0].textContent.toLowerCase() + "."); }
+        else if (event.target.dataset.key === "lock") { this.setLocked(event.target.checked); }
+      }
+
+      onClick(event) {
+        const act = event.target.closest("[data-act]");
+        const item = event.target.closest("[data-item]");
+        if (item) return this.runItem(item.dataset.item, item.dataset.id);
+        if (!act) return;
+        const id = act.dataset.id;
+        const comment = id && this.comments.find((entry) => entry.id === id);
+        switch (act.dataset.act) {
+          case "react": return this.react(comment, act.dataset.reaction);
+          case "reply": return this.openPanel(id, "reply");
+          case "collapse": this.collapsed.has(id) ? this.collapsed.delete(id) : this.collapsed.add(id); return this.render();
+          case "menu": this.menu = this.menu && this.menu.id === id ? null : { id }; this.render(); if (this.menu) this.root.querySelector('[role="menuitem"]').focus(); return;
+          case "reveal": this.revealed.add(id); this.pendingFocus = '[data-key="' + id + ':article"]'; return this.render();
+          case "cancel": return this.closePanel();
+          case "confirm-delete": return this.remove(comment);
+          case "send-report": return this.report(comment);
+          case "more": return this.emit("wt-comments:more", { parentId: id });
+          case "reload": return this.emit("wt-comments:reload", {});
+          default:
+        }
+      }
+
+      onKey(event) {
+        const inMenu = event.target.closest('[role="menu"]');
+        if (event.key === "Escape") {
+          if (this.menu) { const id = this.menu.id; this.menu = null; this.pendingFocus = '[data-key="' + id + ':more-actions"]'; this.render(); event.preventDefault(); return; }
+          if (this.panel && event.target.closest(".wt-cmt__panel")) { event.preventDefault(); this.closePanel(); return; }
+        }
+        const trigger = event.target.closest('[data-act="menu"]');
+        if (trigger && ["ArrowDown", "ArrowUp"].includes(event.key)) {
+          event.preventDefault();
+          this.menu = { id: trigger.dataset.id };
+          this.render();
+          const items = [...this.root.querySelectorAll('[role="menuitem"]')];
+          (event.key === "ArrowUp" ? items[items.length - 1] : items[0]).focus();
+          return;
+        }
+        if (inMenu) {
+          const items = [...inMenu.querySelectorAll('[role="menuitem"]:not(:disabled)')];
+          const at = items.indexOf(event.target);
+          const move = { ArrowDown: (at + 1) % items.length, ArrowUp: (at - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[event.key];
+          if (move !== undefined) { event.preventDefault(); items.forEach((item, i) => { item.tabIndex = i === move ? 0 : -1; }); items[move].focus(); }
+          // Tab leaves the menu from its button, so focus carries on from where the menu was opened.
+          if (event.key === "Tab") { this.pendingFocus = '[data-key="' + this.menu.id + ':more-actions"]'; this.menu = null; this.render(); }
+        }
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && event.target.matches("textarea[data-draft]")) { event.preventDefault(); this.submit(event.target.dataset.draft); }
+      }
+
+      runItem(act, id) {
+        const comment = this.comments.find((entry) => entry.id === id);
+        this.menu = null;
+        if (act === "none") { this.pendingFocus = '[data-key="' + id + ':more-actions"]'; return this.render(); }
+        if (act === "edit") return this.openPanel(id, "edit");
+        if (act === "delete") return this.openPanel(id, "delete");
+        if (act === "report") return this.openPanel(id, "report");
+        if (act === "pin" || act === "unpin") { comment.pinned = act === "pin"; this.emit("wt-comments:moderate", { id, action: act }); this.announce(act === "pin" ? "Comment pinned." : "Comment unpinned."); }
+        if (act === "hide" || act === "unhide") { comment.hidden = act === "hide"; this.revealed.delete(id); this.emit("wt-comments:moderate", { id, action: act }); this.announce(act === "hide" ? "Comment hidden from readers." : "Comment visible again."); }
+        this.pendingFocus = '[data-key="' + id + ':more-actions"]';
+        this.render();
+      }
+
+      openPanel(id, kind) {
+        this.panel = { id, kind };
+        if (kind === "edit") this.drafts.set("edit:" + id, this.comments.find((c) => c.id === id).body);
+        this.pendingFocus = kind === "reply" ? '[data-draft="reply:' + id + '"]' : kind === "edit" ? '[data-draft="edit:' + id + '"]' : '[data-key="' + id + ':' + (kind === "delete" ? "confirm-delete" : "reason-0") + '"]';
+        this.render();
+      }
+
+      closePanel() {
+        const panel = this.panel;
+        this.panel = null;
+        if (panel) { this.drafts.delete("reply:" + panel.id); this.drafts.delete("edit:" + panel.id); this.pendingFocus = '[data-key="' + panel.id + ':' + (panel.kind === "reply" ? "reply" : "more-actions") + '"]'; }
+        this.render();
+      }
+
+      react(comment, key) {
+        comment.reactions = comment.reactions || {};
+        const state = (comment.reactions[key] = comment.reactions[key] || { count: 0 });
+        state.mine = !state.mine;
+        state.count += state.mine ? 1 : -1;
+        this.emit("wt-comments:react", { id: comment.id, reaction: key, on: state.mine });
+        this.render();
+      }
+
+      submit(draftKey) {
+        const text = (this.drafts.get(draftKey) || "").trim();
+        if (!text) return;
+        const [kind, target] = draftKey.split(":");
+        if (kind === "edit") {
+          const comment = this.comments.find((entry) => entry.id === target);
+          comment.body = text;
+          comment.editedAt = new Date(this.now()).toISOString();
+          this.drafts.delete(draftKey);
+          this.panel = null;
+          this.pendingFocus = '[data-key="' + target + ':article"]';
+          this.emit("wt-comments:edit", { id: target, text });
+          this.announce("Comment saved.");
+          return this.render();
+        }
+        const comment = { id: "n" + ++this.serial + "-" + this.uid, parentId: kind === "reply" ? target : undefined, author: { id: this.viewer.id, name: this.viewer.name, role: this.viewer.role === "moderator" ? "moderator" : undefined }, body: text, at: new Date(this.now()).toISOString(), reactions: {} };
+        this.comments.push(comment);
+        this.drafts.delete(draftKey);
+        this.panel = null;
+        if (kind === "reply") this.collapsed.delete(target);
+        this.pendingFocus = '[data-key="' + comment.id + ':article"]';
+        this.emit("wt-comments:post", { id: comment.id, parentId: comment.parentId || null, text });
+        this.announce(kind === "reply" ? "Reply posted." : "Comment posted.");
+        this.render();
+      }
+
+      remove(comment) {
+        const hasReplies = this.children(comment.id).length > 0;
+        this.panel = null;
+        if (hasReplies) { comment.deleted = true; comment.body = ""; } else this.comments.splice(this.comments.indexOf(comment), 1);
+        this.emit("wt-comments:delete", { id: comment.id, kept: hasReplies });
+        this.announce("Comment deleted.");
+        // Focus goes to what is left of the thread nearest the comment, never to the page start.
+        this.pendingFocus = hasReplies ? '[data-key="' + comment.id + ':article"]' : comment.parentId ? '[data-key="' + comment.parentId + ':article"]' : '[data-key="sort"]';
+        this.render();
+      }
+
+      report(comment) {
+        const reason = this.root.querySelector('input[type="radio"]:checked');
+        this.reported.add(comment.id);
+        this.panel = null;
+        this.emit("wt-comments:report", { id: comment.id, reason: reason ? reason.value : "" });
+        this.announce("Report sent. Thank you.");
+        this.pendingFocus = '[data-key="' + comment.id + ':more-actions"]';
+        this.render();
+      }
+
+      setLocked(locked) {
+        this.locked = locked;
+        this.panel = null;
+        this.emit("wt-comments:lock", { locked });
+        this.announce(locked ? "Comments closed." : "Comments open.");
+        this.pendingFocus = '[data-key="lock"]';
+        this.render();
+      }
+
+      // ---- Methods for the page ----
+      setComments(list) { this.comments = list; this.state = "ready"; this.render(); }
+      /** Add comments the page fetched, for example after "Show more replies". Focus moves to the first new one if the button that asked had it. */
+      add(list) {
+        const fresh = list.filter((comment) => !this.comments.some((c) => c.id === comment.id));
+        const asked = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.act === "more" && this.root.contains(document.activeElement);
+        this.comments.push(...fresh);
+        if (asked && fresh.length) this.pendingFocus = '[data-key="' + fresh[0].id + ':article"]';
+        if (fresh.length) this.announce(fresh.length + (fresh.length === 1 ? " reply loaded." : " replies loaded."));
+        this.render();
+      }
+      setState(state) { this.state = state; this.render(); }
+      setViewer(viewer) { this.viewer = { id: viewer.id, name: viewer.name || "You", role: viewer.role || "reader" }; this.menu = null; this.panel = null; this.render(); }
+    }
+
+    document.querySelectorAll("[data-wt-cmt]").forEach((root) => new CommentThread(root));
+  })();
+  /* component: end */
+</script>
+
+<script>
+  // Specimen only: the light and dark switch, "view as", and the examples that need data.
+  (() => {
+    const root = document.documentElement;
+    const buttons = document.querySelectorAll("[data-theme-choice]");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === root.dataset.theme)));
+    buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.themeChoice; }));
+    new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    sync();
+
+    const main = document.getElementById("cmt-main").wtComments;
+    document.getElementById("viewas").addEventListener("change", (event) => {
+      main.setViewer(event.target.value === "moderator" ? { id: "u-priya", name: "Priya Raman", role: "moderator" } : { id: "u-me", name: "You", role: "reader" });
+    });
+    const reply = (parentId, n) => ({ id: "more" + n, parentId, author: { id: "u-x" + n, name: ["Rosalind Achebe-Dunn", "Tobias Nkemelu", "Li Wei"][n] }, body: ["I asked the same last year and got an answer within a day.", "Mine was ready in five weeks.", "Posting early helps; the queue is first come, first served."][n], at: ["2026-11-29T08:00:00Z", "2026-11-29T09:00:00Z", "2026-11-29T10:00:00Z"][n], reactions: {} });
+    [main, document.getElementById("cmt-mod").wtComments, document.getElementById("cmt-narrow").wtComments].forEach((thread) => {
+      thread.root.addEventListener("wt-comments:more", (event) => setTimeout(() => {
+        thread.comments.find((c) => c.id === event.detail.parentId).moreReplies = 0;
+        thread.add([0, 1, 2].map((n) => reply(event.detail.parentId, n)));
+      }, 400));
+    });
+    const error = document.getElementById("cmt-error");
+    error.addEventListener("wt-comments:reload", () => { error.wtComments.setState("loading"); setTimeout(() => error.wtComments.setState("error"), 1200); });
+    document.getElementById("cmt-long").wtComments.setComments([
+      { id: "l1", author: { id: "u-l", name: "Bartholomew Ignatius Quillfeather-Oyelaran-Strathmore" }, body: "Reference ORDER-2026-12-NORTHERN-DEPOT-RETURNS-BATCH-0417-FINAL-REVISED-AGAIN-v7 and the tracking page https://tracking.example/consignments/NORTHERN-DEPOT-0417-FINAL-REVISED.\n\nA second paragraph that goes on for long enough to wrap onto several lines and to prove the column holds.", at: "2026-12-05T09:00:00Z", reactions: { helpful: { count: 1 } } },
+      { id: "l2", parentId: "l1", author: { id: "u-me", name: "You" }, body: "I typed <img src=x onerror=alert(1)> and <script>alert(2)<\/script> and javascript:alert(3), and it is all text.", at: "2026-12-05T09:30:00Z", reactions: {} },
+    ]);
+  })();
+</script>
+</body>
+</html>
