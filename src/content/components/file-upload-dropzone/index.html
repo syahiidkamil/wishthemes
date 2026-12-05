@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File upload dropzone · Plain Stock component</title>
+<meta name="description" content="A drag and drop area and a Choose files button, with type, size and count checks, a list of files with progress, cancel, retry and remove, and every state shown.">
+<style>
+/* component: start (tokens, then the file upload dropzone) */
+:root {
+  --wt-bg: #FFFFFF;
+  --wt-surface: #F6F6F4;
+  --wt-surface-2: #ECECE8;
+  --wt-text: #1A1B1E;
+  --wt-muted: #5F636B;
+  --wt-border: #D7D8D4;
+  --wt-border-strong: #80848C;
+  --wt-accent: #1F5FBF;
+  --wt-on-accent: #FFFFFF;
+  --wt-danger: #B3261E;
+  --wt-success: #1E7A4E;
+  --wt-warning: #8A5A00;
+  --wt-focus: #1F5FBF;
+  --wt-radius: 6px;
+  --wt-radius-sm: 3px;
+  --wt-font: ui-sans-serif, system-ui, sans-serif;
+  --wt-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wt-space: 4px;
+  --wt-duration: 120ms;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --wt-bg: #16171A;
+  --wt-surface: #1F2125;
+  --wt-surface-2: #2A2D32;
+  --wt-text: #ECEDEE;
+  --wt-muted: #A3A8B0;
+  --wt-border: #383B42;
+  --wt-border-strong: #757A83;
+  --wt-accent: #7FB0F5;
+  --wt-on-accent: #0E1A2B;
+  --wt-danger: #F2867E;
+  --wt-success: #6FCB9A;
+  --wt-warning: #E3B45A;
+  --wt-focus: #7FB0F5;
+  color-scheme: dark;
+}
+/* No explicit choice yet: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --wt-bg: #16171A;
+    --wt-surface: #1F2125;
+    --wt-surface-2: #2A2D32;
+    --wt-text: #ECEDEE;
+    --wt-muted: #A3A8B0;
+    --wt-border: #383B42;
+    --wt-border-strong: #757A83;
+    --wt-accent: #7FB0F5;
+    --wt-on-accent: #0E1A2B;
+    --wt-danger: #F2867E;
+    --wt-success: #6FCB9A;
+    --wt-warning: #E3B45A;
+    --wt-focus: #7FB0F5;
+    color-scheme: dark;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --wt-duration: 0ms; }
+}
+
+.wt-drop {
+  container: wt-drop / inline-size;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+}
+.wt-drop *,
+.wt-drop *::before,
+.wt-drop *::after { box-sizing: border-box; }
+
+.wt-drop__label {
+  display: block;
+  margin-bottom: var(--wt-space);
+  font-weight: 600;
+}
+.wt-drop__hint {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+}
+
+/* The drop target: dashed on the page background, solid in the accent while a file is over it. */
+.wt-drop__zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wt-space);
+  padding: calc(var(--wt-space) * 6) calc(var(--wt-space) * 4);
+  text-align: center;
+  background: var(--wt-bg);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease, border-color var(--wt-duration) ease;
+}
+.wt-drop__zone:hover { background: var(--wt-surface); }
+.wt-drop__icon { color: var(--wt-muted); }
+.wt-drop__title {
+  margin: 0;
+  font-weight: 600;
+}
+.wt-drop__rules {
+  margin: 0;
+  color: var(--wt-muted);
+}
+.wt-drop__pick {
+  position: relative;
+  display: inline-flex;
+  margin: calc(var(--wt-space) * 2) 0;
+}
+/* The real file input stays focusable (a clip, not display:none) and its label is the visible button. */
+.wt-drop__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.wt-drop__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font-weight: 600;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+  pointer-events: none;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-drop__pick:hover .wt-drop__button { background: var(--wt-surface-2); }
+.wt-drop__input:focus-visible + .wt-drop__button {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+
+.wt-drop.is-dragover .wt-drop__zone {
+  background: var(--wt-surface);
+  border-style: solid;
+  border-color: var(--wt-accent);
+  box-shadow: inset 0 0 0 1px var(--wt-accent);
+}
+.wt-drop.is-dragover .wt-drop__icon { color: var(--wt-accent); }
+.wt-drop.is-full .wt-drop__zone,
+.wt-drop.is-disabled .wt-drop__zone {
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+  cursor: default;
+}
+.wt-drop.is-full .wt-drop__title,
+.wt-drop.is-disabled .wt-drop__title,
+.wt-drop.is-disabled .wt-drop__label { color: var(--wt-muted); }
+.wt-drop.is-full .wt-drop__input,
+.wt-drop.is-disabled .wt-drop__input { cursor: not-allowed; }
+.wt-drop.is-full .wt-drop__button,
+.wt-drop.is-disabled .wt-drop__button {
+  color: var(--wt-muted);
+  background: var(--wt-surface);
+  border-color: var(--wt-border);
+}
+.wt-drop.is-invalid .wt-drop__zone { border-color: var(--wt-danger); }
+
+/* Files not added, from the latest attempt. */
+.wt-drop__rejects {
+  margin-top: calc(var(--wt-space) * 3);
+  padding: calc(var(--wt-space) * 3);
+  border: 1px solid var(--wt-warning);
+  border-radius: var(--wt-radius);
+}
+.wt-drop__rejects[hidden] { display: none; }
+.wt-drop__rejects-head {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--wt-space) * 2);
+  color: var(--wt-warning);
+  font-weight: 600;
+}
+.wt-drop__rejects-head svg { flex: none; margin-top: 2px; }
+.wt-drop__rejects-title { flex: 1 1 auto; margin: 0; }
+.wt-drop__rejects ul {
+  margin: calc(var(--wt-space) * 2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.wt-drop__rejects li {
+  padding: var(--wt-space) 0 var(--wt-space) calc(var(--wt-space) * 6);
+  overflow-wrap: anywhere;
+}
+.wt-drop__rejects li strong { font-weight: 600; }
+.wt-drop__rejects li span { color: var(--wt-muted); }
+
+.wt-drop__list {
+  margin: calc(var(--wt-space) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.wt-drop__list:empty { display: none; }
+.wt-drop__item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--wt-space) * 2) calc(var(--wt-space) * 3);
+  padding: calc(var(--wt-space) * 3);
+}
+/* In a narrow container the buttons drop under the file name instead of squeezing it. */
+@container wt-drop (max-width: 400px) {
+  .wt-drop__item { grid-template-columns: 40px minmax(0, 1fr); align-items: start; }
+  .wt-drop__actions { grid-column: 2; justify-content: flex-start; }
+}
+.wt-drop__item + .wt-drop__item { border-top: 1px solid var(--wt-border); }
+.wt-drop__item:focus { outline: none; }
+.wt-drop__item:focus-visible { outline: 2px solid var(--wt-focus); outline-offset: -2px; border-radius: var(--wt-radius-sm); }
+.wt-drop__type {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--wt-text);
+  background: var(--wt-surface-2);
+  border-radius: var(--wt-radius-sm);
+}
+.wt-drop__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wt-drop__name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wt-drop__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 calc(var(--wt-space) * 2);
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wt-drop__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wt-space);
+}
+.wt-drop__status svg { flex: none; }
+.wt-drop__item[data-state="done"] .wt-drop__status { color: var(--wt-success); }
+.wt-drop__item[data-state="failed"] .wt-drop__status { color: var(--wt-danger); }
+.wt-drop__bar {
+  display: none;
+  width: 100%;
+  height: 4px;
+  margin-top: var(--wt-space);
+  overflow: hidden;
+  appearance: none;
+  background: var(--wt-surface-2);
+  border: 0;
+  border-radius: 2px;
+}
+.wt-drop__item[data-state="uploading"] .wt-drop__bar { display: block; }
+.wt-drop__bar::-webkit-progress-bar { background: var(--wt-surface-2); }
+.wt-drop__bar::-webkit-progress-value { background: var(--wt-text); transition: width var(--wt-duration) linear; }
+.wt-drop__bar::-moz-progress-bar { background: var(--wt-text); }
+
+.wt-drop__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--wt-space);
+}
+.wt-drop__act {
+  position: relative;
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 2);
+  font: inherit;
+  color: var(--wt-text);
+  background: transparent;
+  border: 1px solid var(--wt-border-strong);
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+  transition: background-color var(--wt-duration) ease;
+}
+.wt-drop__act:hover { background: var(--wt-surface-2); }
+.wt-drop__act:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+
+.wt-drop__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wt-space) calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 1.5);
+}
+.wt-drop__error {
+  display: flex;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-danger);
+}
+.wt-drop__error[hidden] { display: none; }
+.wt-drop__error svg { flex: none; margin-top: 3px; }
+.wt-drop__count {
+  margin: 0 0 0 auto;
+  color: var(--wt-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wt-drop__count.is-full { color: var(--wt-warning); }
+
+.wt-drop__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Touch and narrow screens: 44px targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  .wt-drop__button { min-height: 44px; }
+  .wt-drop__act { min-height: 44px; min-width: 44px; }
+}
+/* component: end */
+
+/* specimen: start (page chrome around the component; not part of it) */
+* { box-sizing: border-box; }
+html { background: var(--wt-bg); }
+body {
+  margin: 0;
+  font-family: var(--wt-font);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--wt-text);
+  background: var(--wt-bg);
+}
+.sp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: calc(var(--wt-space) * 8) calc(var(--wt-space) * 6) calc(var(--wt-space) * 16);
+}
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--wt-space) * 4);
+  padding-bottom: calc(var(--wt-space) * 6);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-head h1 {
+  margin: 0 0 calc(var(--wt-space) * 2);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.sp-head p { max-width: 60ch; margin: 0; color: var(--wt-muted); }
+.sp-scheme {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius);
+}
+.sp-scheme button {
+  min-height: 28px;
+  padding: 0 calc(var(--wt-space) * 3);
+  font: inherit;
+  color: var(--wt-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wt-radius-sm);
+  cursor: pointer;
+}
+.sp-scheme button[aria-pressed="true"] {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  box-shadow: inset 0 0 0 1px var(--wt-border);
+}
+.sp-scheme button:focus-visible,
+.sp-btn:focus-visible {
+  outline: 2px solid var(--wt-focus);
+  outline-offset: 2px;
+}
+.sp-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: calc(var(--wt-space) * 10);
+  padding: calc(var(--wt-space) * 8) 0 calc(var(--wt-space) * 10);
+  border-bottom: 1px solid var(--wt-border);
+}
+.sp-form { min-width: 0; }
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+}
+.sp-btn {
+  min-height: 36px;
+  padding: 0 calc(var(--wt-space) * 4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--wt-on-accent);
+  background: var(--wt-accent);
+  border: 1px solid var(--wt-accent);
+  border-radius: var(--wt-radius);
+  cursor: pointer;
+}
+.sp-btn--quiet {
+  color: var(--wt-text);
+  background: var(--wt-bg);
+  border-color: var(--wt-border-strong);
+  font-weight: 400;
+}
+.sp-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--wt-space) * 1.5);
+  margin: 0;
+  color: var(--wt-success);
+}
+.sp-saved:empty { display: none; }
+.sp-keys h2,
+.sp-states > h2 {
+  margin: 0 0 calc(var(--wt-space) * 3);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.sp-keys table { width: 100%; border-collapse: collapse; }
+.sp-keys th,
+.sp-keys td {
+  padding: calc(var(--wt-space) * 1.5) 0;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--wt-border);
+}
+.sp-keys th { width: 40%; padding-right: calc(var(--wt-space) * 3); font-weight: 400; }
+.sp-keys td { color: var(--wt-muted); }
+kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 calc(var(--wt-space) * 1.5);
+  font-family: var(--wt-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-border);
+  border-radius: var(--wt-radius-sm);
+}
+.sp-states { padding-top: calc(var(--wt-space) * 8); }
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--wt-space) * 8) calc(var(--wt-space) * 8);
+  margin: 0;
+}
+.sp-state { margin: 0; min-width: 0; }
+.sp-state figcaption { margin-bottom: calc(var(--wt-space) * 3); }
+.sp-state figcaption strong { display: block; font-weight: 600; }
+.sp-state figcaption span { color: var(--wt-muted); }
+.sp-state--narrow .sp-frame {
+  width: max-content;
+  max-width: 100%;
+  padding: calc(var(--wt-space) * 3);
+  border: 1px dashed var(--wt-border-strong);
+  border-radius: var(--wt-radius);
+}
+.sp-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 860px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); gap: calc(var(--wt-space) * 8); }
+}
+@media (max-width: 560px) {
+  .sp { padding-left: calc(var(--wt-space) * 4); padding-right: calc(var(--wt-space) * 4); }
+  .sp-grid { grid-template-columns: minmax(0, 1fr); }
+  .sp-btn { min-height: 44px; }
+  .sp-scheme button { min-height: 40px; }
+}
+.sp-form { max-width: 520px; }
+.sp-form .sp-actions { padding-top: calc(var(--wt-space) * 5); }
+.sp-server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--wt-space) * 3);
+  margin-top: calc(var(--wt-space) * 5);
+}
+.sp-server__label { color: var(--wt-muted); }
+.sp-state--narrow .wt-drop { width: 240px; }
+/* specimen: end */
+</style>
+</head>
+<body>
+<div class="sp">
+  <header class="sp-head">
+    <div>
+      <h1>File upload dropzone</h1>
+      <p>A drop target and a button for adding files, with a list that shows each file's progress and what went wrong. Uploads here are simulated in the page; nothing leaves it. Below the live example, every state it can be in.</p>
+    </div>
+    <div class="sp-scheme" role="group" aria-label="Colour scheme">
+      <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+      <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sp-main" aria-labelledby="sp-live-h">
+      <h2 id="sp-live-h" class="sp-sr">Live example</h2>
+      <form class="sp-form" id="sp-form" novalidate>
+        <!-- component: start (one block per field; the script builds the drop area, list, count and status region around the input) -->
+        <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-name="attachments" data-required="Attach at least one file.">
+          <span class="wt-drop__label" id="att-label">Attachments</span>
+          <p class="wt-drop__hint">The site plan and the supplier quote go to the planning team.</p>
+          <input class="wt-drop__input" id="att" type="file">
+        </div>
+        <!-- component: end -->
+        <div class="sp-actions">
+          <button class="sp-btn" type="submit">Send to planning</button>
+          <p class="sp-saved" id="sp-saved" role="status"></p>
+        </div>
+        <div class="sp-server" role="group" aria-label="Simulated connection">
+          <span class="sp-server__label">Simulated connection</span>
+          <div class="sp-scheme">
+            <button type="button" data-mode="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-mode="slow" aria-pressed="false">Slow</button>
+            <button type="button" data-mode="fail" aria-pressed="false">Offline</button>
+          </div>
+        </div>
+      </form>
+
+      <aside class="sp-keys" aria-labelledby="sp-keys-h">
+        <h2 id="sp-keys-h">Keyboard</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Reach Choose files, then each file's buttons</td></tr>
+            <tr><th scope="row"><kbd>Enter</kbd> <kbd>Space</kbd></th><td>On Choose files, open the picker; on a file's button, cancel, retry or remove</td></tr>
+            <tr><th scope="row">Drop</th><td>Drag files onto the dashed area, or click it</td></tr>
+          </tbody>
+        </table>
+      </aside>
+    </section>
+
+    <section class="sp-states" aria-labelledby="sp-states-h">
+      <h2 id="sp-states-h">States</h2>
+      <div class="sp-grid">
+
+        <figure class="sp-state">
+          <figcaption><strong>Empty</strong> <span>Nothing added. The rules sit under the button, where they are read with it.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5">
+            <span class="wt-drop__label" id="s-empty-label">Attachments</span>
+            <input class="wt-drop__input" id="s-empty" type="file">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Drag over</strong> <span>A file is being dragged over the area. Solid accent border and a new title.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-demo="dragover">
+            <span class="wt-drop__label" id="s-drag-label">Attachments</span>
+            <input class="wt-drop__input" id="s-drag" type="file">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Uploading</strong> <span>Two at a time. One is done, two are moving, one waits for a free place. Cancel is offered only while it can work.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-demo="uploading">
+            <span class="wt-drop__label" id="s-up-label">Attachments</span>
+            <input class="wt-drop__input" id="s-up" type="file">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Failed</strong> <span>The reason is on the file. Retry puts it back in the queue; Remove drops it.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-demo="failed">
+            <span class="wt-drop__label" id="s-fail-label">Attachments</span>
+            <input class="wt-drop__input" id="s-fail" type="file">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Not added</strong> <span>Three files were refused for three reasons. The panel names each file and says why; the fourth was added and is uploading.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-demo="rejects">
+            <span class="wt-drop__label" id="s-rej-label">Attachments</span>
+            <input class="wt-drop__input" id="s-rej" type="file">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Limit reached</strong> <span>Five of five. The button and the area go quiet and say how to add another.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-demo="full">
+            <span class="wt-drop__label" id="s-full-label">Attachments</span>
+            <input class="wt-drop__input" id="s-full" type="file">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Required</strong> <span>Submitted with nothing attached. The message is tied to the field.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-required="Attach at least one file." data-error="Attach at least one file.">
+            <span class="wt-drop__label" id="s-req-label">Attachments</span>
+            <input class="wt-drop__input" id="s-req" type="file">
+          </div>
+        </figure>
+
+        <figure class="sp-state">
+          <figcaption><strong>Disabled</strong> <span>Read only. What was sent is listed; nothing can be added or removed.</span></figcaption>
+          <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-demo="disabled">
+            <span class="wt-drop__label" id="s-off-label">Attachments</span>
+            <p class="wt-drop__hint">Locked once the request is sent.</p>
+            <input class="wt-drop__input" id="s-off" type="file" disabled>
+          </div>
+        </figure>
+
+        <figure class="sp-state sp-state--narrow">
+          <figcaption><strong>Narrow container</strong> <span>A 240px column. Long names are cut with an ellipsis and read in full; buttons wrap under the file.</span></figcaption>
+          <div class="sp-frame">
+            <div class="wt-drop" data-wt-drop data-accept=".pdf,.png,.jpg,.jpeg" data-accept-label="PDF, PNG or JPG" data-max-size="10MB" data-max-files="5" data-demo="narrow">
+              <span class="wt-drop__label" id="s-narrow-label">Attachments</span>
+              <input class="wt-drop__input" id="s-narrow" type="file">
+            </div>
+          </div>
+        </figure>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* component: start (behaviour; no globals) */
+(() => {
+  "use strict";
+
+  /* Icons: Tabler Icons (outline), Copyright (c) 2020-2024 Paweł Kuna, MIT License */
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_UPLOAD = ["M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2", "M7 9l5 -5l5 5", "M12 4l0 12"];
+  const ICON_CHECK = ["M5 12l5 5l10 -10"];
+  const ICON_ALERT = ["M12 9v4", "M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z", "M12 16h.01"];
+
+  const UNITS = { b: 1, kb: 1e3, mb: 1e6, gb: 1e9 };
+  const SAY_MERGE = 150; // ms: messages from one action are read as one
+  const SAY_HOLD = 1500; // ms a message stays on air before the next one replaces it
+  const SAY_BACKLOG = 3; // most messages kept waiting
+  let uid = 0;
+
+  function h(tag, className, attrs = {}) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  }
+
+  function svgIcon(paths, size = 16) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    for (const d of paths) {
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", "none");
+      p.setAttribute("stroke", "currentColor");
+      p.setAttribute("stroke-width", "2");
+      p.setAttribute("stroke-linecap", "round");
+      p.setAttribute("stroke-linejoin", "round");
+      svg.append(p);
+    }
+    return svg;
+  }
+
+  /** "10MB", "500 KB" or a plain byte count; anything else means no limit. */
+  function parseSize(value) {
+    const m = /^(\d+(?:\.\d+)?)\s*(b|kb|mb|gb)?$/i.exec(String(value || "").trim());
+    return m ? Math.round(Number(m[1]) * UNITS[(m[2] || "b").toLowerCase()]) : Infinity;
+  }
+
+  /** Decimal units, one decimal place from MB up: 340 KB, 2.4 MB. */
+  function formatSize(bytes) {
+    if (bytes < 1e3) return `${bytes} B`;
+    if (bytes < 1e6) return `${Math.round(bytes / 1e3)} KB`;
+    const trim = (n) => String(Number(n.toFixed(1))); // 10 MB, 2.4 MB
+    if (bytes < 1e9) return `${trim(bytes / 1e6)} MB`;
+    return `${trim(bytes / 1e9)} GB`;
+  }
+
+  const parseAccept = (text) => String(text || "").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
+
+  function matchesAccept(file, tokens) {
+    if (!tokens.length) return true;
+    const name = file.name.toLowerCase();
+    const type = (file.type || "").toLowerCase();
+    return tokens.some((t) => (t.startsWith(".") ? name.endsWith(t) : t.endsWith("/*") ? type.startsWith(t.slice(0, -1)) : type === t));
+  }
+
+  /** "PDF, PNG or JPG" from ".pdf,.png,.jpg"; used when no data-accept-label is given. */
+  function describeAccept(tokens) {
+    const words = tokens.map((t) => (t.startsWith(".") ? t.slice(1).toUpperCase() : t.endsWith("/*") ? t.slice(0, -2) + "s" : t));
+    if (words.length < 2) return words.join("");
+    return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+  }
+
+  const extensionOf = (name) => {
+    const i = name.lastIndexOf(".");
+    return i > 0 && i < name.length - 1 ? name.slice(i + 1).toUpperCase().slice(0, 4) : "FILE";
+  };
+
+  /** A File that reports `size` bytes without holding them; used to show and retry listed files. */
+  function placeholderFile({ name, size, type = "" }) {
+    const file = new File([""], name, { type });
+    Object.defineProperty(file, "size", { value: size });
+    return file;
+  }
+
+  class FileDrop {
+    constructor(root) {
+      this.root = root;
+      this.input = root.querySelector(".wt-drop__input");
+      const d = root.dataset;
+      this.noun = d.noun || "file";
+      this.nounPlural = d.nounPlural || this.noun + "s";
+      this.accept = parseAccept(d.accept || this.input.accept);
+      this.acceptLabel = d.acceptLabel || describeAccept(this.accept);
+      this.maxSize = parseSize(d.maxSize);
+      this.maxFiles = Number(d.maxFiles) > 0 ? Number(d.maxFiles) : Infinity;
+      this.concurrency = Number(d.concurrency) > 0 ? Number(d.concurrency) : 2;
+      this.requiredMessage = d.required || "";
+      this.disabled = this.input.disabled;
+      this.items = [];
+      this.uploader = null;
+      this.nextId = 1;
+      this.dragDepth = 0;
+      this.sayQueue = []; // messages waiting their turn in the live region
+      this.sayTimer = 0;
+
+      this.build();
+      root.classList.toggle("is-disabled", this.disabled);
+      this.bind();
+      this.syncSummary();
+      if (d.error) this.setError(d.error);
+
+      root.wtDrop = this; // a handle for the host page; not a global
+    }
+
+    /* ---------- structure ---------- */
+
+    build() {
+      const { root, input } = this;
+      if (!input.id) input.id = `wt-drop-${++uid}`;
+      const id = input.id;
+      this.ids = { error: `${id}-error`, count: `${id}-count`, rules: `${id}-rules` };
+
+      const label = root.querySelector(".wt-drop__label");
+      if (label) {
+        if (!label.id) label.id = `${id}-label`;
+        root.setAttribute("role", "group");
+        root.setAttribute("aria-labelledby", label.id);
+      }
+      const hint = root.querySelector(".wt-drop__hint");
+      if (hint && !hint.id) hint.id = `${id}-hint`;
+
+      this.zone = h("div", "wt-drop__zone");
+      const icon = svgIcon(ICON_UPLOAD, 32);
+      icon.classList.add("wt-drop__icon");
+      this.titleEl = h("p", "wt-drop__title");
+      const pick = h("span", "wt-drop__pick");
+      this.buttonEl = h("label", "wt-drop__button", { for: id });
+      this.rulesEl = h("p", "wt-drop__rules", { id: this.ids.rules });
+      input.replaceWith(this.zone);
+      pick.append(input, this.buttonEl);
+      this.zone.append(icon, this.titleEl, pick, this.rulesEl);
+
+      input.multiple = this.maxFiles > 1;
+      if (this.accept.length) input.accept = this.accept.join(",");
+      if (root.dataset.name) input.name = root.dataset.name;
+      input.setAttribute(
+        "aria-describedby",
+        [hint && hint.id, this.ids.rules, this.ids.count].filter(Boolean).join(" ")
+      );
+
+      this.rejects = h("div", "wt-drop__rejects", { role: "group", "aria-label": `${this.nounPlural} not added` });
+      this.rejects.hidden = true;
+      const head = h("div", "wt-drop__rejects-head");
+      this.rejectsTitle = h("p", "wt-drop__rejects-title");
+      this.dismissButton = h("button", "wt-drop__act", { type: "button" });
+      this.dismissButton.textContent = "Dismiss";
+      head.append(svgIcon(ICON_ALERT, 16), this.rejectsTitle, this.dismissButton);
+      this.rejectsList = h("ul", "", { role: "list" });
+      this.rejects.append(head, this.rejectsList);
+
+      this.list = h("ul", "wt-drop__list", { role: "list", "aria-label": `Added ${this.nounPlural}` });
+
+      const foot = h("div", "wt-drop__foot");
+      this.errorEl = h("p", "wt-drop__error", { id: this.ids.error });
+      this.errorEl.hidden = true;
+      this.countEl = h("p", "wt-drop__count", { id: this.ids.count });
+      foot.append(this.errorEl, this.countEl);
+      this.live = h("div", "wt-drop__sr", { role: "status", "aria-live": "polite", "aria-atomic": "true" });
+      root.append(this.rejects, this.list, foot, this.live);
+    }
+
+    /* ---------- public API ---------- */
+
+    /** uploader(file, { signal, onProgress(fraction) }) returns a promise; reject to fail the file. */
+    setUploader(fn) {
+      this.uploader = fn;
+      this.pump();
+    }
+
+    get files() {
+      return this.items.map((i) => ({ name: i.name, size: i.size, type: i.type, state: i.state, file: i.file }));
+    }
+
+    /** Validates and adds files (a FileList or an array); returns { added, rejected }. */
+    add(files) {
+      return this.handleFiles(Array.from(files));
+    }
+
+    /** Lists files in a given state without uploading them (existing attachments, or a demo). */
+    restore(list) {
+      for (const entry of list) {
+        const item = this.makeItem(placeholderFile(entry));
+        item.state = entry.state || "done";
+        item.progress = entry.progress || (item.state === "done" ? 1 : 0);
+        item.error = entry.error || "";
+        this.items.push(item);
+        this.list.append(item.el.li);
+        this.updateItem(item);
+      }
+      this.afterChange();
+    }
+
+    setDragOver(on) {
+      this.root.classList.toggle("is-dragover", !!on);
+      this.titleEl.textContent = on ? `Drop to add ${this.nounPlural}` : this.idleTitle();
+    }
+
+    setError(message) {
+      this.errorEl.replaceChildren(svgIcon(ICON_ALERT, 14), document.createTextNode(message));
+      this.errorEl.hidden = false;
+      this.root.classList.add("is-invalid");
+      this.input.setAttribute("aria-invalid", "true");
+      this.input.setAttribute("aria-describedby", [this.ids.error, ...this.baseDescribedBy()].join(" "));
+    }
+
+    clearError() {
+      if (this.errorEl.hidden) return;
+      this.errorEl.hidden = true;
+      this.errorEl.replaceChildren();
+      this.root.classList.remove("is-invalid");
+      this.input.removeAttribute("aria-invalid");
+      this.input.setAttribute("aria-describedby", this.baseDescribedBy().join(" "));
+    }
+
+    /** Required rule, then "nothing still uploading", then "nothing failed". */
+    validate() {
+      const count = (state) => this.items.filter((i) => i.state === state).length;
+      const waiting = count("uploading") + count("queued");
+      const failed = count("failed");
+      let message = "";
+      if (waiting) message = `Wait for ${waiting} ${waiting === 1 ? "upload" : "uploads"} to finish.`;
+      else if (failed) message = `Retry or remove ${failed} failed ${failed === 1 ? "upload" : "uploads"}.`;
+      else if (this.requiredMessage && !this.items.some((i) => i.state !== "canceled")) message = this.requiredMessage;
+      if (message) {
+        this.setError(message);
+        return false;
+      }
+      this.clearError();
+      return true;
+    }
+
+    /* ---------- events ---------- */
+
+    bind() {
+      const { input, zone } = this;
+      input.addEventListener("change", () => {
+        this.handleFiles(Array.from(input.files));
+      });
+      input.addEventListener("click", (e) => {
+        if (this.isFull()) {
+          e.preventDefault();
+          this.say(`Limit of ${this.maxFiles} ${this.nounPlural} reached. Remove a ${this.noun} to add another.`);
+        }
+      });
+
+      // A click on the empty part of the zone opens the picker too; the button stays the keyboard route.
+      zone.addEventListener("click", (e) => {
+        if (this.disabled || this.isFull() || e.target.closest("label, input")) return;
+        input.click();
+      });
+
+      const hasFiles = (e) => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes("Files");
+      zone.addEventListener("dragenter", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        if (this.disabled || this.isFull()) return;
+        this.dragDepth++;
+        this.setDragOver(true);
+      });
+      zone.addEventListener("dragover", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault(); // without this the browser would open the file instead of dropping it
+        e.dataTransfer.dropEffect = this.disabled || this.isFull() ? "none" : "copy";
+      });
+      zone.addEventListener("dragleave", () => {
+        this.dragDepth = Math.max(0, this.dragDepth - 1);
+        if (!this.dragDepth) this.setDragOver(false);
+      });
+      zone.addEventListener("drop", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        this.dragDepth = 0;
+        this.setDragOver(false);
+        if (this.disabled) return;
+        const folders = [];
+        const files = Array.from(e.dataTransfer.files);
+        // A dropped folder arrives as an empty "file"; name it so it can be refused with a reason.
+        const entries = Array.from(e.dataTransfer.items || []).map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry());
+        const kept = files.filter((f, i) => {
+          if (entries[i] && entries[i].isDirectory) {
+            folders.push(f.name);
+            return false;
+          }
+          return true;
+        });
+        this.handleFiles(kept, folders);
+      });
+
+      this.list.addEventListener("click", (e) => {
+        const button = e.target.closest("[data-act]");
+        if (!button) return;
+        const item = this.items.find((i) => i.id === Number(button.closest("li").dataset.id));
+        if (item) this[button.dataset.act](item);
+      });
+      this.dismissButton.addEventListener("click", () => {
+        this.showRejects([]);
+        this.input.focus();
+      });
+    }
+
+    /* ---------- adding ---------- */
+
+    isFull() { return this.items.length >= this.maxFiles; }
+
+    baseDescribedBy() {
+      const hint = this.root.querySelector(".wt-drop__hint");
+      return [hint && hint.id, this.ids.rules, this.ids.count].filter(Boolean);
+    }
+
+    /** Why a file cannot be added, or "" when it can. `batch` holds the files already accepted in this pass. */
+    reasonToRefuse(file, batch) {
+      const same = (o) => o.name === file.name && o.size === file.size;
+      if (this.items.some(same) || batch.some(same)) return "Already added.";
+      if (!matchesAccept(file, this.accept)) return `Type not allowed. Use ${this.acceptLabel}.`;
+      if (file.size === 0) return "File is empty.";
+      if (file.size > this.maxSize) return `${formatSize(file.size)} is over the ${formatSize(this.maxSize)} limit.`;
+      if (this.items.length + batch.length >= this.maxFiles) return `Limit of ${this.maxFiles} ${this.nounPlural} reached.`;
+      return "";
+    }
+
+    handleFiles(files, folders = []) {
+      this.clearError();
+      const batch = [];
+      const rejected = folders.map((name) => ({ name, reason: "Folders cannot be added." }));
+      for (const file of files) {
+        const reason = this.reasonToRefuse(file, batch);
+        if (reason) rejected.push({ name: file.name, reason });
+        else batch.push(file);
+      }
+      for (const file of batch) {
+        const item = this.makeItem(file);
+        item.state = this.uploader ? "queued" : "ready";
+        this.items.push(item);
+        this.list.append(item.el.li);
+        this.updateItem(item);
+      }
+      this.showRejects(rejected);
+      this.afterChange();
+      this.pump();
+
+      const parts = [];
+      if (batch.length) parts.push(`Added ${batch.length} ${batch.length === 1 ? this.noun : this.nounPlural}.${this.uploader ? " Uploading." : ""}`);
+      if (rejected.length) {
+        const first = rejected[0];
+        const more = rejected.length > 1 ? ` The list below names ${rejected.length - 1} more.` : "";
+        parts.push(`${rejected.length} ${rejected.length === 1 ? this.noun : this.nounPlural} not added. ${first.name}: ${first.reason.charAt(0).toLowerCase()}${first.reason.slice(1)}${more}`);
+      }
+      if (parts.length) this.say(parts.join(" "));
+      return { added: batch, rejected };
+    }
+
+    showRejects(rejected) {
+      this.rejects.hidden = rejected.length === 0;
+      if (!rejected.length) {
+        this.rejectsList.replaceChildren();
+        return;
+      }
+      this.rejectsTitle.textContent = `${rejected.length} ${rejected.length === 1 ? this.noun + " was" : this.nounPlural + " were"} not added`;
+      this.rejectsList.replaceChildren(
+        ...rejected.map((r) => {
+          const li = h("li");
+          const name = h("strong");
+          name.textContent = r.name;
+          const reason = h("span");
+          reason.textContent = ` ${r.reason}`;
+          li.append(name, reason);
+          return li;
+        })
+      );
+    }
+
+    /* ---------- items ---------- */
+
+    makeItem(file) {
+      const item = { id: this.nextId++, file, name: file.name, size: file.size, type: file.type, state: "ready", progress: 0, error: "", controller: null };
+      const li = h("li", "wt-drop__item");
+      li.dataset.id = String(item.id);
+      const type = h("span", "wt-drop__type", { "aria-hidden": "true" });
+      type.textContent = extensionOf(file.name);
+      const meta = h("div", "wt-drop__meta");
+      const name = h("span", "wt-drop__name");
+      name.textContent = file.name;
+      name.title = file.name;
+      const line = h("span", "wt-drop__line");
+      const size = h("span", "wt-drop__size");
+      size.textContent = formatSize(file.size);
+      const status = h("span", "wt-drop__status");
+      line.append(size, status);
+      const bar = h("progress", "wt-drop__bar", { max: "100", value: "0", "aria-label": `Upload progress of ${file.name}` });
+      meta.append(name, line, bar);
+      const actions = h("div", "wt-drop__actions");
+      li.append(type, meta, actions);
+      item.el = { li, status, bar, actions, actionsFor: "" };
+      return item;
+    }
+
+    statusOf(item) {
+      switch (item.state) {
+        case "queued": return { text: "Waiting" };
+        case "uploading": return { text: `Uploading ${Math.round(item.progress * 100)}%` };
+        case "done": return { text: "Uploaded", icon: ICON_CHECK };
+        case "failed": return { text: `Upload failed. ${item.error || "Try again."}`, icon: ICON_ALERT };
+        case "canceled": return { text: "Canceled" };
+        default: return { text: "Ready" };
+      }
+    }
+
+    updateItem(item) {
+      const { li, status, bar } = item.el;
+      li.dataset.state = item.state;
+      const s = this.statusOf(item);
+      status.replaceChildren(...(s.icon ? [svgIcon(s.icon, 14)] : []), document.createTextNode(s.text));
+      bar.value = Math.round(item.progress * 100);
+      if (item.el.actionsFor !== item.state) this.renderActions(item);
+    }
+
+    renderActions(item) {
+      const { actions } = item.el;
+      const hadFocus = actions.contains(document.activeElement);
+      const make = (act, label) => {
+        const b = h("button", "wt-drop__act", { type: "button", "aria-label": `${label} ${item.name}` });
+        b.dataset.act = act;
+        b.textContent = label;
+        return b;
+      };
+      const byState = {
+        queued: [["remove", "Remove"]],
+        uploading: [["cancel", "Cancel"]],
+        done: [["remove", "Remove"]],
+        failed: [["retry", "Retry"], ["remove", "Remove"]],
+        canceled: [["retry", "Retry"], ["remove", "Remove"]],
+        ready: [["remove", "Remove"]],
+      };
+      // A disabled field only lists what is there: nothing can be canceled, retried or removed.
+      actions.replaceChildren(...(this.disabled ? [] : byState[item.state].map(([a, l]) => make(a, l))));
+      item.el.actionsFor = item.state;
+      // Focus never lands on a destructive button on its own, since a repeated Enter would use it: it goes to Retry
+      // after a cancel or a failure, and to the row (which Tab leaves for the buttons) in every other case.
+      if (hadFocus) {
+        const retry = actions.querySelector("[data-act=retry]");
+        if (retry) retry.focus();
+        else this.focusRow(item);
+      }
+    }
+
+    focusRow(item) {
+      item.el.li.tabIndex = -1;
+      item.el.li.focus();
+    }
+
+    setState(item, state, error = "") {
+      item.state = state;
+      item.error = error;
+      if (state === "uploading" || state === "queued") item.progress = 0;
+      if (state === "done") item.progress = 1;
+      this.updateItem(item);
+      this.afterChange();
+    }
+
+    /** Starts queued files while fewer than `concurrency` are uploading. */
+    pump() {
+      if (!this.uploader) return;
+      let active = this.items.filter((i) => i.state === "uploading").length;
+      for (const item of this.items) {
+        if (active >= this.concurrency) break;
+        if (item.state === "queued") {
+          this.start(item);
+          active++;
+        }
+      }
+    }
+
+    async start(item) {
+      const controller = new AbortController();
+      item.controller = controller;
+      this.setState(item, "uploading");
+      const current = () => item.controller === controller; // false once canceled or removed
+      try {
+        await this.uploader(item.file, {
+          signal: controller.signal,
+          onProgress: (fraction) => {
+            if (!current()) return;
+            item.progress = Math.max(0, Math.min(1, fraction));
+            this.updateItem(item);
+          },
+        });
+        if (!current()) return;
+        item.controller = null;
+        this.setState(item, "done");
+        const all = this.items.length > 1 && this.items.every((i) => i.state === "done");
+        this.say(all ? `All ${this.items.length} ${this.nounPlural} uploaded.` : `${item.name} uploaded.`);
+      } catch (err) {
+        if (!current() || (err && err.name === "AbortError")) return;
+        item.controller = null;
+        const reason = (err && err.message) || "Try again.";
+        this.setState(item, "failed", reason);
+        this.say(`${item.name} failed to upload. ${reason}`);
+      }
+      this.pump();
+    }
+
+    cancel(item) {
+      if (item.state !== "uploading") return;
+      if (item.controller) item.controller.abort();
+      item.controller = null;
+      this.setState(item, "canceled");
+      this.say(`Canceled upload of ${item.name}.`);
+      this.pump();
+    }
+
+    retry(item) {
+      this.clearError();
+      this.setState(item, this.uploader ? "queued" : "ready");
+      this.pump();
+    }
+
+    remove(item) {
+      const i = this.items.indexOf(item);
+      if (i < 0) return;
+      const hadFocus = item.el.li.contains(document.activeElement);
+      if (item.controller) item.controller.abort();
+      item.controller = null;
+      this.items.splice(i, 1);
+      item.el.li.remove();
+      this.showRejects([]);
+      this.afterChange();
+      this.pump();
+      this.say(`Removed ${item.name}. ${this.countText()}.`);
+      if (hadFocus) {
+        const next = this.items[i] || this.items[i - 1];
+        if (next) this.focusRow(next);
+        else this.input.focus();
+      }
+    }
+
+    /* ---------- summary ---------- */
+
+    afterChange() {
+      this.syncSummary();
+      this.syncInput();
+      this.clearError();
+      this.root.dispatchEvent(new CustomEvent("wt-change", { bubbles: true, detail: { files: this.files } }));
+    }
+
+    /** Keeps the native input's files in step, so a plain form post carries what is listed. */
+    syncInput() {
+      try {
+        const dt = new DataTransfer();
+        for (const i of this.items) if (i.state !== "failed" && i.state !== "canceled") dt.items.add(i.file);
+        this.input.files = dt.files;
+      } catch {
+        /* DataTransfer is not constructible here; the list still works, a form post just will not carry the files. */
+      }
+    }
+
+    countText() {
+      const n = this.items.length;
+      const word = n === 1 && !Number.isFinite(this.maxFiles) ? this.noun : this.nounPlural;
+      return Number.isFinite(this.maxFiles) ? `${n} of ${this.maxFiles} ${word}` : `${n} ${word}`;
+    }
+
+    idleTitle() {
+      return this.isFull() ? `Limit of ${this.maxFiles} ${this.nounPlural} reached` : `Drag ${this.nounPlural} here`;
+    }
+
+    syncSummary() {
+      const full = this.isFull();
+      this.root.classList.toggle("is-full", full);
+      this.input.setAttribute("aria-disabled", String(full));
+      this.countEl.textContent = this.countText();
+      this.countEl.classList.toggle("is-full", full);
+      this.buttonEl.textContent = this.maxFiles > 1 ? `Choose ${this.nounPlural}` : `Choose ${this.noun}`;
+      if (!this.root.classList.contains("is-dragover")) this.titleEl.textContent = this.idleTitle();
+      const bits = [];
+      if (this.acceptLabel) bits.push(this.acceptLabel);
+      if (Number.isFinite(this.maxSize)) bits.push(`up to ${formatSize(this.maxSize)} each`);
+      let rules = bits.join(", ");
+      rules = rules.charAt(0).toUpperCase() + rules.slice(1);
+      if (Number.isFinite(this.maxFiles)) rules += `${rules ? ". " : ""}Up to ${this.maxFiles} ${this.nounPlural}`;
+      this.rulesEl.textContent = full ? `Remove a ${this.noun} to add another.` : rules ? `${rules}.` : "";
+    }
+
+    /**
+     * Queues a message for the live region. Two messages from one action (a drop that adds some files and refuses
+     * others) are joined into one; later ones wait until the one on air has had SAY_HOLD ms, so none is overwritten
+     * before it is read. When more than SAY_BACKLOG wait, the oldest are dropped: a stale announcement is worse than none.
+     */
+    say(text) {
+      const last = this.sayQueue[this.sayQueue.length - 1];
+      if (last && Date.now() - last.at < SAY_MERGE) {
+        last.text += ` ${text}`;
+        return;
+      }
+      this.sayQueue.push({ text, at: Date.now() });
+      if (this.sayQueue.length > SAY_BACKLOG) this.sayQueue.splice(0, this.sayQueue.length - SAY_BACKLOG);
+      this.drainSay();
+    }
+
+    drainSay() {
+      if (this.sayTimer || !this.sayQueue.length) return;
+      this.live.textContent = "";
+      // A fresh node change makes screen readers repeat an identical message.
+      this.sayTimer = setTimeout(() => {
+        this.live.textContent = this.sayQueue.shift().text;
+        this.sayTimer = setTimeout(() => {
+          this.sayTimer = 0;
+          this.drainSay();
+        }, SAY_HOLD);
+      }, 60);
+    }
+  }
+
+  function init(scope = document) {
+    scope.querySelectorAll("[data-wt-drop]").forEach((root) => {
+      if (!root.wtDrop && root.querySelector(".wt-drop__input")) new FileDrop(root);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => init());
+  else init();
+})();
+/* component: end */
+</script>
+
+<script>
+/* specimen: start (colour scheme switch and demo wiring; not part of the component) */
+/* colour scheme switch (specimen only) */
+(() => {
+  "use strict";
+  const root = document.documentElement;
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const buttons = Array.from(document.querySelectorAll(".sp-scheme [data-scheme]"));
+  const effective = () => root.dataset.theme || (media.matches ? "dark" : "light");
+  const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.scheme === effective())));
+  buttons.forEach((b) => b.addEventListener("click", () => { root.dataset.theme = b.dataset.scheme; sync(); }));
+  media.addEventListener("change", sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  sync();
+})();
+(() => {
+  "use strict";
+
+  // A fake connection in front of the component. A real page replaces simulateUpload with XHR or fetch.
+  const RATE = { normal: 2_000_000, slow: 150_000 }; // bytes per second
+  const TICK = 100; // ms between progress reports
+  const FAIL_AT = 0.35; // the Offline setting drops the connection at this fraction
+  let mode = "normal";
+
+  function simulateUpload(file, { signal, onProgress }) {
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) return reject(new DOMException("Aborted", "AbortError"));
+      let sent = 0;
+      const timer = setInterval(() => {
+        sent = Math.min(file.size, sent + ((RATE[mode] || RATE.normal) * TICK) / 1000);
+        const fraction = sent / file.size;
+        onProgress(fraction);
+        if (mode === "fail" && fraction >= FAIL_AT) {
+          clearInterval(timer);
+          reject(new Error("The connection was lost."));
+        } else if (sent >= file.size) {
+          clearInterval(timer);
+          resolve();
+        }
+      }, TICK);
+      signal.addEventListener("abort", () => {
+        clearInterval(timer);
+        reject(new DOMException("Aborted", "AbortError"));
+      }, { once: true });
+    });
+  }
+
+  /** An upload that reaches `fraction` and then waits, so a demo can show a file mid-way. */
+  function holdUpload(fraction) {
+    return (file, { signal, onProgress }) => new Promise((resolve, reject) => {
+      onProgress(fraction);
+      signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    });
+  }
+
+  /** A File that reports `size` without holding that many bytes. */
+  function fakeFile(name, size, type) {
+    const file = new File([new Uint8Array(Math.min(size, 64))], name, { type });
+    Object.defineProperty(file, "size", { value: size });
+    return file;
+  }
+  const MB = 1_000_000;
+  const PDF = "application/pdf";
+  const PNG = "image/png";
+
+  const ready = (fn) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", fn) : fn());
+
+  ready(() => {
+    const demos = {
+      uploading: [
+        { name: "supplier-quote-0412.pdf", size: 4_800_000, type: PDF, state: "done" },
+        { name: "electrical-survey-final-v3.pdf", size: 7_200_000, type: PDF, state: "uploading", progress: 0.42 },
+        { name: "permit-application.pdf", size: 1_300_000, type: PDF, state: "uploading", progress: 0.18 },
+        { name: "site-plan-level-2.png", size: 2_100_000, type: PNG, state: "queued" },
+      ],
+      failed: [
+        { name: "supplier-quote-0412.pdf", size: 4_800_000, type: PDF, state: "done" },
+        { name: "electrical-survey-final-v3.pdf", size: 7_200_000, type: PDF, state: "failed", progress: 0.35, error: "The connection was lost." },
+      ],
+      full: [
+        { name: "site-plan-level-1.png", size: 1_900_000, type: PNG, state: "done" },
+        { name: "site-plan-level-2.png", size: 2_100_000, type: PNG, state: "done" },
+        { name: "supplier-quote-0412.pdf", size: 4_800_000, type: PDF, state: "done" },
+        { name: "electrical-survey-final-v3.pdf", size: 7_200_000, type: PDF, state: "done" },
+        { name: "permit-application.pdf", size: 640_000, type: PDF, state: "done" },
+      ],
+      disabled: [
+        { name: "supplier-quote-0412.pdf", size: 4_800_000, type: PDF, state: "done" },
+        { name: "site-plan-level-2.png", size: 2_100_000, type: PNG, state: "done" },
+      ],
+      narrow: [
+        { name: "electrical-survey-final-v3-signed-by-contractor.pdf", size: 7_200_000, type: PDF, state: "uploading", progress: 0.64 },
+        { name: "site-plan-level-2.png", size: 2_100_000, type: PNG, state: "failed", error: "The connection was lost." },
+      ],
+    };
+
+    document.querySelectorAll("[data-wt-drop]").forEach((root) => {
+      const api = root.wtDrop;
+      api.setUploader(simulateUpload);
+      const demo = root.dataset.demo;
+      if (demo === "dragover") api.setDragOver(true);
+      else if (demos[demo]) api.restore(demos[demo]);
+      else if (demo === "rejects") {
+        api.setUploader(holdUpload(0.45)); // the added file stays mid-upload, as the caption says
+        api.restore([{ name: "supplier-quote-0412.pdf", size: 4_800_000, type: PDF, state: "done" }]);
+        api.add([
+          fakeFile("supplier-quote-0412.pdf", 4_800_000, PDF),
+          fakeFile("invoice-template.exe", 310_000, "application/x-msdownload"),
+          fakeFile("aerial-survey-raw.png", 14_200_000, PNG),
+          fakeFile("permit-application.pdf", 640_000, PDF),
+        ]);
+      }
+    });
+
+    // The live example starts with three files on their way.
+    const main = document.getElementById("att").closest("[data-wt-drop]").wtDrop;
+    main.add([
+      fakeFile("site-plan-level-2.png", 2_100_000, PNG),
+      fakeFile("supplier-quote-0412.pdf", 4_800_000, PDF),
+      fakeFile("electrical-survey-final-v3.pdf", 7_200_000, PDF),
+    ]);
+
+    const form = document.getElementById("sp-form");
+    const saved = document.getElementById("sp-saved");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saved.textContent = "";
+      if (!main.validate()) return;
+      const n = main.files.length;
+      saved.textContent = `Sent ${n} ${n === 1 ? "file" : "files"} to planning.`;
+    });
+    form.addEventListener("wt-change", () => { saved.textContent = ""; });
+
+    const buttons = Array.from(document.querySelectorAll(".sp-server [data-mode]"));
+    buttons.forEach((b) => b.addEventListener("click", () => {
+      mode = b.dataset.mode;
+      buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    }));
+  });
+})();
+/* specimen: end */
+</script>
+</body>
+</html>
