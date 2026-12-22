@@ -20,11 +20,11 @@ colors:
   tint-line: "#F3DCC8"
 typography:
   family: "Signika, 'Trebuchet MS', system-ui, sans-serif"
-  body: { size: "17px", weight: 400, lineHeight: 1.55 }
-  h1: { size: "40px", weight: 600, lineHeight: 1.1, letterSpacing: "-0.01em" }
-  h2: { size: "22px", weight: 600, lineHeight: 1.25 }
-  h3: { size: "19px", weight: 600, lineHeight: 1.3 }
-  small: { size: "14px", weight: 400, lineHeight: 1.45 }
+  body: { fontFamily: "Signika, 'Trebuchet MS', system-ui, sans-serif", size: "17px", weight: 400, lineHeight: 1.55 }
+  h1: { fontFamily: "Signika, 'Trebuchet MS', system-ui, sans-serif", size: "40px", weight: 600, lineHeight: 1.1, letterSpacing: "-0.01em" }
+  h2: { fontFamily: "Signika, 'Trebuchet MS', system-ui, sans-serif", size: "22px", weight: 600, lineHeight: 1.25 }
+  h3: { fontFamily: "Signika, 'Trebuchet MS', system-ui, sans-serif", size: "19px", weight: 600, lineHeight: 1.3 }
+  small: { fontFamily: "Signika, 'Trebuchet MS', system-ui, sans-serif", size: "14px", weight: 400, lineHeight: 1.45 }
 rounded:
   field: "8px"
   panel: "10px"

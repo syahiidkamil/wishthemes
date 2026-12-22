@@ -59,6 +59,9 @@ false, date "2026-12-23", `backlogId`, and the `inside` block. Every `inside.par
 word for word as static text in `index.html`. The body opens with one paragraph starting "For " (200
 characters at most).
 
+In `design.md`, every style under `typography` (`h1`, `body` and the rest) carries its own
+`fontFamily`: the catalog card reads the typeface from there, and the check fails without it.
+
 ## Hard rules
 
 - No em dashes in any shipped file, docs included. Invented brands and people, `.example` domains, no
