@@ -148,7 +148,7 @@ year, the grove, the log of picking days, the mill, the lab numbers beside their
 wrote, shipping, questions. The price and the delivery date stay on screen the whole way.
 
 The one quiet decision is the top edge of the buy bar: the lot drawn to scale, pale for sold and
-green for left, with "612 of 1,840 left" written beside it.
+green for left, with "572 of 1,800 left" written beside it.
 
 ## Colour
 
@@ -235,13 +235,14 @@ Everything is computed in the page script from five arrays: `LOT` (price, bottle
 order limit, ship date), `LOG` (one row per picking day), `LAB` (value and limit per test), `SHIP`
 (price tiers and business-day range per country) and `REVIEWS`. Rules that hold:
 
-- the log sums to 920 L, which is 1,840 bottles of 500 ml, of which 1,228 are sold and 612 left;
+- the log sums to 920 L at the mill; settling and filtering lose 20 L, so 900 L make 1,800 bottles of
+  500 ml, of which 1,228 are sold and 572 left;
 - EUR 18 a bottle is EUR 36 a litre;
 - the rating is the mean of the reviews on the page (4.5);
 - arrival dates count business days after Monday 21 December 2026, skipping weekends, 25 and 26
   December and 1 January;
 - the lab values sit under the extra virgin limits of the International Olive Council trade standard
-  (COI/T.15/NC No. 3, Rev. 22, June 2026), as does EU Regulation 2022/2104.
+  (COI/T.15/NC No. 3, June 2026), as does EU Regulation 2022/2104.
 
 The grower, the lab values, the reviews and the prices are invented sample data.
 

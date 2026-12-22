@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: "Water Loss Consulting Website / Haddadin Water"
-description: "Website of Haddadin Water, an invented water loss consultancy in Amman, for utilities that supply water only some days a week. White paper ground, ink text, one blue, Crimson Pro headings over Noto Sans, and the IWA water balance as a live table in the first view."
+name: "Water Loss Consulting Website / Qaqish Water"
+description: "Website of Qaqish Water, an invented water loss consultancy in Amman, for utilities that supply water only some days a week. White paper ground, ink text, one blue, Crimson Pro headings over Noto Sans, and the IWA water balance as a live table in the first view."
 
 colors:
   ground: "#FFFFFF"
@@ -100,7 +100,7 @@ components:
     typography: "{typography.table}"
 ---
 
-# Haddadin Water
+# Qaqish Water
 
 A consultancy website that is mostly its own evidence. The first view is the firm's latest working
 paper, with the water balance it rests on, and the four practice areas as an index beside it.

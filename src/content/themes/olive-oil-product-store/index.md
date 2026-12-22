@@ -33,7 +33,7 @@ inside:
     - name: "The grove"
       what: "Who grows it, five facts about the trees and two photographs of picking and weighing"
     - name: "Harvest log"
-      what: "Eleven picking days with kilos, litres and kilos per litre, a rain day, totals that match the bottles"
+      what: "Eleven picking days with kilos, litres and kilos per litre, a rain day, and totals that lead to the bottle count"
     - name: "The mill"
       what: "Six timed steps from washing to bottling, with photographs of the conveyor and the fresh oil"
     - name: "Lab sheet"
