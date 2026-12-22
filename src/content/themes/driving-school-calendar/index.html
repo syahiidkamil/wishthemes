@@ -2049,6 +2049,11 @@ body {
   pointer-events: none;
 }
 
+/* A toast raised from inside a drawer stays above its buttons. */
+.drawer:not([hidden]) ~ .toast-region {
+  bottom: 76px;
+}
+
 .toast {
   pointer-events: auto;
   background: var(--ink);
@@ -3009,6 +3014,7 @@ body {
     drawer: null, // { mode: 'details'|'move'|'new', eventId?, draft? }
     returnFocusEl: null,
     toastTimer: null,
+    renderedView: null,
     searchIndex: -1
   };
 
@@ -3228,6 +3234,8 @@ body {
 
   /* ---------- Header & Date Bar ---------- */
   function renderChrome() {
+    if (state.renderedView && state.renderedView !== state.view) clearToast();
+    state.renderedView = state.view;
     var tabs = {
       day: document.getElementById("tab-day"),
       week: document.getElementById("tab-week"),
@@ -4176,6 +4184,7 @@ body {
   var panelNew = document.getElementById("panel-new");
 
   function openDrawerShell(triggerEl) {
+    clearToast();
     if (drawerEl.hidden) {
       state.returnFocusEl = triggerEl || document.activeElement;
     }
@@ -4369,7 +4378,7 @@ body {
           navigator.clipboard.writeText(text).catch(function () {});
         }
         copyBtn.querySelector("span").textContent = "Copied";
-        showToast("Message copied to clipboard.");
+        showToast("Message copied to clipboard.", { duration: 1800 });
         setTimeout(function () {
           if (copyBtn && copyBtn.querySelector("span")) copyBtn.querySelector("span").textContent = "Copy message";
         }, 1800);
@@ -4682,53 +4691,65 @@ body {
     return match ? match.id : "c1";
   }
 
+  /* Moves a draft to the first day, time, instructor and car that pass every rule. A learner with one
+     course unit left fits only a 45 minute drive, so that is tried unless a length was picked. */
+  function fitDraft(draft) {
+    var lengths = draft.durChosen ? [draft.dur] : [90, 45];
+    var hit;
+    for (var i = 0; i < lengths.length && !hit; i++) {
+      hit = CO.suggest(data, {
+        type: draft.type, dur: lengths[i], start: draft.start, learner: draft.learner || null, car: null
+      }, draft.from, 1)[0];
+      if (hit) draft.dur = lengths[i];
+    }
+    if (!hit) return;
+    draft.date = hit.date;
+    draft.start = hit.start;
+    draft.inst = hit.inst;
+    draft.car = hit.car;
+  }
+
+  /* The first course learner who can take the slot that was clicked. */
+  function learnerForSlot(draft) {
+    var inst = CO.byId(data.instructors, draft.inst);
+    var gear = inst && inst.car ? CO.byId(data.cars, inst.car).gear : null;
+    return data.learners.find(function (l) {
+      if (l.refresher || (gear && l.gear !== gear)) return false;
+      return CO.check(data, {
+        id: "_probe_", type: "drive", date: draft.date, start: draft.start, dur: draft.dur,
+        inst: draft.inst, car: pickCarForLearner(l, draft.inst), learner: l.id
+      }).length === 0;
+    });
+  }
+
   function openNewBookingDrawer(prefill, triggerEl) {
     prefill = prefill || {};
-    var courseEligible = data.learners.filter(function (l) {
-      if (l.refresher) return false;
-      var p = CO.progress(data, l.id);
-      return p.done + p.booked < CO.COURSE_UNITS;
-    });
-    var defaultDate = prefill.date && CO.isWorking(prefill.date) ? prefill.date : CO.TODAY;
-    var defaultInst = prefill.inst || "petr";
-    var defaultStart = prefill.start != null ? prefill.start : (8 * 60 + 30);
-    var defaultDur = prefill.dur || 90;
+    var fromSlot = prefill.start != null;
+    var date = prefill.date || CO.TODAY;
+    if (!fromSlot && (date < CO.TODAY || !CO.isWorking(date))) date = CO.TODAY;
 
-    var defaultLearner = null;
-    if (prefill.learner) {
-      defaultLearner = CO.byId(data.learners, prefill.learner);
-    }
-    if (!defaultLearner) {
-      var instObj = CO.byId(data.instructors, defaultInst);
-      var instGear = instObj && instObj.car ? CO.byId(data.cars, instObj.car).gear : null;
-      defaultLearner = courseEligible.find(function (l) {
-        if (instGear && l.gear !== instGear) return false;
-        var carId = pickCarForLearner(l, defaultInst);
-        return CO.check(data, {
-          id: "_probe_",
-          type: "drive",
-          date: defaultDate,
-          start: defaultStart,
-          dur: defaultDur,
-          inst: defaultInst,
-          car: carId,
-          learner: l.id
-        }).length === 0;
-      }) || courseEligible[0] || data.learners[0];
-    }
-
-    state.drawer = {
-      mode: "new",
-      draft: {
-        learner: defaultLearner.id,
-        type: defaultLearner.refresher ? "extra" : "drive",
-        dur: defaultDur,
-        date: defaultDate,
-        start: defaultStart,
-        inst: defaultInst,
-        car: pickCarForLearner(defaultLearner, defaultInst)
-      }
+    var draft = {
+      learner: prefill.learner || "",
+      type: "drive",
+      dur: prefill.dur || 90,
+      from: date,
+      date: date,
+      start: fromSlot ? prefill.start : (8 * 60 + 30),
+      inst: prefill.inst || data.instructors[0].id,
+      car: null,
+      slotChosen: fromSlot,
+      durChosen: fromSlot
     };
+    if (fromSlot && !draft.learner) {
+      var fitting = learnerForSlot(draft);
+      if (fitting) draft.learner = fitting.id;
+    }
+    var learner = draft.learner ? CO.byId(data.learners, draft.learner) : null;
+    if (learner && learner.refresher) draft.type = "extra";
+    draft.car = pickCarForLearner(learner, draft.inst);
+    if (!fromSlot) fitDraft(draft);
+
+    state.drawer = { mode: "new", draft: draft };
     openDrawerShell(triggerEl);
 
     panelDetails.hidden = true;
@@ -4752,7 +4773,7 @@ body {
     });
     var refresherLearners = data.learners.filter(function (l) { return !!l.refresher; });
 
-    var learner = CO.byId(data.learners, draft.learner) || courseLearners[0];
+    var learner = draft.learner ? CO.byId(data.learners, draft.learner) : null;
     if (learner && learner.refresher && draft.type !== "extra") draft.type = "extra";
 
     var curCar = CO.byId(data.cars, draft.car);
@@ -4763,7 +4784,8 @@ body {
     var times = getStartTimes(draft.dur);
     if (times.indexOf(draft.start) === -1) draft.start = times[times.length - 1];
 
-    var learnerOpts = '<optgroup label="Course learners">' +
+    var learnerOpts = '<option value="" disabled' + (learner ? "" : " selected") + ">Choose a learner</option>" +
+      '<optgroup label="Course learners">' +
       courseLearners.map(function (l) {
         var p = CO.progress(data, l.id);
         var used = p.done + p.booked;
@@ -4805,9 +4827,10 @@ body {
       dur: draft.dur,
       inst: draft.inst,
       car: draft.car,
-      learner: draft.learner
+      learner: draft.learner || null
     };
-    var reasons = CO.check(data, cand);
+    /* Nothing is refused before somebody has chosen something. */
+    var reasons = (draft.learner || draft.slotChosen) ? CO.check(data, cand) : [];
     var extraPrice = CO.price(cand);
 
     var priceHtml = draft.type === "extra"
@@ -4840,13 +4863,14 @@ body {
       reasonsHtml +
     "</div>";
 
-    submitBtn.disabled = reasons.length > 0;
+    submitBtn.disabled = !draft.learner || reasons.length > 0;
 
     document.getElementById("nb-learner").addEventListener("change", function () {
       draft.learner = this.value;
       var l = CO.byId(data.learners, draft.learner);
       draft.type = l && l.refresher ? "extra" : "drive";
       draft.car = pickCarForLearner(l, draft.inst);
+      if (!draft.slotChosen) fitDraft(draft);
       renderNewBookingPanel();
       var el = document.getElementById("nb-learner");
       if (el) el.focus();
@@ -4862,6 +4886,8 @@ body {
     bodyEl.querySelectorAll('input[name="nb-dur"]').forEach(function (r) {
       r.addEventListener("change", function () {
         draft.dur = +this.value;
+        draft.durChosen = true;
+        if (!draft.slotChosen) fitDraft(draft);
         renderNewBookingPanel();
         var el = bodyEl.querySelector('input[name="nb-dur"][value="' + draft.dur + '"]');
         if (el) el.focus();
@@ -4869,18 +4895,21 @@ body {
     });
     document.getElementById("nb-day").addEventListener("change", function () {
       draft.date = this.value;
+      draft.slotChosen = true;
       renderNewBookingPanel();
       var el = document.getElementById("nb-day");
       if (el) el.focus();
     });
     document.getElementById("nb-start").addEventListener("change", function () {
       draft.start = +this.value;
+      draft.slotChosen = true;
       renderNewBookingPanel();
       var el = document.getElementById("nb-start");
       if (el) el.focus();
     });
     document.getElementById("nb-inst").addEventListener("change", function () {
       draft.inst = this.value;
+      draft.slotChosen = true;
       var l = CO.byId(data.learners, draft.learner);
       draft.car = pickCarForLearner(l, draft.inst);
       renderNewBookingPanel();
@@ -4889,6 +4918,7 @@ body {
     });
     document.getElementById("nb-car").addEventListener("change", function () {
       draft.car = this.value;
+      draft.slotChosen = true;
       renderNewBookingPanel();
       var el = document.getElementById("nb-car");
       if (el) el.focus();
@@ -4913,7 +4943,7 @@ body {
       car: draft.car,
       learner: draft.learner
     };
-    if (CO.check(data, newEv).length) return;
+    if (!newEv.learner || CO.check(data, newEv).length) return;
 
     var prev = cloneEvents();
     data.events.push(newEv);
@@ -5112,6 +5142,7 @@ body {
     state.bookingsCar = "all";
     state.bookingsQuery = "";
     closeDrawer();
+    state.view = "day";
     goToHash("#day/" + CO.TODAY);
     render();
     showToast("Demo data reset.");

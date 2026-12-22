@@ -113,7 +113,9 @@ No photographs, no illustrations. The only graphics are the wordmark, the ride l
 ## Components
 
 - Search: combobox with a list box under it. Up and down move, Enter opens, Escape closes, "/"
-  focuses it from anywhere outside a field. No match offers the form.
+  focuses it from anywhere outside a field. Words such as how, my and the are ignored, "won't" and
+  "cannot" are read as riders type them, and results rank by how many words match, with the title
+  and keywords above the topic name. No match offers the form.
 - Status line: at most one. Closures and works only.
 - Topic: the count is the number of articles in the data array with that topic.
 - Article: breadcrumb, title, updated date, steps, then "Did this solve it?".

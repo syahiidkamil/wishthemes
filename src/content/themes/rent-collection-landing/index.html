@@ -2463,28 +2463,28 @@
     })));
     const byCode = Object.fromEntries(FLATS.map(f => [f.code, f]));
 
-    // 29 flats with no payment yet.
-    const UNPAID = ['A03','A11','A19','A22','A31','B05','B13','B21','B27','B30','C03','C09','C22','C31','C37',
-      'D02','D11','D17','D28','D33','E05','E12','E21','E27','E33','F04','F13','F22','F31'].map(c => 'RK-' + c);
+    // 34 flats with no payment matched to them. A payment that names no flat leaves its sender's flat here.
+    const UNPAID = ['A03','A08','A11','A19','A22','A31','B05','B13','B21','B27','B30','C03','C09','C22','C24','C31','C37',
+      'D02','D07','D11','D17','D28','D33','E05','E12','E21','E23','E27','E33','F04','F13','F18','F22','F31'].map(c => 'RK-' + c);
 
-    // 9 payments that are in but waiting for a person. `flat` is what the person finds out later.
+    // 9 payments that are in but waiting for a person. The flat is only what match() can read from them.
     const HELD = [
-      { flat: 'RK-A07', typed: 'A7', amount: 9000,  at: 'Tue 1 Dec 08:14' },
-      { flat: 'RK-B12', typed: 'rk b12', amount: 14500, at: 'Tue 1 Dec 21:40' },
-      { flat: 'RK-A08', typed: '8', amount: 9500,  at: 'Wed 2 Dec 12:05' },
-      { flat: 'RK-D07', typed: 'house 7 mama Joy', amount: 14000, at: 'Thu 3 Dec 07:52' },
-      { flat: 'RK-C24', typed: 'RK G24', amount: 18500, at: 'Fri 4 Dec 16:30' },
-      { flat: 'RK-F09', typed: 'F9', amount: 10000, at: 'Fri 4 Dec 20:11' },
-      { flat: 'RK-E23', typed: '23', amount: 26000, at: 'Sat 5 Dec 09:03' },
-      { flat: 'RK-D30', typed: 'D30', amount: 28000, at: 'Sat 5 Dec 18:47' },
-      { flat: 'RK-F18', typed: 'deposit', amount: 35000, at: 'Mon 7 Dec 06:58' },
+      { typed: 'A7', amount: 9000,  at: 'Tue 1 Dec 08:14' },
+      { typed: 'rk b12', amount: 14500, at: 'Tue 1 Dec 21:40' },
+      { typed: '8', amount: 9500,  at: 'Wed 2 Dec 12:05' },
+      { typed: 'house 7 mama Joy', amount: 14000, at: 'Thu 3 Dec 07:52' },
+      { typed: 'RK G24', amount: 18500, at: 'Fri 4 Dec 16:30' },
+      { typed: 'F9', amount: 10000, at: 'Fri 4 Dec 20:11' },
+      { typed: '23', amount: 26000, at: 'Sat 5 Dec 09:03' },
+      { typed: 'D30', amount: 28000, at: 'Sat 5 Dec 18:47' },
+      { typed: 'deposit', amount: 35000, at: 'Mon 7 Dec 06:58' },
     ];
 
-    const FLAT_RE = /^(?:RK)?([A-F])0?(\d{1,2})$/;
+    const FLAT_RE = /^(?:FLAT|HOUSE)?(?:NO)?(?:RK)?([A-F])0?(\d{1,2})$/;
     function match(typed, amount) {
       const raw = String(typed).trim();
       const clean = raw.toUpperCase().replace(/[\s.\-_/#]/g, '');
-      const num = /^(?:FLAT|HOUSE|NO)?0?(\d{1,2})$/.exec(clean);
+      const num = /^(?:FLAT|HOUSE)?(?:NO)?0?(\d{1,2})$/.exec(clean);
       if (num) {
         const flats = FLATS.filter(f => f.no === Number(num[1]));
         if (!flats.length) return { rule: 'none', flats: [], fits: [] };
@@ -2504,7 +2504,10 @@
       if (i % 11 === 5) return b + pad(n);
       return code;
     };
-    const heldFlats = new Set(HELD.map(h => h.flat));
+    // A held payment counts against a flat only when the flat is known: right flat, wrong amount.
+    const PLACED = HELD.filter(h => match(h.typed, h.amount).rule === 'amount');
+    const FLATLESS = HELD.filter(h => !PLACED.includes(h));
+    const heldFlats = new Set(PLACED.map(h => match(h.typed, h.amount).flats[0].code));
     const PAID = FLATS.filter(f => !heldFlats.has(f.code) && !UNPAID.includes(f.code))
       .map((f, i) => ({ flat: f.code, typed: f.code === 'RK-C14' ? 'RK-C14' : style(f.code, i), amount: f.rent }));
 
@@ -2583,8 +2586,8 @@
 
       document.getElementById('route-summary').textContent =
         'Tuesday 8 December, 07:10: ' + PAID.length + ' of ' + FLATS.length +
-        ' flats matched, ' + HELD.length + ' payments held for a person, ' +
-        UNPAID.length + ' flats unpaid.';
+        ' flats matched, ' + heldFlats.size + ' held, ' + UNPAID.length + ' unpaid. ' +
+        FLATLESS.length + ' more payments name no flat.';
 
       // 2. Interactive matcher
       const refInput = document.getElementById('matcher-ref');
@@ -2709,20 +2712,24 @@
       renderMatcher();
 
       // 3. This morning: Rent roll and Held table
-      // matched + unpaid + held flats' rent = rent due; what the held payments brought is stated apart
-      const heldRent = sum(HELD.map(h => byCode[h.flat].rent));
-      const heldGap = heldRent - totalHeldAmount;
+      // matched + unpaid + held flats' rent = rent due; payments that name no flat are stated apart
+      const heldRent = sum([...heldFlats].map(code => byCode[code].rent));
+      const placedAmount = sum(PLACED.map(h => h.amount));
+      const flatlessAmount = sum(FLATLESS.map(h => h.amount));
+      const heldGap = heldRent - placedAmount;
       document.getElementById('morning-intro').textContent =
         FLATS.length + ' flats in ' + BLOCKS.length + ' blocks, managed by Achieng Odhiambo for nine owners. ' +
         'December rent is ' + fmt(totalDueRent) + ': ' + fmt(totalMatchedRent) + ' matched, ' +
-        fmt(totalUnpaidRent) + ' unpaid and ' + fmt(heldRent) + ' for the ' + HELD.length +
-        ' flats with a held payment. Those payments came to ' + fmt(totalHeldAmount) + ', ' +
-        fmt(Math.abs(heldGap)) + (heldGap >= 0 ? ' short' : ' over') + ' between them.';
+        fmt(heldRent) + ' for the ' + heldFlats.size + ' flats with a held payment and ' +
+        fmt(totalUnpaidRent) + ' unpaid. Those ' + PLACED.length + ' payments came to ' + fmt(placedAmount) + ', ' +
+        fmt(Math.abs(heldGap)) + (heldGap >= 0 ? ' short' : ' over') + ' between them. Another ' +
+        FLATLESS.length + ' payments, ' + fmt(flatlessAmount) + ', name no flat, so no flat is credited until a person places them.';
 
       document.getElementById('roll-legend').innerHTML =
         '<span class="roll-legend-item"><span class="flat-sq flat-sq--matched" aria-hidden="true"></span><span>Matched (' + PAID.length + ')</span></span>' +
-        '<span class="roll-legend-item"><span class="flat-sq flat-sq--held" aria-hidden="true"></span><span>Held for a person (' + HELD.length + ')</span></span>' +
-        '<span class="roll-legend-item"><span class="flat-sq flat-sq--unpaid" aria-hidden="true"></span><span>Unpaid (' + UNPAID.length + ')</span></span>';
+        '<span class="roll-legend-item"><span class="flat-sq flat-sq--held" aria-hidden="true"></span><span>Held for a person (' + heldFlats.size + ')</span></span>' +
+        '<span class="roll-legend-item"><span class="flat-sq flat-sq--unpaid" aria-hidden="true"></span><span>Unpaid (' + UNPAID.length + ')</span></span>' +
+        '<span class="roll-legend-item">' + FLATLESS.length + ' payments name no flat (' + escapeHtml(fmt(flatlessAmount)) + ')</span>';
 
       const rollRowsEl = document.getElementById('roll-rows');
       rollRowsEl.innerHTML = BLOCKS.map(block => {
@@ -2771,7 +2778,8 @@
       }
 
       document.getElementById('held-summary').textContent =
-        HELD.length + ' payments · ' + fmt(totalHeldAmount);
+        HELD.length + ' payments · ' + fmt(totalHeldAmount) + '. ' + PLACED.length + ' name a flat (' +
+        fmt(placedAmount) + '), ' + FLATLESS.length + ' do not (' + fmt(flatlessAmount) + ').';
 
       const heldTbody = document.getElementById('held-tbody');
       heldTbody.innerHTML = HELD.map((h, idx) =>

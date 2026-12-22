@@ -34,7 +34,7 @@ inside:
     - name: "Matching"
       what: "Type a reference and amount and see which of five rules fires, which flat it means and if it is held"
     - name: "This morning"
-      what: "A 214 flat rent roll in six blocks and nine held payments, each openable in the matcher"
+      what: "A 214 flat rent roll, 4 flats held, and nine held payments (five name no flat), each openable"
     - name: "Who moves money"
       what: "Role and rights table, two person payout approval and the audit log of one payment"
     - name: "Pricing"

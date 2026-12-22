@@ -221,7 +221,11 @@ Lucide (ISC).
   to copy, Move and Cancel.
 - **Move drive**: day, start, car and a verdict for every instructor, free places, reasons.
 - **Week matrix**, **Month grid**, **Bookings table**: all read the same bookings array.
-- **Toast** with Undo or Open Move.
+- **Toast** with Undo or Open Move. It clears when a drawer opens or the view changes, so it never
+  covers a drawer's buttons.
+- **New booking**: opened from the button it says "Choose a learner", offers a free slot and shows no
+  refusal; choosing a learner fits the first place that passes every rule until the office picks a
+  day, time, instructor or car.
 
 ## Responsive behaviour
 

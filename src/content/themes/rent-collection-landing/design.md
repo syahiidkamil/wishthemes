@@ -189,11 +189,12 @@ a plain ground so the figures stay readable.
 
 ## The data model
 
-One script holds the flats (six blocks, 214), the 176 matched payments, the 9 held ones and the 29 unpaid
+One script holds the flats (six blocks, 214), the 176 matched payments, the 9 held payments and the 34 unpaid
 flats. `match(reference, amount)` returns one of five rules:
 
 1. **Exact**: the flat code as printed and the amount equals its rent.
-2. **Tidied**: the code after removing spaces and punctuation or adding the prefix, amount equal.
+2. **Tidied**: the code after removing spaces and punctuation, dropping a leading Flat, House or No, or adding
+   the prefix, amount equal.
 3. **Right flat, wrong amount**: held.
 4. **Could be more than one flat**: a number with no block letter. The amount narrows it, never decides it.
 5. **No such flat**: suspense.
@@ -202,7 +203,9 @@ The fee is 0.8% rounded to the shilling, at least Ksh 15, at most Ksh 180. Every
 computed from the arrays. Rules that must stay true if you edit the data: matched + held + unpaid equals
 the number of flats; every matched payment passes rule 1 or 2; no held payment does; at every route stop
 the listed amounts add up to the payment; and matched rent, unpaid rent and the rent of the flats with a
-held payment add up to the rent due.
+held payment add up to the rent due. A held payment marks a flat as held only under rule 3, where the
+flat is known. A payment held under rule 4 or 5 names no flat: it is totalled on its own and the
+sender's flat stays unpaid until a person places it.
 
 The route's four timestamps are written in the script and in the markup. Change both together.
 

@@ -32,7 +32,7 @@ inside:
     - name: "Help with your ride"
       what: "Search with up to six suggestions; arrow keys move, Enter opens, and the / key focuses the field"
     - name: "Asked most this week"
-      what: "The six articles opened most, in two columns, each with its topic"
+      what: "The five articles opened most this week, listed beside the search on wide screens"
     - name: "All help topics"
       what: "Seven topics with counts and every article title; four are stops on one ride line"
     - name: "Your open ride"
