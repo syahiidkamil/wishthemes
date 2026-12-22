@@ -30,7 +30,7 @@ inside:
     - name: "Record"
       what: "12 projects in a ruled table; filter by kind and stack with live counts; a row opens to what was found in week one"
     - name: "What we do"
-      what: "Three ruled columns, each with a count taken from the record"
+      what: "Three ruled rows, each with a count taken from the record"
     - name: "First six weeks"
       what: "A takeover week by week, each week ending with one thing the client holds"
     - name: "Squads"
