@@ -26,7 +26,7 @@ That's all. Your AI picks a design that fits what you're making and builds it fo
 
 ## Themes
 
-Every brand, person and company in a theme is invented. The photographs are real, from stock libraries, and credited in each theme's `PHOTOS.md`.
+Every brand, person and company in a theme is invented. Most photographs are real, from stock libraries; where a theme needs a matched set that no licensed library offers, its images are AI-generated. Each theme's `PHOTOS.md` says which is which.
 
 <!-- themes:start -->
 <table>
@@ -146,7 +146,7 @@ A theme lives in `src/content/themes/<slug>/`:
 | `index.html` | The whole page or app in one file: inline CSS and JS, no build step, no framework. Responsive from 360px to 1440px, keyboard accessible, WCAG AA contrast, reduced motion respected. The ground truth. |
 | `design.md` | YAML front matter with the tokens (`colors`, `typography`, `rounded`, `spacing`, `components`), then prose: overview, colours, type, layout, elevation, shapes, components, do's and don'ts. Documents `index.html`. |
 | `components.html` | The same design's components standalone: buttons, inputs, cards, table rows, nav, states. |
-| `photo-*.webp`, `PHOTOS.md` | The photographs the page uses, when it uses any, and a table with the creator, licence and source of each. Photographs keep their own licences (CC0 or CC BY); the MIT licence does not cover them. |
+| `photo-*.webp`, `PHOTOS.md` | The images the page uses, when it uses any, and a table saying where each came from. Stock photographs keep their own licences (CC0 or CC BY), which the MIT licence does not cover; AI-generated images are marked as such. |
 | `thumbnail.png` | 1440 x 900 screenshot of the top of `index.html`. |
 | `index.md` | Metadata for the site: title, category, tags, description, file paths, `backlogId`. |
 
@@ -205,4 +205,4 @@ Need a surface that is not here yet? [Open a wish](https://github.com/syahiidkam
 
 ## Licence
 
-MIT. Use the themes and assets in personal and commercial work, client projects, and products; modify and redistribute them. Keep the licence notice when you redistribute the files themselves. Attribution in your UI is appreciated, never required. Full text: [wishthemes.com/license](https://wishthemes.com/license). The photographs inside a theme are the exception: each keeps its own licence (CC0 or CC BY), listed in that theme's `PHOTOS.md`. Icons from Tabler (MIT) and Lucide (ISC) and the Google Fonts each theme loads are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+MIT. Use the themes and assets in personal and commercial work, client projects, and products; modify and redistribute them. Keep the licence notice when you redistribute the files themselves. Attribution in your UI is appreciated, never required. Full text: [wishthemes.com/license](https://wishthemes.com/license). The stock photographs inside a theme are the exception: each keeps its own licence (CC0 or CC BY), listed in that theme's `PHOTOS.md`, which also marks any AI-generated image. Icons from Tabler (MIT) and Lucide (ISC) and the Google Fonts each theme loads are listed in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).

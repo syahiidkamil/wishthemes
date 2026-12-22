@@ -92,9 +92,9 @@ The standalone components and the SVG assets load no fonts.
 
 ## Photographs
 
-Some themes ship photographs as `photo-*.webp` files next to their `index.html`. The photographs are
-not covered by the project's MIT licence. Each one keeps the licence its photographer published it
-under: CC0, Public Domain Mark or CC BY. Share-alike, non-commercial and no-derivatives licences are
+Some themes ship images as `photo-*.webp` files next to their `index.html`. Some are AI-generated
+and are marked so in that theme's `PHOTOS.md`. Stock photographs are not covered by the project's
+MIT licence. Each one keeps the licence its photographer published it under: CC0, Public Domain Mark or CC BY. Share-alike, non-commercial and no-derivatives licences are
 not used.
 
 Every theme that ships photographs has a `PHOTOS.md` in the same folder with one row per file: the

@@ -24,7 +24,7 @@ These are what reviews check first.
 - **Original work only.** Do not recreate a specific template, product, game or brand, even renamed. Study real products for what works, then design your own.
 - **Invented brands and people,** with `.example` addresses (`hello@mapleshift.example`), never a real or unregistered `.com`.
 - **Realistic content.** No lorem ipsum. Numbers that add up: totals, tax and balances should be correct.
-- **Photographs you may redistribute** (CC0, public domain or CC BY), shipped as `photo-*.webp` under 400 KB and credited in `PHOTOS.md`. Portraits are adult stock models, and each face appears only once in the catalog.
+- **Images you may redistribute** (CC0, public domain, CC BY, or AI-generated and marked as generated, showing no real person or product), shipped as `photo-*.webp` under 400 KB and credited in `PHOTOS.md`. Portraits are adult stock models, and each face appears only once in the catalog.
 - **No external scripts.** Fonts from Google Fonts are fine; list them in `THIRD-PARTY-NOTICES.md` when new.
 - **Accessible and responsive:** WCAG AA contrast, keyboard reachable, reduced motion respected, no horizontal overflow from 360px to 1440px.
 - **No em dashes in copy** a person reads. `npm run check` fails the build on one.
