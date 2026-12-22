@@ -137,7 +137,8 @@ components:
 
 ## Overview and intent
 
-The admin of a training centre that runs the STCW Basic Training course for seafarers. It is shown
+The admin of a training centre that runs the STCW Basic Training course for seafarers. The cohort
+trains for eleven days, 5 to 18 December, with no Sundays and no class on the 8 December holiday. It is shown
 at one moment: Friday 18 December 2026, 15:30, when the registrar closes cohort BT-2026-50 and the
 certificates go to print on Monday. The job is to turn 96 practical results (24 trainees by four
 modules) into certificate numbers, and to leave every held trainee with a next step.
@@ -212,10 +213,11 @@ See `components.html` for each with its states.
 
 - **Summary equation**: each term filters the matrix; the terms always add up to the roll.
 - **Gradebook matrix**: competent is a quiet tick; not yet is an orange chip with the re-assessment
-  date or "no date"; absent is a dashed grey chip. Held rows carry a 3px orange mark.
+  date or "no date"; absent is a dashed grey chip with the same date or "no date". Held rows carry a 3px orange mark.
 - **Register column**: the number, or "Held:" and the reason.
 - **Result picker**: three results. Not yet asks which practical was not shown and requires a
-  re-assessment date (two scheduled sessions or another date after today).
+  re-assessment date (two scheduled sessions or another date after today). Absent offers the same dates
+  and does not require one. Either result without a date counts as a missing date.
 - **Trainee record**: attendance by day, every practical as shown, not yet shown or not sat, the fee
   with its receipt, and the certificate or why it is held.
 - **Certificate specimen**: the sheet that prints, in a native dialog, marked as a specimen.
@@ -226,10 +228,12 @@ See `components.html` for each with its states.
 One block at the top of the page script holds the cohort, the four modules with their practicals, the
 24 trainees and the dates. Every count, total, weekday, fee and certificate number is computed from it.
 
-- A trainee is eligible only with every module competent, 5 of 5 days and the fee paid.
+- A trainee is eligible only with every module competent, 11 of 11 days and the fee paid.
 - The first matching reason wins (not yet competent, then absent, then fee), so the groups never
   overlap.
-- Days attended are derived: each module owns its training days, and an absent result misses them.
+- Days attended are derived: each module owns its training days (PSSR 3, EFA 2, FPFF 3, PST 3) and is
+  assessed on the last one, which an absent result misses. The eleven-day length follows a Philippine
+  centre's listing (pntc.edu.ph/stcw-courses); the split by module is the theme's own.
 - Certificate numbers run from 01187 in roll order over the eligible only. Validity is five years.
 - At load: 19 + 3 + 1 + 1 = 24, numbers 01187 to 01205, fees ₱105,500.00 of ₱108,000.00.
 
