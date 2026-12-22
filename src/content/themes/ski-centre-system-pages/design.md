@@ -18,12 +18,12 @@ colors:
   amber-edge: "#9A7400"
 typography:
   family: "Mukta, system-ui, -apple-system, sans-serif"
-  body: { size: "18px", weight: 400, lineHeight: 1.55 }
-  h1: { size: "clamp(34px, 3.8vw, 52px)", weight: 600, lineHeight: 1.08, letterSpacing: "-0.01em" }
-  h2: { size: "20px", weight: 600, lineHeight: 1.3 }
-  label: { size: "15px", weight: 600, lineHeight: 1.3 }
-  small: { size: "14px", weight: 400, lineHeight: 1.45 }
-  code: { size: "clamp(36px, 3.6vw, 44px)", weight: 500, letterSpacing: "0.06em" }
+  body: { fontFamily: "Mukta, system-ui, -apple-system, sans-serif", size: "18px", weight: 400, lineHeight: 1.55 }
+  h1: { fontFamily: "Mukta, system-ui, -apple-system, sans-serif", size: "clamp(34px, 3.8vw, 52px)", weight: 600, lineHeight: 1.08, letterSpacing: "-0.01em" }
+  h2: { fontFamily: "Mukta, system-ui, -apple-system, sans-serif", size: "20px", weight: 600, lineHeight: 1.3 }
+  label: { fontFamily: "Mukta, system-ui, -apple-system, sans-serif", size: "15px", weight: 600, lineHeight: 1.3 }
+  small: { fontFamily: "Mukta, system-ui, -apple-system, sans-serif", size: "14px", weight: 400, lineHeight: 1.45 }
+  code: { fontFamily: "Mukta, system-ui, -apple-system, sans-serif", size: "clamp(36px, 3.6vw, 44px)", weight: 500, letterSpacing: "0.06em" }
 rounded:
   key: "5px"
   control: "8px"

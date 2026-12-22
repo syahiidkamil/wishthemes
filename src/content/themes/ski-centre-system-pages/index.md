@@ -2,7 +2,7 @@
 title: "Smrečje: Ski Centre System Pages"
 category: "landing"
 tags:
-  - 404
+  - "404"
   - error-pages
   - maintenance
   - thank-you
