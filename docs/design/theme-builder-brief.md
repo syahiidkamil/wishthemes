@@ -3,8 +3,8 @@
 For an agent building one Wish Themes theme. Your prompt gives you a row: slug, backlog id and, where
 one exists, the direction section to follow. Everything else is here.
 
-Paths: `<root>` = the worktree you were told to work in. `<skill>` =
-`/Users/syahiidkamil/AgentTeams/swe-atlas/projects/wishthemes/.claude/skills/wishthemes-taste`.
+Paths: `<root>` = the worktree you were told to work in. `<skill>` = the `wishthemes-taste` skill
+folder, in the workspace's project folder under `.claude/skills/` (your prompt gives its path).
 
 ## Read first, in this order
 
