@@ -148,7 +148,7 @@ A1 are wider than regular ones, so totals are set in weight 400.
 
 At 1440 the first view holds the header, the frame (about 990 px wide), the test-frame row with the
 picker, the nine looks and the right column with the title, the chosen look, licence, price and two
-buttons. Below it, in order: the tone curve beside the memory colours and greys; the nine-band wedge
+buttons. Below it, in order: the tone curve with the greys under it, beside the memory colours; the nine-band wedge
 above the file list and file excerpt; install tabs; the licence table; questions with their heading in
 a left column. Sections sit on a hairline with 96 px of space, 64 px on phones. No sidebar.
 
@@ -183,7 +183,8 @@ replace the frames.
   evening frame in nine bands. When one look's three channels are equal along the grey axis the curve
   draws one line and says so.
 - **The .cube file** carries comment lines for licence, licensee and order, `TITLE`, `LUT_3D_SIZE 33`,
-  the domain and the rows with red changing fastest. Printable ASCII only, lines under 250 bytes.
+  the domain and the rows with red changing fastest. Printable ASCII only, lines under 250 bytes, so a
+  name with other letters is asked for a second time in Latin; the receipt and `licence.txt` keep it as typed.
 - **Prices** come from three constants: 29,000 a look, 149,000 for all nine, studio at three times.
   The saving is nine single looks less the bundle. VAT is included at 10%, shown as amount / 11.
 - **Checkout** is a dialog. It takes a name for the licence and an email, takes no payment, and builds
@@ -193,7 +194,7 @@ replace the frames.
 
 Below 1120 px the title moves above the frame and the price column under the look strip. Below 960 px
 the look strip scrolls sideways with snap points inside its own box. Below 900 px the header links
-become a menu. Below 640 px the five test frames form one row, the wedge is printed taller and keyed
+become a menu. Below 640 px the five test frames form one row, the wedge prints the whole 16:9 frame and is keyed
 by number only, and patches shrink. No page-level sideways scroll at 360 px.
 
 ## Accessibility

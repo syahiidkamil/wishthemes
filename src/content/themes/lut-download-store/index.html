@@ -771,13 +771,23 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 24px;
-      align-items: start;
     }
 
     .values-side {
       display: grid;
+      align-content: start;
       gap: 24px;
       min-width: 0;
+    }
+
+    /* The patch table takes up the few pixels the two columns differ by */
+    .memory-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .memory-table {
+      flex: 1;
     }
 
     .panel {
@@ -1433,6 +1443,12 @@
       color: var(--faint);
     }
 
+    .field-hint {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
     .checkout-note {
       margin: 4px 0 16px;
       font-size: 13px;
@@ -1504,6 +1520,13 @@
 
       .buy-col .hairline {
         display: none;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      .patch {
+        width: 160px;
+        height: 90px;
       }
     }
 
@@ -1863,6 +1886,7 @@
         <p class="values-look-name" id="values-look-name">AP-01 &middot; Clear Winter</p>
 
         <div class="values-grid">
+          <div class="values-side">
           <div class="panel">
             <div class="curve-head">
               <h3 class="panel-title">Neutral tone curve</h3>
@@ -1874,24 +1898,7 @@
                 <span class="legend-item"><span class="legend-line legend-id"></span>No change</span>
               </div>
             </div>
-            <svg class="curve-svg" id="curve-svg" viewBox="0 0 420 360" role="img" aria-label="Neutral axis tone curve for AP-01 Clear Winter"></svg>
-          </div>
-
-          <div class="values-side">
-          <div class="panel">
-            <h3 class="panel-title">Memory colours</h3>
-            <p class="panel-note">Cut from the test frames: flat on the left of each patch, graded on the right.</p>
-              <table class="data-table memory-table">
-                <caption class="sr-only">Patches from the test frames with their flat and graded RGB values</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Colour</th>
-                    <th scope="col">Flat and graded</th>
-                    <th scope="col">RGB, flat above graded</th>
-                  </tr>
-                </thead>
-                <tbody id="memory-tbody"></tbody>
-              </table>
+            <svg class="curve-svg" id="curve-svg" viewBox="0 0 420 260" role="img" aria-label="Neutral axis tone curve for AP-01 Clear Winter"></svg>
           </div>
 
           <div class="panel greys-panel">
@@ -1909,6 +1916,22 @@
               <tbody id="greys-tbody"></tbody>
             </table>
           </div>
+          </div>
+
+          <div class="panel memory-panel">
+            <h3 class="panel-title">Memory colours</h3>
+            <p class="panel-note">Cut from the test frames: flat on the left of each patch, graded on the right.</p>
+            <table class="data-table memory-table">
+                <caption class="sr-only">Patches from the test frames with their flat and graded RGB values</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Colour</th>
+                    <th scope="col">Flat and graded</th>
+                    <th scope="col">RGB, flat above graded</th>
+                  </tr>
+                </thead>
+                <tbody id="memory-tbody"></tbody>
+              </table>
           </div>
         </div>
       </div>
@@ -2195,6 +2218,11 @@
             <label for="checkout-name">Name for the licence</label>
             <input id="checkout-name" name="licensee" type="text" required autocomplete="name" placeholder="Your name or studio">
           </div>
+          <div class="field" id="checkout-latin-field" hidden>
+            <label for="checkout-latin">Name in Latin letters</label>
+            <input id="checkout-latin" name="licensee-latin" type="text" autocomplete="off" aria-describedby="checkout-latin-hint">
+            <p class="field-hint" id="checkout-latin-hint">A .cube file takes plain A to Z only. Your receipt and licence.txt keep the name as you typed it.</p>
+          </div>
           <div class="field">
             <label for="checkout-email">Email</label>
             <input id="checkout-email" name="email" type="email" required autocomplete="email" placeholder="name@studio.example">
@@ -2395,6 +2423,18 @@ function applyLutToPixels(t, data) {
 /* The Cube spec allows only printable ASCII in lines. */
 function asciiOnly(s) { return String(s).replace(/[^\x20-\x7e]/g, "").trim(); }
 
+/* Folds the curly quotes, dashes and hard spaces phone keyboards insert into their ASCII forms. */
+function plainPunctuation(s) {
+  return String(s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2010-\u2015]/g, "-").replace(/\u00a0/g, " ");
+}
+
+/* True when the .cube header cannot carry the name's letters (Hangul, accents and so on). */
+function needsLatin(name) {
+  var t = plainPunctuation(name);
+  return /[^\x00-\x7f]/.test(t.replace(/[^\p{L}\p{M}]/gu, "")) || !asciiOnly(t);
+}
+
 /* The .cube file text. headerLines become comments. */
 function cubeText(n, headerLines) {
   var L = LOOKS[n], N = LUT_N, t = lutTable(n), lines = [];
@@ -2420,16 +2460,19 @@ function crc32(bytes) {
   for (var i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
+/* DOS date of the order day, 21 December 2026: (year - 1980) << 9 | month << 5 | day */
+var ZIP_DATE = ((2026 - 1980) << 9) | (12 << 5) | 21;
+
 function zipStore(files) {
   var enc = new TextEncoder(), parts = [], dir = [], offset = 0;
   function head(sig, extra) { var h = new DataView(new ArrayBuffer(extra)); h.setUint32(0, sig, true); return h; }
   files.forEach(function (f) {
     var name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
     var lh = head(0x04034b50, 30);
-    lh.setUint16(4, 20, true); lh.setUint16(12, 0x5994, true); lh.setUint32(14, crc, true);
+    lh.setUint16(4, 20, true); lh.setUint16(12, ZIP_DATE, true); lh.setUint32(14, crc, true);
     lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
     var ch = head(0x02014b50, 46);
-    ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(14, 0x5994, true); ch.setUint32(16, crc, true);
+    ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(14, ZIP_DATE, true); ch.setUint32(16, crc, true);
     ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
     ch.setUint32(42, offset, true);
     parts.push(lh.buffer, name, data); dir.push(ch.buffer, name);
@@ -2513,14 +2556,15 @@ function zipStore(files) {
           "Answer Print " + L.id + " " + L.name,
           "33-point 3D LUT, Rec.709 in and out",
           licText,
-          "Licensed to: " + (who || (totalPrice === null ? "your name, from checkout" : "name on the receipt")),
+          "Licensed to: " + (who || "your name, from checkout"),
           order,
           "Seo Ji-won, Busan. Demo file from an invented shop."
         ];
       }
 
-      function buildLicenceText(licence, isBundle, lookIndex, licensee, email, totalPrice) {
-        var who = asciiOnly(licensee || "") || "name on the receipt";
+      /* licence.txt is UTF-8, so the name stays as typed; cubeName is its spelling in the .cube headers */
+      function buildLicenceText(licence, isBundle, lookIndex, licensee, email, totalPrice, cubeName) {
+        var who = licensee || "name on the receipt";
         var mail = asciiOnly(email || "") || "name@studio.example";
         var product = isBundle
           ? "All nine winter looks (AP-01 through AP-09)"
@@ -2536,7 +2580,7 @@ function zipStore(files) {
           "Date: " + ORDER_DATE,
           "Product: " + product,
           "Licensed to: " + who,
-          "Email: " + mail,
+          (cubeName && cubeName !== who ? "Name in the .cube headers: " + cubeName + "\n" : "") + "Email: " + mail,
           "Amount: KRW " + asciiNumFmt.format(totalPrice) + " including VAT (10%)",
           "",
           scope,
@@ -2662,6 +2706,8 @@ function zipStore(files) {
       var elCheckoutTotal = document.getElementById("checkout-total");
       var elCheckoutForm = document.getElementById("checkout-form");
       var elCheckoutName = document.getElementById("checkout-name");
+      var elCheckoutLatinField = document.getElementById("checkout-latin-field");
+      var elCheckoutLatin = document.getElementById("checkout-latin");
       var elCheckoutEmail = document.getElementById("checkout-email");
       var elCheckoutPayBtn = document.getElementById("checkout-pay-btn");
       var elReceiptMeta = document.getElementById("receipt-meta");
@@ -2959,9 +3005,9 @@ function zipStore(files) {
       /* One frame cut into nine bands, band i through look i's table */
       function renderWedge() {
         if (!wedgeSource) return;
-        /* A phone gets a taller print so the bands stay readable; the keys stay aligned */
+        /* A phone prints the whole 16:9 frame so the bands stay readable; wider screens crop to a strip */
         var W = elWedge.width;
-        var H = narrowScreen.matches ? 900 : 405;
+        var H = narrowScreen.matches ? W * FRAME_H / FRAME_W : 405;
         if (elWedge.height !== H) elWedge.height = H;
         var srcTop = Math.floor((FRAME_H - H * FRAME_W / W) / 2);
         var scratch = document.createElement("canvas");
@@ -3117,7 +3163,7 @@ function zipStore(files) {
 
         var padL = 48, padR = 16, padT = 16, padB = 42;
         var plotW = 420 - padL - padR;
-        var plotH = 360 - padT - padB;
+        var plotH = 260 - padT - padB;
         var ticks = [0, 0.25, 0.5, 0.75, 1];
         var svgParts = [];
 
@@ -3133,7 +3179,7 @@ function zipStore(files) {
         });
 
         /* Axis captions */
-        svgParts.push('<text x="' + (padL + plotW / 2).toFixed(1) + '" y="353" fill="#A6A6A6" font-size="11" font-family="Gothic A1, sans-serif" text-anchor="middle">Input</text>');
+        svgParts.push('<text x="' + (padL + plotW / 2).toFixed(1) + '" y="253" fill="#A6A6A6" font-size="11" font-family="Gothic A1, sans-serif" text-anchor="middle">Input</text>');
         svgParts.push('<text x="14" y="' + (padT + plotH / 2).toFixed(1) + '" fill="#A6A6A6" font-size="11" font-family="Gothic A1, sans-serif" text-anchor="middle" transform="rotate(-90 14 ' + (padT + plotH / 2).toFixed(1) + ')">Output</text>');
 
         /* Plot border */
@@ -3597,20 +3643,40 @@ function zipStore(files) {
         }
       });
 
+      /* Shows the Latin spelling field when the typed name needs it and keeps both fields' messages current */
+      function checkNames() {
+        var name = elCheckoutName.value.trim();
+        var latin = elCheckoutLatin.value.trim();
+        var need = name !== "" && needsLatin(name);
+        elCheckoutLatinField.hidden = !need;
+        elCheckoutLatin.required = need;
+        elCheckoutName.setCustomValidity(elCheckoutName.value && !name ? "Enter your name or studio." : "");
+        var latinError = "";
+        if (need && elCheckoutLatin.value && (!latin || needsLatin(latin))) {
+          latinError = "Use plain letters A to Z, without accents.";
+        }
+        elCheckoutLatin.setCustomValidity(latinError);
+      }
+
+      elCheckoutName.addEventListener("input", checkNames);
+      elCheckoutLatin.addEventListener("input", checkNames);
+
       elCheckoutForm.addEventListener("submit", function (e) {
         e.preventDefault();
+        checkNames();
         if (!elCheckoutForm.reportValidity()) return;
 
         var licensee = elCheckoutName.value.trim();
+        var cubeName = plainPunctuation(needsLatin(licensee) ? elCheckoutLatin.value.trim() : licensee);
         var email = elCheckoutEmail.value.trim();
         var isBundle = state.checkoutBundle;
         var p = pricesFor(state.licence);
         var total = isBundle ? p.bundle : p.single;
         var licWord = state.licence === "studio" ? "Studio licence" : "Editor licence";
-        var whoDisplay = asciiOnly(licensee) || "name on the receipt";
+        var cubeNote = needsLatin(licensee) ? " The .cube header reads " + cubeName + "." : "";
 
         elDialogTitle.textContent = "Paid";
-        elReceiptMeta.textContent = "Order " + ORDER_ID + ". " + licWord + " for " + whoDisplay + ", " + ORDER_DATE + ", " + fmtKrw(total) + " incl. VAT.";
+        elReceiptMeta.textContent = "Order " + ORDER_ID + ". " + licWord + " for " + licensee + ", " + ORDER_DATE + ", " + fmtKrw(total) + " incl. VAT." + cubeNote;
 
         elDownloadActions.textContent = "";
 
@@ -3625,7 +3691,7 @@ function zipStore(files) {
           span.textContent = cubeFilename(idx);
           btnSingle.appendChild(span);
           btnSingle.addEventListener("click", function () {
-            var header = buildHeaderLines(idx, state.licence, licensee, total);
+            var header = buildHeaderLines(idx, state.licence, cubeName, total);
             var text = cubeText(idx, header);
             triggerDownload(cubeFilename(idx), new Blob([text], { type: "text/plain;charset=utf-8" }));
           });
@@ -3640,12 +3706,12 @@ function zipStore(files) {
           btnZip.appendChild(zipLabel);
           btnZip.addEventListener("click", function () {
             var files = LOOKS.map(function (L, idx) {
-              var header = buildHeaderLines(idx, state.licence, licensee, total);
+              var header = buildHeaderLines(idx, state.licence, cubeName, total);
               return { name: cubeFilename(idx), text: cubeText(idx, header) };
             });
             files.push({
               name: "licence.txt",
-              text: buildLicenceText(state.licence, true, state.look, licensee, email, total)
+              text: buildLicenceText(state.licence, true, state.look, licensee, email, total, cubeName)
             });
             files.push({
               name: "readme.txt",
@@ -3668,7 +3734,7 @@ function zipStore(files) {
             btn.appendChild(fn);
             btn.appendChild(makeDownloadIcon());
             btn.addEventListener("click", function () {
-              var header = buildHeaderLines(idx, state.licence, licensee, total);
+              var header = buildHeaderLines(idx, state.licence, cubeName, total);
               var text = cubeText(idx, header);
               triggerDownload(cubeFilename(idx), new Blob([text], { type: "text/plain;charset=utf-8" }));
             });

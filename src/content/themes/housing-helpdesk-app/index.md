@@ -33,7 +33,7 @@ inside:
     - name: "Unassigned"
       what: "Reports nobody has taken; opening one and replying assigns it to you"
     - name: "Waiting on resident"
-      what: "Reports paused on an answer, a photo or a time to get in"
+      what: "Reports waiting for an answer, a photo or a time to get in, with the repair clock still running"
     - name: "Closed"
       what: "Repairs of the last 30 days with time taken, score, cost and who paid"
     - name: "Reply to resident"

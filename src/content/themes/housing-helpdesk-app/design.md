@@ -144,12 +144,14 @@ before the second technician is booked.
 - The queue is ordered by the next clock still running, most overdue first. A clock is over, soon
   (under two hours), running, met, or met late.
 - Targets in hours, first reply and repair: Urgent 1 and 24, High 4 and 48, Normal 10 and 80, Low
-  20 and 160. Office hours 07:00 to 17:00 on weekdays, Swedish holidays skipped. Heating counts
-  around the clock.
+  20 and 160. Office hours 07:00 to 17:00 on weekdays, Swedish holidays skipped. Urgent and heating
+  reports count around the clock.
 - A first reply stops the first-reply clock. The repair clock runs until the report is closed.
 - Queue counts are computed from the tickets. The score average is the sum over the count, and the
   count is shown.
 - A saved answer cannot be sent while a field is empty.
+- A technician cannot be booked into a window that overlaps their visit at another address; the
+  window is greyed out and says where they are.
 
 ## Colour
 
