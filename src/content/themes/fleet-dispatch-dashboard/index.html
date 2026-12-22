@@ -2176,6 +2176,13 @@
   const QUEUE_AFTER_CALL = 60; // second reefer lane, open from 15:00
   const SPARE_TO_PACK = 10;    // yard in Curico to Los Boldos, minutes
   const COUPLE = 10;           // coupling and seal check, minutes
+  const STOP_AT = T(14, 40);   // Q-05 reaches its 5 h limit and pulls in
+  const GENSET_AT = T(14, 35); // Q-09 pulls in to restart its genset
+  const REST_PLACE = 'El Manzano';   // Ruta 66 km 60; Q-05 is near km 68 at 14:40
+  const GENSET_PLACE = 'Quilamuta';  // Ruta 66 km 105; Q-09 gets there at 14:35
+  const SPARE_TO_RELIEF = 110; // yard in Curico to Q-05, about 136 km, tractor alone
+  const RELIEF_ETA = NOW + SPARE_TO_RELIEF;
+  const RELIEF_WAIT = RELIEF_ETA + COUPLE - STOP_AT;
 
   const PACKS = {
     MOL: { name: 'Molle Alto', town: 'Romeral', leg1: 75, km1: 80 },
@@ -2215,17 +2222,17 @@
   const LOADS = {
     L01: { box: boxNo('QLRU', '420118'), seal: '048 2701', guide: '118 204', exporter: 'Rayenko Fruit', pack: 'TRE', lines: [['Santina JJ', 12], ['Lapins J', 8]] },
     L02: { box: boxNo('QLRU', '420231'), seal: '048 2702', guide: '118 207', exporter: 'Andes Rojo', pack: 'MOL', lines: [['Lapins JJ', 14], ['Santina J', 6]] },
-    L03: { box: boxNo('HVRU', '731046'), seal: '048 2709', guide: '118 215', exporter: 'Lircay Export', pack: 'BOL', lines: [['Regina JJ', 10], ['Lapins JJ', 10]] },
-    L04: { box: boxNo('HVRU', '731152'), seal: '048 2714', guide: '118 219', exporter: 'Rayenko Fruit', pack: 'CUM', lines: [['Santina J', 8], ['Santina JJ', 12]] },
+    L03: { box: boxNo('QVRU', '731046'), seal: '048 2709', guide: '118 215', exporter: 'Lircay Export', pack: 'BOL', lines: [['Regina JJ', 10], ['Lapins JJ', 10]] },
+    L04: { box: boxNo('QVRU', '731152'), seal: '048 2714', guide: '118 219', exporter: 'Rayenko Fruit', pack: 'CUM', lines: [['Santina J', 8], ['Santina JJ', 12]] },
     L05: { box: boxNo('QLRU', '420347'), seal: '048 2721', guide: '118 240', exporter: 'Andes Rojo', pack: 'TRE', lines: [['Lapins JJJ', 9], ['Lapins JJ', 11]] },
-    L06: { box: boxNo('SEKU', '560412'), seal: '048 2718', guide: '118 226', exporter: 'Lircay Export', pack: 'TRE', lines: [['Santina JJ', 20]] },
-    L07: { box: boxNo('HVRU', '731269'), seal: '048 2716', guide: '118 222', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Lapins JJ', 16], ['Sweetheart J', 4]] },
-    L08: { box: boxNo('SEKU', '560528'), seal: '048 2723', guide: '118 236', exporter: 'Andes Rojo', pack: 'CUM', lines: [['Regina JJJ', 6], ['Regina JJ', 14]] },
+    L06: { box: boxNo('QSKU', '560412'), seal: '048 2718', guide: '118 226', exporter: 'Lircay Export', pack: 'TRE', lines: [['Santina JJ', 20]] },
+    L07: { box: boxNo('QVRU', '731269'), seal: '048 2716', guide: '118 222', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Lapins JJ', 16], ['Sweetheart J', 4]] },
+    L08: { box: boxNo('QSKU', '560528'), seal: '048 2723', guide: '118 236', exporter: 'Andes Rojo', pack: 'CUM', lines: [['Regina JJJ', 6], ['Regina JJ', 14]] },
     L09: { box: boxNo('QLRU', '420459'), seal: '048 2720', guide: '118 233', exporter: 'Lircay Export', pack: 'MOL', lines: [['Santina JJ', 11], ['Lapins JJ', 9]] },
-    L10: { box: boxNo('SEKU', '560633'), seal: '048 2728', guide: '118 251', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Lapins J', 7], ['Lapins JJ', 13]] },
-    L11: { box: boxNo('HVRU', '731374'), seal: '048 2730', guide: '118 254', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Regina JJ', 8], ['Lapins JJJ', 12]] },
+    L10: { box: boxNo('QSKU', '560634'), seal: '048 2728', guide: '118 251', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Lapins J', 7], ['Lapins JJ', 13]] },
+    L11: { box: boxNo('QVRU', '731374'), seal: '048 2730', guide: '118 254', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Regina JJ', 8], ['Lapins JJJ', 12]] },
     L12: { box: boxNo('QLRU', '420565'), seal: '048 2733', guide: '118 258', exporter: 'Andes Rojo', pack: 'TRE', lines: [['Skeena JJ', 10], ['Lapins JJ', 10]] },
-    L13: { box: boxNo('SEKU', '560749'), seal: '048 2735', guide: '118 261', exporter: 'Lircay Export', pack: 'CUM', lines: [['Sweetheart J', 14], ['Santina JJ', 6]] },
+    L13: { box: boxNo('QSKU', '560749'), seal: '048 2735', guide: '118 261', exporter: 'Lircay Export', pack: 'CUM', lines: [['Sweetheart J', 14], ['Santina JJ', 6]] },
   };
   for (const id of Object.keys(LOADS)) {
     const l = LOADS[id];
@@ -2237,7 +2244,8 @@
   }
 
   /* The 14 trucks. `departed` / `departs` / `queueSince` / `gateIn` are minutes after midnight.
-     `drive` lists driving stretches since the last rest of 2 h or more; an open end means now. */
+     `drive` lists driving stretches since the last rest of 2 h or more; an open end means now.
+     `takeover` is a second, rested driver who drives the box down when the first cannot legally. */
   const TRUCKS = [
     { id: 'Q-01', plate: 'LKBR-24', driver: 'Patricio Vergara', load: 'L01', phase: 'gated', departed: T(6, 5), gateIn: T(9, 50), drive: [[T(5, 40), T(9, 15)]] },
     { id: 'Q-02', plate: 'JHTP-58', driver: 'Ximena Araya', load: 'L02', phase: 'gated', departed: T(6, 40), gateIn: T(10, 50), drive: [[T(6, 40), T(10, 10)]] },
@@ -2249,7 +2257,7 @@
     { id: 'Q-08', plate: 'HCXB-17', driver: 'Mauricio Tapia', load: 'L08', phase: 'road', departed: T(11, 55), drive: [[T(11, 55), null]] },
     { id: 'Q-09', plate: 'BJFS-63', driver: 'Marcelo Paredes', load: 'L09', phase: 'road', departed: T(11, 40), drive: [[T(10, 50), T(11, 0)], [T(11, 40), null]] },
     { id: 'Q-10', plate: 'TPGK-28', driver: 'Cristián Leiva', load: 'L10', phase: 'road', departed: T(13, 35), drive: [[T(12, 30), T(12, 55)], [T(13, 35), null]] },
-    { id: 'Q-11', plate: 'FZLW-94', driver: 'Sergio Cáceres', load: 'L11', phase: 'returning', departs: T(15, 50), backAt: T(15, 40), drive: [[T(10, 20), T(11, 55)], [T(12, 35), null]] },
+    { id: 'Q-11', plate: 'FZLW-94', driver: 'Sergio Cáceres', load: 'L11', phase: 'returning', departs: T(15, 50), backAt: T(15, 40), takeover: 'Iván Bustos', drive: [[T(12, 0), null]] },
     { id: 'Q-12', plate: 'SDHV-50', driver: 'Pamela Orellana', load: 'L12', phase: 'loading', departs: T(14, 50), drive: [[T(12, 50), T(13, 20)]] },
     { id: 'Q-13', plate: 'KRCJ-33', driver: 'Nelson Aravena', load: 'L13', phase: 'loading', departs: T(15, 10), drive: [[T(13, 30), T(13, 45)]] },
     { id: 'Q-14', plate: 'WPRT-66', driver: 'Hernán Sepúlveda', load: null, phase: 'yard', drive: [] },
@@ -2311,9 +2319,9 @@
       push('queue', joined, eta);
     } else {
       const extras = []; // {at, min, kind, label}
-      if (truck.id === 'Q-05' && s.rest) extras.push({ at: NOW, min: REST_MIN, kind: 'rest', label: 'Rest, 2 h' });
-      if (truck.id === 'Q-05' && s.spare === 'relief') extras.push({ at: T(14, 40), min: 50, kind: 'stop', label: 'Wait for relief tractor' });
-      if (truck.id === 'Q-09' && s.genset === 'reset') extras.push({ at: T(14, 40), min: 15, kind: 'stop', label: 'Genset restart' });
+      if (truck.id === 'Q-05' && s.rest) extras.push({ at: STOP_AT, min: REST_MIN, kind: 'rest', label: 'Rest, 2 h' });
+      if (truck.id === 'Q-05' && s.spare === 'relief') extras.push({ at: STOP_AT, min: RELIEF_WAIT, kind: 'stop', label: 'Wait for relief tractor' });
+      if (truck.id === 'Q-09' && s.genset === 'reset') extras.push({ at: GENSET_AT, min: 15, kind: 'stop', label: 'Genset restart' });
       let t = dep;
       const drive = (kind, minutes) => {
         let left = minutes;
@@ -2353,17 +2361,19 @@
       const p = plan(truck, s);
       const slack = p.eta == null ? null : CUTOFF - p.eta;
       let status;
-      if (truck.id === 'Q-14') status = s.spare === 'relief' ? 'To Peumo, relief' : s.spare === 'load' ? 'Takes Q-11\u2019s box' : 'In the yard';
+      if (truck.id === 'Q-14') status = s.spare === 'relief' ? `To ${REST_PLACE}` : s.spare === 'load' ? 'Takes Q-11\u2019s box' : 'In the yard';
       else if (truck.id === 'Q-11' && s.rolled) status = 'Box rolled to next vessel';
       else if (truck.id === 'Q-11' && s.spare === 'load') status = 'Returning empty';
       else if (truck.phase === 'gated') status = 'Gated in';
       else if (truck.phase === 'queue') status = 'Queued at gate';
       else if (truck.phase === 'loading') status = 'Loading';
       else if (truck.phase === 'returning') status = 'No tractor until 15:40';
-      else if (truck.id === 'Q-05' && s.rest) status = 'Resting';
+      else if (truck.id === 'Q-05' && s.rest) status = `Stops ${hhmm(STOP_AT)} to rest`;
+      else if (truck.id === 'Q-05' && s.spare === 'relief') status = `Stops ${hhmm(STOP_AT)} for relief`;
       else status = NOW - truck.departed < PACKS[LOADS[truck.load].pack].leg1 ? 'Ruta 5 Sur' : 'Ruta 66';
       const verdict = p.eta == null ? 'none' : truck.phase === 'gated' ? 'in' : slack < 0 ? 'late' : slack < 30 ? 'tight' : 'ok';
-      return { truck, ...p, load: p.loadId ? LOADS[p.loadId] : null, slack, verdict, status, plan: planned(truck) };
+      const takeover = p.loadId ? truck.takeover ?? null : null;
+      return { truck, ...p, load: p.loadId ? LOADS[p.loadId] : null, slack, verdict, status, takeover, plan: planned(truck) };
     });
   }
 
@@ -2384,11 +2394,11 @@
 
   /* Minutes a driver has been at the wheel since the last rest of 2 h or more. */
   function atWheel(truck, s) {
-    if (truck.id === 'Q-05' && (s.rest || s.spare === 'relief')) return { min: 0, fresh: true };
     let min = 0;
     for (const [a, b] of truck.drive) min += (b ?? NOW) - a;
     const since = truck.drive.length ? truck.drive[0][0] : null;
-    return { min, since, driving: truck.drive.some((d) => d[1] === null) };
+    const stopsAt = truck.id === 'Q-05' && (s.rest || s.spare === 'relief') ? STOP_AT : null;
+    return { min, since, stopsAt, driving: truck.drive.some((d) => d[1] === null) };
   }
 
   /* Temperature trace, one sample every 5 minutes, deterministic. */
@@ -2447,7 +2457,7 @@
       list.push({
         key: 'tractor', truck: 'Q-11', due: Math.max(0, latestSend - NOW),
         title: 'Box sealed, tractor not back',
-        detail: `Sealed at Los Boldos 13:50. Own tractor back 15:40, gate-in ${hhmm(own.eta)}.`,
+        detail: `Sealed at Los Boldos 13:50. Own tractor back 15:40, ${TRUCKS[10].takeover} drives it down, gate-in ${hhmm(own.eta)}.`,
         state: own.slack < 0 ? `Misses the stack by ${dur(-own.slack)}` : `Makes it with ${dur(own.slack)} spare`,
         actions: [
           { id: 'spare-load', label: 'Send Q-14 from the yard', eta: sp.eta, slack: CUTOFF - sp.eta, disabled: s.spare === 'relief' ? 'Q-14 is relieving Q-05' : null },
@@ -2465,10 +2475,10 @@
       list.push({
         key: 'hours', truck: 'Q-05', due: left,
         title: `Driver at ${dur(atWheel(q05, s).min)} continuous`,
-        detail: `Claudio Riquelme hits the 5 h limit at ${hhmm(NOW + left)} near Peumo, then 2 h rest.`,
+        detail: `Claudio Riquelme hits the 5 h limit at ${hhmm(NOW + left)} near ${REST_PLACE}, then 2 h rest.`,
         state: `Stop by ${hhmm(NOW + left)}`,
         actions: [
-          { id: 'rest', label: 'Rest 2 h at Peumo', eta: restEta, slack: CUTOFF - restEta },
+          { id: 'rest', label: `Rest 2 h near ${REST_PLACE}`, eta: restEta, slack: CUTOFF - restEta },
           { id: 'relief', label: 'Send Q-14 as relief', eta: relEta, slack: CUTOFF - relEta, disabled: s.spare === 'load' ? 'Q-14 is taking Q-11\u2019s box' : null },
         ],
       });
@@ -2485,7 +2495,7 @@
         detail: `Setpoint ${fmtTemp(SETPOINT)}. No genset output since 13:40. Report at ${REPORT_AFTER} min.`,
         state: `Gate-in ${hhmm(r9.eta)}, ${dur(r9.slack)} spare`,
         actions: [
-          { id: 'genset', label: 'Restart genset at Peumo', eta: fix, slack: CUTOFF - fix },
+          { id: 'genset', label: `Restart genset at ${GENSET_PLACE}`, eta: fix, slack: CUTOFF - fix },
           { id: 'report', label: 'Keep rolling, report it', eta: r9.eta, slack: r9.slack },
         ],
       });
@@ -2513,9 +2523,9 @@
   const LOG_TEXT = {
     'spare-load': { truck: 'Q-14', text: 'Sent from the yard to Los Boldos for Q-11\u2019s box.' },
     roll: { truck: 'Q-11', text: 'Rayenko told: box ships on MV Coral Mistral, stack Sun 13 Dec.' },
-    rest: { truck: 'Q-05', text: 'Driver told to stop at Peumo and rest 2 h.' },
-    relief: { truck: 'Q-14', text: 'Sent as relief tractor to Peumo for Q-05.' },
-    genset: { truck: 'Q-09', text: 'Driver to restart the genset at Peumo, 15 min stop.' },
+    rest: { truck: 'Q-05', text: `Driver told to stop near ${REST_PLACE} and rest 2 h.` },
+    relief: { truck: 'Q-14', text: `Sent as relief tractor to Q-05 near ${REST_PLACE}.` },
+    genset: { truck: 'Q-09', text: `Driver to restart the genset at ${GENSET_PLACE}, 15 min stop.` },
     report: { truck: 'Q-09', text: 'Lircay Export told about the excursion. Truck keeps rolling.' },
     call: { truck: 'Q-07', text: 'Terminal: second reefer lane from 15:00, expected wait 60 min.' },
     wait: { truck: 'Q-07', text: 'Gate queue 95 min noted. No call made.' },
@@ -2549,7 +2559,8 @@
     out.push({ t: T(13, 0), by: 'RF', truck: null, text: 'Gate queue 85 min.' });
     out.push({ t: T(13, 45), by: 'Sensor', truck: 'Q-09', text: `${LOADS.L09.box} above +0.5 \u00b0C.` });
     out.push({ t: T(13, 50), by: 'Packhouse', truck: 'Q-11', text: `${LOADS.L11.box} sealed at Los Boldos.` });
-    out.push({ t: T(14, 5), by: 'Driver', truck: 'Q-11', text: 'Driver: leaving the port empty, back at Los Boldos 15:40.' });
+    out.push({ t: T(12, 0), by: 'Driver', truck: 'Q-11', text: 'Driver: leaving the port empty, back at Los Boldos 15:40.' });
+    out.push({ t: T(14, 5), by: 'RF', truck: 'Q-11', text: `${TRUCKS[10].takeover} waiting at Los Boldos to drive the box down at 15:50.` });
     return out.sort((a, b) => a.t - b.t);
   }
 
@@ -2563,7 +2574,7 @@
 
   const QV = {
     NOW, CUTOFF, AXIS_FROM, AXIS_TO, SETPOINT, ALARM, REPORT_AFTER, DRIVE_LIMIT, REST_MIN, LEG2, KM2,
-    PACKS, PRICE, BOXES_PER_PALLET, VESSEL, NEXT_VESSEL, LOADS, TRUCKS, GENSET,
+    STOP_AT, GENSET_AT, REST_PLACE, GENSET_PLACE, RELIEF_ETA, PACKS, PRICE, BOXES_PER_PALLET, VESSEL, NEXT_VESSEL, LOADS, TRUCKS, GENSET,
     freshState, queueFor, loadOf, plan, planned, rows, summary, atWheel, trace, traceForecast, breach,
     exceptions, apply, history, checkDigit, hhmm, dur, fmtTemp, clp,
   };
@@ -2796,7 +2807,7 @@
       function emptyRowNote(r) {
         if (r.load) return '';
         if (r.truck.id === 'Q-11') return state.rolled ? 'box held for the next vessel' : 'on the way back empty, 15:40';
-        if (state.spare === 'relief') return 'relief tractor to Peumo, there 15:20';
+        if (state.spare === 'relief') return `relief tractor to ${QV.REST_PLACE}, there ${QV.hhmm(QV.RELIEF_ETA)}`;
         return 'spare tractor, in the yard at Curicó';
       }
 
@@ -3045,10 +3056,14 @@
       }
 
       function renderDrivers() {
-        const list = QV.rows(state).map((r) => ({
-          row: r,
-          aw: QV.atWheel(r.truck, state),
-        }));
+        const list = [];
+        for (const r of QV.rows(state)) {
+          list.push({ row: r, name: r.truck.driver, status: r.status, aw: QV.atWheel(r.truck, state) });
+          if (r.truck.takeover) {
+            const status = r.takeover ? `Waiting at Los Boldos, ${QV.hhmm(r.depart)} run` : 'At Los Boldos, not needed';
+            list.push({ row: r, name: r.truck.takeover, status, aw: { min: 0, since: null } });
+          }
+        }
 
         list.sort((a, b) => {
           if (b.aw.min !== a.aw.min) return b.aw.min - a.aw.min;
@@ -3056,25 +3071,25 @@
         });
 
         let html = '';
-        for (const { row, aw } of list) {
+        for (const { row, name, status, aw } of list) {
           const fillPct = Math.min(100, (aw.min / QV.DRIVE_LIMIT) * 100);
           const barCls = aw.min > QV.DRIVE_LIMIT ? 'is-breach' : aw.min > 240 ? 'is-warn' : '';
           const valCls = aw.min > QV.DRIVE_LIMIT ? 'c-breach' : aw.min > 240 ? 'c-warn' : 'c-ink';
-          const sinceText = aw.fresh ? 'Rest scheduled' : (aw.since != null ? QV.hhmm(aw.since) : 'Not started');
+          const sinceText = aw.since != null ? QV.hhmm(aw.since) : 'Not started';
           let stopHtml = '<span class="c-muted">Not driving</span>';
-          if (aw.driving) {
+          if (aw.stopsAt) {
+            stopHtml = `<span class="mono c-ok">${QV.hhmm(aw.stopsAt)}</span> <span class="c-muted">(stop arranged)</span>`;
+          } else if (aw.driving) {
             const left = QV.DRIVE_LIMIT - aw.min;
             const stopCls = left <= 60 ? 'c-warn' : 'c-ink';
             stopHtml = `<span class="mono ${stopCls}">${QV.hhmm(QV.NOW + left)}</span> <span class="c-muted">(${esc(QV.dur(left))})</span>`;
-          } else if (aw.fresh) {
-            stopHtml = '<span class="c-ok">Reset after rest</span>';
           }
 
           html += `
             <tr class="is-clickable" tabindex="0" data-truck="${esc(row.truck.id)}">
-              <td data-label="Driver">${esc(row.truck.driver)}</td>
+              <td data-label="Driver">${esc(name)}</td>
               <td data-label="Unit" class="mono"><strong>${esc(row.truck.id)}</strong></td>
-              <td data-label="Status" class="c-muted">${esc(row.status)}</td>
+              <td data-label="Status" class="c-muted">${esc(status)}</td>
               <td data-label="At the wheel since" class="mono c-muted">${esc(sinceText)}</td>
               <td data-label="Continuous driving">
                 <span class="drive-cell">
@@ -3197,6 +3212,13 @@
         return back ? `, forecast back in range by ${QV.hhmm(back.t)}` : '';
       }
 
+      /* A rest or a stop on the road, named for where the truck is at that hour. */
+      function stopLabel(truckId, s) {
+        if (s.kind === 'rest') return `Rest near ${QV.REST_PLACE}, 2 h`;
+        if (truckId === 'Q-09') return `Genset restart at ${QV.GENSET_PLACE}, 15 min`;
+        return `Wait for relief tractor near ${QV.REST_PLACE}, ${QV.dur(s.to - s.from)}`;
+      }
+
       function buildLegsHtml(r) {
         const pack = QV.PACKS[r.load.pack];
         const entries = [];
@@ -3219,15 +3241,14 @@
         const leftPast = r.depart <= QV.NOW;
         entries.push({
           time: QV.hhmm(r.depart),
-          desc: `${leftPast ? 'Left' : 'Leaves'} ${pack.name}, ${pack.town}`,
+          desc: `${leftPast ? 'Left' : 'Leaves'} ${pack.name}, ${pack.town}${r.takeover ? `, ${r.takeover} driving` : ''}`,
           cls: leftPast ? '' : 'is-future',
         });
 
         const pelequenTime = r.depart + pack.leg1;
         for (const s of segs) {
           if ((s.kind === 'rest' || s.kind === 'stop') && s.from < pelequenTime) {
-            const lbl = s.kind === 'rest' ? 'Rest at Peumo, 2 h' : (r.truck.id === 'Q-09' ? 'Genset restart at Peumo, 15 min' : 'Wait for relief tractor at Peumo, 50 min');
-            entries.push({ time: `${QV.hhmm(s.from)}-${QV.hhmm(s.to)}`, desc: lbl, cls: 'is-warn' });
+            entries.push({ time: `${QV.hhmm(s.from)}-${QV.hhmm(s.to)}`, desc: stopLabel(r.truck.id, s), cls: 'is-warn' });
           }
         }
 
@@ -3239,8 +3260,7 @@
 
         for (const s of segs) {
           if ((s.kind === 'rest' || s.kind === 'stop') && s.from >= pelequenTime) {
-            const lbl = s.kind === 'rest' ? 'Rest at Peumo, 2 h' : (r.truck.id === 'Q-09' ? 'Genset restart at Peumo, 15 min' : 'Wait for relief tractor at Peumo, 50 min');
-            entries.push({ time: `${QV.hhmm(s.from)}-${QV.hhmm(s.to)}`, desc: lbl, cls: 'is-warn' });
+            entries.push({ time: `${QV.hhmm(s.from)}-${QV.hhmm(s.to)}`, desc: stopLabel(r.truck.id, s), cls: 'is-warn' });
           }
         }
 
@@ -3390,7 +3410,7 @@
         } else {
           const note = r.truck.id === 'Q-14'
             ? (state.spare === 'relief'
-              ? 'Dispatched to Peumo as relief tractor for Q-05. No container coupled.'
+              ? `Dispatched as relief tractor to Q-05 near ${QV.REST_PLACE}. No container coupled.`
               : 'Spare tractor standing by in the Curicó yard. No container assigned.')
             : (state.rolled
               ? `Box rolled to ${QV.NEXT_VESSEL.name} (${QV.NEXT_VESSEL.stack}). No container on Friday's stack.`
@@ -3399,19 +3419,28 @@
         }
 
         const aw = QV.atWheel(r.truck, state);
-        const atWheelText = aw.fresh ? '0 min (rest or relief scheduled)' : QV.dur(aw.min);
-        const stopByText = aw.driving
-          ? `${QV.hhmm(QV.NOW + (QV.DRIVE_LIMIT - aw.min))} (${QV.dur(QV.DRIVE_LIMIT - aw.min)} remaining)`
-          : (aw.fresh ? 'Reset after rest' : 'Not driving');
-        const stopByCls = aw.driving && (QV.DRIVE_LIMIT - aw.min <= 60) ? 'c-warn' : '';
+        let stopByText = 'Not driving';
+        let stopByCls = '';
+        if (aw.stopsAt) {
+          stopByText = `${QV.hhmm(aw.stopsAt)} near ${QV.REST_PLACE}`;
+          stopByCls = 'c-ok';
+        } else if (aw.driving) {
+          const left = QV.DRIVE_LIMIT - aw.min;
+          stopByText = `${QV.hhmm(QV.NOW + left)} (${QV.dur(left)} remaining)`;
+          stopByCls = left <= 60 ? 'c-warn' : '';
+        }
+        const takeoverHtml = r.takeover
+          ? `<dt>Next run</dt><dd>${esc(r.takeover)}, rested, waiting at Los Boldos for ${QV.hhmm(r.depart)}</dd>`
+          : '';
 
         bodyHtml += `
           <section class="drawer-section">
             <h3>Driver</h3>
             <dl class="driver-dl">
               <dt>Driver</dt><dd>${esc(r.truck.driver)}</dd>
-              <dt>At the wheel</dt><dd class="mono ${aw.min > 240 ? 'c-warn' : ''}">${esc(atWheelText)}</dd>
+              <dt>At the wheel</dt><dd class="mono ${aw.min > 240 ? 'c-warn' : ''}">${esc(QV.dur(aw.min))}</dd>
               <dt>Must stop by</dt><dd class="mono ${stopByCls}">${esc(stopByText)}</dd>
+              ${takeoverHtml}
             </dl>
           </section>
         `;

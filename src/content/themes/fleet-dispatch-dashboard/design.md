@@ -182,7 +182,7 @@ None, on purpose. A dispatch board has no photographs, and a drawn map or vehicl
 
 ## Data
 
-`QV` in `index.html` is the model: packhouses, loads with their pallet lines, trucks, the gate queue, the driver rules and the exceptions. To change the story, edit the model and the views follow. Replace the leg minutes, the prices and the queue with your own. The setpoint is shown as the exporter's written instruction; check the temperature your commodity needs.
+`QV` in `index.html` is the model: packhouses, loads with their pallet lines, trucks, the gate queue, the driver rules and the exceptions. To change the story, edit the model and the views follow. A truck that brings its tractor home too late in the driver's hours to run again carries `takeover`, the rested driver waiting at the packhouse. The two places named for stops on the road (`REST_PLACE`, `GENSET_PLACE`) have to move if the stop times or legs do. Replace the leg minutes, the prices and the queue with your own. The setpoint is shown as the exporter's written instruction; check the temperature your commodity needs.
 
 ## Components
 
