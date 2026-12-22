@@ -36,6 +36,9 @@ The owner rejected a whole collection as "AI slop". So the design comes from out
 `gitignored/portrait-claims/<slug>.txt`. Nothing else. Other agents are building other themes in this
 worktree right now.
 
+If a script fails because Playwright's own browser is not downloaded, run it with the installed
+Chrome: `node --import ./scripts/use-chrome.mjs <script> ...`. Do not download browsers.
+
 Do not run git, `npm install`, `npm run build` or a dev server. Do not use agy, Codex or any other
 vendor's agent. Do not start sub-agents. Run one plain command per shell call with absolute paths or
 from `<root>`.
