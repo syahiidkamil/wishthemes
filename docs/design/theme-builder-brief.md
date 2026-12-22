@@ -89,7 +89,8 @@ Use it to save your own effort on the first pass, after your research, brief and
    tokens, fonts, the reference patterns, the banned list, the photo files to use, and that it may
    write only `src/content/themes/<slug>/index.html`, runs no git and no npm.
 3. `agy -p "$(cat gitignored/agy/<slug>/brief.md)" --model gemini-4-neon-high --mode accept-edits
-   --print-timeout 30m > gitignored/agy/<slug>/round1.log` (one command). Never
+   --print-timeout 30m > gitignored/agy/<slug>/round1.log` (one command). Tell agy in the brief to
+   run no shell commands: headless mode refuses them and the run can end with nothing written. Never
    `--dangerously-skip-permissions`.
 4. Check that only your theme folder changed, then render, judge and finish it yourself. One more
    agy round at most.
