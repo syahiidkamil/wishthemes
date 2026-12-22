@@ -122,6 +122,10 @@ person or group, a mockup carrying the theme's own brand, electronics or cars wi
    generated with OpenAI's image tool through Codex, the date, and that it shows no real person or
    product. `design.md` says so too, in the imagery section.
 
+If you wait for a helper, wait on the process you started (run it in the background and let the
+shell report its end, or `wait` on its PID). Never loop on `pgrep -f <pattern>`: the pattern also
+matches the waiting shells of other agents, and they then wait for each other for ever.
+
 ## Before you report
 
 1. `node scripts/review-theme.mjs <slug>` and `REVIEW_FILE=components.html` for the component sheet:

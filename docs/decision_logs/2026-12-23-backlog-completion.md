@@ -36,3 +36,11 @@ the first wave is five themes that already had written direction.
 
 One push to main per wave, not per commit, and no pushes of the work branch: Vercel's Hobby plan
 caps deployments, and each push costs one.
+
+## Calls made while directing batches 8 to 10
+
+- T057 (general hospital) may print 119. It is Japan's public emergency number, which a hospital page
+  would carry, so it is the one exception to the no-real-phone-numbers rule.
+- T045 (property management) is turned to the tenant's side instead of being merged into T013:
+  as first written the two were the same page, and a merge would drop a backlog row for good.
+
