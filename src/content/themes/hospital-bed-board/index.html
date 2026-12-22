@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nyandungu District Hospital: night bed board</title>
+<meta name="description" content="A night bed manager's board: 96 beds drawn as their bays, a waiting list that shows which beds fit each patient, and the 07:00 handover.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=B612:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#101418; --panel:#1A2027; --panel-2:#222A33; --well:#141A1F; --back:#171D23;
+  --line:#28313A; --edge:#66737F;
+  --ink:#E5E9EC; --muted:#97A2AC; --dim:#848F9A;
+  --amber:#F0B54A; --on-amber:#101418; --amber-soft:#2E2719;
+  --alert:#FF8A80; --clear:#7FD6A0; --filled:#8793A0;
+  --sans:"B612",ui-sans-serif,system-ui,sans-serif;
+  --mono:"B612 Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:6px; --r-lg:10px;
+  --hatch:repeating-linear-gradient(135deg,transparent 0 5px,#2A333D 5px 7px);
+}
+*{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;z-index:30;background:var(--amber);color:var(--on-amber);padding:8px 12px;border-radius:var(--r)}
+.skip:focus{top:8px}
+svg.i{width:11px;height:11px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:20px;min-height:52px;padding:0 16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:22px;height:22px;flex:none}
+.brand h1{font-size:14px;font-weight:700;line-height:1.25;white-space:nowrap}
+.brand p{font-size:11.5px;color:var(--muted);line-height:1.25}
+.views{display:flex;gap:2px;margin-left:8px;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:2px}
+.views a{display:block;padding:4px 12px;border-radius:6px;font-size:12.5px;text-decoration:none;color:var(--muted);line-height:20px}
+.views a[aria-current="page"]{background:var(--panel-2);color:var(--ink)}
+.clock{margin-left:auto;display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.clock time{font:700 19px/1 var(--sans)}
+.clock span{font-size:12px;color:var(--muted)}
+.who{display:flex;align-items:center;gap:8px;padding-left:16px;border-left:1px solid var(--line)}
+.who i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--panel-2);font:700 11px var(--sans);font-style:normal}
+.who b{display:block;font-size:12.5px;font-weight:400;line-height:1.25;white-space:nowrap}
+.who small{display:block;font-size:11px;color:var(--muted);line-height:1.25;white-space:nowrap}
+
+/* census: one sentence that is also the filter */
+.census{display:flex;align-items:center;gap:16px;padding:9px 16px 9px;border-bottom:1px solid var(--line)}
+.census h2{font-size:13px;width:136px;flex:none}
+.census h2 small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.figs{display:flex;flex-direction:column;gap:7px;min-width:0}
+.fig-row{display:flex;gap:2px;margin-left:-8px}
+.fig{display:flex;align-items:baseline;gap:6px;padding:2px 8px;border-radius:var(--r);white-space:nowrap}
+.fig:hover{background:var(--panel)}
+.fig b{font:400 22px/1.2 var(--sans)}
+.fig span{font-size:12px;color:var(--muted)}
+.fig[aria-pressed="true"]{background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--edge)}
+.fig[aria-pressed="true"] span{color:var(--ink)}
+.fig .k{width:8px;height:8px;border-radius:2px;align-self:center}
+.k-occupied{background:var(--filled)} .k-free{border:1.5px solid var(--clear)} .k-cleaning{background:repeating-linear-gradient(135deg,var(--muted) 0 2px,transparent 2px 4px)}
+.k-held{background:var(--amber)} .k-closed{background:#3B4651}
+.bar{display:flex;gap:2px;height:4px;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar .b-occupied{background:var(--filled)} .bar .b-free{background:var(--clear)} .bar .b-cleaning{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,var(--panel) 3px 6px)}
+.bar .b-held{background:var(--amber)} .bar .b-closed{background:#3B4651}
+.facts{display:flex;gap:22px;margin-left:auto;align-items:center}
+.fact b{display:block;font:400 15px/1.35 var(--sans);white-space:nowrap}
+.fact span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.fact .late{color:var(--alert)}
+
+/* board and dock */
+.work{display:grid;grid-template-columns:minmax(0,1fr) 352px;align-items:stretch}
+.wards-head{display:flex;align-items:center;gap:16px;padding:6px 16px 0;min-height:30px}
+.wards-head h2{font-size:13px;width:136px;flex:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.chip{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;padding:2px 8px 2px 10px;border:1px solid var(--amber);border-radius:var(--r);font-size:11.5px;line-height:18px;color:var(--amber);white-space:nowrap}
+.chip:hover{background:var(--amber-soft)}
+.chip svg.i{width:13px;height:13px}
+.sw{width:14px;height:10px;border-radius:3px}
+.sw-occupied{background:var(--panel-2);border:1px solid #3A4550}
+.sw-free{border:1px dashed var(--clear)}
+.sw-cleaning{background:var(--hatch);border:1px solid #3A4550}
+.sw-closed{background:#0B0E11;border:1px solid #3A4550}
+.sw-held{background:var(--amber-soft);border:1px solid var(--amber)}
+.legend b{font:700 11px var(--mono);color:var(--ink)}
+sub{font-size:9px}
+.legend .iso{color:var(--alert)}
+
+.ward{display:grid;grid-template-columns:136px minmax(0,1fr);gap:16px;padding:4px 16px 5px;border-top:1px solid var(--line)}
+.ward:first-of-type{border-top:0}
+.ward-name{padding-top:14px}
+.ward-name h3{font-size:12.5px;line-height:1.3}
+.ward-name p{font-size:11.5px;line-height:1.5;color:var(--muted)}
+.ward-name p.free-n b{color:var(--clear);font-weight:400}
+.beds{container-type:inline-size;display:flex;gap:14px;min-width:0;--tw:calc((100cqw - 66px)/10)}
+.bay{display:grid;grid-template-columns:repeat(var(--c),var(--tw));grid-template-rows:14px 37px 37px;gap:4px;align-content:start}
+.bay h4{grid-column:1/-1;margin:0;font:400 11px/13px var(--sans);color:var(--muted);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.bay.side{margin-left:auto;order:3}
+.ward-note{order:2;flex:1;min-width:0;align-self:center;padding:12px 4px 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.ward-note b{font-weight:700;color:var(--alert)}
+
+/* a bed */
+.bed{position:relative;display:flex;flex-direction:column;justify-content:space-between;width:100%;height:37px;padding:3px 6px 3px;border:1px solid #303A45;border-radius:var(--r);background:var(--panel);text-align:left;overflow:hidden;line-height:1}
+.bed:hover{border-color:var(--edge)}
+.bed .r1{display:flex;align-items:center;justify-content:space-between;gap:4px;height:11px}
+.bed .no{font:400 11px/1 var(--mono);color:var(--muted)}
+.bed .fl{display:flex;align-items:center;gap:4px;font:700 11px/1 var(--mono);color:var(--ink)}
+.bed .fl sub{vertical-align:-1px}
+.bed .fl .iso{color:var(--alert)}
+.bed .r2{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.bed .in{font:700 13px/1.15 var(--sans)}
+.bed .meta{font:400 11px/1 var(--sans);color:var(--muted)}
+.bed .st{font:700 11.5px/1.2 var(--sans)}
+.s-free{background:transparent;border:1px dashed #5FA87C}
+.s-free .st{color:var(--clear)}
+.s-free .fl,.s-cleaning .fl{color:var(--muted);font-weight:400}
+.s-cleaning{background:var(--hatch),var(--well);border-color:#35404B}
+.s-cleaning .st{font-weight:400;font-size:11px}
+.s-closed{background:#0B0E11;border-color:#222A32}
+.s-closed .st{font-weight:400;color:var(--dim)}
+.s-held{background:var(--amber-soft);border-color:var(--amber)}
+.s-held .st{font-weight:400;font-size:10px;color:var(--amber)}
+.s-held .fl{color:var(--amber)}
+/* placing: the beds that do not fit step back and say why */
+.bed.back{background:var(--back);border-color:#29323C}
+.bed.back .meta,.bed.back .no,.bed.back .fl,.bed.back .fl .iso,.bed.back .st{color:var(--dim)}
+.bed.back .in{color:#A3AEB8}
+.bed.back.s-free{background:transparent;border:1px dashed #3A4550}
+.bed.back.s-cleaning{background:var(--hatch),var(--well)}
+.bed.back.s-closed{background:#0B0E11}
+.bed .why{font:400 10.5px/1.2 var(--sans);color:var(--muted);white-space:nowrap}
+.why .short{display:none}
+.bed.fit{background:var(--amber-soft);border:2px solid var(--amber);padding:2px 5px 3px}
+.bed.fit.later,.bed.fit.outlier{border-style:dashed}
+.bed.fit .st,.bed.fit .fl,.bed.fit .no{color:var(--amber)}
+.bed.fit .st{font-weight:700;font-size:11px}
+.bed.fit.picked{background:var(--amber);border-style:solid}
+.bed.fit.picked .st,.bed.fit.picked .fl,.bed.fit.picked .no{color:var(--on-amber)}
+
+/* dock */
+.dock{border-left:1px solid var(--line);padding:10px 16px 12px;min-width:0}
+.dock h2{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;margin-bottom:8px}
+.dock h2 small{font-weight:400;font-size:11.5px;color:var(--muted)}
+.queue{display:flex;flex-direction:column;gap:8px}
+.card{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel)}
+.card.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}
+.card-main{display:block;width:100%;text-align:left;padding:9px 12px 10px;border-radius:var(--r-lg)}
+.card-main:hover{background:var(--panel-2)}
+.c1{display:flex;align-items:baseline;gap:8px}
+.c1 strong{font:700 14px var(--sans)}
+.c1 .meta{font:400 11.5px var(--sans);color:var(--muted)}
+.c1 .wait{margin-left:auto;font:400 13px var(--sans);white-space:nowrap}
+.c1 .wait.late{color:var(--alert)}
+.card p{font-size:12.5px;margin-top:2px}
+.card p.sub{font-size:11.5px;color:var(--muted)}
+.c4{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.tag{font-size:11px;line-height:1;padding:4px 6px 3px;border-radius:4px;background:var(--panel-2);color:var(--ink);white-space:nowrap}
+.card-main:hover .tag{background:var(--ground)}
+.tag.iso{color:var(--alert)}
+.fits{margin-left:auto;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.fits.some{color:var(--amber)}
+.opts{padding:0 12px 12px;border-top:1px solid var(--line)}
+.opts h3{font-size:11px;font-weight:400;color:var(--muted);margin:8px 0 5px}
+.choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.choice button{display:block;padding:5px 6px 4px;border:1px solid var(--edge);border-radius:var(--r);text-align:left;line-height:1.3}
+.choice b{display:block;font:700 12px var(--mono)}
+.choice span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.choice button[aria-pressed="true"]{border-color:var(--amber);background:var(--amber-soft)}
+.choice button[aria-pressed="true"] span{color:var(--amber)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--edge);border-radius:var(--r);font-size:12.5px;line-height:1.2}
+.btn:hover{background:var(--panel-2)}
+.btn-go{background:var(--amber);border-color:var(--amber);color:var(--on-amber);font-weight:700}
+.btn-go:hover{background:#F6C46A}
+.opts .btn{width:100%;margin-top:8px}
+.card.held{background:var(--well)}
+.held-actions{display:flex;gap:6px;padding:0 12px 10px}
+.held-actions .btn{flex:1;min-height:30px;font-size:12px}
+.btn[disabled]{opacity:1;color:var(--muted);border-style:dashed;cursor:not-allowed}
+.empty{border:1px dashed var(--line);border-radius:var(--r-lg);padding:14px 12px;font-size:12.5px;color:var(--muted)}
+
+.log{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.log h2{margin-bottom:4px}
+.log li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;padding:3px 0;font-size:11.5px;line-height:1.45}
+.log time{color:var(--muted)}
+.log .more{display:inline-block;margin-top:3px;font-size:11.5px;color:var(--muted);text-underline-offset:3px}
+
+/* night staff */
+.staff{display:grid;grid-template-columns:136px repeat(6,minmax(0,1fr));gap:0 16px;padding:8px 16px 8px;border-top:1px solid var(--line);background:var(--well)}
+.staff h2{font-size:13px;line-height:1.3}
+.staff h2 small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.staff ul{grid-column:2/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.staff li{min-width:0;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.staff li b{display:block;font-size:12px;font-weight:400;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staff li .ratio{white-space:nowrap}
+.staff li.thin .ratio{color:var(--alert);font-weight:700}
+.staff p{grid-column:2/-1;margin-top:3px;font-size:11.5px;color:var(--muted)}
+
+/* handover */
+.hand{padding:20px 16px 28px;max-width:1240px;margin:0 auto}
+.hand-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hand h2{font-size:22px;line-height:1.3}
+.hand-head p{color:var(--muted);font-size:13px}
+.sum{margin-top:12px;font-size:15px;line-height:1.7;max-width:74ch}
+.scroll{overflow-x:auto;margin-top:18px;border:1px solid var(--line);border-radius:var(--r-lg)}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:12.5px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:400;color:var(--muted);font-size:11.5px;background:var(--well)}
+th:first-child,td:first-child{text-align:left;font-family:var(--sans)}
+th.note,td.note{text-align:left;font-family:var(--sans);width:30%;color:var(--muted)}
+tbody th{color:var(--ink);font-size:12.5px;background:none;text-align:left}
+tfoot th,tfoot td{border-bottom:0;background:var(--panel);color:var(--ink);font-size:12.5px}
+td{white-space:nowrap}
+td.note{white-space:normal}
+td.warn{color:var(--alert)}
+.hand-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:28px}
+.hand h3{font-size:13px;padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.hand-cols li{padding:6px 0;font-size:12.5px;border-bottom:1px solid var(--line)}
+.hand-cols li b{font-weight:700}
+.hand-cols li b.mono{font-family:var(--mono);font-size:11.5px}
+.hand-cols li span{display:block;color:var(--muted);font-size:11.5px}
+.scroll-hint{display:none;margin-top:6px;font-size:11.5px;color:var(--muted)}
+
+footer{padding:12px 16px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+
+/* bed detail */
+dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(360px,100%);max-width:100%;padding:0;border:0;border-left:1px solid var(--edge);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(6,8,10,.55)}
+.d-head{display:flex;align-items:flex-start;gap:12px;padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.d-head h2{font:700 20px/1.2 var(--mono)}
+.d-head p{font-size:12px;color:var(--muted)}
+.x{margin-left:auto;display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r);border:1px solid var(--line)}
+.x svg.i{width:16px;height:16px}
+.d-body{padding:14px 16px 20px}
+.d-body h3{font-size:11.5px;font-weight:400;color:var(--muted);margin:16px 0 6px}
+.d-body h3:first-child{margin-top:0}
+.d-body p{font-size:13px}
+.dl{display:grid;grid-template-columns:118px minmax(0,1fr);gap:5px 10px;font-size:12.5px;margin-top:8px}
+.dl dt{color:var(--muted)} .dl dd{margin:0}
+.who-fits li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.who-fits span{color:var(--muted);font-size:11.5px}
+.who-fits .btn{margin-left:auto;min-height:30px;font-size:12px}
+.who-fits .no-fit{margin-left:auto}
+.d-actions{display:flex;gap:8px;margin-top:14px}
+
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 24px);padding:8px 8px 8px 14px;border-radius:var(--r-lg);background:#EDEFF1;color:#101418;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.toast[hidden]{display:none}
+.toast .btn{border-color:#66737F;min-height:30px}
+.toast .btn:hover{background:#DCE0E4}
+.placebar{display:none}
+[hidden]{display:none!important}
+
+@media (max-width:1399px){
+  .work{grid-template-columns:minmax(0,1fr) 304px}
+  .ward,.staff{grid-template-columns:104px minmax(0,1fr)}
+  .census h2,.wards-head h2{width:104px}
+  .ward{gap:12px}
+  .bed{padding-left:5px;padding-right:4px}
+  .bed .r2{gap:3px}
+  .bed .in{font-size:12px}
+  .bed .meta{font-size:10px}
+  .bed.fit{padding-left:4px;padding-right:3px}
+  .why{letter-spacing:-.01em}
+  .staff ul,.staff p{grid-column:2}
+  .staff ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .facts .f-moves{display:none}
+  .fig b{font-size:20px}
+}
+@media (max-width:1279px){
+  .bed .meta,.why .long,.s-held .tail,.s-cleaning .tail{display:none}
+  .why .short{display:inline}
+}
+@media (max-width:1099px){
+  .clock span:last-child{display:none}
+  .work{grid-template-columns:minmax(0,1fr)}
+  .dock{order:-1;border-left:0;border-bottom:1px solid var(--line)}
+  .queue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+  .fits{margin-left:0}
+  .log{display:none}
+  .census{flex-wrap:wrap;gap:10px 20px}
+  .census h2{width:auto}
+  .facts{margin-left:0;width:100%}
+  .facts .f-moves{display:block}
+}
+@media (max-width:760px){
+  .top{flex-wrap:wrap;gap:8px 12px;padding:8px 12px}
+  .who{display:none}
+  .views{order:3;margin-left:0;width:100%}
+  .views a{flex:1;text-align:center;line-height:28px}
+  .clock span{display:none}
+  .census{padding:10px 12px}
+  .census h2{width:100%}
+  .census h2 small{display:inline;margin-left:8px}
+  .figs{width:100%}
+  .fig-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:4px}
+  .fig{flex-wrap:wrap;gap:0 6px;padding:6px 7px;border:1px solid var(--line);min-height:52px;align-content:center}
+  .fig b{font-size:18px}
+  .fig span{width:100%;line-height:1.3;text-align:left;font-size:11.5px}
+  .fig .k{display:none}
+  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+  .dock{padding:10px 12px}
+  .queue{grid-template-columns:minmax(0,1fr)}
+  .fits{margin-left:auto}
+  .choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .wards-head{padding:10px 12px 4px;flex-wrap:wrap;gap:6px}
+  .wards-head h2{width:100%}
+  .ward,.staff{grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 12px}
+  .ward-name{padding-top:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .ward-name h3{font-size:13px;width:100%}
+  .beds{flex-wrap:wrap;gap:10px;--tw:calc((100cqw - 26px)/6)}
+  .bay{grid-template-rows:15px 44px 44px}
+  .bay.side{margin-left:0}
+  .bed{height:44px;padding:4px 4px 5px}
+  .bed.fit{padding:3px 3px 4px}
+  .bed .r1,.bed .fl{gap:2px}
+  .bed .in{font-size:12px}
+  .bed .st{font-size:11px}
+  .bed.fit .st{letter-spacing:-.02em}
+  .why .long{display:none}
+  .why .short{display:inline}
+  .ward-note{order:4;flex-basis:100%;padding:0}
+  .staff ul,.staff p{grid-column:1}
+  .staff ul{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+  .hand{padding:16px 12px 24px}
+  .hand-cols{grid-template-columns:minmax(0,1fr)}
+  .scroll-hint{display:block}
+  dialog{margin:auto 0 0;height:auto;max-height:86%;width:100%;border-left:0;border-top:1px solid var(--edge);border-radius:14px 14px 0 0}
+  .toast{bottom:76px}
+  .placebar{display:flex;position:fixed;left:8px;right:8px;bottom:8px;z-index:10;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--amber);border-radius:var(--r-lg);background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .placebar p{min-width:0;font-size:12px;line-height:1.35}
+  .placebar b{font-weight:700}
+  .placebar .btn{margin-left:auto;flex:none;min-height:40px}
+  .placebar .x{margin-left:0;width:40px;height:40px;flex:none}
+  body.placing footer{padding-bottom:84px}
+}
+@media print{
+  :root{--ground:#fff;--panel:#fff;--panel-2:#fff;--well:#fff;--line:#999;--ink:#000;--muted:#333;--alert:#8A0F0F}
+  html{color-scheme:light}
+  .top,.toast,.placebar,footer .screen,.hand .btn,.scroll-hint{display:none!important}
+  table{min-width:0}
+  .scroll{overflow:visible}
+}
+@media (prefers-reduced-motion:no-preference){
+  .bed{transition:background-color .15s ease,border-color .15s ease}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the board</a>
+
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="9" height="9" rx="2" fill="#3A4550"/><rect x="12" y="1" width="9" height="9" rx="2" fill="#3A4550"/><rect x="1" y="12" width="9" height="9" rx="2" fill="#3A4550"/><rect x="12" y="12" width="9" height="9" rx="2" fill="#F0B54A"/></svg>
+    <div><h1>Nyandungu District Hospital</h1><p>Bed board</p></div>
+  </div>
+  <nav class="views" aria-label="Views">
+    <a href="#board" data-view="board">Board</a>
+    <a href="#handover" data-view="handover">Handover</a>
+  </nav>
+  <div class="clock"><span>Tue 22 Dec 2026</span><time datetime="2026-12-22T02:40">02:40</time><span>Night shift, 19:00 to 07:00</span></div>
+  <div class="who"><i aria-hidden="true">CU</i><div><b>Claudine Uwase</b><small>Site manager, nights</small></div></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="view-board">
+    <section class="census" aria-labelledby="h-census">
+      <h2 id="h-census">Census <small>Select a count</small></h2>
+      <div class="figs">
+        <div class="fig-row" id="figs" role="group" aria-label="Filter the board by bed state"></div>
+        <div class="bar" id="bar" aria-hidden="true"></div>
+      </div>
+      <div class="facts" id="facts"></div>
+    </section>
+
+    <div class="work">
+      <section aria-labelledby="h-wards">
+        <div class="wards-head">
+          <h2 id="h-wards">Wards</h2>
+          <ul class="legend" aria-label="Key">
+            <li><i class="sw sw-occupied"></i>Occupied</li>
+            <li><i class="sw sw-free"></i>Free</li>
+            <li><i class="sw sw-cleaning"></i>Cleaning, ready time</li>
+            <li><i class="sw sw-held"></i>On the way</li>
+            <li><i class="sw sw-closed"></i>Closed</li>
+            <li><b>O<sub>2</sub></b>Oxygen</li>
+            <li><b class="iso">ISO</b>Isolation</li>
+            <li><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>Monitor</li>
+            <li><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home today</li>
+          </ul>
+          <button type="button" class="chip" id="placing" data-clear hidden></button>
+        </div>
+        <div id="wards"></div>
+      </section>
+
+      <aside class="dock" aria-labelledby="h-waiting">
+        <h2 id="h-waiting">Waiting for a bed <small id="waiting-n"></small></h2>
+        <ul class="queue" id="queue"></ul>
+        <section class="log" aria-labelledby="h-log">
+          <h2 id="h-log">Since midnight <small id="log-n"></small></h2>
+          <ol id="log"></ol>
+          <a class="more" href="#handover">Whole log in the handover</a>
+        </section>
+      </aside>
+    </div>
+
+    <section class="staff" aria-labelledby="h-staff">
+      <h2 id="h-staff">Night staff <small>Nurses to patients</small></h2>
+      <ul id="staff"></ul>
+      <p>On call: Dr Eric N., medicine and paediatrics. Dr Aline U., surgery. Dr Peace M., obstetrics.</p>
+    </section>
+  </div>
+
+  <section id="view-handover" class="hand" aria-labelledby="h-hand" hidden>
+    <div class="hand-head">
+      <div>
+        <h2 id="h-hand">Handover at 07:00</h2>
+        <p>Night of Monday 21 to Tuesday 22 December 2026. Claudine Uwase to the day site manager. Board as of 02:40.</p>
+      </div>
+      <button type="button" class="btn" id="print">Print</button>
+    </div>
+    <p class="sum" id="sum"></p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Ward by ward">
+      <table id="table"></table>
+    </div>
+    <p class="scroll-hint">The table scrolls sideways.</p>
+    <div class="hand-cols">
+      <section><h3>Still to place</h3><ul id="h-queue"></ul></section>
+      <section><h3>Closed beds</h3><ul id="h-closed"></ul></section>
+      <section><h3>Movements since midnight</h3><ul id="h-log-full"></ul></section>
+    </div>
+  </section>
+</main>
+
+<footer>Nyandungu District Hospital, its staff and every patient on this board are invented for this theme. Patients appear by initials and an invented hospital number. <span class="screen">Nothing here is clinical advice.</span></footer>
+
+<div class="placebar" id="placebar" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<p class="sr" id="say" role="status" aria-live="polite"></p>
+<dialog id="detail" aria-labelledby="d-title"></dialog>
+
+<!-- Icons: Lucide, ISC License, https://lucide.dev -->
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+</svg>
+
+<script>
+(function () {
+  "use strict";
+  var NOW = "02:40", CLEAN_MIN = 45, ALERT_MIN = 240;
+
+  /* One array holds the hospital. Every count on either view is computed from it.
+     o(number, points, initials, age, sex, day, reason, flags)
+     points: o oxygen, m monitor, i isolation room. flags: o on oxygen, m on monitor, i isolation, h home today. */
+  function o(n, pts, ini, age, sex, day, why, fl) { return { n: n, pts: pts, state: "occupied", p: { ini: ini, age: age, sex: sex, day: day, why: why, fl: fl || "" } }; }
+  function free(n, pts) { return { n: n, pts: pts, state: "free" }; }
+  function cln(n, pts, since, note) { return { n: n, pts: pts, state: "cleaning", since: since, note: note }; }
+  function shut(n, pts, note) { return { n: n, pts: pts, state: "closed", note: note }; }
+
+  var WARDS = [
+    { id: "MM", name: "Medicine, men", nurses: 2, role: "nurses", lead: "Josiane M.", bays: [
+      { label: "Bay 1 · men", sex: "M", cols: 3, beds: [
+        o("01", "om", "E.H.", 67, "M", 4, "Heart failure", "o"),
+        o("02", "om", "F.N.", 49, "M", 2, "Diabetic ketoacidosis", "m"),
+        o("03", "o", "T.M.", 31, "M", 6, "Cerebral malaria, recovering", "h"),
+        o("04", "o", "C.B.", 72, "M", 5, "Chronic lung disease", "o"),
+        o("05", "o", "P.K.", 58, "M", 3, "Stroke"),
+        o("06", "o", "A.N.", 44, "M", 2, "Cellulitis of the leg")] },
+      { label: "Bay 2 · men", sex: "M", cols: 3, beds: [
+        o("07", "o", "J.B.", 39, "M", 8, "Pneumocystis pneumonia", "o"),
+        o("08", "om", "M.R.", 63, "M", 2, "Upper GI bleed", "m"),
+        o("09", "o", "G.T.", 55, "M", 4, "Acute kidney injury"),
+        o("10", "", "S.U.", 27, "M", 3, "Meningitis"),
+        shut("11", "", "Bed frame broken. Biomedical at 07:00."),
+        o("12", "", "D.H.", 46, "M", 7, "Liver disease", "h")] },
+      { label: "Bay 3 · men", sex: "M", cols: 2, beds: [
+        o("13", "", "R.I.", 69, "M", 2, "Hypertensive crisis"),
+        cln("14", "", "02:20", "Patient moved to side room S2 for isolation."),
+        o("15", "", "L.N.", 36, "M", 5, "Typhoid fever", "h"),
+        o("16", "", "V.M.", 51, "M", 3, "Diabetic foot ulcer")] },
+      { label: "Side", side: true, sex: "any", cols: 1, beds: [
+        cln("S1", "oi", "02:20", "Patient referred to the teaching hospital at 02:05."),
+        o("S2", "i", "K.N.", 34, "M", 2, "Acute diarrhoea, contact precautions", "i")] }
+    ] },
+    { id: "MW", name: "Medicine, women", nurses: 2, role: "nurses", lead: "Diane I.", bays: [
+      { label: "Bay 1 · women", sex: "F", cols: 3, beds: [
+        o("01", "om", "B.U.", 74, "F", 3, "Heart failure", "om"),
+        o("02", "o", "N.M.", 52, "F", 5, "Pneumonia", "o"),
+        cln("03", "o", "02:10", "Patient moved to high dependency at 01:30."),
+        o("04", "", "H.K.", 29, "F", 2, "Severe anaemia"),
+        o("05", "", "Z.I.", 61, "F", 4, "Stroke"),
+        o("06", "", "E.M.", 45, "F", 3, "Kidney infection", "h")] },
+      { label: "Bay 2 · women", sex: "F", cols: 3, beds: [
+        o("07", "", "A.U.", 33, "F", 6, "Opportunistic infection"),
+        o("08", "o", "M.N.", 58, "F", 2, "Chronic lung disease", "o"),
+        free("09", "o"),
+        o("10", "", "G.I.", 41, "F", 2, "Gastroenteritis"),
+        o("11", "", "C.M.", 66, "F", 9, "Diabetes, insulin start"),
+        o("12", "", "R.N.", 23, "F", 2, "Malaria")] },
+      { label: "Bay 3 · women", sex: "F", cols: 2, beds: [
+        o("13", "", "J.K.", 48, "F", 4, "Liver disease"),
+        o("14", "o", "V.N.", 37, "F", 2, "Asthma", "o"),
+        o("15", "", "S.M.", 80, "F", 5, "Falls and frailty", "h"),
+        o("16", "", "T.U.", 56, "F", 3, "Cellulitis")] },
+      { label: "Side", side: true, sex: "any", cols: 1, beds: [
+        o("S1", "oi", "L.M.", 27, "F", 2, "Measles, airborne precautions", "i"),
+        o("S2", "i", "P.U.", 64, "F", 6, "C. difficile, contact precautions", "i")] }
+    ] },
+    { id: "SU", name: "Surgery", nurses: 2, role: "nurses", lead: "Olivier H.", bays: [
+      { label: "Bay 1 · men", sex: "M", cols: 3, beds: [
+        o("01", "o", "I.N.", 24, "M", 2, "Femur fracture, traction", "o"),
+        free("02", "o"),
+        o("03", "om", "H.B.", 47, "M", 2, "Head injury, observation", "m"),
+        o("04", "", "Y.M.", 35, "M", 4, "Appendicectomy", "h"),
+        o("05", "", "W.K.", 59, "M", 3, "Hernia repair", "h"),
+        o("06", "", "F.T.", 19, "M", 2, "Open fracture of the shin")] },
+      { label: "Bay 2 · men", sex: "M", cols: 3, beds: [
+        o("07", "", "A.H.", 42, "M", 1, "Acute abdomen, theatre at 08:00"),
+        o("08", "o", "O.N.", 66, "M", 1, "After laparotomy, stepped down from HDU"),
+        o("09", "", "J.M.", 30, "M", 7, "Burns, 12% of body surface"),
+        o("10", "", "K.B.", 53, "M", 2, "Prostate surgery"),
+        o("11", "", "E.T.", 38, "M", 3, "Abscess drained", "h"),
+        o("12", "", "U.R.", 22, "M", 6, "Fracture, waiting for fixation")] },
+      { label: "Bay 3 · women", sex: "F", cols: 3, beds: [
+        o("13", "o", "M.I.", 51, "F", 3, "Gallbladder surgery", "h"),
+        o("14", "o", "D.N.", 44, "F", 2, "Thyroid surgery"),
+        free("15", "o"),
+        o("16", "", "C.U.", 33, "F", 2, "Ovarian cyst, observation"),
+        shut("17", "", "Mattress being replaced."),
+        o("18", "", "N.B.", 70, "F", 8, "Hip fracture")] },
+      { label: "Side", side: true, sex: "any", cols: 1, beds: [
+        o("S1", "oi", "B.M.", 48, "M", 5, "Wound infection, contact precautions", "i"),
+        free("S2", "i")] }
+    ] },
+    { id: "PD", name: "Paediatrics", nurses: 1, role: "nurse", lead: "Yvette K.",
+      note: "<b>One nurse tonight.</b> Second nurse off sick since 22:00; cover asked, none yet.", bays: [
+      { label: "Bay 1", sex: "any", cols: 3, beds: [
+        o("01", "om", "S.N.", "9mo", "F", 2, "Bronchiolitis", "o"),
+        o("02", "o", "E.U.", 3, "M", 2, "Dehydration"),
+        o("03", "o", "D.M.", 6, "M", 4, "Sickle cell crisis", "o"),
+        free("04", "om"),
+        o("05", "", "A.K.", 11, "F", 3, "Typhoid fever", "h"),
+        o("06", "", "G.N.", 2, "F", 5, "Severe acute malnutrition")] },
+      { label: "Bay 2", sex: "any", cols: 3, beds: [
+        o("07", "", "J.U.", 8, "M", 2, "Fractured forearm", "h"),
+        o("08", "", "B.I.", 4, "F", 3, "Pneumonia"),
+        o("09", "o", "M.T.", 7, "M", 1, "Asthma", "o"),
+        o("10", "", "R.M.", 1, "F", 6, "Feeding plan"),
+        o("11", "", "H.N.", 13, "M", 4, "After appendicectomy"),
+        o("12", "", "C.K.", 5, "M", 2, "Burn to the hand")] },
+      { label: "Side rooms", side: true, sex: "any", cols: 2, beds: [
+        o("S1", "oi", "I.B.", 2, "M", 3, "Whooping cough", "i"),
+        o("S2", "i", "K.U.", 10, "F", 2, "Chickenpox", "i"),
+        free("S3", "i"),
+        o("S4", "i", "N.I.", "6mo", "M", 2, "Fever, observation")] }
+    ] },
+    { id: "MT", name: "Maternity", nurses: 3, role: "midwives", lead: "Chantal B.",
+      note: "Two deliveries due before 07:00.", bays: [
+      { label: "Antenatal", sex: "F", cols: 3, beds: [
+        o("01", "om", "A.M.", 28, "F", 2, "Pre-eclampsia, monitoring", "m"),
+        o("02", "o", "U.N.", 31, "F", 1, "In labour, referred by a health centre"),
+        o("03", "", "J.I.", 19, "F", 3, "Threatened preterm labour"),
+        cln("04", "", "02:00", "Delivered; moved to side room S2."),
+        o("05", "", "F.M.", 35, "F", 2, "Placenta praevia, bed rest"),
+        o("06", "", "E.N.", 26, "F", 2, "Malaria in pregnancy")] },
+      { label: "Postnatal", sex: "F", cols: 4, beds: [
+        o("07", "", "B.K.", 24, "F", 2, "After delivery", "h"),
+        o("08", "", "S.T.", 33, "F", 2, "After caesarean"),
+        o("09", "", "D.U.", 21, "F", 2, "After delivery", "h"),
+        o("10", "", "M.B.", 29, "F", 2, "After caesarean"),
+        o("11", "", "O.I.", 38, "F", 2, "After delivery", "h"),
+        free("12", ""),
+        o("13", "", "R.B.", 22, "F", 2, "After delivery", "h"),
+        o("14", "", "C.N.", 27, "F", 3, "Fever after delivery")] },
+      { label: "Side", side: true, sex: "any", cols: 1, beds: [
+        o("S1", "oi", "L.U.", 30, "F", 4, "TB on treatment", "i"),
+        o("S2", "i", "V.I.", 25, "F", 2, "Delivered at 01:50")] }
+    ] },
+    { id: "HD", name: "High dependency", nurses: 3, role: "nurses", lead: "Jean-Paul R.",
+      note: "Bed 08: monitor faulty since 19:40, biomedical at 07:00.", bays: [
+      { label: "Open bay", sex: "any", cols: 4, beds: [
+        o("01", "om", "K.M.", 59, "M", 3, "Sepsis", "om"),
+        o("02", "om", "T.B.", 22, "F", 2, "Diabetic ketoacidosis", "m"),
+        o("03", "om", "W.N.", 45, "M", 2, "Head injury", "om"),
+        o("04", "om", "S.K.", 63, "F", 1, "Respiratory failure, from Medicine", "om"),
+        o("05", "om", "F.U.", 34, "F", 2, "Bleeding after delivery", "m"),
+        o("06", "om", "J.H.", 70, "M", 4, "Heart failure", "om"),
+        cln("07", "om", "02:15", "Patient stepped down to Surgery at 02:10."),
+        shut("08", "om", "Monitor faulty since 19:40.")] }
+    ] }
+  ];
+
+  var BEDS = [], BY = {};
+  WARDS.forEach(function (w) {
+    w.bays.forEach(function (bay) {
+      bay.beds.forEach(function (b) {
+        b.code = w.id + "-" + b.n; b.ward = w; b.bay = bay; b.held = null;
+        BEDS.push(b); BY[b.code] = b;
+      });
+    });
+  });
+  BEDS.forEach(function (b, i) { if (b.p) b.p.no = "NDH 26-" + (17240 + i * 9); });
+
+  var QUEUE = [
+    { id: "w1", ini: "M.K.", age: 67, sex: "F", no: "NDH 26-18204", since: "21:20", at: "Emergency, resus 2", why: "Community-acquired pneumonia, on 3 L oxygen", team: "Medicine", needs: { o: true }, status: "waiting", bed: null },
+    { id: "w2", ini: "J.B.N.", age: 58, sex: "M", no: "NDH 26-18217", since: "23:40", at: "Emergency, side cubicle", why: "Cough for 3 weeks, TB not yet ruled out", team: "Medicine", needs: { o: true, air: true }, status: "waiting", bed: null },
+    { id: "w3", ini: "I.U.", age: 4, sex: "F", no: "NDH 26-18229", since: "00:55", at: "Emergency, bay 6", why: "Severe malaria, IV artesunate at 01:10", team: "Paediatrics", needs: { m: true }, status: "waiting", bed: null }
+  ];
+
+  var LOG = [
+    { t: "00:05", k: "in", s: "MT-02 admitted, labour, sent by a health centre" },
+    { t: "00:20", k: "in", s: "SU-07 admitted from emergency, acute abdomen" },
+    { t: "01:10", k: "in", s: "PD-09 admitted from emergency, asthma" },
+    { t: "01:30", k: "move", s: "MW-03 to high dependency bed 04, breathing worse" },
+    { t: "01:55", k: "move", s: "MT-04 to side room S2 after delivery" },
+    { t: "02:05", k: "out", s: "MM-S1 referred to the teaching hospital" },
+    { t: "02:10", k: "move", s: "HD-07 stepped down to Surgery bed 08" },
+    { t: "02:20", k: "move", s: "MM-14 to side room S2, contact precautions" }
+  ];
+
+  /* ---------- rules ---------- */
+  function mins(t) { var a = t.split(":"); return a[0] * 60 + +a[1]; }
+  function hhmm(m) { m = ((m % 1440) + 1440) % 1440; return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2); }
+  function waited(q) { return (mins(NOW) - mins(q.since) + 1440) % 1440; }
+  function span(m) { return Math.floor(m / 60) + " h " + ("0" + (m % 60)).slice(-2); }
+  function readyAt(b) { return hhmm(mins(b.since) + CLEAN_MIN); }
+  function has(s, c) { return s.indexOf(c) > -1; }
+  function stateOf(b) { return b.state === "free" && b.held ? "held" : b.state; }
+
+  function no(long, short) { return { ok: false, long: long, short: short }; }
+  function fit(q, b) {
+    if (b.state === "occupied" || b.state === "closed" || b.held) return null;
+    var child = q.age < 14, w = b.ward.id;
+    if (child && w !== "PD") return no("Adult ward", "Adult");
+    if (!child && w === "PD") return no("Children only", "Child");
+    if (!child && w === "MT") return no("Maternity", "Matern.");
+    if (w === "HD") return no("HDU only", "HDU");
+    if (b.bay.sex !== "any" && b.bay.sex !== q.sex) return b.bay.sex === "M" ? no("Men's bay", "Men") : no("Women's bay", "Women");
+    if (q.needs.air && !has(b.pts, "i")) return no("Not a side rm", "No ISO");
+    if (q.needs.o && !has(b.pts, "o")) return no("No oxygen", "No O2");
+    if (q.needs.m && !has(b.pts, "m")) return no("No monitor", "No mon.");
+    if (!q.needs.air && has(b.pts, "i")) return no("Kept for ISO", "ISO");
+    return { ok: true, later: b.state === "cleaning" ? readyAt(b) : null, outlier: q.team === "Medicine" && w === "SU" };
+  }
+  function options(q) {
+    return BEDS.map(function (b) { var f = fit(q, b); return f && f.ok ? { b: b, f: f } : null; })
+      .filter(Boolean)
+      .sort(function (a, z) { return rank(a.f) - rank(z.f); });
+    function rank(f) { return f.later ? 2 + mins(f.later) / 10000 : f.outlier ? 1 : 0; }
+  }
+  function fitsLine(list) {
+    var now = list.filter(function (x) { return !x.f.later && !x.f.outlier; }).length;
+    if (now) return now + (now === 1 ? " bed fits now" : " beds fit now");
+    var outl = list.filter(function (x) { return !x.f.later; }).length;
+    if (outl) return "Outlier bed only";
+    if (list.length) return "Side room at " + list[0].f.later;
+    return "No bed fits";
+  }
+  function optLabel(x) { return x.f.later ? "from " + x.f.later : x.f.outlier ? "outlier" : "fits now"; }
+
+  function counts(list) {
+    var c = { beds: list.length, occupied: 0, free: 0, cleaning: 0, held: 0, closed: 0, home: 0 };
+    list.forEach(function (b) { c[stateOf(b)]++; if (b.state === "occupied" && has(b.p.fl, "h")) c.home++; });
+    c.open = c.beds - c.closed;
+    return c;
+  }
+  function wardBeds(w) { return BEDS.filter(function (b) { return b.ward === w; }); }
+  function flow(k) { return LOG.filter(function (e) { return e.k === k; }).length; }
+  function waiting() { return QUEUE.filter(function (q) { return q.status === "waiting"; }); }
+
+  /* ---------- state ---------- */
+  var sel = "w1", pick = "MW-09", filter = null, undoState = null, toastTimer = 0, openBed = null;
+  function Q(id) { return QUEUE.filter(function (q) { return q.id === id; })[0]; }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function icon(n) { return '<svg class="i" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  var O2 = "O<sub>2</sub>";
+
+  /* ---------- census ---------- */
+  function renderCensus() {
+    var c = counts(BEDS);
+    var figs = [["all", c.beds, "beds"], ["occupied", c.occupied, "occupied"], ["free", c.free, "free"], ["cleaning", c.cleaning, "cleaning"], ["held", c.held, "on the way"], ["closed", c.closed, "closed"], ["home", c.home, "home today"]];
+    $("figs").innerHTML = figs.map(function (f) {
+      var key = f[0] === "all" || f[0] === "home" ? "" : '<i class="k k-' + f[0] + '" aria-hidden="true"></i>';
+      return '<button type="button" class="fig" data-fig="' + f[0] + '" aria-pressed="' + (filter === f[0]) + '">' + key + "<b>" + f[1] + "</b><span>" + f[2] + "</span></button>";
+    }).join("");
+    $("bar").innerHTML = ["occupied", "free", "cleaning", "held", "closed"].map(function (k) {
+      return c[k] ? '<i class="b-' + k + '" style="flex:' + c[k] + '"></i>' : "";
+    }).join("");
+    var w = waiting(), longest = w.reduce(function (m, q) { return Math.max(m, waited(q)); }, 0);
+    $("facts").innerHTML =
+      '<p class="fact"><b>' + (100 * c.occupied / c.open).toFixed(1) + "%</b><span>occupied of " + c.open + " open</span></p>" +
+      '<p class="fact f-moves"><b>' + flow("in") + " in · " + flow("out") + " out · " + flow("move") + " moved</b><span>since midnight</span></p>" +
+      '<p class="fact"><b' + (longest > ALERT_MIN ? ' class="late"' : "") + ">" + (w.length ? span(longest) : "none") + "</b><span>" + (w.length ? "longest of " + w.length + " waiting" : "nobody waiting") + "</span></p>";
+  }
+
+  /* ---------- wards ---------- */
+  function tile(b, q) {
+    var st = stateOf(b), cls = "bed s-" + st, f = q ? fit(q, b) : null, fl = "", line = "", say = [];
+    say.push(b.ward.name + ", " + b.bay.label.replace(" · ", ", ") + ", bed " + b.n);
+    if (st === "occupied") {
+      var p = b.p;
+      if (has(p.fl, "o")) { fl += "<span>" + O2 + "</span>"; }
+      if (has(p.fl, "m")) fl += icon("monitor");
+      if (has(p.fl, "i")) fl += '<span class="iso">ISO</span>';
+      if (has(p.fl, "h")) fl += icon("home");
+      line = '<span class="in">' + p.ini + '</span><span class="meta">' + p.sex + " " + p.age + "</span>";
+      say.push("occupied, " + p.ini + " " + p.sex + " " + p.age + (has(p.fl, "o") ? ", on oxygen" : "") + (has(p.fl, "m") ? ", on a monitor" : "") + (has(p.fl, "i") ? ", isolation" : "") + (has(p.fl, "h") ? ", home today" : ""));
+    } else {
+      if (has(b.pts, "o") && st !== "closed") fl += "<span>" + O2 + "</span>";
+      if (has(b.pts, "m") && st !== "closed") fl += icon("monitor");
+      if (b.held) fl += icon("in");
+      if (st === "free") { line = '<span class="st">Free</span>'; say.push("free"); }
+      if (st === "cleaning") { line = '<span class="st"><span class="tail">Clean </span>' + readyAt(b) + "</span>"; say.push("being cleaned, ready about " + readyAt(b)); }
+      if (st === "closed") { line = '<span class="st">Closed</span>'; say.push("closed. " + b.note); }
+      if (st === "held") { line = '<span class="in">' + Q(b.held).ini + '</span><span class="st tail">coming</span>'; say.push("held for " + Q(b.held).ini + ", on the way"); }
+      if (has(b.pts, "o") && st !== "closed") say.push("oxygen point");
+      if (has(b.pts, "m") && st !== "closed") say.push("monitor");
+      if (b.held && st === "cleaning") { line = '<span class="in">' + Q(b.held).ini + '</span><span class="st tail">' + readyAt(b) + "</span>"; cls = "bed s-held"; say.push("held for " + Q(b.held).ini); }
+    }
+    if (q) {
+      if (f && f.ok) {
+        cls += " fit" + (f.later ? " later" : "") + (f.outlier ? " outlier" : "") + (pick === b.code ? " picked" : "");
+        line = '<span class="st">' + (f.later ? "At " + f.later : f.outlier ? "Outlier" : "Fits") + "</span>";
+        say.push("fits " + q.ini + (f.later ? " from " + f.later : f.outlier ? " as a medical outlier" : " now"));
+      } else {
+        cls += " back";
+        if (f) { line = '<span class="why"><span class="long">' + f.long + '</span><span class="short">' + f.short.replace("O2", O2) + "</span></span>"; say.push("does not fit: " + f.long); }
+      }
+    } else if (filter && filter !== "all") {
+      var match = filter === "home" ? st === "occupied" && has(b.p.fl, "h") : st === filter;
+      if (!match) cls += " back";
+    }
+    return '<button type="button" class="' + cls + '" data-bed="' + b.code + '" tabindex="-1" aria-label="' + esc(say.join(", ")) + '" title="' + b.code + '"><span class="r1"><span class="no">' + b.n + '</span><span class="fl">' + fl + '</span></span><span class="r2">' + line + "</span></button>";
+  }
+
+  function renderWards() {
+    var q = sel ? Q(sel) : null;
+    $("placing").hidden = !q && !filter;
+    $("placing").innerHTML = (q ? "Placing " + q.ini : filter ? "Showing " + { occupied: "occupied", free: "free", cleaning: "cleaning", held: "on the way", closed: "closed", home: "home today" }[filter] : "") + icon("x");
+    $("placing").setAttribute("aria-label", "Show every bed");
+    $("wards").innerHTML = WARDS.map(function (w) {
+      var c = counts(wardBeds(w));
+      var bays = w.bays.map(function (bay) {
+        return '<div class="bay' + (bay.side ? " side" : "") + '" style="--c:' + bay.cols + '"><h4>' + bay.label + "</h4>" + bay.beds.map(function (b) { return tile(b, q); }).join("") + "</div>";
+      }).join("");
+      return '<section class="ward" aria-labelledby="w-' + w.id + '"><div class="ward-name"><h3 id="w-' + w.id + '">' + w.name + "</h3>" +
+        '<p class="free-n">' + c.occupied + " of " + c.beds + " · " + (c.free ? "<b>" + c.free + " free</b>" : "0 free") + "</p>" +
+        "<p>" + c.home + " home today</p></div>" +
+        '<div class="beds" role="group" aria-label="' + w.name + ' beds">' + bays + (w.note ? '<p class="ward-note">' + w.note + "</p>" : "") + "</div></section>";
+    }).join("");
+    /* one tab stop per ward: arrows move inside it */
+    Array.prototype.forEach.call(document.querySelectorAll(".beds"), function (g) {
+      var t = g.querySelector('[data-bed="' + lastBed + '"]') || g.querySelector(".fit") || g.querySelector(".bed");
+      t.tabIndex = 0;
+    });
+  }
+  var lastBed = null;
+
+  /* ---------- waiting list and log ---------- */
+  function renderQueue() {
+    var w = waiting();
+    $("waiting-n").textContent = w.length + " in emergency";
+    var held = QUEUE.filter(function (q) { return q.status === "held"; });
+    var cards = w.slice().sort(function (a, b) { return waited(b) - waited(a); }).map(function (q) {
+      var list = options(q), on = sel === q.id, m = waited(q);
+      var tags = '<span class="tag">' + q.team + "</span>" + (q.needs.o ? '<span class="tag">' + O2 + "</span>" : "") + (q.needs.m ? '<span class="tag">Monitor</span>' : "") + (q.needs.air ? '<span class="tag iso">Airborne ISO</span>' : "");
+      var html = '<li class="card' + (on ? " on" : "") + '"><button type="button" class="card-main" data-q="' + q.id + '" aria-expanded="' + on + '">' +
+        '<span class="c1"><strong>' + q.ini + '</strong><span class="meta">' + q.sex + " " + q.age + '</span><span class="wait' + (m > ALERT_MIN ? " late" : "") + '">' + span(m) + '<span class="sr">' + (m > ALERT_MIN ? " waiting, over 4 hours" : " waiting") + "</span></span></span>" +
+        "<p>" + q.why + "</p>" +
+        '<p class="sub">' + q.at + " · " + q.no + "</p>" +
+        '<span class="c4">' + tags + '<span class="fits' + (list.length ? " some" : "") + '">' + fitsLine(list) + "</span></span></button>";
+      if (on) {
+        if (list.length) {
+          var chosen = list.filter(function (x) { return x.b.code === pick; })[0] || list[0];
+          html += '<div class="opts"><h3>Beds that pass every rule</h3><div class="choice">' + list.slice(0, 3).map(function (x) {
+            return '<button type="button" data-pick="' + x.b.code + '" aria-pressed="' + (x === chosen) + '"><b>' + x.b.code + "</b><span>" + optLabel(x) + "</span></button>";
+          }).join("") + "</div>" +
+          '<button type="button" class="btn btn-go" data-hold="' + q.id + '" data-code="' + chosen.b.code + '">Hold ' + chosen.b.code + " for " + q.ini + "</button></div>";
+        } else {
+          html += '<div class="opts"><h3>Nothing passes every rule. The reason is written on each empty bed.</h3></div>';
+        }
+      }
+      return html + "</li>";
+    });
+    held.forEach(function (q) {
+      var b = BY[q.bed], clean = b.state === "cleaning";
+      cards.push('<li class="card held"><div class="card-main"><span class="c1"><strong>' + q.ini + '</strong><span class="meta">' + q.sex + " " + q.age + '</span><span class="wait">' + q.bed + "</span></span>" +
+        '<p class="sub">Held at ' + NOW + ". " + (clean ? "Bed ready about " + readyAt(b) + "." : "Porter asked.") + "</p></div>" +
+        '<div class="held-actions">' + (clean ? '<button type="button" class="btn" data-ready="' + q.bed + '">Mark cleaned</button>' : '<button type="button" class="btn" data-arrive="' + q.id + '">Mark arrived</button>') +
+        '<button type="button" class="btn" data-release="' + q.id + '">Release</button></div></li>');
+    });
+    $("queue").innerHTML = cards.join("") || '<li class="empty">Nobody is waiting. New requests from emergency show here with their needs.</li>';
+    var rows = LOG.slice().reverse();
+    $("log-n").textContent = rows.length + " entries";
+    $("log").innerHTML = rows.slice(0, 5).map(function (e) { return "<li><time>" + e.t + "</time><span>" + e.s + "</span></li>"; }).join("");
+  }
+
+  function renderStaff() {
+    $("staff").innerHTML = WARDS.map(function (w) {
+      var c = counts(wardBeds(w)), ratio = c.occupied / w.nurses, thin = ratio > 10;
+      return '<li class="' + (thin ? "thin" : "") + '"><b>' + w.lead + "</b>" + w.name + "<br>" + w.nurses + " " + w.role + ' · <span class="ratio">1 : ' + (Math.round(ratio * 10) / 10) + '</span><span class="sr">' + (thin ? ", short staffed" : "") + "</span></li>";
+    }).join("");
+  }
+
+  function renderPlacebar() {
+    var bar = $("placebar"), q = sel ? Q(sel) : null;
+    document.body.classList.toggle("placing", !!q);
+    if (!q || view !== "board") { bar.hidden = true; return; }
+    var list = options(q), chosen = list.filter(function (x) { return x.b.code === pick; })[0] || list[0];
+    bar.hidden = cardInView;
+    bar.innerHTML = "<p><b>" + q.ini + "</b> " + q.sex + " " + q.age + "<br>" + (chosen ? chosen.b.code + ", " + optLabel(chosen) : "No bed fits yet") + "</p>" +
+      (chosen ? '<button type="button" class="btn btn-go" data-hold="' + q.id + '" data-code="' + chosen.b.code + '">Hold bed</button>' : '<span style="margin-left:auto"></span>') +
+      '<button type="button" class="x" data-clear aria-label="Stop placing ' + q.ini + '">' + icon("x") + "</button>";
+  }
+
+  var cardInView = false;
+  if ("IntersectionObserver" in window) {
+    var watchCard = new IntersectionObserver(function (es) {
+      var seen = es[es.length - 1].isIntersecting;
+      if (seen !== cardInView) { cardInView = seen; renderPlacebar(); }
+    });
+  }
+  function watchPlacing() {
+    if (!watchCard) return;
+    watchCard.disconnect();
+    var btn = document.querySelector(".opts [data-hold]");
+    if (btn) watchCard.observe(btn); else cardInView = false;
+  }
+
+  /* ---------- handover ---------- */
+  function renderHandover() {
+    var c = counts(BEDS), w = waiting();
+    $("sum").textContent = c.occupied + " of " + c.open + " open beds are occupied, " + c.free + " free, " + c.cleaning + " being cleaned and " + c.closed + " closed. " +
+      c.home + " patients are planned home today. " + (w.length ? w.length + " still wait in emergency." : "Nobody waits in emergency.") + " Paediatrics has run with one nurse from 22:00.";
+    var cols = ["occupied", "free", "cleaning", "held", "closed", "home"];
+    var head = "<thead><tr><th scope=\"col\">Ward</th><th scope=\"col\">Beds</th><th scope=\"col\">Occupied</th><th scope=\"col\">Free</th><th scope=\"col\">Cleaning</th><th scope=\"col\">On the way</th><th scope=\"col\">Closed</th><th scope=\"col\">Home today</th><th scope=\"col\">Staff</th><th scope=\"col\">Ratio</th><th scope=\"col\" class=\"note\">Watch</th></tr></thead>";
+    var tb = Q("w2");
+    var watch = { MM: tb.status === "waiting" ? tb.ini + " in emergency needs side room S1: airborne isolation with oxygen." : tb.status === "held" ? "S1 held for " + tb.ini + ", airborne precautions." : tb.ini + " in S1, airborne precautions. Sputum result pending.", MW: "Bed 03 patient went to high dependency at 01:30.", SU: "SU-07 to theatre at 08:00.", PD: "Second nurse needed for the day shift handover.", MT: "Two deliveries due before 07:00.", HD: "Bed 04 is a new transfer from Medicine." };
+    var staffN = 0;
+    var body = "<tbody>" + WARDS.map(function (wd) {
+      var k = counts(wardBeds(wd)), ratio = k.occupied / wd.nurses; staffN += wd.nurses;
+      return '<tr><th scope="row">' + wd.name + "</th><td>" + k.beds + "</td>" + cols.map(function (x) { return "<td>" + k[x] + "</td>"; }).join("") + "<td>" + wd.nurses + "</td><td" + (ratio > 10 ? ' class="warn"' : "") + ">1 : " + Math.round(ratio * 10) / 10 + '</td><td class="note">' + watch[wd.id] + "</td></tr>";
+    }).join("") + "</tbody>";
+    var foot = '<tfoot><tr><th scope="row">Hospital</th><td>' + c.beds + "</td>" + cols.map(function (x) { return "<td>" + c[x] + "</td>"; }).join("") + "<td>" + staffN + "</td><td>1 : " + Math.round(10 * c.occupied / staffN) / 10 + '</td><td class="note"></td></tr></tfoot>';
+    $("table").innerHTML = head + body + foot;
+    var still = QUEUE.filter(function (q) { return q.status !== "arrived"; });
+    $("h-queue").innerHTML = still.map(function (q) {
+      return "<li><b>" + q.ini + "</b> " + q.sex + " " + q.age + ", " + q.team + "<span>" + (q.status === "held" ? "Bed " + q.bed + " held" : span(waited(q)) + " waiting. " + fitsLine(options(q))) + ". " + q.why + ".</span></li>";
+    }).join("") || "<li>Everyone from emergency has a bed.</li>";
+    $("h-closed").innerHTML = BEDS.filter(function (b) { return b.state === "closed"; }).map(function (b) { return '<li><b class="mono">' + b.code + "</b><span>" + b.note + "</span></li>"; }).join("");
+    $("h-log-full").innerHTML = LOG.map(function (e) { return "<li><b>" + e.t + "</b> " + e.s + "</li>"; }).join("");
+  }
+
+  /* ---------- bed detail ---------- */
+  function detail(code) {
+    var b = BY[code], d = $("detail"), st = stateOf(b), body = "";
+    var points = [has(b.pts, "o") ? "Oxygen" : null, has(b.pts, "m") ? "Monitor" : null, has(b.pts, "i") ? "Isolation room" : null].filter(Boolean).join(", ") || "No oxygen or monitor";
+    if (st === "occupied") {
+      var p = b.p, adm = 23 - p.day;
+      var fl = [has(p.fl, "o") ? "On oxygen" : null, has(p.fl, "m") ? "On a monitor" : null, has(p.fl, "i") ? "Isolation precautions" : null, has(p.fl, "h") ? "Planned home today" : null].filter(Boolean).join(", ");
+      body = "<p><b>" + p.ini + "</b> · " + p.sex + " " + p.age + "</p><dl class=\"dl\"><dt>Hospital number</dt><dd>" + p.no + "</dd><dt>Admitted for</dt><dd>" + p.why + "</dd><dt>Day on ward</dt><dd>Day " + p.day + ", since " + adm + " December</dd><dt>Tonight</dt><dd>" + (fl || "Nothing flagged on this board") + "</dd><dt>Bed points</dt><dd>" + points + "</dd></dl>";
+    } else {
+      var lead = st === "free" ? "Free and made up." : st === "cleaning" ? "Cleaning since " + b.since + ", ready about " + readyAt(b) + "." : st === "closed" ? "Closed. " + b.note : "Held for " + Q(b.held).ini + " at " + NOW + ".";
+      body = "<p>" + lead + "</p>" + (b.note && st !== "closed" ? '<p style="color:var(--muted);font-size:12px;margin-top:4px">' + b.note + "</p>" : "") + '<dl class="dl"><dt>Bed points</dt><dd>' + points + "</dd><dt>Bay</dt><dd>" + b.bay.label.replace(" · ", ", ") + "</dd></dl>";
+      if ((st === "free" || st === "cleaning") && !b.held && waiting().length) {
+        body += "<h3>Who is waiting</h3><ul class=\"who-fits\">" + waiting().map(function (q) {
+          var f = fit(q, b);
+          return "<li><b>" + q.ini + "</b>" + (f.ok ? "<span>" + (f.outlier ? "medical outlier" : "passes every rule") + '</span><button type="button" class="btn" data-hold="' + q.id + '" data-code="' + b.code + '">Hold</button>' : '<span class="no-fit">' + f.long.replace("side rm", "side room") + "</span>") + "</li>";
+        }).join("") + "</ul>";
+      }
+      var acts = "";
+      if (b.state === "cleaning") acts += '<button type="button" class="btn" data-ready="' + b.code + '">Mark cleaned</button>';
+      if (b.held && b.state === "free") acts += '<button type="button" class="btn btn-go" data-arrive="' + b.held + '">Mark arrived</button>';
+      if (b.held) acts += '<button type="button" class="btn" data-release="' + b.held + '">Release hold</button>';
+      if (acts) body += '<div class="d-actions">' + acts + "</div>";
+    }
+    d.innerHTML = '<div class="d-head"><div><h2 id="d-title">' + b.code + "</h2><p>" + b.ward.name + " · " + b.bay.label + '</p></div><button type="button" class="x" data-close aria-label="Close bed detail">' + icon("x") + '</button></div><div class="d-body">' + body + "</div>";
+    openBed = code;
+    if (!d.open) d.showModal();
+  }
+
+  /* ---------- actions ---------- */
+  function snapshot() {
+    return JSON.stringify({ beds: BEDS.map(function (b) { return { state: b.state, held: b.held, p: b.p || null }; }), q: QUEUE.map(function (q) { return { status: q.status, bed: q.bed }; }), log: LOG, sel: sel, pick: pick });
+  }
+  function restore(s) {
+    var d = JSON.parse(s);
+    d.beds.forEach(function (x, i) { BEDS[i].state = x.state; BEDS[i].held = x.held; BEDS[i].p = x.p; });
+    d.q.forEach(function (x, i) { QUEUE[i].status = x.status; QUEUE[i].bed = x.bed; });
+    LOG.length = 0; Array.prototype.push.apply(LOG, d.log);
+    sel = d.sel; pick = d.pick;
+  }
+  function act(message, change) {
+    undoState = snapshot();
+    change();
+    filter = null;
+    if ($("detail").open) $("detail").close();
+    render();
+    toast(message);
+  }
+  function hold(id, code) {
+    var q = Q(id), b = BY[code];
+    act(code + " held for " + q.ini, function () {
+      b.held = id; q.status = "held"; q.bed = code; sel = null; pick = null;
+      LOG.push({ t: NOW, k: "hold", s: code + " held for " + q.ini + " from emergency" });
+    });
+  }
+  function arrive(id) {
+    var q = Q(id), b = BY[q.bed];
+    act(q.ini + " is in " + q.bed + ".", function () {
+      b.state = "occupied"; b.held = null;
+      b.p = { ini: q.ini, age: q.age, sex: q.sex, day: 1, why: q.why, no: q.no, fl: (q.needs.o ? "o" : "") + (q.needs.m ? "m" : "") + (q.needs.air ? "i" : "") };
+      q.status = "arrived";
+      LOG.push({ t: NOW, k: "in", s: q.bed + " admitted from emergency, " + q.ini });
+    });
+  }
+  function release(id) {
+    var q = Q(id), code = q.bed;
+    act(code + " released. " + q.ini + " is back on the list.", function () {
+      BY[code].held = null; q.status = "waiting"; q.bed = null;
+      LOG.push({ t: NOW, k: "hold", s: code + " released, " + q.ini + " waiting again" });
+    });
+  }
+  function ready(code) {
+    var b = BY[code];
+    act(code + " marked cleaned.", function () {
+      b.state = "free";
+      LOG.push({ t: NOW, k: "ready", s: code + " cleaned and made up" });
+    });
+  }
+  function toast(msg) {
+    var t = $("toast");
+    t.innerHTML = "<span>" + msg + '</span><button type="button" class="btn" data-undo>Undo</button>';
+    t.hidden = false; $("say").textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 7000);
+  }
+  function select(id) {
+    sel = sel === id ? null : id; filter = null;
+    var list = sel ? options(Q(sel)) : [];
+    pick = list.length ? list[0].b.code : null;
+    render();
+    if (sel) {
+      $("say").textContent = Q(sel).ini + " " + fitsLine(list) + ".";
+      if (window.matchMedia("(max-width:760px)").matches && pick) {
+        var el = document.querySelector('[data-bed="' + pick + '"]');
+        if (el) el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+      }
+    } else $("say").textContent = "Showing every bed.";
+  }
+
+  /* ---------- render and events ---------- */
+  var view = "board";
+  function render() {
+    var a = document.activeElement, key = null;
+    if (a && a.dataset) ["bed", "q", "fig", "pick", "hold"].forEach(function (k) { if (!key && a.dataset[k]) key = [k, a.dataset[k]]; });
+    renderCensus(); renderWards(); renderQueue(); renderStaff(); renderHandover(); renderPlacebar(); watchPlacing();
+    if (key) { var el = document.querySelector("[data-" + key[0] + '="' + key[1] + '"]'); if (el) el.focus({ preventScroll: true }); }
+  }
+  function route() {
+    view = location.hash === "#handover" ? "handover" : "board";
+    $("view-board").hidden = view !== "board";
+    $("view-handover").hidden = view !== "handover";
+    Array.prototype.forEach.call(document.querySelectorAll(".views a"), function (a) {
+      if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    renderPlacebar();
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button");
+    if (!t) return;
+    var d = t.dataset;
+    if (d.bed) {
+      lastBed = d.bed;
+      var q = sel ? Q(sel) : null, f = q ? fit(q, BY[d.bed]) : null;
+      if (f && f.ok && pick !== d.bed) { pick = d.bed; render(); $("say").textContent = d.bed + " chosen. Hold it from the waiting list."; }
+      else detail(d.bed);
+    }
+    else if (d.q) select(d.q);
+    else if (d.pick) { pick = d.pick; render(); }
+    else if (d.hold) hold(d.hold, d.code);
+    else if (d.arrive) arrive(d.arrive);
+    else if (d.release) release(d.release);
+    else if (d.ready) ready(d.ready);
+    else if (d.fig) {
+      sel = null; pick = null; filter = d.fig === "all" || filter === d.fig ? null : d.fig;
+      render();
+    }
+    else if (t.hasAttribute("data-clear")) { sel = null; pick = null; filter = null; render(); $("say").textContent = "Showing every bed."; }
+    else if (t.hasAttribute("data-close")) $("detail").close();
+    else if (t.hasAttribute("data-undo") && undoState) { restore(undoState); undoState = null; $("toast").hidden = true; render(); $("say").textContent = "Undone."; }
+    else if (t.id === "print") window.print();
+  });
+  $("detail").addEventListener("click", function (e) { if (e.target === this) this.close(); });
+  $("detail").addEventListener("close", function () {
+    var el = document.querySelector('[data-bed="' + openBed + '"]');
+    if (el) el.focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("detail").open && (sel || filter)) { sel = null; pick = null; filter = null; render(); $("say").textContent = "Showing every bed."; return; }
+    var t = e.target;
+    if (!t.dataset || !t.dataset.bed) return;
+    var step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: "d", ArrowUp: "u" }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    var group = t.closest(".beds"), all = Array.prototype.slice.call(group.querySelectorAll(".bed")), i = all.indexOf(t), next;
+    if (typeof step === "number") next = all[i + step];
+    else {
+      var groups = Array.prototype.slice.call(document.querySelectorAll(".beds")), g = groups[groups.indexOf(group) + (step === "d" ? 1 : -1)];
+      if (g) { var list = g.querySelectorAll(".bed"); next = list[Math.min(i, list.length - 1)]; }
+    }
+    if (next) {
+      Array.prototype.forEach.call(next.closest(".beds").querySelectorAll('[tabindex="0"]'), function (x) { x.tabIndex = -1; });
+      next.tabIndex = 0; next.focus(); lastBed = next.dataset.bed;
+    }
+  });
+  window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); });
+
+  render();
+  route();
+})();
+</script>
+</body>
+</html>

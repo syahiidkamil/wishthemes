@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armslength: conflict checks for litigation chambers</title>
+<meta name="description" content="Search a name and see every time your firm has touched it: clients, opposing parties, directors, witnesses and related companies, each graded stop, ask consent or note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+<!-- Icons: Lucide (ISC) -->
+<style>
+:root{
+  --ground:#F5EEDC;
+  --band:#EDE4CC;
+  --panel:#FFFDF8;
+  --ink:#1A1712;
+  --muted:#5A5044;
+  --line:#DDD2B7;
+  --field-line:#8A7E68;
+  --accent:#3B5323;
+  --accent-deep:#2A3B18;
+  --accent-tint:#E4E9D6;
+  --on-accent:#FFFFFF;
+  --stop:#8C1D18;
+  --stop-tint:#F8E2DC;
+  --ask:#6E4400;
+  --ask-tint:#F7E7BF;
+  --note-tint:#EEE7D4;
+  --radius:8px;
+  --radius-lg:14px;
+  --wrap:1216px;
+  --serif:"EB Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 19px/1.5 var(--serif);font-variant-numeric:lining-nums tabular-nums;font-kerning:normal;text-rendering:optimizeLegibility}
+h1,h2,h3{font-weight:500;margin:0;line-height:1.08;text-wrap:balance}
+p{margin:0}
+a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--accent-deep)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:16px;top:-100px;background:var(--panel);padding:10px 16px;border-radius:var(--radius);z-index:20}
+.skip:focus{top:12px}
+.wrap{max-width:calc(var(--wrap) + 64px);margin:0 auto;padding:0 32px}
+.caps{font-variant-caps:all-small-caps;letter-spacing:.07em;font-size:17px;font-weight:500}
+.muted{color:var(--muted)}
+
+/* header */
+.top{position:sticky;top:0;z-index:10;background:var(--ground);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:36px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-size:25px;font-weight:600;letter-spacing:-.005em}
+.brand:hover{color:var(--ink)}
+.brand svg{flex:none;color:var(--accent)}
+.nav{display:flex;gap:28px;margin-right:auto;margin-left:12px}
+.nav a{color:var(--ink);text-decoration:none;font-size:18px}
+.nav a:hover{color:var(--accent);text-decoration:underline}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:var(--radius);border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font-size:18px;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--accent-deep);border-color:var(--accent-deep);color:var(--on-accent)}
+.btn-quiet{background:transparent;color:var(--accent)}
+.btn-quiet:hover{background:var(--accent-tint);color:var(--accent-deep)}
+.btn-ink{background:var(--panel);border-color:var(--field-line);color:var(--ink)}
+.btn-ink:hover{background:var(--note-tint);border-color:var(--ink);color:var(--ink)}
+.btn[aria-disabled="true"]{background:transparent;border:1px dashed var(--field-line);color:var(--muted);cursor:not-allowed}
+.btn-sm{min-height:38px;padding:0 14px;font-size:17px}
+.btn.menu{display:none}
+
+/* search */
+.search{padding:22px 0 20px}
+.moment{color:var(--accent);margin-bottom:2px;font-size:19px;line-height:1.3}
+.ask-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.dateline{flex:none;color:var(--muted);font-size:17.5px;line-height:1.35;text-align:right;padding-bottom:6px}
+h1{font-size:60px;letter-spacing:-.016em}
+.askbox{margin-top:16px}
+.field{display:flex;align-items:center;gap:12px;background:var(--panel);border:1.5px solid var(--field-line);border-radius:var(--radius-lg);padding:8px 8px 8px 22px}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-tint)}
+.field svg{flex:none;color:var(--muted)}
+.field input{flex:1;min-width:0;border:0;background:transparent;font-size:32px;font-weight:500;line-height:1.2;padding:4px 0;outline:0}
+.field input:focus-visible{outline:0}
+.field .btn{min-height:50px;padding:0 28px;font-size:19px}
+.side-label{flex:none;color:var(--muted);font-size:17px;padding-right:8px}
+.under{display:flex;justify-content:space-between;gap:24px;margin-top:8px;font-size:17px;color:var(--muted)}
+.tried{min-width:0}
+.tried b{font-weight:500;color:var(--ink)}
+.try{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.try button{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
+.try button:hover{color:var(--accent-deep)}
+
+.result{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.verdict{display:flex;align-items:center;gap:18px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--line)}
+.vtext{flex:1;min-width:0}
+.vtext p{font-size:21px;line-height:1.3}
+.vtext .why{font-size:16.5px;color:var(--muted);margin-top:2px}
+.vtext .why.is-stop{color:var(--stop)}
+.grade{display:inline-block;flex:none;padding:2px 10px 3px;border-radius:5px;font-size:17px;font-weight:600;line-height:1.35;white-space:nowrap}
+.g-stop{background:var(--stop-tint);color:var(--stop)}
+.g-ask{background:var(--ask-tint);color:var(--ask)}
+.g-note{background:var(--note-tint);color:var(--muted)}
+.g-check{background:var(--panel);color:var(--ask);box-shadow:inset 0 0 0 1.5px var(--ask)}
+.g-none{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px var(--field-line)}
+.verdict .grade{font-size:20px;padding:4px 14px 5px}
+table.hits{width:100%;border-collapse:collapse;table-layout:fixed}
+.hits th{text-align:left;font-weight:500;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--line)}
+.hits th:first-child,.hits td:first-child{padding-left:20px}
+.hits th:last-child,.hits td:last-child{padding-right:20px}
+.hits td{vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line);font-size:18px;line-height:1.3;overflow-wrap:break-word}
+.hits tbody tr:last-child td{border-bottom:0}
+.hits tbody tr.is-open td{background:var(--accent-tint)}
+.hits .sub{display:block;font-size:16.5px;color:var(--muted);margin-top:1px}
+.hits .is-open .sub{color:var(--muted)}
+.hits .name{font-weight:600}
+.hits abbr{text-decoration:none}
+.hits .path{color:var(--muted);display:block;font-size:16.5px;margin-top:1px}
+.hits .path i{font-style:normal;color:var(--accent);padding:0 3px}
+.reclink{background:none;border:0;padding:0;margin:0;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;font-size:16.5px;white-space:nowrap}
+.lock{vertical-align:-2px;margin-right:4px}
+.empty{padding:28px 20px;font-size:19px;color:var(--muted)}
+.defaults{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 26px;align-items:baseline;font-size:17px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+.defaults span{display:inline-flex;align-items:baseline;gap:8px}
+.defaults .grade{font-size:15.5px}
+
+/* sections */
+section.block{padding:88px 0;border-top:1px solid var(--line);scroll-margin-top:68px}
+#record{padding-top:30px}
+.search{scroll-margin-top:68px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:34px}
+.head h2{font-size:42px;letter-spacing:-.01em}
+.head p{max-width:46ch;color:var(--muted)}
+
+/* record */
+.record{display:grid;grid-template-columns:4fr 8fr;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.facts{padding:26px 28px;border-right:1px solid var(--line)}
+.facts h3{font-size:28px;line-height:1.15;margin:6px 0 6px}
+.facts .ref{color:var(--muted);font-size:17px}
+.facts dl{margin:22px 0 0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:17.5px;line-height:1.3}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0}
+.log{margin:0;padding:12px 28px 16px;list-style:none}
+.log li{display:grid;grid-template-columns:128px 1fr 40px;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.35}
+.log li:last-child{border-bottom:0}
+.log time{color:var(--muted);font-size:17.5px}
+.log .who{text-align:right;color:var(--muted);font-size:17px}
+.log li.next time,.log li.next .entry{color:var(--accent-deep)}
+.log li.next .entry{font-weight:600}
+
+/* diary */
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--field-line)}
+.day{padding:14px 14px 20px;border-left:1px solid var(--line)}
+.day:first-child{border-left:0;padding-left:0}
+.day:last-child{padding-right:0}
+.day h3{font-size:22px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.day h3 span{font-size:16px;color:var(--muted);font-weight:400}
+.day.today{background:var(--panel)}
+.day.today h3 span{color:var(--accent);font-weight:600}
+.day.today{padding-left:14px}
+.sit{padding:10px 0;border-top:1px solid var(--line);line-height:1.28}
+.sit:first-of-type{border-top:0;padding-top:0}
+.sit .when{font-size:16px;color:var(--muted)}
+.sit .what{display:block;font-size:18px;font-weight:600;margin:2px 0}
+.sit .case{display:block;font-size:17px}
+.sit .who{display:block;font-size:16px;color:var(--muted);margin-top:3px}
+.diary-note{margin-top:18px;font-size:17px;color:var(--muted)}
+
+/* walls */
+.walls{background:var(--band)}
+.wallgrid{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:start}
+.walls h2{font-size:42px;letter-spacing:-.01em;margin-bottom:18px}
+.walls .lede{color:var(--muted);max-width:44ch}
+.walls .law{margin-top:18px;padding-left:16px;border-left:2px solid var(--accent);font-size:18px;max-width:46ch}
+.stub{margin-top:26px;background:var(--panel);border:1px dashed var(--field-line);border-radius:var(--radius);padding:16px 18px;line-height:1.35}
+.stub .t{font-size:21px;font-weight:600;display:flex;align-items:center;gap:8px}
+.stub p{font-size:17.5px;color:var(--muted);margin-top:4px}
+.stub p button{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.access{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.access caption{text-align:left;padding:14px 22px;font-size:18px;border-bottom:1px solid var(--line)}
+.access table{width:100%;border-collapse:collapse}
+.access td,.access th{padding:11px 22px;border-bottom:1px solid var(--line);text-align:left;line-height:1.3;font-size:18px}
+.access tbody tr:last-child td,.access tbody tr:last-child th{border-bottom:0}
+.access th{font-weight:600}
+.access td{color:var(--muted);text-align:right;white-space:nowrap}
+.access .pos{color:var(--muted);font-weight:400;margin-left:10px}
+.access .can{color:var(--accent-deep);font-weight:600}
+
+/* price */
+ .price h2{font-size:20px;margin-bottom:14px}
+.pricegrid{display:grid;grid-template-columns:7fr 5fr;gap:56px;align-items:end}
+.price p.sum{font-size:48px;line-height:1.16;letter-spacing:-.01em;font-weight:400;text-wrap:balance}
+.price p.sum em{font-style:normal;color:var(--accent);font-weight:500}
+.price .small{color:var(--muted);max-width:40ch;padding-bottom:6px}
+
+/* demo */
+.demogrid{display:grid;grid-template-columns:5fr 7fr;gap:56px;align-items:start}
+.demogrid h2{font-size:42px;margin-bottom:14px}
+.demogrid .lede{color:var(--muted);max-width:40ch}
+form.demo{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:18px 20px}
+.f label{display:block;font-size:17px;margin-bottom:4px}
+.f input,.f select{width:100%;height:46px;border:1px solid var(--field-line);border-radius:var(--radius);background:var(--panel);padding:0 12px;font-size:19px}
+.f .err{display:none;color:var(--stop);font-size:16px;margin-top:4px}
+.f.bad .err{display:block}
+.f.bad input,.f.bad select{border-color:var(--stop)}
+.demo .wide{grid-column:1/-1;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.demo .fine{font-size:16px;color:var(--muted)}
+.done{grid-column:1/-1;font-size:21px}
+
+footer{border-top:1px solid var(--line);padding:36px 0 48px;font-size:17px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start}
+footer .brand{font-size:21px}
+footer p{max-width:60ch}
+footer nav{display:flex;gap:20px;flex-wrap:wrap}
+footer nav a{color:var(--ink);text-decoration:none}
+footer nav a:hover{text-decoration:underline}
+
+/* check note */
+dialog{border:1px solid var(--field-line);border-radius:var(--radius-lg);padding:0;background:var(--panel);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(26,23,18,.5)}
+.sheet{padding:32px 36px}
+.sheet h2{font-size:32px}
+.sheet .meta{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:17.5px}
+.sheet .meta dt{color:var(--muted)}
+.sheet .meta dd{margin:0}
+.sheet ol{margin:18px 0 0;padding:0;list-style:none;border-top:1px solid var(--field-line)}
+.sheet ol li{display:grid;grid-template-columns:100px 1fr;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:17.5px;line-height:1.3}
+.sheet ol li .grade{justify-self:start;font-size:15.5px}
+.sheet .outcome{margin-top:18px;font-size:20px;font-weight:600}
+.sheet .sign{margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:36px;font-size:16px;color:var(--muted)}
+.sheet .sign div{border-top:1px solid var(--ink);padding-top:6px}
+.sheet-bar{display:flex;gap:12px;justify-content:flex-end;padding:14px 36px 22px;border-top:1px solid var(--line)}
+#printsheet{display:none}
+@media print{
+  body{background:#fff}
+  .top{position:static}
+  body.noting > *:not(#printsheet){display:none!important}
+  body.noting #printsheet{display:block}
+  #printsheet .sheet{padding:0}
+}
+
+/* responsive */
+@media (max-width:1100px){
+  h1{font-size:48px}
+  .week{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .day{border-left:0;border-top:1px solid var(--line);padding:14px 16px 20px 0}
+  .day.today{padding-left:14px}
+}
+@media (max-width:960px){
+  .record{grid-template-columns:1fr}
+  .facts{border-right:0;border-bottom:1px solid var(--line)}
+  .wallgrid,.demogrid{grid-template-columns:1fr;gap:34px}
+  .pricegrid{grid-template-columns:1fr;gap:18px}
+  .nav{gap:18px}
+}
+@media (max-width:860px){
+  .top .wrap{gap:12px}
+  .nav{position:absolute;left:0;right:0;top:68px;margin:0;flex-direction:column;gap:0;background:var(--panel);border-bottom:1px solid var(--line);padding:8px 20px 12px;display:none}
+  .nav.open{display:flex}
+  .nav a{padding:10px 0;border-bottom:1px solid var(--line)}
+  .nav a:last-child{border-bottom:0}
+  .btn.menu{display:inline-flex;margin-left:auto;width:44px;padding:0}
+  .top .cta{display:none}
+}
+@media (max-width:760px){
+  body{font-size:18px}
+  .wrap{padding:0 18px}
+  .search{padding:20px 0 40px}
+  h1{font-size:38px}
+  .ask-head{flex-direction:column;align-items:flex-start;gap:10px}
+  .dateline{text-align:left;padding:0;font-size:17px}
+  .dateline br{display:none}
+  .field{flex-wrap:wrap;padding:10px 12px 12px;gap:8px}
+  .field svg.lens{display:none}
+  .field input{flex-basis:100%;font-size:27px}
+  .side-label{display:none}
+  .field .btn{width:100%}
+  .under{flex-direction:column;gap:8px}
+  .try{justify-content:flex-start}
+  .verdict{flex-wrap:wrap;gap:10px 12px;padding:14px 16px;align-items:flex-start}
+  .vtext{flex-basis:100%}
+  .vtext p{font-size:19px}
+  .vtext .why{font-size:16.5px}
+  .verdict .btn{width:100%}
+  table.hits,.hits tbody,.hits tr,.hits td{display:block;width:auto}
+  .hits colgroup,.hits thead{display:none}
+  .hits tr{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .hits tbody tr:last-child{border-bottom:0}
+  .hits tbody tr.is-open{background:var(--accent-tint)}
+  .hits tbody tr.is-open td{background:transparent}
+  .hits td,.hits td:first-child,.hits td:last-child{padding:0;border:0;grid-column:1/-1}
+  .hits tr td:first-child{grid-column:1}
+  .hits tr td:nth-child(2){grid-column:2;align-self:center;color:var(--muted)}
+  .hits tr td:last-child{font-size:16px}
+  .hits tr td:last-child .sub{display:inline;margin-left:8px}
+  section.block{padding:56px 0}
+  #record{padding-top:40px}
+  .head{flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:24px}
+  .head h2,.walls h2,.demogrid h2{font-size:32px}
+  .facts{padding:20px}
+  .log{padding:6px 20px 10px}
+  .log li{grid-template-columns:1fr auto;gap:2px 12px}
+  .log li .entry{grid-column:1/-1;grid-row:2}
+  .week{grid-template-columns:1fr}
+  .day{padding:14px 0 16px}
+  .day.today{padding:14px 12px 16px}
+  .price p.sum{font-size:30px}
+  form.demo{grid-template-columns:1fr;padding:20px}
+  .access td,.access th{padding:10px 14px;font-size:17px}
+  .access .pos{display:block;margin:0;font-size:15.5px}
+  .access caption{padding:12px 14px}
+  .sheet{padding:22px 18px}
+  .sheet ol li{grid-template-columns:1fr;gap:4px}
+  .sheet .sign{grid-template-columns:1fr;gap:30px}
+  .sheet-bar{padding:12px 18px 18px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#search">Skip to the conflict search</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#search"><svg width="30" height="14" viewBox="0 0 30 14" fill="none" aria-hidden="true"><path d="M1 1v12M29 1v12M1 7h10M19 7h10" stroke="currentColor" stroke-width="1.8"/></svg>Armslength</a>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#search">Conflict search</a>
+      <a href="#record">Matter record</a>
+      <a href="#diary">Court diary</a>
+      <a href="#walls">Walled matters</a>
+      <a href="#price">Price</a>
+    </nav>
+    <button class="btn btn-ink menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <a class="btn btn-sm cta" href="#demo">Request a demo</a>
+  </div>
+</header>
+
+<main>
+<section class="search" id="search" aria-labelledby="h1">
+  <div class="wrap">
+    <p class="moment caps">Conflict checks for litigation chambers</p>
+    <div class="ask-head">
+      <h1 id="h1">Have we ever acted against them?</h1>
+      <p class="dateline">Ikoyi Lane Chambers, Wednesday 9 December, 16:50.<br> A caller wants to sue Kelmont Haulage.</p>
+    </div>
+
+    <form class="askbox" id="ask" role="search" novalidate>
+      <div class="field">
+        <svg class="lens" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <label class="sr" for="q">Name of the person or company on the other side</label>
+        <input id="q" name="q" type="text" value="Kelmont Haulage" autocomplete="off" spellcheck="false">
+        <span class="side-label">Proposed other side</span>
+        <button class="btn" type="submit">Check name</button>
+      </div>
+    </form>
+    <div class="under">
+      <p class="tried" id="tried"></p>
+      <div class="try" role="group" aria-label="Other names to try">
+        <span>Try:</span>
+        <button type="button" data-q="Kelmont Haulage">Kelmont Haulage</button>
+        <button type="button" data-q="Uche Ezenagu">A director, Uche Ezenagu</button>
+        <button type="button" data-q="Brackwater Foods">Brackwater Foods</button>
+        <button type="button" data-q="Tidewell Couriers">A name not on file</button>
+      </div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="verdict">
+        <span id="vgrade"></span>
+        <div class="vtext" role="status" aria-live="polite"><p id="vline"></p><p class="why" id="why"></p></div>
+        <button class="btn" type="button" id="issue" aria-describedby="why">Issue check note</button>
+      </div>
+      <div id="hitsbox"></div>
+    </div>
+
+    <div class="defaults">
+      <span>This firm's defaults:</span>
+      <span><b class="grade g-stop">Stop</b> a current client, or a company tied to one</span>
+      <span><b class="grade g-ask">Ask consent</b> a former client or our witness</span>
+      <span><b class="grade g-note">Note</b> an opposing party, past or present</span>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="record" aria-labelledby="h-record">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-record" tabindex="-1">Matter record</h2>
+      <p>Open any row above to read what the firm did and when, with the initials of the lawyer who did it.</p>
+    </div>
+    <div class="record">
+      <div class="facts" id="facts"></div>
+      <ol class="log" id="log"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="diary" aria-labelledby="h-diary">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-diary">Court diary</h2>
+      <p>This week, 7 to 11 December, as Ifeoma Uzowulu sees it. A walled matter shows its date and hides its name.</p>
+    </div>
+    <div class="week" id="week"></div>
+    <p class="diary-note" id="diarynote"></p>
+  </div>
+</section>
+
+<section class="block walls" id="walls" aria-labelledby="h-walls">
+  <div class="wrap wallgrid">
+    <div>
+      <h2 id="h-walls">Walled matters</h2>
+      <p class="lede">A wall hides the file, not the name. The parties still turn up in every search, so a lawyer outside the wall learns that there is something to ask about, and whom to ask.</p>
+      <p class="law">A wall limits who reads a file. It does not clear a conflict. As we read Rule 17(6) of the Rules of Professional Conduct for Legal Practitioners, 2023, when one lawyer must decline or withdraw under that rule, no partner or associate may take the work on. Confirm the wording in the gazette.</p>
+      <div class="stub" id="stub"></div>
+    </div>
+    <div class="access">
+      <table>
+        <caption>IL-2026-027, walled at the client's request: the share sale in dispute is not yet announced</caption>
+        <thead class="sr"><tr><th scope="col">Lawyer and position</th><th scope="col">Access</th></tr></thead>
+        <tbody id="access"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="block price" id="price" aria-labelledby="h-price">
+  <div class="wrap">
+    <h2 id="h-price" class="caps muted">Price</h2>
+    <div class="pricegrid">
+      <p class="sum" id="sum"></p>
+      <p class="small">Billed monthly in naira, with every matter you already hold included. Clerks and paralegals search without a seat.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="demo" aria-labelledby="h-demo">
+  <div class="wrap demogrid">
+    <div>
+      <h2 id="h-demo">Request a demo</h2>
+      <p class="lede">Bring a list of names you have been unsure about. We load a sample of your matters and run them with you.</p>
+    </div>
+    <form class="demo" id="demoform" novalidate>
+      <div class="f"><label for="d-name">Your name</label><input id="d-name" name="name" autocomplete="name" required><p class="err">Tell us your name.</p></div>
+      <div class="f"><label for="d-firm">Firm or chambers</label><input id="d-firm" name="firm" autocomplete="organization" required><p class="err">Tell us the firm.</p></div>
+      <div class="f"><label for="d-mail">Work email</label><input id="d-mail" name="email" type="email" autocomplete="email" required><p class="err">Enter an email such as name@firm.example.</p></div>
+      <div class="f"><label for="d-size">Lawyers at the firm</label>
+        <select id="d-size" name="size" required><option value="">Choose one</option><option>1 to 2</option><option>3 to 6</option><option>7 to 15</option><option>16 or more</option></select><p class="err">Choose a size.</p></div>
+      <div class="wide"><button class="btn" type="submit">Send the request</button><span class="fine">We answer within two working days.</span></div>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#search">Armslength</a>
+      <p>Armslength, Ikoyi Lane Chambers and every person, firm and company on this page are invented for this theme.</p>
+    </div>
+    <nav aria-label="Footer"><a href="#search">Conflict search</a><a href="#record">Matter record</a><a href="#diary">Court diary</a><a href="#walls">Walled matters</a><a href="#price">Price</a></nav>
+  </div>
+</footer>
+
+<dialog id="note" aria-label="Check note">
+  <div id="notebody"></div>
+  <div class="sheet-bar">
+    <button class="btn btn-ink" type="button" id="closenote">Close</button>
+    <button class="btn" type="button" id="printnote">Print the note</button>
+  </div>
+</dialog>
+<div id="printsheet"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var NOW = "Wednesday 9 December 2026, 16:50";
+  var VIEWER = "IU";
+  var PRICE = 18000, SEATS = 6;
+
+  var LAWYERS = {
+    IU: ["Ifeoma Uzowulu", "Managing partner"],
+    TO: ["Tunde Oyelaran", "Partner"],
+    HM: ["Hauwa Maigari", "Senior associate"],
+    CA: ["Chidi Anozie", "Associate"],
+    TI: ["Tonye Ibiama", "Associate"],
+    FA: ["Folake Alabede", "Associate"]
+  };
+
+  // [name, kind, directors]
+  var E = {
+    kelmont: ["Kelmont Haulage Ltd", "company", ["oshunrinde", "ezenagu"]],
+    tevano: ["Tevano Depots Ltd", "company", ["oshunrinde"]],
+    quenby: ["Quenby Cold Stores Ltd", "company", []],
+    pellum: ["Pellum Energy Services Ltd", "company", []],
+    orsett: ["Orsett Marine Assurance Ltd", "company", []],
+    dunmere: ["Dunmere Agro Ltd", "company", []],
+    brackwater: ["Brackwater Foods Ltd", "company", []],
+    vantrel: ["Vantrel Marine Ltd", "company", []],
+    merrowby: ["Merrowby Textiles Ltd", "company", []],
+    sarrow: ["Sarrow Steel Works Ltd", "company", []],
+    lanthorn: ["Lanthorn Finance Ltd", "company", []],
+    osierfield: ["Osierfield Estates Ltd", "company", []],
+    hollisburn: ["Hollisburn Logistics Ltd", "company", []],
+    carrowgate: ["Carrowgate Builders Ltd", "company", []],
+    ambervale: ["Ambervale Pharmacy Ltd", "company", []],
+    nettleby: ["Nettleby Packaging Ltd", "company", []],
+    oshunrinde: ["Yewande Oshunrinde", "person", [], "Mrs"],
+    ezenagu: ["Uche Ezenagu", "person", [], "Mr"],
+    kurmawa: ["Sani Kurmawa", "person", [], "Mr"],
+    akintokun: ["Bisi Akintokun", "person", [], "Ms"],
+    ihejirika: ["Ngozi Ihejirika", "person", [], "Ms"],
+    okorafor: ["Emeka Okorafor", "person", [], "Mr"]
+  };
+
+  var COURTS = {
+    Y: "Magistrate's Court, Yaba",
+    K: "Lagos High Court, Ikeja",
+    L: "Lagos High Court, Lagos Island",
+    F: "Federal High Court, Lagos",
+    N: "National Industrial Court, Lagos"
+  };
+
+  // [number, opened, closed or "", lawyer, client, other side, type, court, witness]
+  var RAW = [
+    [4, "2019-03-11", "2019-11-04", "FA", "osierfield", "kurmawa", "Recovery of premises", "Y"],
+    [11, "2019-06-03", "2020-02-18", "CA", "lanthorn", "nettleby", "Debt recovery", "K"],
+    [19, "2019-09-23", "2021-01-12", "HM", "vantrel", "hollisburn", "Carriage of goods", "F"],
+    [27, "2019-11-11", "2020-07-30", "TO", "carrowgate", "sarrow", "Supply contract", "L"],
+    [3, "2020-01-27", "2021-05-06", "CA", "quenby", "pellum", "Supply contract", "K"],
+    [9, "2020-03-02", "2020-12-09", "TI", "lanthorn", "dunmere", "Debt recovery", "K"],
+    [14, "2020-06-15", "2021-09-28", "FA", "ihejirika", "ambervale", "Employment", "N"],
+    [22, "2020-09-07", "2021-03-15", "FA", "osierfield", "okorafor", "Recovery of premises", "Y"],
+    [30, "2020-11-02", "2022-02-25", "IU", "merrowby", "nettleby", "Supply contract", "K"],
+    [2, "2021-01-18", "2021-10-07", "TI", "lanthorn", "hollisburn", "Debt recovery", "K"],
+    [8, "2021-02-08", "2021-12-03", "CA", "quenby", "kelmont", "Goods in transit", "L"],
+    [15, "2021-04-12", "2022-06-21", "TO", "carrowgate", "ambervale", "Building fees", "K"],
+    [21, "2021-06-28", "2023-04-14", "HM", "vantrel", "orsett", "Marine cargo claim", "F"],
+    [29, "2021-09-20", "2022-05-18", "FA", "osierfield", "nettleby", "Rent arrears", "Y"],
+    [3, "2022-01-17", "2022-12-09", "HM", "pellum", "sarrow", "Steel supply", "K", "ezenagu"],
+    [10, "2022-03-07", "2023-08-02", "FA", "akintokun", "ambervale", "Employment", "N"],
+    [14, "2022-04-04", "2023-02-22", "TI", "lanthorn", "okorafor", "Loan recovery", "K"],
+    [19, "2022-05-16", "2023-11-22", "CA", "kelmont", "orsett", "Insurance claim", "L"],
+    [26, "2022-07-11", "2023-07-06", "CA", "quenby", "dunmere", "Supply contract", "K"],
+    [33, "2022-10-03", "2023-12-15", "IU", "merrowby", "hollisburn", "Carriage of goods", "L"],
+    [4, "2023-01-30", "2024-03-19", "TO", "carrowgate", "dunmere", "Building works", "K"],
+    [9, "2023-03-13", "2024-05-10", "HM", "vantrel", "sarrow", "Demurrage", "F"],
+    [17, "2023-05-29", "2024-01-24", "FA", "osierfield", "kurmawa", "Recovery of premises", "Y"],
+    [22, "2023-07-17", "2024-10-08", "TI", "lanthorn", "sarrow", "Guarantee", "L"],
+    [30, "2023-10-09", "2025-03-05", "HM", "pellum", "orsett", "Insurance claim", "L"],
+    [2, "2024-01-22", "2024-09-30", "CA", "quenby", "nettleby", "Packaging defects", "K"],
+    [8, "2024-02-26", "2025-01-17", "TI", "lanthorn", "brackwater", "Debt recovery", "K"],
+    [13, "2024-04-15", "2025-06-11", "FA", "ihejirika", "nettleby", "Employment", "N"],
+    [21, "2024-07-08", "2025-02-28", "TO", "carrowgate", "hollisburn", "Haulage contract", "K"],
+    [28, "2024-10-14", "2025-09-19", "HM", "vantrel", "okorafor", "Restraint of trade", "N"],
+    [3, "2025-02-03", "", "FA", "osierfield", "ambervale", "Rent review", "Y"],
+    [7, "2025-03-10", "", "TI", "lanthorn", "kurmawa", "Loan recovery", "K"],
+    [11, "2025-05-05", "", "CA", "quenby", "sarrow", "Cold room works", "L"],
+    [18, "2025-07-21", "", "IU", "merrowby", "dunmere", "Cotton supply", "K"],
+    [24, "2025-10-06", "2026-08-13", "TO", "carrowgate", "nettleby", "Supply contract", "K"],
+    [3, "2026-01-19", "", "HM", "pellum", "hollisburn", "Fuel delivery", "L"],
+    [9, "2026-01-26", "", "FA", "akintokun", "dunmere", "Employment", "N"],
+    [14, "2026-02-02", "", "TO", "tevano", "dunmere", "Unpaid depot charges", "L"],
+    [21, "2026-06-15", "", "HM", "vantrel", "orsett", "Marine cargo claim", "F"],
+    [27, "2026-09-07", "", "TO", "merrowby", "nettleby", "Share sale dispute", "F"]
+  ];
+
+  var WALL = { "IL-2026-027": ["TO", "HM"] };
+
+  var LOG = {
+    "IL-2026-014": [
+      ["2026-02-02", "Conflict search run on Dunmere Agro and its directors. No stop. File opened.", "TO"],
+      ["2026-02-04", "Engagement letter signed by Tevano Depots Ltd.", "TO"],
+      ["2026-03-17", "Writ filed at the Lagos High Court, Lagos Island.", "TO"],
+      ["2026-04-22", "Dunmere served its statement of defence.", "TO"],
+      ["2026-06-08", "Case management conference; timetable fixed.", "TO"],
+      ["2026-10-14", "Dunmere offered 60% to settle. Client refused in writing.", "TO"],
+      ["2026-12-10", "Tomorrow: hearing of our motion for judgment.", "TO"]
+    ],
+    "IL-2022-019": [
+      ["2022-05-16", "Instructed on a lorry and load lost to fire on the Lagos to Ibadan road.", "CA"],
+      ["2022-05-16", "Search showed we had acted against Kelmont in IL-2021-008, closed. Partner noted it.", "IU"],
+      ["2022-06-03", "Writ filed against Orsett Marine Assurance.", "CA"],
+      ["2023-03-14", "Hearing: our two witnesses examined.", "CA"],
+      ["2023-11-07", "Orsett paid on agreed terms.", "CA"],
+      ["2023-11-22", "Matter closed; file archived. Kelmont is now a former client.", "CA"]
+    ],
+    "IL-2022-003": [
+      ["2022-01-17", "Instructed by Pellum on steel delivered short and late.", "HM"],
+      ["2022-06-21", "Uche Ezenagu, a Kelmont director, examined in chief for our client on the delivery runs.", "HM"],
+      ["2022-10-13", "Final written addresses adopted.", "HM"],
+      ["2022-12-09", "Judgment for Pellum. File closed.", "HM"]
+    ],
+    "IL-2021-008": [
+      ["2021-02-08", "Instructed: frozen fish spoiled after a Kelmont lorry's cooling unit failed.", "CA"],
+      ["2021-03-01", "Pre-action letter served on Kelmont.", "CA"],
+      ["2021-04-19", "Writ filed at the Lagos High Court, Lagos Island.", "CA"],
+      ["2021-12-03", "Terms of settlement filed. File closed.", "CA"]
+    ]
+  };
+
+  // [day in December, time, ref, purpose]
+  var DIARY = [
+    [7, "9:00", "IL-2025-003", "Mention"],
+    [8, "9:00", "IL-2025-007", "Case management conference"],
+    [9, "9:00", "IL-2025-018", "Adoption of final addresses"],
+    [9, "9:00", "IL-2026-009", "Mention"],
+    [10, "9:00", "IL-2026-014", "Motion for judgment"],
+    [10, "11:00", "IL-2026-027", "Mention"],
+    [11, "9:00", "IL-2026-003", "Ruling"]
+  ];
+
+  var pad = function (n) { return ("00" + n).slice(-3); };
+  var MATTERS = RAW.map(function (r) {
+    var ref = "IL-" + r[1].slice(0, 4) + "-" + pad(r[0]);
+    return { ref: ref, opened: r[1], closed: r[2], lawyer: r[3], client: r[4], other: r[5], type: r[6], court: r[7], witness: r[8] || "", wall: WALL[ref] || null };
+  });
+  var byRef = {};
+  MATTERS.forEach(function (m) { byRef[m.ref] = m; });
+
+  var name = function (id) { return E[id][0]; };
+  var short = function (id) { return name(id).replace(/ Ltd$/, ""); };
+  var surname = function (id) { return E[id][3] + " " + name(id).split(" ").slice(-1)[0]; };
+  var title = function (m) { return name(m.client) + " v " + name(m.other); };
+  var sealed = function (m) { return m.wall && m.wall.indexOf(VIEWER) < 0; };
+  var lawyerName = function (k) { return LAWYERS[k][0]; };
+
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var day = function (iso) { var p = iso.split("-"); return Number(p[2]) + " " + MONTHS[p[1] - 1].slice(0, 3) + " " + p[0]; };
+  var naira = function (n) { return "\u20A6" + n.toLocaleString("en-NG"); };
+  var plural = function (n, one) { return n + " " + one + (n === 1 ? "" : "s"); };
+  var join = function (a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; };
+
+  /* ---------- matching ---------- */
+  var norm = function (s) {
+    return s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\b(limited|ltd|plc|nigeria|nig|company|co|the|mr|mrs|ms|dr|chief)\b/g, " ").replace(/\s+/g, " ").trim();
+  };
+
+  // Letters count as initials only when the caller typed them as initials: "K.H.", "K H" or "KH".
+  function initials(q) {
+    var words = norm(q).split(" "), lead = 0;
+    while (lead < words.length && words[lead].length === 1) lead++;
+    if (lead > 1) return words.slice(0, lead).join("");
+    var first = q.trim().split(/\s+/)[0];
+    return /^[A-Z]{2,4}$/.test(first) ? first.toLowerCase() : "";
+  }
+
+  // The same word, or one slip of the finger away: "Brackwatr", "Kelmonts".
+  function close(a, b) {
+    if (a === b) return true;
+    if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+    var i = 0;
+    while (a[i] === b[i]) i++;
+    return a.slice(a.length >= b.length ? i + 1 : i) === b.slice(b.length >= a.length ? i + 1 : i);
+  }
+
+  // "sure": the words typed are this name. "maybe": near enough that a person must look. "": no.
+  function match(id, q) {
+    var words = norm(name(id)).split(" "), typed = norm(q).split(" "), letters = initials(q);
+    var company = E[id][1] === "company";
+    if (letters && company && words.map(function (w) { return w[0]; }).join("").indexOf(letters) === 0) return "maybe";
+    if (typed.join("").length < 3) return "";
+    // The word that identifies: a company's first, a person's surname.
+    var key = company ? words[0] : words[words.length - 1];
+    var free = words.slice();
+    var all = typed.slice().sort(function (a, b) { return b.length - a.length; }).every(function (t) {
+      var i = free.findIndex(function (w) { return w.indexOf(t) === 0; });
+      if (i > -1) free.splice(i, 1);
+      return i > -1;
+    });
+    if (all) return typed.indexOf(key) > -1 ? "sure" : "maybe";
+    var shared = words.filter(function (w) { return typed.some(function (t) { return close(t, w); }); });
+    return shared.indexOf(key) > -1 || shared.length > 1 ? "maybe" : "";
+  }
+  function find(q) {
+    var out = { sure: [], maybe: [] };
+    Object.keys(E).forEach(function (id) { var how = match(id, q); if (how) out[how].push(id); });
+    return out;
+  }
+
+  // "Ltd" alone, or two lower-case letters, is not a name to search.
+  function unusable(q) {
+    var bare = norm(q).replace(/ /g, "");
+    return !bare || (bare.length < 3 && !initials(q));
+  }
+
+  function spellings(q, id) {
+    if (id && E[id][1] === "person") {
+      var p = name(id).split(" "), last = p[p.length - 1];
+      return [name(id), last + ", " + p[0], p[0][0] + ". " + last, E[id][3] + " " + last];
+    }
+    var base = id ? short(id) : q.trim().replace(/(\s+(limited|ltd\.?|plc|nigeria|nig\.?))+$/i, "");
+    return [base, base + " Ltd", base + " Limited", base + " Nigeria Ltd", base + " Nig. Ltd"];
+  }
+
+  /* ---------- hits and grades ---------- */
+  var RANK = { stop: 0, ask: 1, note: 2 };
+  var WORD = { stop: "Stop", ask: "Ask consent", note: "Note" };
+
+  function links(id) {
+    var list = [{ id: id, via: "self" }];
+    if (E[id][1] === "company") {
+      E[id][2].forEach(function (d) { list.push({ id: d, via: "director" }); });
+      Object.keys(E).forEach(function (c) {
+        if (c === id || E[c][1] !== "company") return;
+        var shared = E[c][2].filter(function (d) { return E[id][2].indexOf(d) >= 0; });
+        if (shared.length) list.push({ id: c, via: "related", through: shared[0] });
+      });
+    } else {
+      Object.keys(E).forEach(function (c) {
+        if (E[c][1] === "company" && E[c][2].indexOf(id) >= 0) list.push({ id: c, via: "directs" });
+      });
+    }
+    return list;
+  }
+
+  function describe(m, l, role, root) {
+    var open = !m.closed, grade, rel;
+    if (role === "client") grade = open ? "stop" : "ask";
+    else if (role === "witness") grade = "ask";
+    else grade = "note";
+    var path;
+    if (l.via === "self") {
+      rel = role === "client" ? (open ? "Client" : "Former client") : role === "witness" ? "Witness" : "Adverse party";
+      path = [role === "client" ? "named as our client" : role === "witness" ? "gave evidence in this matter" : "named as the other side"];
+    } else if (l.via === "director") {
+      rel = role === "witness" ? "Director, as witness" : role === "client" ? "Director, as client" : "Director, adverse";
+      path = [short(root), "director " + surname(l.id), role === "witness" ? "our client's witness" : role === "client" ? "our client" : "the other side"];
+    } else if (l.via === "related") {
+      rel = "Related company";
+      path = [short(root), "shares director " + surname(l.through), short(l.id)];
+    } else {
+      rel = role === "client" ? (open ? "Client they direct" : "Former client they direct") : "Opposing party they direct";
+      path = [name(root), "director of " + short(l.id), role === "client" ? (open ? "our client" : "was our client") : "the other side"];
+    }
+    return { m: m, who: l.id, rel: rel, grade: grade, path: path, role: role, via: l.via, through: l.through, root: root };
+  }
+
+  function search(sure, maybe) {
+    var seen = {}, hits = [];
+    sure.concat(maybe).forEach(function (root) {
+      links(root).forEach(function (l) {
+        MATTERS.forEach(function (m) {
+          [["client", m.client], ["other", m.other], ["witness", m.witness]].forEach(function (pair) {
+            if (pair[1] !== l.id) return;
+            var key = m.ref + "|" + l.id;
+            if (seen[key]) return;
+            seen[key] = true;
+            var hit = describe(m, l, pair[0] === "other" ? "adverse" : pair[0], root);
+            hit.sure = sure.indexOf(root) > -1;
+            hits.push(hit);
+          });
+        });
+      });
+    });
+    hits.sort(function (a, b) { return b.sure - a.sure || RANK[a.grade] - RANK[b.grade] || (b.m.opened > a.m.opened ? 1 : -1); });
+    return hits;
+  }
+
+  /* ---------- state and render ---------- */
+  var state = { q: "Kelmont Haulage", blank: false, person: false, hits: [], spell: [], open: "IL-2026-014" };
+
+  function run(q) {
+    state.q = q.trim();
+    state.blank = unusable(state.q);
+    state.person = false;
+    state.spell = [];
+    state.hits = [];
+    if (state.blank) return;
+    var found = find(state.q);
+    var one = found.sure.length === 1 ? found.sure[0] : null;
+    state.person = !!one && E[one][1] === "person";
+    state.spell = spellings(state.q, one);
+    state.spell.forEach(function (s) {
+      find(s).sure.forEach(function (id) { if (found.sure.indexOf(id) < 0) found.sure.push(id); });
+    });
+    state.hits = search(found.sure, found.maybe.filter(function (id) { return found.sure.indexOf(id) < 0; }));
+    if (state.hits.length) state.open = (state.hits.filter(function (h) { return !sealed(h.m); })[0] || state.hits[0]).m.ref;
+  }
+
+  function outcome() {
+    var h = state.hits;
+    var uniq = function (a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); };
+    if (!h.length) return { key: "none", word: "No record", text: "Nothing in " + MATTERS.length + " matters names " + esc(state.q) + " under any spelling tried." };
+    var doubt = h.filter(function (x) { return !x.sure; });
+    var top = h[0].sure ? h[0].grade : "";
+    if (top === "stop") {
+      var f = h[0];
+      if (f.via === "related") return { key: "stop", word: "Stop", text: esc(name(f.who)) + " is a current client, and shares a director with " + esc(name(f.root)) + "." };
+      if (f.via === "directs") return { key: "stop", word: "Stop", text: esc(name(f.root)) + " is a director of " + esc(name(f.who)) + ", a current client." };
+      return { key: "stop", word: "Stop", text: esc(name(f.who)) + " is a current client of the firm." };
+    }
+    if (doubt.length) {
+      var names = uniq(doubt.map(function (x) { return name(x.root); }));
+      var one = names.length === 1;
+      return { key: "check", word: "Possible match, check", text: esc(join(names)) + (one ? " is" : " are") + " on file under a similar name. If " + (one ? "that is who the caller means" : "the caller means one of them") + ", the firm's rule is " + WORD[doubt[0].grade] + "." };
+    }
+    if (top === "ask") {
+      var past = h.filter(function (x) { return x.grade === "ask"; });
+      var former = past.filter(function (x) { return x.role !== "witness"; });
+      var seen = past.filter(function (x) { return x.role === "witness"; });
+      var bits = [];
+      var own = uniq(former.filter(function (x) { return x.via !== "directs"; }).map(function (x) { return name(x.who); }));
+      var theirs = uniq(former.filter(function (x) { return x.via === "directs"; }).map(function (x) { return name(x.who); }));
+      if (own.length) bits.push(join(own) + " was our client");
+      if (theirs.length) bits.push(name(former[0].root) + " is a director of " + join(theirs) + ", a former client");
+      if (seen.length) {
+        var witnesses = uniq(seen.map(function (x) { return name(x.who); }));
+        var same = theirs.length && witnesses.length === 1 && witnesses[0] === name(seen[0].root);
+        bits.push(same ? "has also given evidence for one of our clients" : join(witnesses) + " gave evidence for our client");
+      }
+      return { key: "ask", word: "Ask consent", text: "Consent first: " + esc(bits.join(", and ")) + "." };
+    }
+    var live = h.some(function (x) { return !x.m.closed; });
+    return { key: "note", word: "Note", text: (live ? "We are acting against this name now." : "We have acted against this name before.") + " Note it on the new file." };
+  }
+
+  function lockIcon() {
+    return '<svg class="lock" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  }
+
+  function row(h) {
+    var m = h.m, hidden = sealed(m);
+    var path = h.path.map(esc).join(' <i aria-hidden="true">\u2192</i> ');
+    var matter = hidden
+      ? lockIcon() + "Walled matter<span class=\"sub\">" + m.ref + ", ask " + esc(lawyerName(m.wall[0])) + "</span>"
+      : esc(title(m)) + "<span class=\"sub\">" + m.ref + ", " + esc(m.type.toLowerCase()) + "\u2002<button type=\"button\" class=\"reclink\" data-ref=\"" + m.ref + "\">" + (m.ref === state.open ? "Shown below" : "Read record") + "<span class=\"sr\"> " + m.ref + "</span></button></span>";
+    return "<tr" + (m.ref === state.open && !hidden ? ' class="is-open"' : "") + ">" +
+      '<td><span class="grade g-' + h.grade + '">' + WORD[h.grade] + "</span></td>" +
+      '<td>' + h.rel + (h.sure ? "" : '<span class="sub">similar name</span>') + "</td>" +
+      '<td><span class="name">' + esc(name(h.who)) + "</span><span class=\"path\">" + path + "</span></td>" +
+      '<td>' + matter + "</td>" +
+      '<td>' + m.opened.slice(0, 4) + ", <abbr title=\"" + esc(lawyerName(m.lawyer)) + "\">" + m.lawyer + '</abbr><span class="sub">' + (m.closed ? "closed " + m.closed.slice(0, 4) : "open") + "</span></td></tr>";
+  }
+
+  var $ = function (s) { return document.getElementById(s); };
+
+  function renderSearch() {
+    var h = state.hits, blank = state.blank, o = blank ? null : outcome();
+    var variants = state.spell.slice(1), bare = state.spell[0];
+    var tried;
+    if (blank) tried = "Nothing searched.";
+    else if (state.person) tried = "Also tried: <b>" + variants.map(esc).join("</b>, <b>") + "</b>";
+    else tried = "Also tried with <b>" + variants.map(function (x) { return esc(x.slice(bare.length + 1)); }).join("</b>, <b>") + "</b>.";
+    $("tried").innerHTML = tried;
+    $("vgrade").innerHTML = blank ? "" : '<span class="grade g-' + o.key + '">' + o.word + "</span>";
+    $("vline").innerHTML = blank ? '<span class="muted">No search yet.</span>' : o.text;
+    $("hitsbox").innerHTML = h.length
+      ? '<table class="hits"><caption class="sr">Every hit for ' + esc(state.q) + '</caption><colgroup><col style="width:11%"><col style="width:13%"><col style="width:33%"><col style="width:33%"><col style="width:10%"></colgroup>' +
+        '<thead class="caps"><tr><th scope="col">Firm\'s rule</th><th scope="col">Relationship</th><th scope="col">Name on file, and how it connects</th><th scope="col">Matter</th><th scope="col">Year, by</th></tr></thead><tbody>' + h.map(row).join("") + "</tbody></table>"
+      : '<p class="empty">' + (blank ? "Enter the name the caller gave you." : "Every spelling was searched across clients, other sides, directors and witnesses.") + "</p>";
+
+    var btn = $("issue"), why = $("why"), key = blank ? "blank" : o.key;
+    btn.setAttribute("aria-disabled", key === "stop" || key === "check" || blank ? "true" : "false");
+    why.className = "why" + (key === "stop" ? " is-stop" : "");
+    var count = plural(h.length, "hit") + " in " + MATTERS.length + " matters. ";
+    if (blank) why.textContent = norm(state.q) ? "Type at least three letters, or initials such as K.H." : "There is no name to search. Ltd or Limited on its own is not one.";
+    else if (key === "stop") why.textContent = count + "No check note until a partner settles the conflict.";
+    else if (key === "check") why.textContent = count + "No check note until the name is confirmed.";
+    else if (key === "ask") why.textContent = count + "The note will say consent is needed before the firm acts.";
+    else why.textContent = count + "The note is dated and lists every spelling tried.";
+  }
+
+  function renderRecord() {
+    var m = byRef[state.open];
+    var open = !m.closed;
+    var dirs = [m.client, m.other].reduce(function (a, id) { return a.concat(E[id][2] || []); }, []);
+    $("facts").innerHTML = '<p class="ref">' + m.ref + ", " + esc(m.type.toLowerCase()) + "</p><h3>" + esc(title(m)) + "</h3>" +
+      '<dl><dt>Our client</dt><dd>' + esc(name(m.client)) + "</dd><dt>Other side</dt><dd>" + esc(name(m.other)) + "</dd>" +
+      (m.witness ? "<dt>Witness</dt><dd>" + esc(name(m.witness)) + "</dd>" : "") +
+      (dirs.length ? "<dt>Directors on file</dt><dd>" + dirs.map(function (d) { return esc(name(d)); }).join("<br>") + "</dd>" : "") +
+      "<dt>Court</dt><dd>" + COURTS[m.court] + "</dd><dt>Lawyer</dt><dd>" + esc(lawyerName(m.lawyer)) + "</dd>" +
+      "<dt>Status</dt><dd>" + (open ? "Open since " + day(m.opened) : "Closed " + day(m.closed)) + "</dd></dl>";
+
+    var log = LOG[m.ref];
+    if (!log) {
+      log = [[m.opened, "Conflict search run. File opened.", m.lawyer], [m.opened, "Instructions taken on " + m.type.toLowerCase() + ".", m.lawyer]];
+      if (m.closed) log.push([m.closed, "Matter closed; file archived.", m.lawyer]);
+      else DIARY.forEach(function (d) { if (d[2] === m.ref) log.push(["2026-12-" + ("0" + d[0]).slice(-2), d[3] + " at the " + COURTS[m.court] + ".", m.lawyer]); });
+    }
+    $("log").innerHTML = log.map(function (l) {
+      var next = l[0] >= "2026-12-09";
+      return "<li" + (next ? ' class="next"' : "") + '><time datetime="' + l[0] + '">' + day(l[0]) + '</time><span class="entry">' + esc(l[1]) + '</span><span class="who">' + l[2] + "</span></li>";
+    }).join("");
+  }
+
+  function renderDiary() {
+    var html = "";
+    for (var d = 7; d <= 11; d++) {
+      var date = new Date(Date.UTC(2026, 11, d));
+      var sits = DIARY.filter(function (x) { return x[0] === d; }).map(function (x) {
+        var m = byRef[x[2]], hidden = sealed(m);
+        return '<div class="sit"><span class="when">' + x[1] + ", " + COURTS[m.court] + '</span><span class="what">' + x[3] + '</span><span class="case">' +
+          (hidden ? lockIcon() + "Walled matter" : esc(short(m.client) + " v " + short(m.other))) + '</span><span class="who">' + m.ref + ", " + (hidden ? m.wall.join(" or ") : m.lawyer) + "</span></div>";
+      }).join("");
+      html += '<div class="day' + (d === 9 ? " today" : "") + '"><h3>' + DAYS[date.getUTCDay()] + " " + d + (d === 9 ? "<span>today</span>" : d === 10 ? "<span>tomorrow</span>" : "") + "</h3>" + sits + "</div>";
+    }
+    $("week").innerHTML = html;
+    var openMatters = MATTERS.filter(function (m) { return !m.closed; }).length;
+    $("diarynote").textContent = plural(DIARY.length, "sitting") + " this week across " + plural(openMatters, "open matter") + ". The motion on Thursday is for Tevano Depots, the client behind the stop above.";
+  }
+
+  function renderWalls() {
+    var m = byRef["IL-2026-027"];
+    $("access").innerHTML = Object.keys(LAWYERS).map(function (k) {
+      var can = m.wall.indexOf(k) >= 0;
+      return "<tr><th scope=\"row\">" + esc(lawyerName(k)) + "<span class=\"pos\">" + LAWYERS[k][1] + '</span></th><td class="' + (can ? "can" : "") + '">' + (can ? "Opens the file" : "Sees the stub") + "</td></tr>";
+    }).join("");
+    $("stub").innerHTML = '<p class="t" style="color:var(--ink);font-size:21px;margin:0">' + lockIcon() + "Walled matter " + m.ref + "</p><p>What everyone else sees. Parties still match a search. Ask " + esc(lawyerName(m.wall[0])) + " or " + esc(lawyerName(m.wall[1])) + ".</p><p><button type=\"button\" data-q=\"" + esc(short(m.client)) + "\">Search " + esc(short(m.client)) + " to see it</button></p>";
+  }
+
+  function renderPrice() {
+    $("sum").innerHTML = "<em>" + naira(PRICE) + "</em> a lawyer each month, so a chambers of " + ["", "one", "two", "three", "four", "five", "six"][SEATS] + " pays <em>" + naira(PRICE * SEATS) + "</em>.";
+  }
+
+  function noteHtml() {
+    var o = outcome(), h = state.hits;
+    var items = h.map(function (x) {
+      var m = x.m;
+      return '<li><span class="grade g-' + x.grade + '">' + WORD[x.grade] + "</span><span><b>" + esc(name(x.who)) + "</b>, " + x.rel.toLowerCase() + ". " +
+        (sealed(m) ? "Walled matter " + m.ref + ", ask " + esc(lawyerName(m.wall[0])) + "." : esc(title(m)) + ", " + m.ref + ", " + m.opened.slice(0, 4) + (m.closed ? ", closed " + m.closed.slice(0, 4) : ", open") + ", " + esc(lawyerName(m.lawyer)) + ".") + "</span></li>";
+    }).join("");
+    var verdict = o.key === "ask" ? "Outcome: consent is needed before the firm acts." : o.key === "note" ? "Outcome: matters noted above. A partner decides." : "Outcome: no record found for this name. A partner decides.";
+    return '<div class="sheet"><p class="caps muted">Ikoyi Lane Chambers</p><h2>Conflict check note</h2><dl class="meta">' +
+      "<dt>Prepared</dt><dd>" + NOW + "</dd><dt>Prepared by</dt><dd>" + esc(lawyerName(VIEWER)) + "</dd><dt>Name searched</dt><dd>" + esc(state.q) + "</dd>" +
+      "<dt>Also searched</dt><dd>" + state.spell.slice(1).map(esc).join(", ") + "</dd><dt>Matters searched</dt><dd>" + MATTERS.length + "</dd><dt>Hits</dt><dd>" + h.length + "</dd></dl>" +
+      (h.length ? "<ol>" + items + "</ol>" : "") + '<p class="outcome">' + verdict + '</p><div class="sign"><div>Checked by</div><div>Date and time</div></div></div>';
+  }
+
+  /* ---------- events ---------- */
+  function submit(q) {
+    $("q").value = q;
+    run(q);
+    renderSearch();
+    renderRecord();
+  }
+  $("ask").addEventListener("submit", function (ev) { ev.preventDefault(); submit($("q").value); });
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest("button");
+    if (!t) return;
+    if (t.dataset.q) { submit(t.dataset.q); if (t.closest("#stub")) { $("search").scrollIntoView(); $("q").focus({ preventScroll: true }); } }
+    if (t.dataset.ref) { state.open = t.dataset.ref; renderSearch(); renderRecord(); $("record").scrollIntoView(); $("h-record").focus({ preventScroll: true }); }
+  });
+  $("issue").addEventListener("click", function () {
+    if (this.getAttribute("aria-disabled") === "true") return;
+    var html = noteHtml();
+    $("notebody").innerHTML = html;
+    $("printsheet").innerHTML = html;
+    document.body.classList.add("noting");
+    $("note").showModal();
+  });
+  $("closenote").addEventListener("click", function () { $("note").close(); });
+  $("printnote").addEventListener("click", function () { window.print(); });
+  $("note").addEventListener("close", function () { $("printsheet").innerHTML = ""; document.body.classList.remove("noting"); });
+
+  var menu = document.querySelector(".menu"), nav = $("nav");
+  var setMenu = function (open) { nav.classList.toggle("open", open); menu.setAttribute("aria-expanded", String(open)); };
+  menu.addEventListener("click", function () { setMenu(!nav.classList.contains("open")); });
+  nav.addEventListener("click", function (ev) { if (ev.target.tagName === "A") setMenu(false); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && nav.classList.contains("open")) { setMenu(false); menu.focus(); } });
+
+  $("demoform").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var form = this, firstBad = null;
+    Array.prototype.forEach.call(form.querySelectorAll("input,select"), function (el) {
+      var ok = el.value.trim() !== "" && (el.type !== "email" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value.trim()));
+      el.closest(".f").classList.toggle("bad", !ok);
+      el.setAttribute("aria-invalid", String(!ok));
+      if (!ok && !firstBad) firstBad = el;
+    });
+    if (firstBad) { firstBad.focus(); return; }
+    var who = esc(form.elements.name.value.trim().split(" ")[0]);
+    form.innerHTML = '<p class="done" role="status">Thank you, ' + who + ". This is a theme preview, so nothing was sent.</p>";
+  });
+
+  run(state.q);
+  renderSearch();
+  renderRecord();
+  renderDiary();
+  renderWalls();
+  renderPrice();
+})();
+</script>
+</body>
+</html>
