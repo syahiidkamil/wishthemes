@@ -1,0 +1,83 @@
+# Theme builder brief
+
+For an agent building one Wish Themes theme. Your prompt gives you a row: slug, backlog id and, where
+one exists, the direction section to follow. Everything else is here.
+
+Paths: `<root>` = the worktree you were told to work in. `<skill>` =
+`/Users/syahiidkamil/AgentTeams/swe-atlas/projects/wishthemes/.claude/skills/wishthemes-taste`.
+
+## Read first, in this order
+
+1. `<skill>/SKILL.md`, then `references/research.md`, `materials.md`, `catalog.md`, `checks.md`.
+   This is the process. Follow all eight steps.
+2. `<root>/docs/design/reference-grounded-brief.md`, sections 3 to 9: finish, banned list, photography,
+   the file contract and the `inside` block.
+3. Your direction section, if your prompt names one.
+
+## The point of the work
+
+The owner rejected a whole collection as "AI slop". So the design comes from outside your own head:
+
+- **Look at real references yourself.** Capture at least five real examples of the same kind with
+  `<skill>/scripts/capture.mjs` (run it from `<root>`) into `misc/screenshots/themes/<slug>/refs/`
+  and open the images. For an app or dashboard at least two are real products in that trade, not
+  templates. A site that blocks you or asks for a sign-in is skipped and logged; never work around it.
+  Local study shots also exist in `misc/screenshots/refs/shots/` and `misc/screenshots/benchmark/`.
+- **Think originally.** A specific invented business with its own data, its own photo direction and
+  one quiet distinctive decision, on an anatomy a buyer already knows. Never reproduce one template.
+  Write `misc/screenshots/themes/<slug>/brief.md`: reference table (source, URL, the one pattern
+  taken, how you change it), runner-up choices and why they lost, and the tells table (what the
+  generated version of this theme would do, and what yours does instead).
+- **Make the data add up.** Derive every figure from one data array in the page.
+
+## Where you may write
+
+`src/content/themes/<slug>/`, `misc/screenshots/themes/<slug>/`, `misc/screenshots/photo/<slug>/`,
+`gitignored/portrait-claims/<slug>.txt`. Nothing else. Other agents are building other themes in this
+worktree right now.
+
+Do not run git, `npm install`, `npm run build` or a dev server. Do not use agy, Codex or any other
+vendor's agent. Do not start sub-agents. Run one plain command per shell call with absolute paths or
+from `<root>`.
+
+## Deliverables in `src/content/themes/<slug>/`
+
+`index.html`, `components.html`, `design.md`, `thumbnail.png` (exactly 1440x900, the first view),
+`photo-*.webp` and `PHOTOS.md` when you use photographs, and `index.draft.md`.
+
+`index.draft.md` is the complete metadata the lead will rename to `index.md` after review. **Do not
+create `index.md` yourself.** Copy the shape of
+`src/content/themes/yarn-shop-category/index.md`: title "Brand: what it is", `category` from the enum
+in `src/content.config.ts`, tags, frameworks `HTML`, description, thumbnail, files, links, featured
+false, date "2026-12-23", `backlogId`, and the `inside` block. Every `inside.parts[].name` must appear
+word for word as static text in `index.html`. The body opens with one paragraph starting "For " (200
+characters at most).
+
+## Hard rules
+
+- No em dashes in any shipped file, docs included. Invented brands and people, `.example` domains, no
+  real company logos or names, no real phone numbers, no children in photographs.
+- **No faces** unless your prompt grants a face budget. Use names and roles, or initials avatars.
+- Photographs only CC0, Public Domain Mark or CC BY, through `scripts/photo-search.mjs`, credited in
+  `PHOTOS.md`. Unsplash, Pexels and Pixabay are not used.
+- Fonts: only families your direction names, or, when it names none, families no published theme links
+  (run `<skill>/scripts/census.mjs`), tested with `<skill>/scripts/tabular-figures.mjs` when the page
+  has columns of figures. Never Inter.
+
+## Before you report
+
+1. `node scripts/review-theme.mjs <slug>` and `REVIEW_FILE=components.html` for the component sheet:
+   read the slices at 1440 and 360.
+2. `node <skill>/scripts/overflow.mjs <slug> --widths=360,390,768`: no page-level overflow. Open menus,
+   drawers and dialogs by hand at 360.
+3. `node <skill>/scripts/contrast.mjs` on every real text and ground pairing.
+4. The em dash and domain greps in `checks.md`.
+5. The gate: `versus.png` with your theme between two references of its kind, read by you, first view
+   and one mid-page section. Three fix rounds at least. Ask: is the type as calm, is the visual as
+   real, is anything shouting, could a designer tell which one is the free one?
+
+## Report (40 lines at most)
+
+Brand and slug; backlog id; fonts, accent, ground, shell; the references you opened; what each check
+printed; your honest verdict from the last versus sheet, including **what is weaker than the
+references**; what you did not verify; files written. Do not claim a check passed that you did not run.
