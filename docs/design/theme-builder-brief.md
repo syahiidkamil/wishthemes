@@ -39,8 +39,9 @@ worktree right now.
 If a script fails because Playwright's own browser is not downloaded, run it with the installed
 Chrome: `node --import ./scripts/use-chrome.mjs <script> ...`. Do not download browsers.
 
-Do not run git, `npm install`, `npm run build` or a dev server. Do not use agy, Codex or any other
-vendor's agent. Do not start sub-agents. Run one plain command per shell call with absolute paths or
+Do not run git (a read-only `git status` to check what a helper wrote is fine), `npm install`,
+`npm run build` or a dev server. Do not start sub-agents. The only outside helpers are the two in
+"Helpers" below. Run one plain command per shell call with absolute paths or
 from `<root>`.
 
 ## Deliverables in `src/content/themes/<slug>/`
@@ -61,11 +62,52 @@ characters at most).
 - No em dashes in any shipped file, docs included. Invented brands and people, `.example` domains, no
   real company logos or names, no real phone numbers, no children in photographs.
 - **No faces** unless your prompt grants a face budget. Use names and roles, or initials avatars.
-- Photographs only CC0, Public Domain Mark or CC BY, through `scripts/photo-search.mjs`, credited in
-  `PHOTOS.md`. Unsplash, Pexels and Pixabay are not used.
+- Stock photographs only CC0, Public Domain Mark or CC BY, through `scripts/photo-search.mjs`,
+  credited in `PHOTOS.md`. Unsplash, Pexels and Pixabay are not used. Generated images follow the
+  rules under "Helpers".
 - Fonts: only families your direction names, or, when it names none, families no published theme links
   (run `<skill>/scripts/census.mjs`), tested with `<skill>/scripts/tabular-figures.mjs` when the page
   has columns of figures. Never Inter.
+
+## Helpers
+
+You keep the direction, the references, the gate and the finish. What a helper returns is a draft
+until you have looked at it. Nothing you send either helper contains personal details: use paths
+relative to `<root>`.
+
+### agy (Gemini Neon): the first build
+
+Use it to save your own effort on the first pass, after your research, brief and photographs exist.
+
+1. Check the quota: `agy usage --json`. If the Gemini group is used up, or agy fails, build the
+   theme yourself; do not stop.
+2. Write the whole direction into `gitignored/agy/<slug>/brief.md`: brand, sections, data rules,
+   tokens, fonts, the reference patterns, the banned list, the photo files to use, and that it may
+   write only `src/content/themes/<slug>/index.html`, runs no git and no npm.
+3. `agy -p "$(cat gitignored/agy/<slug>/brief.md)" --model gemini-4-neon-high --mode accept-edits
+   --print-timeout 30m > gitignored/agy/<slug>/round1.log` (one command). Never
+   `--dangerously-skip-permissions`.
+4. Check that only your theme folder changed, then render, judge and finish it yourself. One more
+   agy round at most.
+
+### Codex: generated images
+
+Stock photographs stay the first choice for places, nature and ordinary objects. Generate an image
+when a licensed search cannot supply it: a matched set of product shots, one recurring invented
+person or group, a mockup carrying the theme's own brand, electronics or cars without maker's marks.
+
+1. Write `gitignored/imagegen/<slug>/brief.md`: "Use your built-in image generation tool to make
+   exactly one image: ... Then copy it into the current directory as <name>.png." Describe light,
+   ground, angle and crop so a set reads as one shoot.
+2. `codex exec -C gitignored/imagegen/<slug> --skip-git-repo-check -s workspace-write -o
+   gitignored/imagegen/<slug>/answer.md - < gitignored/imagegen/<slug>/brief.md` (one command). On a
+   quota error, fall back to stock photographs.
+3. Look at every result at full size. Reject warped hands, objects or lettering.
+4. Never a real person or likeness, a real brand, logo or product design. Generated faces count
+   against your face budget.
+5. Convert to `photo-*.webp` under the same size limits. In `PHOTOS.md` the row says it was
+   generated with OpenAI's image tool through Codex, the date, and that it shows no real person or
+   product. `design.md` says so too, in the imagery section.
 
 ## Before you report
 
@@ -81,6 +123,6 @@ characters at most).
 
 ## Report (40 lines at most)
 
-Brand and slug; backlog id; fonts, accent, ground, shell; the references you opened; what each check
+Which helpers you used and what each made; brand and slug; backlog id; fonts, accent, ground, shell; the references you opened; what each check
 printed; your honest verdict from the last versus sheet, including **what is weaker than the
 references**; what you did not verify; files written. Do not claim a check passed that you did not run.

@@ -23,8 +23,13 @@ One Sonnet builder per theme, following `docs/design/theme-builder-brief.md` and
 The lead looks at every result by eye, an Opus reviewer looks at batches, then the lead renames
 `index.draft.md` to `index.md`, builds, runs `npm run check`, commits and pushes to main.
 
-Rejected: agy for first designs, as the earlier waves did (the owner limited this run to Claude
-models). Rejected: building many themes before the first gate (the first round failed that way), so
+The owner widened the tools during the run: agy (Gemini Neon) may write a theme's first draft,
+which saves Claude usage, and Codex may generate images and assets. Generated images fill gaps a
+licensed search cannot (matched product sets, one recurring invented person), are labelled as
+generated in `PHOTOS.md`, and never show a real person or product. The first wave was built before
+this, by Claude alone.
+
+Rejected: building many themes before the first gate (the first round failed that way), so
 the first wave is five themes that already had written direction.
 
 ## Deploys
