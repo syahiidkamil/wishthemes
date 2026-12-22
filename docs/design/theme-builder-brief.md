@@ -92,6 +92,9 @@ Use it to save your own effort on the first pass, after your research, brief and
 
 ### Codex: generated images
 
+Stock search has limits: Openverse allows very few anonymous searches a day, and Wikimedia Commons
+sometimes answers that it is busy, which `photo-search.mjs` prints as 0 results. Do not loop on it.
+
 Stock photographs stay the first choice for places, nature and ordinary objects. Generate an image
 when a licensed search cannot supply it: a matched set of product shots, one recurring invented
 person or group, a mockup carrying the theme's own brand, electronics or cars without maker's marks.
