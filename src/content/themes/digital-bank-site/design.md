@@ -224,7 +224,8 @@ city, evening light, no faces in focus, no signs or logos, never behind text.
 
 - **Emergency tab**: icon, title, day and time. Real tabs with arrow, Home and End keys.
 - **Timeline entry**: a button. Pressing it shows the phone and both lists at that minute.
-- **Phone**: screens for the lock page, the two-step unfreeze (face check, then a code), a transfer
+- **Phone**: screens for the lock page (opened with the recovery word), the two-step unfreeze (face check,
+  then the recovery word), a transfer
   code that states what it would pay, and a charge with its report.
 - **Stops / Still arrives**: waiting (dashed circle), stopped (barred circle and time), arriving
   (check).
@@ -237,8 +238,9 @@ city, evening light, no faces in focus, no signs or logos, never behind text.
 - One data object. Balances are the opening figures plus every ledger entry up to the minute shown.
 - Total = available + pockets. Locking, freezing, refused and cancelled attempts change nothing.
 - 4x1000 is 0.4% of what leaves. The exempt limit is 350 UVT a month; 2026 UVT is COP 52,374, so
-  COP 18,330,900. In practice one account is marked as exempt. Congress was debating a tax reform in
-  December 2026: check the rule before publishing, and keep the date on the page.
+  COP 18,330,900. In practice one account is marked as exempt. Congress approved a tax reform on 21
+  December 2026, with the president's signature pending: check the rule before publishing, and keep
+  the date on the page.
 - Rates, fees, limits, the dispute deadline and every person and merchant are invented.
 
 ## Responsive behaviour
@@ -251,7 +253,7 @@ timeline entry brings the phone back into view when it is off screen.
 
 One `h1`, landmarks, skip link, tabs with roving focus, timeline entries as buttons with
 `aria-current="step"`, changes announced in a polite live region, keyboard focus kept after the
-phone or the timeline redraws, a wrong code reported next to its field, controls at least 44px tall.
+phone or the timeline redraws, a wrong word reported next to its field, controls at least 44px tall.
 Not tested with a screen reader.
 
 ## Do and don't

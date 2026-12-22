@@ -236,6 +236,9 @@ input:disabled, select:disabled, textarea:disabled { background: transparent; bo
 .grid-table tr[aria-current="true"] td { background: var(--desk); }
 .grid-table tr[aria-current="true"] td:first-child { box-shadow: inset 3px 0 0 var(--violet); }
 .grid-table td:first-child, .grid-table th:first-child { padding-left: 10px; }
+/* A long customer name wraps instead of pushing the send button out of the card. */
+#queue .wrap { white-space: normal; }
+#queue .nw { white-space: nowrap; }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13.5px; }
 .check input { width: 16px; height: 16px; min-height: 0; accent-color: var(--violet); }
 .year-total { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
@@ -382,7 +385,7 @@ input:disabled, select:disabled, textarea:disabled { background: transparent; bo
         <button type="button" class="drawer-close" id="closeJobs" aria-label="Close the job list"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="joblist-scroll" id="groups"></div>
-      <p class="invented">Íocta, Aoife Brennan and every customer here are invented for this theme.</p>
+      <p class="invented">Íocta, Aoife Brennan and every customer here are invented for this theme. Tax wording is a demo, not advice.</p>
     </aside>
 
     <section class="editor" aria-label="Quote or invoice form">
@@ -511,11 +514,13 @@ const line = (desc, qty, price, cost) => ({ id: "l" + ++lineId, desc, qty, price
 const copy = (lines) => lines.map((l) => ({ ...l }));
 
 const PRICE_LIST = [
-  ["Hammer set, upright", 620, 590, "Hammer set"],
+  ["Hammer set", 620, 590, "Hammer set"],
   ["Bass strings, set of 6", 95, 68, "Bass strings"],
   ["Damper felts, full set", 140, 82, "Damper felts"],
   ["Humidity control unit", 260, 190, "Humidifier"],
 ];
+/* A hammer set is made for one kind of piano, so its line follows the job's title. */
+const fitted = (name, title) => name !== "Hammer set" ? name : /grand/i.test(title) ? "Hammer set, grand" : /upright/i.test(title) ? "Hammer set, upright" : name;
 
 function job(data) {
   const j = { attention: "", invoice: null, accepted: null, paid: null, method: "", sent: [], terms: 14, ...data };
@@ -771,7 +776,7 @@ function renderQueue() {
     <tbody>${list.map((j) => {
       const r = reminderOf(j), late = lateDays(j);
       const next = !r.step ? "All three sent" : r.due ? `<button type="button" class="btn btn-small btn-primary" data-send="${j.id}">Send ${r.step}-day today</button>` : `${r.step}-day on ${dayDate(r.on)}`;
-      return `<tr aria-current="${j.id === state.mail}"><td><button type="button" class="pick" data-mail="${j.id}">${j.invoice}</button></td><td>${esc(j.customer)}</td><td class="r">${money(totalOf(j.lines))}</td><td>${shortDate(dueOf(j))}${late > 0 ? `, ${late} days late` : ""}</td><td>${next}</td></tr>`;
+      return `<tr aria-current="${j.id === state.mail}"><td><button type="button" class="pick" data-mail="${j.id}">${j.invoice}</button></td><td class="wrap">${esc(j.customer)}</td><td class="r">${money(totalOf(j.lines))}</td><td class="wrap"><span class="nw">${shortDate(dueOf(j))}${late > 0 ? "," : ""}</span>${late > 0 ? ` <span class="nw">${late} days late</span>` : ""}</td><td>${next}</td></tr>`;
     }).join("")}</tbody></table>` : '<p class="empty">Everything is paid.</p>';
   renderMail();
 }
@@ -847,7 +852,7 @@ document.addEventListener("click", (e) => {
   const d = t.dataset;
   if (d.job) { const fromDrawer = $("#view-jobs").classList.contains("drawer"); select(d.job); if (fromDrawer) drawer(false); else $(`[data-job="${d.job}"]`)?.focus(); }
   else if (d.add) addLine("", 0, d.add === "part" ? 0 : undefined);
-  else if (d.price !== undefined) { const [name, price, cost] = PRICE_LIST[d.price]; addLine(name, price, cost); $(`[data-price="${d.price}"]`).focus({ preventScroll: true }); }
+  else if (d.price !== undefined) { const [name, price, cost] = PRICE_LIST[d.price]; addLine(fitted(name, current().title), price, cost); $(`[data-price="${d.price}"]`).focus({ preventScroll: true }); }
   else if (d.remove) { const j = current(); j.lines = j.lines.filter((l) => l.id !== d.remove); renderForm(); $('[data-add="labour"]').focus(); }
   else if (d.act) { const j = current(); acts[d.act](j); if (d.act !== "remind" && d.act !== "receipt") { renderForm(); $("#buttons button")?.focus(); } }
   else if (d.doc) { state.doc = d.doc; renderSheet(); }

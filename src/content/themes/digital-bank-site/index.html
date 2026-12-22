@@ -626,6 +626,15 @@
       font-weight: 400;
     }
 
+    .phone-signin {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
     .phone-app-bar {
       display: flex;
       align-items: baseline;
@@ -849,7 +858,7 @@
       border-radius: 10px;
       font-size: 24px;
       font-weight: 600;
-      letter-spacing: 0.14em;
+      letter-spacing: 0.02em;
       background: var(--ground);
     }
 
@@ -1835,14 +1844,14 @@
         tax: { uvt: 52374, exemptUvt: 350, rate: 0.004, exampleRent: 1850000, exampleHigh: 20000000 },
         card: { old: '5530', fresh: '8102' },
         scam: { amount: 3000000, account: '4471', code: '318 604' },
-        unfreezeCode: '482 091',
+        recoveryWord: 'chontaduro',
         dispute: 'CD-2612-0417',
         accountRows: ['Rate, effective annual', 'Monthly fee', 'Daily transfer limit', 'Card', 'When you lock the app'],
         accounts: [
-          { name: 'Diaria', purpose: 'For daily spending', rate: '0.05%', fee: 0, limit: 4000000, card: 'Virtual and plastic', onLock: 'Card and transfers stop. Money still arrives.' },
+          { name: 'Diaria', purpose: 'For daily spending', rate: '0.05%', fee: 0, limit: 4000000, card: 'Virtual and plastic', onLock: 'Transfers stop. Money still arrives.' },
           { name: 'Nómina', story: 'Marcela\u2019s account', purpose: 'Where your salary lands', rate: '0.10%', fee: 0, limit: 8000000, card: 'Virtual and plastic', onLock: 'Transfers stop. Your pay still lands.' },
           { name: 'Independiente', purpose: 'Paid per session or per job', rate: '0.10%', fee: 12900, limit: 12000000, card: 'Virtual and plastic', onLock: 'Transfers stop. The tax share is still set aside.' },
-          { name: 'Aparte', story: 'Marcela\u2019s pockets', purpose: 'Savings pockets', rate: '8.40%', fee: 0, limit: 'To your own accounts only', card: 'None', onLock: 'Nothing to stop: no card, no payments out.' }
+          { name: 'Aparte', story: 'Marcela\u2019s pockets', purpose: 'Savings pockets', rate: '8.40%', fee: 0, limit: 'To your own accounts only', card: 'None', onLock: 'No card to stop. Scheduled moves to Nómina still run.' }
         ]
       };
 
@@ -1899,12 +1908,12 @@
       const SCENARIOS = {
         taken: [
           { at: at('15', '18:20'), text: 'Someone takes the phone out of Marcela\u2019s hand on a TransMilenio platform.', set: [false, false] },
-          { at: at('15', '18:22'), text: 'From a friend\u2019s phone, Marcela opens caudal.example/lock and locks the app.', set: [true, false] },
+          { at: at('15', '18:22'), text: 'From a friend\u2019s phone, Marcela opens caudal.example/lock, types the recovery word and locks the app.', set: [true, false] },
           { at: at('15', '18:24'), text: 'On the same page they freeze the card.', set: [true, true] },
           { at: DATA.refusedTap.at, text: 'A tap to pay of ' + money(-DATA.refusedTap.amount) + ' near Calle 72 is refused.', set: [true, true] },
           { at: at('15', '18:33'), text: 'The phone company blocks the SIM, so text codes stop reaching the old phone.', set: [true, true], notice: 'SIM blocked. Text codes no longer reach the old phone.' },
           { at: DATA.ledger.quincena.at, text: 'The quincena arrives: ' + money(DATA.ledger.quincena.amount) + '. Freezing did not stop it.', set: [true, true] },
-          { at: at('16', '09:10'), text: 'On a new phone: a face check, then a six digit code. Card and app work again.', set: [false, false] }
+          { at: at('16', '09:10'), text: 'On a new phone: a face check, then the recovery word. Card and app work again.', set: [false, false] }
         ],
         code: [
           { at: at('16', '11:05'), text: 'A caller says they are Caudal security and that they know the phone was taken.' },
@@ -1929,8 +1938,8 @@
         locked: false,
         frozen: false,
         flow: null,
-        codeInput: '',
-        codeError: ''
+        wordInput: '',
+        wordError: ''
       };
 
       const $ = (id) => document.getElementById(id);
@@ -2030,11 +2039,11 @@
             '<div class="phone-controls">' + button('face-done', 'Face check done') + button('unfreeze-cancel', 'Cancel', 'secondary') + '</div>';
         }
         return bar + '<form class="code-form" id="unfreeze-form" novalidate>' +
-          '<label class="screen-title" for="unfreeze-input">Type your six digit code</label>' +
-          '<p class="screen-note num">Step 2 of 2. It went to your recovery email. In this demo it is ' + DATA.unfreezeCode + '.</p>' +
-          '<input class="code-input num" id="unfreeze-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" value="' + state.codeInput.replace(/[^0-9 ]/g, '') + '"' +
-          (state.codeError ? ' aria-invalid="true" aria-describedby="unfreeze-error"' : '') + '>' +
-          (state.codeError ? '<p class="inline-error" id="unfreeze-error">' + ICONS.alert + '<span>' + state.codeError + '</span></p>' : '') +
+          '<label class="screen-title" for="unfreeze-input">Type your recovery word</label>' +
+          '<p class="screen-note">Step 2 of 2. The one you chose at setup. In this demo it is ' + DATA.recoveryWord + '.</p>' +
+          '<input class="code-input" id="unfreeze-input" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24" value="' + state.wordInput.replace(/[^\p{L} ]/gu, '') + '"' +
+          (state.wordError ? ' aria-invalid="true" aria-describedby="unfreeze-error"' : '') + '>' +
+          (state.wordError ? '<p class="inline-error" id="unfreeze-error">' + ICONS.alert + '<span>' + state.wordError + '</span></p>' : '') +
           '<div class="phone-controls"><button type="submit" class="btn btn-primary">Unfreeze</button>' + button('unfreeze-cancel', 'Cancel', 'secondary') + '</div></form>';
       }
 
@@ -2049,9 +2058,10 @@
         } else {
           const head = back
             ? appBar('Caudal', 'New phone')
-            : '<div class="phone-url">' + ICONS.lock + '<span>caudal.example/lock</span><em>A friend\u2019s phone</em></div>';
+            : '<div class="phone-url">' + ICONS.lock + '<span>caudal.example/lock</span><em>A friend\u2019s phone</em></div>' +
+              '<p class="phone-signin">' + ICONS.check + '<span>Recovery word accepted</span></p>';
           const controls =
-            (back ? stamp(ICONS.check, 'Unfrozen with face check and code') : '') +
+            (back ? stamp(ICONS.check, 'Unfrozen with face check and recovery word') : '') +
             (state.locked ? stamp(ICONS.lock, 'App locked at ' + clock(SCENARIOS.taken[1].at)) : button('lock', 'Lock the app')) +
             (state.frozen ? stamp(ICONS.check, 'Card frozen at ' + clock(SCENARIOS.taken[2].at)) : button('freeze', 'Freeze the card', state.locked ? 'primary' : 'secondary')) +
             (state.locked || state.frozen ? button('unfreeze', 'Unfreeze from a new phone', 'secondary') : '');
@@ -2066,8 +2076,8 @@
         const sinceFreeze = state.frozen ? clock(SCENARIOS.taken[2].at) : '';
         const quincena = DATA.ledger.quincena;
         const rentNote = time(s.at) < time(DATA.ledger.rent.at)
-          ? 'Your rent standing order still goes out on ' + dayHeading(DATA.ledger.rent.at).split(' ')[0] + ' at ' + clock(DATA.ledger.rent.at) + '.'
-          : 'The rent standing order went out at ' + clock(DATA.ledger.rent.at) + ', as set.';
+          ? 'On ' + dayHeading(DATA.ledger.rent.at).split(' ')[0] + ' at ' + clock(DATA.ledger.rent.at) + ' the Rent pocket moves back to Nómina, then your rent standing order is paid from there.'
+          : 'At ' + clock(DATA.ledger.rent.at) + ' the Rent pocket moved back to Nómina and the rent standing order was paid from there.';
         paintEffects(
           back ? [] : [
             ['The app on the old phone', sinceLock, 'When you lock the app'],
@@ -2187,8 +2197,8 @@
       const ACTIONS = {
         lock() { setLocks(true, state.frozen); return 'App locked. The old phone is signed out and transfers are stopped.'; },
         freeze() { setLocks(state.locked, true); return 'Card ending ' + DATA.card.old + ' frozen.'; },
-        unfreeze() { state.flow = 'face'; state.codeInput = ''; state.codeError = ''; return 'Unfreeze, step 1 of 2: face check on the new phone.'; },
-        'face-done'() { state.flow = 'code'; return 'Unfreeze, step 2 of 2: type the six digit code.'; },
+        unfreeze() { state.flow = 'face'; state.wordInput = ''; state.wordError = ''; return 'Unfreeze, step 1 of 2: face check on the new phone.'; },
+        'face-done'() { state.flow = 'word'; return 'Unfreeze, step 2 of 2: type your recovery word.'; },
         'unfreeze-cancel'() { state.flow = null; return 'Unfreeze cancelled. Nothing changed.'; },
         'code-cancel'() { state.step.code = CANCEL_STEP; return 'Code cancelled. Account ending ' + DATA.scam.account + ' is blocked. Nothing left your account.'; },
         'code-reset'() { state.step.code = 1; return 'The code is shown again.'; },
@@ -2206,11 +2216,11 @@
 
       dom.body.addEventListener('submit', (e) => {
         e.preventDefault();
-        state.codeInput = $('unfreeze-input').value;
-        if (state.codeInput.replace(/\s/g, '') !== DATA.unfreezeCode.replace(/\s/g, '')) {
-          state.codeError = 'That code does not match.';
+        state.wordInput = $('unfreeze-input').value;
+        if (state.wordInput.trim().toLowerCase() !== DATA.recoveryWord) {
+          state.wordError = 'That word does not match.';
           render();
-          announce(state.codeError);
+          announce(state.wordError);
           return;
         }
         state.flow = null;
@@ -2218,7 +2228,7 @@
         state.frozen = false;
         state.step.taken = LAST;
         render();
-        announce('Unfrozen with face check and code. Card and app work again.');
+        announce('Unfrozen with face check and recovery word. Card and app work again.');
       });
 
       dom.timeline.addEventListener('click', (e) => {
@@ -2323,7 +2333,7 @@
         ].map(([label, sub, tax]) =>
           '<tr><th scope="row">' + label + (sub ? '<span>' + sub + '</span>' : '') + '</th><td class="num">' + money(tax) + '</td></tr>').join('');
 
-        $('meter-title').textContent = 'Marcela\u2019s marked account, ' + parts(last.at, { month: 'long' }).month + ' to ' + dayHeading(last.at).split(' ').slice(0, 2).join(' ');
+        $('meter-title').textContent = 'Marcela\u2019s marked Nómina account, ' + parts(last.at, { month: 'long' }).month + ' to ' + dayHeading(last.at).split(' ').slice(0, 2).join(' ');
         $('meter-used').innerHTML = 'Used <strong>' + money(used) + '</strong> of ' + money(limit);
         const meter = $('meter');
         meter.setAttribute('aria-valuemax', limit);
@@ -2335,7 +2345,7 @@
           '<li><span class="num">' + shortDate(e.at) + '</span><span>' + e.label + '</span><span class="num">' + money(-e.amount) + '</span></li>').join('');
         $('outflow-total').textContent = money(used);
         $('tax-note').textContent = 'Rules as of ' + shortDate(DATA.opening.at).split(' ')[0] + ' ' + parts(DATA.opening.at, { month: 'long' }).month + ' ' + parts(DATA.opening.at, { year: 'numeric' }).year +
-          '. A tax reform before Congress may change this tax, so check the current rule.';
+          '. Congress approved a tax reform on 21 December that may change this tax once signed, so check the current rule.';
       }
 
       renderAccounts();
