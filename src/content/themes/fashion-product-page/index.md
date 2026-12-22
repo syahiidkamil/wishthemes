@@ -32,7 +32,7 @@ inside:
     - name: "The Kojori coat"
       what: "Swipe or scroll six photographs; pick a size, find one from your chest, add it, price delivery by city"
     - name: "Composition and care"
-      what: "Fibre percentages for body, sleeves and lining, washing notes, and the model's height and size"
+      what: "Fibre percentages for body, sleeves and lining, how the front closes, washing and fit notes"
     - name: "Measurements"
       what: "Five sizes in centimetres with the chest each one fits; the chosen size is marked in the table"
     - name: "Wear it with"
