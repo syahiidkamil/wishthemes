@@ -148,7 +148,7 @@ each week, who teaches it, what does it cost, is my camera enough.
 
 The one decision that makes it this theme: a photograph carries its making data. The large image has
 nothing on it; below it sits a print label (place, lens, aperture, shutter, ISO, camera) and the week
-in which you make a picture like it. The syllabus plates keep the habit, printing settings only where
+in which you shoot the same subject, the core. The syllabus plates keep the habit, printing settings only where
 the file carries them.
 
 Rejected: a title over the photograph (common in this trade, and it hides the sky), an accordion
@@ -203,7 +203,7 @@ Smooth scrolling to anchors, turned off under `prefers-reduced-motion`. Nothing 
 Real night skies of the southern hemisphere, natural colour, no HDR, no added stars, no aurora (there
 is none in Namibia). The large frame is a Namibian sky with a foreground you could stand in. The eight
 plates show the frame each week is about: a compact camera in the dark, the Magellanic Clouds, a
-moonlit slope, the Moon and Venus at dusk, Orion, star trails, the Southern Cross, the southern Milky
+moonlit slope, the Moon, Venus and the Milky Way, Orion, star trails, the Southern Cross, the southern Milky
 Way. One crop shows trailed stars at pixel size.
 
 To replace them: keep the large image 2:1 with the horizon in the lower quarter and a quiet top; keep
@@ -224,7 +224,8 @@ Every figure comes from a few constants in the page script.
 - `WEEKS`: dates and text. Weekdays are computed from the dates.
 - Moon: mean synodic month of 29.530589 days from the new moon of 9 December 2026 00:52 UT. It puts
   the February 2027 new moon within 14 hours of the USNO time, which is close enough for a weekly
-  column and not for an eclipse.
+  column and not for an eclipse. Week 2 carries its own `moonNote` (sets about 22:00): on 11 January
+  the crescent is still up when full dark starts at about 21:07. Drop or redo it if you move dates.
 - Field weekend times (sunset 19:43, dark 21:02, first light 05:25 at Spitzkoppe on 6 February) were
   computed for the site and are written in the page. Check them for your own place and date.
 - Moon discs are drawn as seen from the southern hemisphere: a waxing moon is lit on the left.

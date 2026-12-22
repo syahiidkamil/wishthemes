@@ -30,7 +30,7 @@ inside:
   scheme: dark
   parts:
     - name: "Averted Vision"
-      what: "Full-width night photograph with a print label below: place, lens, aperture, shutter, ISO and the week you make it"
+      what: "Full-width night photograph with a print label below: place, lens, aperture, shutter, ISO and when you shoot the core"
     - name: "Syllabus"
       what: "Eight numbered weeks in two columns, each with dates, what you can do after, indoor or field, and a moon disc"
     - name: "Before stars trail"
