@@ -1,0 +1,3669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transportes Quilvo: dispatch board</title>
+  <meta name="description" content="Transportes Quilvo dispatch board for refrigerated cherry transport from Curicó to San Antonio port.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;500;600;700&family=Varta:wght@400;500;600;700&display=swap">
+  <style>
+    :root {
+      --ground: #0F141B;
+      --panel: #171E28;
+      --raise: #1E2735;
+      --line: #2A3442;
+      --edge: #5A6A80;
+      --ink: #E6ECF3;
+      --muted: #9AA7B6;
+      --accent: #6EA8FF;
+      --warn: #F2B84B;
+      --breach: #FF7A6B;
+      --ok: #5FCB8E;
+      --after: #131A23;
+      --font: "Varta", system-ui, sans-serif;
+      --mono: "Inconsolata", ui-monospace, monospace;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--ground);
+      color: var(--ink);
+      font-variant-numeric: tabular-nums lining-nums;
+      overflow-x: clip;
+    }
+
+    .mono, .num {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .c-ok { color: var(--ok); }
+    .c-warn { color: var(--warn); }
+    .c-breach { color: var(--breach); }
+    .c-muted { color: var(--muted); }
+    .c-accent { color: var(--accent); }
+    .c-ink { color: var(--ink); }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -48px;
+      left: 12px;
+      z-index: 200;
+      background: var(--accent);
+      color: var(--ground);
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      top: 10px;
+    }
+
+    /* Top bar: 56px */
+    .topbar {
+      height: 56px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .brand {
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 16px;
+      height: 16px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: stretch;
+      height: 100%;
+      gap: 4px;
+    }
+
+    .tab-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      border-top: 2px solid transparent;
+      white-space: nowrap;
+      transition: color 120ms ease;
+    }
+    .tab-link:hover {
+      color: var(--ink);
+    }
+    .tab-link[aria-current="page"] {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .top-date {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .top-clock {
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .top-cutoff {
+      color: var(--warn);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--raise);
+      border: 1px solid var(--edge);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Summary line: 56px */
+    .summary-bar {
+      min-height: 56px;
+      background: var(--ground);
+      border-bottom: 1px solid var(--line);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .summary-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 0;
+      min-width: 0;
+    }
+
+    .summary-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      margin-right: 16px;
+    }
+
+    .summary-facts {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .summary-item {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .summary-item + .summary-item::before {
+      content: "";
+      display: inline-block;
+      width: 1px;
+      height: 14px;
+      background: var(--line);
+      margin: 0 12px;
+    }
+
+    .summary-item.is-breach {
+      color: var(--breach);
+      font-weight: 600;
+    }
+
+    .summary-item.is-muted {
+      color: var(--muted);
+    }
+
+    .order-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .order-label {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--panel);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .seg-btn:hover {
+      color: var(--ink);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--raise);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Main board view: 1fr + 344px */
+    .board-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 344px;
+      align-items: stretch;
+    }
+
+    .board-pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--ground);
+    }
+
+    /* Timeline header: 32px */
+    .board-head {
+      height: 32px;
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr);
+      border-bottom: 1px solid var(--line);
+      background: var(--ground);
+      position: relative;
+    }
+
+    .head-truck {
+      display: flex;
+      align-items: center;
+      padding: 0 12px 0 20px;
+      font-size: 12px;
+      color: var(--muted);
+      border-right: 1px solid var(--line);
+    }
+
+    .head-axis {
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .after-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 77.7778%;
+      right: 0;
+      background: var(--after);
+      pointer-events: none;
+    }
+
+    .axis-tick {
+      position: absolute;
+      bottom: 2px;
+      transform: translateX(-50%);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1;
+      pointer-events: none;
+    }
+    .axis-tick.first {
+      transform: none;
+      margin-left: 5px;
+    }
+
+    .axis-tag-now {
+      position: absolute;
+      top: 2px;
+      left: 46.2963%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: var(--ground);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 14px;
+      padding: 0 4px;
+      border-radius: 2px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .axis-tag-cutoff {
+      position: absolute;
+      top: 2px;
+      right: calc(22.2222% + 4px);
+      background: var(--ink);
+      color: var(--ground);
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 14px;
+      padding: 0 5px;
+      border-radius: 2px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .axis-spare-head {
+      position: absolute;
+      top: 2px;
+      right: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 14px;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    .mobile-axis {
+      display: none;
+    }
+
+    /* Timeline rows: 14 x 52px = 728px */
+    .board-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .board-row {
+      appearance: none;
+      width: 100%;
+      height: 52px;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 204px minmax(0, 1fr);
+      transition: background 100ms ease;
+    }
+
+    .board-row:hover {
+      background: var(--panel);
+    }
+
+    .board-row:hover .after-zone {
+      background: var(--panel);
+    }
+
+    .board-row:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .board-row.is-selected {
+      background: var(--panel);
+    }
+
+    @keyframes rowFlash {
+      0% { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+      100% { background: var(--ground); }
+    }
+
+    .board-row.is-flashing {
+      animation: rowFlash 600ms ease-out;
+    }
+
+    .row-left {
+      padding: 7px 10px 7px 20px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+
+    .row-l1 {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .row-unit {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .row-plate {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-spare-mobile,
+    .row-driver-mobile {
+      display: none;
+    }
+
+    .row-l2 {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.3;
+    }
+
+    .row-track {
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .grid-hour {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: color-mix(in srgb, var(--line) 50%, transparent);
+      pointer-events: none;
+    }
+
+    .line-now {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 46.2963%;
+      width: 1px;
+      background: var(--accent);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .line-cutoff {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 77.7778%;
+      width: 2px;
+      background: var(--ink);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .plan-line {
+      position: absolute;
+      top: 10px;
+      height: 2px;
+      background: var(--edge);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Main timeline bar: 14px high, vertically centred-lower (top: 22px in 52px) */
+    .seg {
+      position: absolute;
+      top: 21px;
+      height: 14px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      pointer-events: none;
+      container-type: inline-size;
+    }
+
+    .seg-drive-past {
+      background: var(--accent);
+    }
+
+    .seg-drive-future {
+      background: color-mix(in srgb, var(--accent) 26%, transparent);
+      border: 1px solid var(--accent);
+    }
+
+    .seg-drive-past.is-after {
+      background: var(--breach);
+    }
+
+    .seg-drive-future.is-after {
+      background: color-mix(in srgb, var(--breach) 26%, transparent);
+      border: 1px solid var(--breach);
+    }
+
+    .seg-queue-past {
+      border: 1px solid var(--muted);
+    }
+
+    .seg-queue-future {
+      border: 1px dashed var(--muted);
+    }
+
+    .seg-queue-past.is-after {
+      border: 1px solid var(--breach);
+    }
+
+    .seg-queue-future.is-after {
+      border: 1px dashed var(--breach);
+    }
+
+    .hatch-fill {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .seg-load {
+      border: 1px dashed var(--muted);
+      background: transparent;
+    }
+
+    .seg-load.is-after {
+      border-color: var(--breach);
+    }
+
+    .seg-load .seg-lbl {
+      display: none;
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    @container (min-width: 56px) {
+      .seg-load .seg-lbl {
+        display: inline;
+      }
+    }
+
+    .seg-wait {
+      overflow: visible;
+      container-type: inline-size;
+    }
+
+    .seg-wait-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 6px;
+      height: 0;
+      border-top: 2px dotted var(--muted);
+    }
+
+    .seg-wait .seg-lbl {
+      display: none;
+      position: relative;
+      z-index: 1;
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--ground);
+      padding: 0 3px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .board-row:hover .seg-wait .seg-lbl {
+      background: var(--panel);
+    }
+
+    @container (min-width: 58px) {
+      .seg-wait .seg-lbl {
+        display: inline;
+      }
+    }
+
+    .seg-tractor {
+      top: 27px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .seg-stop, .seg-rest {
+      background: color-mix(in srgb, var(--warn) 24%, transparent);
+      border: 1px solid var(--warn);
+    }
+
+    .seg-stop.is-after, .seg-rest.is-after {
+      background: color-mix(in srgb, var(--breach) 24%, transparent);
+      border-color: var(--breach);
+    }
+
+    .seg-rest .seg-lbl {
+      display: none;
+      font-size: 10.5px;
+      color: var(--warn);
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    @container (min-width: 34px) {
+      .seg-rest .seg-lbl {
+        display: inline;
+      }
+    }
+
+    .board-row.is-done .seg-drive-past {
+      background: color-mix(in srgb, var(--accent) 55%, var(--ground));
+    }
+    .board-row.is-done .plan-line {
+      opacity: 0.6;
+    }
+    .board-row.is-done .row-unit {
+      color: var(--muted);
+    }
+
+    .origin-lbl {
+      position: absolute;
+      top: 20px;
+      transform: translateX(-100%);
+      margin-left: -7px;
+      font-size: 11.5px;
+      line-height: 16px;
+      color: var(--muted);
+      white-space: nowrap;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .row-note {
+      position: absolute;
+      top: 20px;
+      margin-left: 8px;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--muted);
+      white-space: nowrap;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .eta-marker {
+      position: absolute;
+      top: 17px;
+      width: 4px;
+      height: 22px;
+      transform: translateX(-2px);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .eta-marker.is-in { background: var(--ok); }
+    .eta-marker.is-forecast { background: var(--ink); }
+    .eta-marker.is-late { background: var(--breach); }
+
+    .eta-time {
+      position: absolute;
+      top: 20px;
+      margin-left: 6px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 16px;
+      white-space: nowrap;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .eta-time.is-left {
+      transform: translateX(-100%);
+      margin-left: -5px;
+      padding: 0 3px;
+      background: var(--ground);
+    }
+
+    .eta-time.is-in { color: var(--ok); }
+    .eta-time.is-forecast { color: var(--ink); }
+    .eta-time.is-late { color: var(--breach); }
+
+    .leave-caret {
+      position: absolute;
+      top: 37px;
+      transform: translateX(-3px);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--warn);
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .leave-caret svg {
+      width: 7px;
+      height: 5px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .margin-val {
+      position: absolute;
+      top: 50%;
+      right: 12px;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1;
+      white-space: nowrap;
+      z-index: 6;
+      padding: 2px 0 2px 8px;
+      background: var(--after);
+      pointer-events: none;
+    }
+
+    .board-row:hover .margin-val {
+      background: var(--panel);
+    }
+
+    .margin-val small {
+      display: block;
+      margin-top: 3px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .margin-val.v-ok { color: var(--muted); }
+    .margin-val.v-tight { color: var(--warn); font-weight: 600; }
+    .margin-val.v-late { color: var(--breach); font-weight: 700; }
+    .margin-val.v-in { color: var(--ok); }
+    .margin-val.v-none { color: var(--muted); }
+
+    /* Board legend: 28px */
+    .board-legend {
+      height: 28px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--ground);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 8px;
+      display: inline-block;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .swatch-driven { background: var(--accent); }
+    .swatch-forecast {
+      background: color-mix(in srgb, var(--accent) 26%, transparent);
+      border: 1px solid var(--accent);
+    }
+    .swatch-queue { border: 1px solid var(--muted); }
+    .swatch-plan {
+      height: 2px;
+      background: var(--edge);
+    }
+    .swatch-rest {
+      background: color-mix(in srgb, var(--warn) 24%, transparent);
+      border: 1px solid var(--warn);
+    }
+    .swatch-after { background: var(--breach); }
+
+    /* Exceptions rail: 344px */
+    .exceptions-rail {
+      background: var(--panel);
+      border-left: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .rail-head {
+      height: 32px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .rail-head h2 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .rail-count {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .rail-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .exc-block {
+      padding: 11px 16px 12px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .exc-top {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .exc-due {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-top: 1px;
+    }
+
+    .exc-due-num {
+      font-family: var(--mono);
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 0.95;
+      color: var(--ink);
+    }
+
+    .exc-due.is-urgent .exc-due-num,
+    .exc-due.is-urgent .exc-due-lbl {
+      color: var(--warn);
+    }
+
+    .exc-due-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+    }
+
+    .exc-body {
+      min-width: 0;
+    }
+
+    .exc-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .exc-title-unit {
+      font-family: var(--mono);
+      font-weight: 700;
+    }
+
+    .exc-detail {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.34;
+    }
+
+    .exc-state {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .exc-state.is-breach {
+      color: var(--breach);
+      font-weight: 600;
+    }
+
+    .exc-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .act-btn {
+      appearance: none;
+      width: 100%;
+      min-height: 32px;
+      padding: 5px 10px;
+      background: var(--raise);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 2px 8px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .act-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, var(--raise));
+    }
+
+    .act-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      border-color: var(--line);
+      background: var(--panel);
+    }
+
+    .act-label-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .act-reason {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .act-outcome {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
+    .act-outcome.is-breach {
+      color: var(--breach);
+      font-weight: 600;
+    }
+
+    .rail-empty {
+      padding: 18px 16px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13.5px;
+      color: var(--ok);
+    }
+
+    /* Done today */
+    .done-section {
+      padding: 12px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .done-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .done-head h3 {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .reset-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .reset-btn:hover {
+      color: var(--ink);
+      background: var(--raise);
+    }
+
+    .done-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .done-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .done-item:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .done-text {
+      color: var(--muted);
+      line-height: 1.35;
+      min-width: 0;
+    }
+
+    .done-meta {
+      font-family: var(--mono);
+      color: var(--ink);
+      margin-right: 4px;
+    }
+
+    .undo-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      background: transparent;
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .undo-btn:hover {
+      border-color: var(--accent);
+      background: var(--raise);
+    }
+    .undo-btn svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    /* Secondary views: Reefers, Drivers, Log */
+    .view-panel {
+      padding: 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .view-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .view-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .chip-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      appearance: none;
+      background: var(--panel);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+      color: var(--muted);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+    .chip:hover {
+      color: var(--ink);
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--raise);
+      border-color: var(--accent);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    .data-table th {
+      text-align: left;
+      font-weight: 500;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr.is-clickable {
+      cursor: pointer;
+      transition: background 100ms ease;
+    }
+    .data-table tbody tr.is-clickable:hover {
+      background: var(--panel);
+    }
+    .data-table tbody tr.is-clickable:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .num-col {
+      text-align: right;
+    }
+    .data-table th.num-col,
+    .data-table td.num-col {
+      text-align: right;
+    }
+
+    .spark-svg {
+      display: block;
+      width: 120px;
+      height: 28px;
+    }
+
+    .drive-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drive-val {
+      font-family: var(--mono);
+      min-width: 52px;
+    }
+
+    .drive-bar {
+      width: 160px;
+      height: 8px;
+      background: var(--raise);
+      border: 1px solid var(--line);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .drive-fill {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+    }
+    .drive-fill.is-warn { background: var(--warn); }
+    .drive-fill.is-breach { background: var(--breach); }
+
+    .view-note {
+      margin: 14px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      max-width: 720px;
+    }
+
+    .log-unit-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .log-unit-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding: 14px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 20px;
+      background: var(--ground);
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    /* Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: color-mix(in srgb, var(--ground) 64%, transparent);
+      z-index: 90;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 480px;
+      max-width: 100vw;
+      background: var(--panel);
+      border-left: 1px solid var(--line);
+      box-shadow: -12px 0 36px rgb(0 0 0 / 0.45);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .drawer-kicker {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .drawer-plate {
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .drawer-sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .drawer-close {
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--edge);
+      background: var(--raise);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .drawer-close:hover {
+      border-color: var(--accent);
+    }
+    .drawer-close svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .drawer-body {
+      padding: 16px 20px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .drawer-verdict {
+      font-size: 15px;
+      font-weight: 600;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .drawer-section h3 {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .legs-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .leg-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 10px;
+      font-size: 13px;
+      align-items: baseline;
+    }
+
+    .leg-time {
+      font-family: var(--mono);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .leg-row.is-future .leg-time,
+    .leg-row.is-future .leg-desc {
+      color: var(--muted);
+    }
+
+    .leg-row.is-warn .leg-time,
+    .leg-row.is-warn .leg-desc {
+      color: var(--warn);
+    }
+
+    .leg-row.is-late .leg-time,
+    .leg-row.is-late .leg-desc {
+      color: var(--breach);
+    }
+
+    .temp-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--ground);
+      border: 1px solid var(--line);
+    }
+
+    .temp-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 8px;
+      font-size: 12.5px;
+    }
+
+    .manifest-dl {
+      margin: 0 0 12px;
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 5px 12px;
+      font-size: 13px;
+    }
+
+    .manifest-dl dt {
+      color: var(--muted);
+    }
+
+    .manifest-dl dd {
+      margin: 0;
+      color: var(--ink);
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .manifest-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .manifest-table th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 6px 6px 6px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .manifest-table td {
+      padding: 6px 6px 6px 0;
+      border-bottom: 1px solid var(--line);
+      font-weight: 400;
+    }
+
+    .manifest-table th.num-col,
+    .manifest-table td.num-col {
+      text-align: right;
+      padding-right: 0;
+      padding-left: 8px;
+    }
+
+    .manifest-table tfoot td {
+      border-top: 1px solid var(--edge);
+      border-bottom: 0;
+      font-weight: 400;
+      padding-top: 7px;
+    }
+
+    .driver-dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: 136px minmax(0, 1fr);
+      gap: 5px 12px;
+      font-size: 13px;
+    }
+
+    .driver-dl dt { color: var(--muted); }
+    .driver-dl dd { margin: 0; color: var(--ink); }
+
+    .drawer-exc-box {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drawer-exc-box h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .drawer-note {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Tablet: under 1180px */
+    @media (max-width: 1179px) {
+      .board-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .exceptions-rail {
+        order: -1;
+        border-left: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .rail-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .exc-block {
+        border-right: 1px solid var(--line);
+      }
+
+      .exc-block:nth-child(2n) {
+        border-right: 0;
+      }
+
+      .topbar {
+        padding: 0 14px;
+        gap: 12px;
+      }
+
+      .topbar-left {
+        gap: 16px;
+      }
+
+      .summary-bar {
+        padding: 10px 14px;
+      }
+    }
+
+    /* Phone: under 760px */
+    @media (max-width: 759px) {
+      .topbar {
+        height: auto;
+        padding: 10px 0 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "brand clock"
+          "meta meta"
+          "tabs tabs";
+        align-items: center;
+        row-gap: 6px;
+        column-gap: 10px;
+      }
+
+      .topbar-left,
+      .topbar-right {
+        display: contents;
+      }
+
+      .brand {
+        grid-area: brand;
+        min-height: 30px;
+        padding-left: 14px;
+      }
+
+      .top-clock-group {
+        grid-area: clock;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-self: end;
+        padding-right: 14px;
+      }
+
+      .top-meta-group {
+        grid-area: meta;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        padding: 0 14px 4px;
+      }
+
+      .top-date,
+      .top-cutoff {
+        white-space: normal;
+      }
+
+      .tabs {
+        grid-area: tabs;
+        height: auto;
+        padding: 0 14px;
+        border-top: 1px solid var(--line);
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        min-width: 0;
+      }
+      .tabs::-webkit-scrollbar { display: none; }
+
+      .tab-link {
+        min-height: 44px;
+        padding: 0 12px;
+      }
+
+      .summary-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px 14px;
+        gap: 10px;
+      }
+
+      .summary-title {
+        margin-right: 0;
+        margin-bottom: 4px;
+        width: 100%;
+      }
+
+      .summary-facts {
+        gap: 4px 12px;
+      }
+
+      .summary-item {
+        white-space: normal;
+      }
+
+      .summary-item + .summary-item::before {
+        display: none;
+      }
+
+      .order-wrap {
+        justify-content: space-between;
+      }
+
+      .seg-btn {
+        min-height: 44px;
+        padding: 0 12px;
+      }
+
+      .rail-list {
+        grid-template-columns: 1fr;
+      }
+
+      .exc-block {
+        border-right: 0;
+        padding: 12px 14px;
+      }
+
+      .act-btn,
+      .undo-btn,
+      .reset-btn,
+      .chip,
+      .drawer-close,
+      .log-unit-btn {
+        min-height: 44px;
+      }
+
+      .log-unit-btn {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .drawer-close {
+        width: 44px;
+      }
+
+      /* Mobile timeline */
+      .board-head {
+        display: none;
+      }
+
+      .mobile-axis {
+        display: block;
+        position: relative;
+        height: 24px;
+        margin: 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .mobile-axis span {
+        position: absolute;
+        bottom: 4px;
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1;
+      }
+      .mobile-axis .m06 { left: 0; }
+      .mobile-axis .m12 { left: 33.3333%; transform: translateX(-50%); }
+      .mobile-axis .m18 { left: 66.6667%; transform: translateX(-50%); }
+      .mobile-axis .m24 { right: 0; }
+
+      .board-row {
+        height: auto;
+        grid-template-columns: 1fr;
+        padding: 10px 14px;
+        gap: 6px;
+      }
+
+      .row-left {
+        padding: 0;
+        border-right: 0;
+      }
+
+      .row-l1 {
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .row-plate,
+      .row-l2 {
+        display: none;
+      }
+
+      .row-driver-mobile {
+        display: inline;
+        font-size: 12.5px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+
+      .row-spare-mobile {
+        display: inline;
+        font-family: var(--mono);
+        font-size: 13.5px;
+        margin-left: auto;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .row-spare-mobile.v-ok { color: var(--muted); }
+      .row-spare-mobile.v-tight { color: var(--warn); font-weight: 600; }
+      .row-spare-mobile.v-late { color: var(--breach); font-weight: 700; }
+      .row-spare-mobile.v-in { color: var(--ok); }
+      .row-spare-mobile.v-none { color: var(--muted); }
+
+      .row-track {
+        height: 22px;
+        border: 1px solid var(--line);
+      }
+
+      .row-track .plan-line {
+        top: 1px;
+        height: 1px;
+      }
+
+      .row-track .seg {
+        top: 3px;
+        height: 14px;
+      }
+
+      .row-track .seg-tractor {
+        top: 9px;
+        height: 2px;
+      }
+
+      .row-track .eta-marker {
+        top: 1px;
+        height: 18px;
+      }
+
+      .row-track .eta-time,
+      .row-track .leave-caret,
+      .row-track .margin-val {
+        display: none;
+      }
+
+      .board-legend {
+        height: auto;
+        padding: 10px 14px;
+        gap: 8px 14px;
+      }
+
+      /* Stacked tables on phone */
+      .view-panel {
+        padding: 14px;
+      }
+
+      .data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+
+      .data-table,
+      .data-table tbody,
+      .data-table tr,
+      .data-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .data-table tbody tr {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .data-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 4px 0;
+        border-bottom: 0;
+        text-align: right;
+      }
+
+      .data-table td::before {
+        font-family: var(--font);
+        content: attr(data-label);
+        font-size: 12px;
+        color: var(--muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+
+      .drive-cell {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .drive-bar {
+        width: 110px;
+      }
+
+      .drawer {
+        width: 100%;
+        border-left: 0;
+      }
+
+      .drawer-head {
+        padding: 12px 14px;
+      }
+
+      .drawer-body {
+        padding: 14px 14px 28px;
+      }
+
+      .manifest-dl,
+      .driver-dl {
+        grid-template-columns: 104px minmax(0, 1fr);
+      }
+
+      .manifest-table {
+        font-size: 12.5px;
+      }
+
+      .site-footer {
+        padding: 14px;
+      }
+    }
+
+    @media (min-width: 760px) {
+      .top-clock-group,
+      .top-meta-group {
+        display: contents;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Icons: Lucide (https://lucide.dev), ISC License -->
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+    <defs>
+      <pattern id="hatch-muted" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" stroke-width="1.5" stroke-opacity="0.85"/>
+      </pattern>
+      <pattern id="hatch-muted-soft" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" stroke-width="1.2" stroke-opacity="0.32"/>
+      </pattern>
+      <pattern id="hatch-breach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--breach)" stroke-width="1.5" stroke-opacity="0.85"/>
+      </pattern>
+      <pattern id="hatch-breach-soft" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--breach)" stroke-width="1.2" stroke-opacity="0.32"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#main-content">Skip to the board</a>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="#board">
+        <svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true">
+          <!-- three trips and the line they run to -->
+          <path d="M0 2h9v3H0zM2 6.5h9v3H2zM4 11h6v3H4z" fill="var(--accent)"/>
+          <path d="M13 0h2v16h-2z" fill="var(--ink)"/>
+        </svg>
+        <span>Transportes Quilvo</span>
+      </a>
+      <nav class="tabs" aria-label="Views">
+        <a class="tab-link" href="#board" data-view="board" aria-current="page">Board</a>
+        <a class="tab-link" href="#reefers" data-view="reefers">Reefers</a>
+        <a class="tab-link" href="#drivers" data-view="drivers">Drivers</a>
+        <a class="tab-link" href="#log" data-view="log">Log</a>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <div class="top-meta-group">
+        <span class="top-date">Thu 10 Dec 2026</span>
+        <span class="top-cutoff" id="top-cutoff"></span>
+      </div>
+      <div class="top-clock-group">
+        <span class="top-clock" id="top-clock"></span>
+        <span class="avatar" title="Rodrigo Fuentealba" aria-label="Dispatcher Rodrigo Fuentealba">RF</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="summary-bar">
+      <div class="summary-left">
+        <h1 class="summary-title">Friday's stack</h1>
+        <div class="summary-facts" id="summary-facts"></div>
+      </div>
+      <div class="order-wrap" id="order-wrap">
+        <span class="order-label">Order:</span>
+        <div class="segmented" role="group" aria-label="Board row order">
+          <button type="button" class="seg-btn" id="sort-slack" aria-pressed="true">Least spare</button>
+          <button type="button" class="seg-btn" id="sort-unit" aria-pressed="false">Unit</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-board" class="board-layout">
+      <section class="board-pane" aria-label="Dispatch timeline">
+        <div class="board-head" aria-hidden="true">
+          <div class="head-truck">Truck</div>
+          <div class="head-axis" id="head-axis"></div>
+        </div>
+        <div class="mobile-axis" aria-hidden="true">
+          <span class="m06">06</span>
+          <span class="m12">12</span>
+          <span class="m18">18</span>
+          <span class="m24">24</span>
+        </div>
+        <div class="board-rows" id="board-rows"></div>
+        <div class="board-legend" aria-label="Timeline legend">
+          <span class="legend-item"><span class="swatch swatch-driven"></span>Driven</span>
+          <span class="legend-item"><span class="swatch swatch-forecast"></span>Forecast</span>
+          <span class="legend-item"><span class="swatch swatch-queue"><svg class="hatch-fill" aria-hidden="true"><rect width="100%" height="100%" fill="url(#hatch-muted)"/></svg></span>Gate queue</span>
+          <span class="legend-item"><span class="swatch swatch-plan"></span>Planned this morning</span>
+          <span class="legend-item"><span class="swatch swatch-rest"></span>Rest or stop</span>
+          <span class="legend-item"><span class="swatch swatch-after"></span>After the cutoff</span>
+        </div>
+      </section>
+
+      <aside class="exceptions-rail" aria-label="Exceptions">
+        <div class="rail-head">
+          <h2>Exceptions</h2>
+          <span class="rail-count" id="rail-count"></span>
+        </div>
+        <div id="rail-body"></div>
+      </aside>
+    </div>
+
+    <section id="view-reefers" class="view-panel" hidden aria-labelledby="heading-reefers">
+      <div class="view-head">
+        <h2 id="heading-reefers">Reefers</h2>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Unit</th>
+            <th>Container</th>
+            <th>Exporter</th>
+            <th class="num-col">Setpoint</th>
+            <th class="num-col">Now</th>
+            <th class="num-col">Low to high</th>
+            <th class="num-col">Out of range</th>
+            <th class="num-col">Genset fuel</th>
+            <th>Trace</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="reefers-tbody"></tbody>
+      </table>
+    </section>
+
+    <section id="view-drivers" class="view-panel" hidden aria-labelledby="heading-drivers">
+      <div class="view-head">
+        <h2 id="heading-drivers">Drivers</h2>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Driver</th>
+            <th>Unit</th>
+            <th>Status</th>
+            <th>At the wheel since</th>
+            <th>Continuous driving</th>
+            <th>Must stop by</th>
+          </tr>
+        </thead>
+        <tbody id="drivers-tbody"></tbody>
+      </table>
+      <p class="view-note">Art. 25 bis, Código del Trabajo: no more than 5 hours of continuous driving, then at least 2 hours of rest. Queue time is shown apart and is not counted here.</p>
+    </section>
+
+    <section id="view-log" class="view-panel" hidden aria-labelledby="heading-log">
+      <div class="view-head">
+        <h2 id="heading-log">Log</h2>
+        <div class="chip-row" role="group" aria-label="Filter log entries">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-filter="dispatcher" aria-pressed="false">Dispatcher</button>
+          <button type="button" class="chip" data-filter="gate" aria-pressed="false">Gate</button>
+          <button type="button" class="chip" data-filter="sensors" aria-pressed="false">GPS and sensors</button>
+        </div>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>By</th>
+            <th>Unit</th>
+            <th>Entry</th>
+          </tr>
+        </thead>
+        <tbody id="log-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Transportes Quilvo, its drivers, trucks, packhouses, exporters and vessels are invented for this theme.</p>
+    <p>Demo data lives in this page. Nothing is sent or saved.</p>
+  </footer>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="truck-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-heading" hidden>
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-kicker">Truck file</div>
+        <h2 id="drawer-heading" class="drawer-title"></h2>
+        <p id="drawer-sub" class="drawer-sub"></p>
+      </div>
+      <button type="button" class="drawer-close" id="drawer-close" aria-label="Close truck file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+/* Transportes Quilvo dispatch model: the only source of every figure on the board.
+   Classic script: defines window.QV in the browser, and module.exports in node. */
+(function (root) {
+  'use strict';
+
+  const T = (h, m = 0) => h * 60 + m;
+  const pad = (n) => String(n).padStart(2, '0');
+  const NOW = T(14, 20);
+  const CUTOFF = T(20, 0);
+  const AXIS_FROM = T(6, 0);
+  const AXIS_TO = T(24, 0);
+  const SETPOINT = -0.5;       // deg C, exporter's written instruction
+  const ALARM = 0.5;           // deg C, anything above is out of range
+  const REPORT_AFTER = 60;     // minutes out of range before the exporter must be told
+  const DRIVE_LIMIT = 300;     // art. 25 bis: never more than 5 h continuous driving
+  const REST_MIN = 120;        // art. 25 bis: then at least 2 h rest
+  const LEG2 = 135;            // Pelequen to the port on Ruta 66, about 141 km
+  const QUEUE_NOW = 95;        // minutes, port gate, for a truck joining now
+  const QUEUE_AFTER_CALL = 60; // second reefer lane, open from 15:00
+  const SPARE_TO_PACK = 10;    // yard in Curico to Los Boldos, minutes
+  const COUPLE = 10;           // coupling and seal check, minutes
+
+  const PACKS = {
+    MOL: { name: 'Molle Alto', town: 'Romeral', leg1: 75, km1: 80 },
+    TRE: { name: 'Santa Tregua', town: 'Teno', leg1: 55, km1: 54 },
+    BOL: { name: 'Los Boldos', town: 'Molina', leg1: 85, km1: 84 },
+    CUM: { name: 'Cumbre Roja', town: 'Curicó', leg1: 70, km1: 68 },
+  };
+  const KM2 = 141;
+
+  const PRICE = { // declared value, CLP per 5 kg box
+    'Santina J': 24500, 'Santina JJ': 28000, 'Lapins J': 26000, 'Lapins JJ': 30500,
+    'Lapins JJJ': 34000, 'Regina JJ': 33500, 'Regina JJJ': 38000,
+    'Sweetheart J': 25000, 'Skeena JJ': 29000,
+  };
+  const BOXES_PER_PALLET = 200;
+  const VESSEL = { name: 'MV Aldana Bay', voyage: '050W', to: 'Shanghai', sails: 'Fri 11 Dec' };
+  const NEXT_VESSEL = { name: 'MV Coral Mistral', stack: 'Sun 13 Dec' };
+
+  /* ISO 6346 check digit, so every container number on screen is valid. */
+  function checkDigit(code) {
+    const vals = {};
+    let v = 10;
+    for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+      if (v % 11 === 0) v++;
+      vals[ch] = v++;
+    }
+    let sum = 0;
+    for (let i = 0; i < code.length; i++) {
+      const c = code[i];
+      sum += (c >= '0' && c <= '9' ? Number(c) : vals[c]) * 2 ** i;
+    }
+    return (sum % 11) % 10;
+  }
+  const boxNo = (prefix, serial) => `${prefix} ${serial}-${checkDigit(prefix + serial)}`;
+
+  /* One load = one sealed reefer container. */
+  const LOADS = {
+    L01: { box: boxNo('QLRU', '420118'), seal: '048 2701', guide: '118 204', exporter: 'Rayenko Fruit', pack: 'TRE', lines: [['Santina JJ', 12], ['Lapins J', 8]] },
+    L02: { box: boxNo('QLRU', '420231'), seal: '048 2702', guide: '118 207', exporter: 'Andes Rojo', pack: 'MOL', lines: [['Lapins JJ', 14], ['Santina J', 6]] },
+    L03: { box: boxNo('HVRU', '731046'), seal: '048 2709', guide: '118 215', exporter: 'Lircay Export', pack: 'BOL', lines: [['Regina JJ', 10], ['Lapins JJ', 10]] },
+    L04: { box: boxNo('HVRU', '731152'), seal: '048 2714', guide: '118 219', exporter: 'Rayenko Fruit', pack: 'CUM', lines: [['Santina J', 8], ['Santina JJ', 12]] },
+    L05: { box: boxNo('QLRU', '420347'), seal: '048 2721', guide: '118 240', exporter: 'Andes Rojo', pack: 'TRE', lines: [['Lapins JJJ', 9], ['Lapins JJ', 11]] },
+    L06: { box: boxNo('SEKU', '560412'), seal: '048 2718', guide: '118 226', exporter: 'Lircay Export', pack: 'TRE', lines: [['Santina JJ', 20]] },
+    L07: { box: boxNo('HVRU', '731269'), seal: '048 2716', guide: '118 222', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Lapins JJ', 16], ['Sweetheart J', 4]] },
+    L08: { box: boxNo('SEKU', '560528'), seal: '048 2723', guide: '118 236', exporter: 'Andes Rojo', pack: 'CUM', lines: [['Regina JJJ', 6], ['Regina JJ', 14]] },
+    L09: { box: boxNo('QLRU', '420459'), seal: '048 2720', guide: '118 233', exporter: 'Lircay Export', pack: 'MOL', lines: [['Santina JJ', 11], ['Lapins JJ', 9]] },
+    L10: { box: boxNo('SEKU', '560633'), seal: '048 2728', guide: '118 251', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Lapins J', 7], ['Lapins JJ', 13]] },
+    L11: { box: boxNo('HVRU', '731374'), seal: '048 2730', guide: '118 254', exporter: 'Rayenko Fruit', pack: 'BOL', lines: [['Regina JJ', 8], ['Lapins JJJ', 12]] },
+    L12: { box: boxNo('QLRU', '420565'), seal: '048 2733', guide: '118 258', exporter: 'Andes Rojo', pack: 'TRE', lines: [['Skeena JJ', 10], ['Lapins JJ', 10]] },
+    L13: { box: boxNo('SEKU', '560749'), seal: '048 2735', guide: '118 261', exporter: 'Lircay Export', pack: 'CUM', lines: [['Sweetheart J', 14], ['Santina JJ', 6]] },
+  };
+  for (const id of Object.keys(LOADS)) {
+    const l = LOADS[id];
+    l.id = id;
+    l.pallets = l.lines.reduce((n, x) => n + x[1], 0);
+    l.boxes = l.pallets * BOXES_PER_PALLET;
+    l.value = l.lines.reduce((n, x) => n + x[1] * BOXES_PER_PALLET * PRICE[x[0]], 0);
+    l.netKg = l.boxes * 5;
+  }
+
+  /* The 14 trucks. `departed` / `departs` / `queueSince` / `gateIn` are minutes after midnight.
+     `drive` lists driving stretches since the last rest of 2 h or more; an open end means now. */
+  const TRUCKS = [
+    { id: 'Q-01', plate: 'LKBR-24', driver: 'Patricio Vergara', load: 'L01', phase: 'gated', departed: T(6, 5), gateIn: T(9, 50), drive: [[T(5, 40), T(9, 15)]] },
+    { id: 'Q-02', plate: 'JHTP-58', driver: 'Ximena Araya', load: 'L02', phase: 'gated', departed: T(6, 40), gateIn: T(10, 50), drive: [[T(6, 40), T(10, 10)]] },
+    { id: 'Q-03', plate: 'KXWD-71', driver: 'Luis Contreras', load: 'L03', phase: 'gated', departed: T(7, 30), gateIn: T(12, 10), drive: [[T(7, 30), T(11, 10)]] },
+    { id: 'Q-04', plate: 'RBSC-36', driver: 'Jorge Maturana', load: 'L04', phase: 'gated', departed: T(8, 30), gateIn: T(13, 10), drive: [[T(8, 30), T(11, 55)]] },
+    { id: 'Q-05', plate: 'PTLH-09', driver: 'Claudio Riquelme', load: 'L05', phase: 'road', departed: T(12, 40), drive: [[T(9, 30), T(12, 30)], [T(12, 40), null]] },
+    { id: 'Q-06', plate: 'GWKF-42', driver: 'Daniela Muñoz', load: 'L06', phase: 'queue', departed: T(9, 55), queueSince: T(13, 5), queueLeft: 25, drive: [[T(9, 55), T(13, 5)]] },
+    { id: 'Q-07', plate: 'DVRZ-85', driver: 'Víctor Salinas', load: 'L07', phase: 'queue', departed: T(9, 5), queueSince: T(12, 45), queueLeft: 10, drive: [[T(9, 5), T(12, 45)]] },
+    { id: 'Q-08', plate: 'HCXB-17', driver: 'Mauricio Tapia', load: 'L08', phase: 'road', departed: T(11, 55), drive: [[T(11, 55), null]] },
+    { id: 'Q-09', plate: 'BJFS-63', driver: 'Marcelo Paredes', load: 'L09', phase: 'road', departed: T(11, 40), drive: [[T(10, 50), T(11, 0)], [T(11, 40), null]] },
+    { id: 'Q-10', plate: 'TPGK-28', driver: 'Cristián Leiva', load: 'L10', phase: 'road', departed: T(13, 35), drive: [[T(12, 30), T(12, 55)], [T(13, 35), null]] },
+    { id: 'Q-11', plate: 'FZLW-94', driver: 'Sergio Cáceres', load: 'L11', phase: 'returning', departs: T(15, 50), backAt: T(15, 40), drive: [[T(10, 20), T(11, 55)], [T(12, 35), null]] },
+    { id: 'Q-12', plate: 'SDHV-50', driver: 'Pamela Orellana', load: 'L12', phase: 'loading', departs: T(14, 50), drive: [[T(12, 50), T(13, 20)]] },
+    { id: 'Q-13', plate: 'KRCJ-33', driver: 'Nelson Aravena', load: 'L13', phase: 'loading', departs: T(15, 10), drive: [[T(13, 30), T(13, 45)]] },
+    { id: 'Q-14', plate: 'WPRT-66', driver: 'Hernán Sepúlveda', load: null, phase: 'yard', drive: [] },
+  ];
+
+  /* State that actions change. */
+  const freshState = () => ({
+    queueCalled: false,
+    spare: null,        // null | 'load' (takes Q-11's box) | 'relief' (relieves Q-05)
+    rest: false,        // Q-05 rests 2 h
+    genset: null,       // null | 'reset' | 'report'
+    rolled: false,      // Q-11's box moves to the next vessel
+    queueLogged: false, // terminal call logged without a change
+    log: [],
+  });
+
+  const queueFor = (s) => (s.queueCalled ? QUEUE_AFTER_CALL : QUEUE_NOW);
+  const travel = (pack) => PACKS[pack].leg1 + LEG2;
+
+  /* The load a truck is carrying, after any move. */
+  function loadOf(truck, s) {
+    if (truck.id === 'Q-14') return s.spare === 'load' ? 'L11' : null;
+    if (truck.id === 'Q-11' && (s.spare === 'load' || s.rolled)) return null;
+    return truck.load;
+  }
+
+  /* Forecast for one truck: ETA at the gate (actual when gated in) and the timeline segments.
+     Segment kinds: load (at the packhouse), ruta5, ruta66, stop, rest, queue, wait. */
+  function plan(truck, s) {
+    const loadId = loadOf(truck, s);
+    if (!loadId) return { loadId: null, eta: null, segments: [], stops: [] };
+    const load = LOADS[loadId];
+    const pk = PACKS[load.pack];
+    const q = queueFor(s);
+    const seg = [];
+    const push = (kind, a, b) => { if (b > a) seg.push({ kind, from: a, to: b }); };
+    let dep;
+    let eta;
+
+    if (truck.id === 'Q-14') {            // spare tractor takes the box
+      dep = NOW + SPARE_TO_PACK + COUPLE;
+      push('tractor', NOW, dep);
+    } else if (truck.id === 'Q-11') {
+      dep = truck.departs;
+      push('wait', NOW, dep);
+    } else if (truck.phase === 'loading') {
+      dep = truck.departs;
+      push('load', dep - 70, dep);
+    } else {
+      dep = truck.departed;
+    }
+
+    if (truck.phase === 'gated' || truck.phase === 'queue') {
+      const arrive = dep + travel(load.pack);
+      const joined = truck.queueSince ?? arrive;
+      push('ruta5', dep, dep + pk.leg1);
+      push('ruta66', dep + pk.leg1, joined);
+      eta = truck.phase === 'gated' ? truck.gateIn : NOW + truck.queueLeft;
+      push('queue', joined, eta);
+    } else {
+      const extras = []; // {at, min, kind, label}
+      if (truck.id === 'Q-05' && s.rest) extras.push({ at: NOW, min: REST_MIN, kind: 'rest', label: 'Rest, 2 h' });
+      if (truck.id === 'Q-05' && s.spare === 'relief') extras.push({ at: T(14, 40), min: 50, kind: 'stop', label: 'Wait for relief tractor' });
+      if (truck.id === 'Q-09' && s.genset === 'reset') extras.push({ at: T(14, 40), min: 15, kind: 'stop', label: 'Genset restart' });
+      let t = dep;
+      const drive = (kind, minutes) => {
+        let left = minutes;
+        while (extras.length && extras[0].at >= t && extras[0].at < t + left) {
+          const x = extras.shift();
+          push(kind, t, x.at);
+          left -= x.at - t;
+          push(x.kind, x.at, x.at + x.min);
+          t = x.at + x.min;
+        }
+        push(kind, t, t + left);
+        t += left;
+      };
+      drive('ruta5', pk.leg1);
+      drive('ruta66', LEG2);
+      push('queue', t, t + q);
+      eta = t + q;
+    }
+    return { loadId, depart: dep, eta, segments: seg };
+  }
+
+  /* The plan made this morning: planned departure, planned legs, a 45 minute queue. */
+  const PLANNED = {
+    'Q-01': T(6, 0), 'Q-02': T(6, 30), 'Q-03': T(7, 30), 'Q-04': T(8, 15), 'Q-05': T(12, 0), 'Q-06': T(9, 45),
+    'Q-07': T(9, 0), 'Q-08': T(11, 30), 'Q-09': T(11, 30), 'Q-10': T(13, 15), 'Q-11': T(14, 0), 'Q-12': T(14, 30), 'Q-13': T(14, 30), 'Q-14': null,
+  };
+  const PLANNED_QUEUE = 45;
+  function planned(truck) {
+    const dep = PLANNED[truck.id];
+    if (dep == null) return null;
+    return { depart: dep, eta: dep + travel(LOADS[truck.load].pack) + PLANNED_QUEUE };
+  }
+
+  /* One row per truck with everything the board shows. */
+  function rows(s) {
+    return TRUCKS.map((truck) => {
+      const p = plan(truck, s);
+      const slack = p.eta == null ? null : CUTOFF - p.eta;
+      let status;
+      if (truck.id === 'Q-14') status = s.spare === 'relief' ? 'To Peumo, relief' : s.spare === 'load' ? 'Takes Q-11\u2019s box' : 'In the yard';
+      else if (truck.id === 'Q-11' && s.rolled) status = 'Box rolled to next vessel';
+      else if (truck.id === 'Q-11' && s.spare === 'load') status = 'Returning empty';
+      else if (truck.phase === 'gated') status = 'Gated in';
+      else if (truck.phase === 'queue') status = 'Queued at gate';
+      else if (truck.phase === 'loading') status = 'Loading';
+      else if (truck.phase === 'returning') status = 'No tractor until 15:40';
+      else if (truck.id === 'Q-05' && s.rest) status = 'Resting';
+      else status = NOW - truck.departed < PACKS[LOADS[truck.load].pack].leg1 ? 'Ruta 5 Sur' : 'Ruta 66';
+      const verdict = p.eta == null ? 'none' : truck.phase === 'gated' ? 'in' : slack < 0 ? 'late' : slack < 30 ? 'tight' : 'ok';
+      return { truck, ...p, load: p.loadId ? LOADS[p.loadId] : null, slack, verdict, status, plan: planned(truck) };
+    });
+  }
+
+  function summary(s) {
+    const rs = rows(s).filter((r) => r.load);
+    const late = rs.filter((r) => r.slack < 0);
+    return {
+      boxes: rs.length,
+      rolled: s.rolled ? 1 : 0,
+      make: rs.length - late.length,
+      late: late.length,
+      lateIds: late.map((r) => r.truck.id),
+      gated: rs.filter((r) => r.verdict === 'in').length,
+      atRisk: late.reduce((n, r) => n + r.load.value, 0),
+      queue: queueFor(s),
+    };
+  }
+
+  /* Minutes a driver has been at the wheel since the last rest of 2 h or more. */
+  function atWheel(truck, s) {
+    if (truck.id === 'Q-05' && (s.rest || s.spare === 'relief')) return { min: 0, fresh: true };
+    let min = 0;
+    for (const [a, b] of truck.drive) min += (b ?? NOW) - a;
+    const since = truck.drive.length ? truck.drive[0][0] : null;
+    return { min, since, driving: truck.drive.some((d) => d[1] === null) };
+  }
+
+  /* Temperature trace, one sample every 5 minutes, deterministic. */
+  function rng(seed) {
+    return () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+  }
+  const EXCURSION = [0.6, 0.9, 1.2, 1.4, 1.6, 1.7, 1.8, 1.8]; // 13:45 to 14:20 for Q-09
+  function trace(loadId, s) {
+    const truck = TRUCKS.find((t) => t.load === loadId);
+    const load = LOADS[loadId];
+    const seed = Number(load.seal.replace(/\D/g, ''));
+    const rand = rng(seed);
+    const start = truck.phase === 'loading' ? truck.departs - 70 : truck.departed ?? T(13, 50);
+    const end = truck.phase === 'gated' ? truck.gateIn : NOW;
+    const out = [];
+    for (let t = Math.ceil(start / 5) * 5; t <= end; t += 5) {
+      let v = SETPOINT + (rand() - 0.5) * (truck.phase === 'queue' ? 0.6 : 0.4);
+      if (loadId === 'L09' && t >= T(13, 45)) v = EXCURSION[(t - T(13, 45)) / 5];
+      out.push({ t, v: Math.round(v * 10) / 10 });
+    }
+    return out;
+  }
+  /* Forecast after the genset restart: back inside the band about 25 minutes after. */
+  function traceForecast(loadId, s) {
+    if (loadId !== 'L09' || s.genset !== 'reset') return [];
+    const v = [1.8, 1.9, 1.9, 2.0, 2.0, 1.6, 1.1, 0.7, 0.3, 0.0, -0.3, -0.5];
+    return v.map((x, i) => ({ t: NOW + i * 5, v: x }));
+  }
+  /* Minutes the box has been continuously above the alarm line, up to now. */
+  function breach(loadId) {
+    const tr = trace(loadId, freshState());
+    let i = tr.length;
+    while (i > 0 && tr[i - 1].v > ALARM) i--;
+    if (i === tr.length) return 0;
+    return tr[tr.length - 1].t - tr[i].t;
+  }
+
+  const GENSET = { L01: 64, L02: 58, L03: 61, L04: 55, L05: 72, L06: 41, L07: 33, L08: 69, L09: 71, L10: 82, L11: 77, L12: 90, L13: 86 };
+
+  /* Open exceptions, most urgent first. `due` is minutes left to act. */
+  function exceptions(s) {
+    const list = [];
+    const rs = rows(s);
+    const byId = Object.fromEntries(rs.map((r) => [r.truck.id, r]));
+    const q = queueFor(s);
+
+    // Box sealed, tractor still on its way back.
+    if (s.spare !== 'load' && !s.rolled) {
+      const latestSend = CUTOFF - q - travel('BOL') - SPARE_TO_PACK - COUPLE;
+      const own = byId['Q-11'];
+      const spareState = { ...s, spare: 'load' };
+      const sp = plan(TRUCKS[13], spareState);
+      list.push({
+        key: 'tractor', truck: 'Q-11', due: Math.max(0, latestSend - NOW),
+        title: 'Box sealed, tractor not back',
+        detail: `Sealed at Los Boldos 13:50. Own tractor back 15:40, gate-in ${hhmm(own.eta)}.`,
+        state: own.slack < 0 ? `Misses the stack by ${dur(-own.slack)}` : `Makes it with ${dur(own.slack)} spare`,
+        actions: [
+          { id: 'spare-load', label: 'Send Q-14 from the yard', eta: sp.eta, slack: CUTOFF - sp.eta, disabled: s.spare === 'relief' ? 'Q-14 is relieving Q-05' : null },
+          { id: 'roll', label: 'Roll to Sunday\u2019s vessel', eta: null, slack: null },
+        ],
+      });
+    }
+
+    // Driver close to the 5 h limit.
+    const q05 = TRUCKS[4];
+    if (!s.rest && s.spare !== 'relief') {
+      const left = DRIVE_LIMIT - atWheel(q05, s).min;
+      const restEta = plan(q05, { ...s, rest: true }).eta;
+      const relEta = plan(q05, { ...s, spare: 'relief' }).eta;
+      list.push({
+        key: 'hours', truck: 'Q-05', due: left,
+        title: `Driver at ${dur(atWheel(q05, s).min)} continuous`,
+        detail: `Claudio Riquelme hits the 5 h limit at ${hhmm(NOW + left)} near Peumo, then 2 h rest.`,
+        state: `Stop by ${hhmm(NOW + left)}`,
+        actions: [
+          { id: 'rest', label: 'Rest 2 h at Peumo', eta: restEta, slack: CUTOFF - restEta },
+          { id: 'relief', label: 'Send Q-14 as relief', eta: relEta, slack: CUTOFF - relEta, disabled: s.spare === 'load' ? 'Q-14 is taking Q-11\u2019s box' : null },
+        ],
+      });
+    }
+
+    // Temperature excursion.
+    if (!s.genset) {
+      const b = breach('L09');
+      const r9 = byId['Q-09'];
+      const fix = plan(TRUCKS[8], { ...s, genset: 'reset' }).eta;
+      list.push({
+        key: 'temp', truck: 'Q-09', due: REPORT_AFTER - b,
+        title: `Box at +1.8 \u00b0C for ${b} min`,
+        detail: `Setpoint ${fmtTemp(SETPOINT)}. No genset output since 13:40. Report at ${REPORT_AFTER} min.`,
+        state: `Gate-in ${hhmm(r9.eta)}, ${dur(r9.slack)} spare`,
+        actions: [
+          { id: 'genset', label: 'Restart genset at Peumo', eta: fix, slack: CUTOFF - fix },
+          { id: 'report', label: 'Keep rolling, report it', eta: r9.eta, slack: r9.slack },
+        ],
+      });
+    }
+
+    // Gate queue.
+    if (!s.queueCalled && !s.queueLogged) {
+      const next = rs.filter((r) => r.truck.phase === 'loading').sort((a, b) => a.depart - b.depart)[0];
+      const after = rows({ ...s, queueCalled: true }).filter((r) => r.load && r.slack < 0).length;
+      const before = rs.filter((r) => r.load && r.slack < 0).length;
+      list.push({
+        key: 'queue', truck: 'Q-07', due: next.depart - NOW,
+        title: `Gate queue ${q} min`,
+        detail: `Q-07 has waited ${NOW - T(12, 45)} min. ${before === 1 ? '1 box misses' : `${before || 'No'} boxes miss`} at this wait.`,
+        state: after === 0 ? 'If the wait fell to 60 min, none would miss' : `If the wait fell to 60 min, ${after} would miss`,
+        actions: [
+          { id: 'call', label: 'Call the terminal gate desk', eta: null, slack: null },
+          { id: 'wait', label: 'Log it and wait', eta: null, slack: null },
+        ],
+      });
+    }
+    return list.sort((a, b) => a.due - b.due);
+  }
+
+  const LOG_TEXT = {
+    'spare-load': { truck: 'Q-14', text: 'Sent from the yard to Los Boldos for Q-11\u2019s box.' },
+    roll: { truck: 'Q-11', text: 'Rayenko told: box ships on MV Coral Mistral, stack Sun 13 Dec.' },
+    rest: { truck: 'Q-05', text: 'Driver told to stop at Peumo and rest 2 h.' },
+    relief: { truck: 'Q-14', text: 'Sent as relief tractor to Peumo for Q-05.' },
+    genset: { truck: 'Q-09', text: 'Driver to restart the genset at Peumo, 15 min stop.' },
+    report: { truck: 'Q-09', text: 'Lircay Export told about the excursion. Truck keeps rolling.' },
+    call: { truck: 'Q-07', text: 'Terminal: second reefer lane from 15:00, expected wait 60 min.' },
+    wait: { truck: 'Q-07', text: 'Gate queue 95 min noted. No call made.' },
+  };
+
+  function apply(s, actionId) {
+    const next = { ...s, log: s.log.slice() };
+    if (actionId === 'spare-load') { if (next.spare) return s; next.spare = 'load'; }
+    else if (actionId === 'relief') { if (next.spare) return s; next.spare = 'relief'; }
+    else if (actionId === 'roll') next.rolled = true;
+    else if (actionId === 'rest') next.rest = true;
+    else if (actionId === 'genset') next.genset = 'reset';
+    else if (actionId === 'report') next.genset = 'report';
+    else if (actionId === 'call') next.queueCalled = true;
+    else if (actionId === 'wait') next.queueLogged = true;
+    else return s;
+    next.log.push({ t: NOW, by: 'RF', ...LOG_TEXT[actionId], action: actionId });
+    return next;
+  }
+
+  /* The log before the dispatcher touches anything, built from the same data. */
+  function history() {
+    const out = [];
+    for (const t of TRUCKS) {
+      if (t.departed != null) out.push({ t: t.departed, by: 'GPS', truck: t.id, text: `Left ${PACKS[LOADS[t.load].pack].name}, ${LOADS[t.load].box}.` });
+      if (t.gateIn != null) out.push({ t: t.gateIn, by: 'Gate', truck: t.id, text: 'Gated in at the port.' });
+      if (t.queueSince != null) out.push({ t: t.queueSince, by: 'GPS', truck: t.id, text: 'Joined the gate queue.' });
+    }
+    out.push({ t: T(9, 0), by: 'RF', truck: null, text: 'Gate queue 35 min.' });
+    out.push({ t: T(11, 0), by: 'RF', truck: null, text: 'Gate queue 60 min.' });
+    out.push({ t: T(13, 0), by: 'RF', truck: null, text: 'Gate queue 85 min.' });
+    out.push({ t: T(13, 45), by: 'Sensor', truck: 'Q-09', text: `${LOADS.L09.box} above +0.5 \u00b0C.` });
+    out.push({ t: T(13, 50), by: 'Packhouse', truck: 'Q-11', text: `${LOADS.L11.box} sealed at Los Boldos.` });
+    out.push({ t: T(14, 5), by: 'Driver', truck: 'Q-11', text: 'Driver: leaving the port empty, back at Los Boldos 15:40.' });
+    return out.sort((a, b) => a.t - b.t);
+  }
+
+  function hhmm(t) { return `${pad(Math.floor(t / 60) % 24)}:${pad(t % 60)}`; }
+  function dur(min) {
+    const m = Math.abs(min);
+    return m >= 60 ? `${Math.floor(m / 60)} h ${pad(m % 60)}` : `${m} min`;
+  }
+  function fmtTemp(v) { return `${v > 0 ? '+' : v < 0 ? '\u2212' : ''}${Math.abs(v).toFixed(1)} \u00b0C`; }
+  function clp(n) { return '$' + new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(n); }
+
+  const QV = {
+    NOW, CUTOFF, AXIS_FROM, AXIS_TO, SETPOINT, ALARM, REPORT_AFTER, DRIVE_LIMIT, REST_MIN, LEG2, KM2,
+    PACKS, PRICE, BOXES_PER_PALLET, VESSEL, NEXT_VESSEL, LOADS, TRUCKS, GENSET,
+    freshState, queueFor, loadOf, plan, planned, rows, summary, atWheel, trace, traceForecast, breach,
+    exceptions, apply, history, checkDigit, hhmm, dur, fmtTemp, clp,
+  };
+  root.QV = QV;
+  if (typeof module !== 'undefined') module.exports = QV;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const QV = window.QV;
+      const AXIS_SPAN = QV.AXIS_TO - QV.AXIS_FROM;
+      const pct = (t) => Math.max(0, Math.min(100, ((t - QV.AXIS_FROM) / AXIS_SPAN) * 100));
+
+      let state = QV.freshState();
+      const undoStack = [];
+      let activeView = 'board';
+      let boardSort = 'slack';
+      let logFilter = 'all';
+      let openTruckId = null;
+      let lastFocusEl = null;
+      let flashIds = new Set();
+      let flashTimer = null;
+
+      const els = {
+        clock: document.getElementById('top-clock'),
+        cutoff: document.getElementById('top-cutoff'),
+        summaryFacts: document.getElementById('summary-facts'),
+        orderWrap: document.getElementById('order-wrap'),
+        sortSlack: document.getElementById('sort-slack'),
+        sortUnit: document.getElementById('sort-unit'),
+        headAxis: document.getElementById('head-axis'),
+        boardRows: document.getElementById('board-rows'),
+        railCount: document.getElementById('rail-count'),
+        railBody: document.getElementById('rail-body'),
+        reefersTbody: document.getElementById('reefers-tbody'),
+        driversTbody: document.getElementById('drivers-tbody'),
+        logTbody: document.getElementById('log-tbody'),
+        drawerBackdrop: document.getElementById('drawer-backdrop'),
+        drawer: document.getElementById('truck-drawer'),
+        drawerHeading: document.getElementById('drawer-heading'),
+        drawerSub: document.getElementById('drawer-sub'),
+        drawerBody: document.getElementById('drawer-body'),
+        drawerClose: document.getElementById('drawer-close'),
+        liveRegion: document.getElementById('live-region'),
+        views: {
+          board: document.getElementById('view-board'),
+          reefers: document.getElementById('view-reefers'),
+          drivers: document.getElementById('view-drivers'),
+          log: document.getElementById('view-log'),
+        },
+        tabs: Array.from(document.querySelectorAll('.tab-link')),
+        chips: Array.from(document.querySelectorAll('.chip')),
+      };
+
+      const ICON_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>';
+      const ICON_CARET = '<svg viewBox="0 0 7 5" aria-hidden="true"><path d="M3.5 0 L7 5 H0 Z" fill="currentColor"/></svg>';
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function shortDriver(fullName) {
+        const parts = fullName.trim().split(/\s+/);
+        if (parts.length < 2) return fullName;
+        return `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
+      }
+
+      function announce(msg) {
+        els.liveRegion.textContent = '';
+        requestAnimationFrame(() => {
+          els.liveRegion.textContent = msg;
+        });
+      }
+
+      function renderStaticChrome() {
+        els.clock.textContent = QV.hhmm(QV.NOW);
+        els.cutoff.textContent = `Stack closes ${QV.hhmm(QV.CUTOFF)}, in ${QV.dur(QV.CUTOFF - QV.NOW)}`;
+
+        let axisHtml = '<div class="after-zone"></div>';
+        for (let h = 6; h <= 22; h += 2) {
+          const p = pct(h * 60);
+          const lbl = String(h).padStart(2, '0');
+          axisHtml += `<span class="axis-tick${h === 6 ? ' first' : ''}" style="left:${p.toFixed(4)}%">${lbl}</span>`;
+        }
+        axisHtml += `<span class="axis-tag-now">${QV.hhmm(QV.NOW)}</span>`;
+        axisHtml += `<span class="axis-tag-cutoff">Stack closes ${QV.hhmm(QV.CUTOFF)}</span>`;
+        axisHtml += `<span class="axis-spare-head">Spare at ${QV.hhmm(QV.CUTOFF)}</span>`;
+        els.headAxis.innerHTML = axisHtml;
+      }
+
+      function renderSummary() {
+        const sum = QV.summary(state);
+        const makeText = sum.rolled > 0
+          ? `${sum.make} of ${sum.boxes} boxes make it (${sum.rolled} rolled)`
+          : `${sum.make} of ${sum.boxes} boxes make it`;
+        const lateHtml = sum.late > 0
+          ? `<span class="summary-item is-breach">${sum.late === 1 ? '1 box misses' : `${sum.late} boxes miss`}, ${esc(QV.clp(sum.atRisk))} declared value</span>`
+          : `<span class="summary-item c-ok">None miss</span>`;
+        const queueHtml = `<span class="summary-item">Gate queue ${sum.queue} min</span>`;
+        const vesselHtml = `<span class="summary-item is-muted">${esc(QV.VESSEL.name)} ${esc(QV.VESSEL.voyage)} to ${esc(QV.VESSEL.to)}</span>`;
+
+        els.summaryFacts.innerHTML = `<span class="summary-item">${esc(makeText)}</span>${lateHtml}${queueHtml}${vesselHtml}`;
+        els.orderWrap.hidden = activeView !== 'board';
+      }
+
+      function sortRows(rowList) {
+        const list = rowList.slice();
+        if (boardSort === 'unit') {
+          return list.sort((a, b) => a.truck.id.localeCompare(b.truck.id));
+        }
+        const rank = (r) => {
+          if (r.verdict === 'none') return 2;
+          if (r.verdict === 'in') return 1;
+          return 0;
+        };
+        return list.sort((a, b) => {
+          const ra = rank(a);
+          const rb = rank(b);
+          if (ra !== rb) return ra - rb;
+          if (ra === 0) {
+            if (a.slack !== b.slack) return a.slack - b.slack;
+          }
+          if (ra === 1 && a.eta !== b.eta) return a.eta - b.eta;
+          return a.truck.id.localeCompare(b.truck.id);
+        });
+      }
+
+      function marginText(r) {
+        if (r.verdict === 'in') return `in ${QV.hhmm(r.eta)}`;
+        if (r.verdict === 'late') return `late ${QV.dur(-r.slack)}`;
+        if (r.verdict === 'tight' || r.verdict === 'ok') return `+${QV.dur(r.slack)}`;
+        return '';
+      }
+
+      function rowAriaLabel(r) {
+        if (r.verdict === 'in') {
+          return `${r.truck.id}, ${r.truck.driver}, ${r.status}, gated in at ${QV.hhmm(r.eta)}`;
+        }
+        if (r.verdict === 'late') {
+          return `${r.truck.id}, ${r.truck.driver}, ${r.status}, gate-in ${QV.hhmm(r.eta)}, late by ${QV.dur(-r.slack)}`;
+        }
+        if (r.verdict === 'ok' || r.verdict === 'tight') {
+          return `${r.truck.id}, ${r.truck.driver}, ${r.status}, gate-in ${QV.hhmm(r.eta)}, ${QV.dur(r.slack)} spare`;
+        }
+        return `${r.truck.id}, ${r.truck.driver}, ${r.status}`;
+      }
+
+      function splitSegment(seg) {
+        const cuts = [seg.from, seg.to];
+        if (seg.from < QV.NOW && QV.NOW < seg.to) cuts.push(QV.NOW);
+        if (seg.from < QV.CUTOFF && QV.CUTOFF < seg.to) cuts.push(QV.CUTOFF);
+        cuts.sort((a, b) => a - b);
+        const out = [];
+        for (let i = 0; i < cuts.length - 1; i++) {
+          const from = cuts[i];
+          const to = cuts[i + 1];
+          if (to > from) {
+            out.push({
+              kind: seg.kind,
+              from,
+              to,
+              isPast: to <= QV.NOW,
+              isAfter: from >= QV.CUTOFF,
+            });
+          }
+        }
+        return out;
+      }
+
+      function renderSegments(r) {
+        let html = '';
+        const segs = r.segments || [];
+        for (let idx = 0; idx < segs.length; idx++) {
+          const seg = segs[idx];
+          const prev = segs[idx - 1];
+          const next = segs[idx + 1];
+          const gapLeft = seg.kind === 'ruta66' && prev && prev.kind === 'ruta5';
+          const gapRight = seg.kind === 'ruta5' && next && next.kind === 'ruta66';
+          const parts = splitSegment(seg);
+
+          for (let pIdx = 0; pIdx < parts.length; pIdx++) {
+            const p = parts[pIdx];
+            const leftPct = pct(p.from);
+            const widthPct = Math.max(0.15, pct(p.to) - leftPct);
+            const insetL = gapLeft && pIdx === 0 ? 1 : 0;
+            const insetR = gapRight && pIdx === parts.length - 1 ? 1 : 0;
+            const leftStyle = insetL ? `calc(${leftPct.toFixed(4)}% + ${insetL}px)` : `${leftPct.toFixed(4)}%`;
+            const widthStyle = (insetL + insetR)
+              ? `calc(${widthPct.toFixed(4)}% - ${insetL + insetR}px)`
+              : `${widthPct.toFixed(4)}%`;
+            const posStyle = `left:${leftStyle};width:${widthStyle}`;
+            const afterCls = p.isAfter ? ' is-after' : '';
+
+            if (p.kind === 'ruta5' || p.kind === 'ruta66') {
+              const cls = p.isPast ? 'seg-drive-past' : 'seg-drive-future';
+              html += `<span class="seg ${cls}${afterCls}" style="${posStyle}"></span>`;
+            } else if (p.kind === 'queue') {
+              const cls = p.isPast ? 'seg-queue-past' : 'seg-queue-future';
+              const pat = p.isAfter
+                ? (p.isPast ? '#hatch-breach' : '#hatch-breach-soft')
+                : (p.isPast ? '#hatch-muted' : '#hatch-muted-soft');
+              html += `<span class="seg ${cls}${afterCls}" style="${posStyle}"><svg class="hatch-fill" aria-hidden="true"><rect width="100%" height="100%" fill="url(${pat})"/></svg></span>`;
+            } else if (p.kind === 'load') {
+              const lbl = pIdx === 0 ? '<span class="seg-lbl">loading</span>' : '';
+              html += `<span class="seg seg-load${afterCls}" style="${posStyle}">${lbl}</span>`;
+            } else if (p.kind === 'wait') {
+              const lbl = pIdx === 0 ? '<span class="seg-lbl">no tractor</span>' : '';
+              html += `<span class="seg seg-wait" style="${posStyle}"><span class="seg-wait-line"></span>${lbl}</span>`;
+            } else if (p.kind === 'tractor') {
+              html += `<span class="seg seg-tractor" style="${posStyle}"></span>`;
+            } else if (p.kind === 'stop') {
+              html += `<span class="seg seg-stop${afterCls}" style="${posStyle}"></span>`;
+            } else if (p.kind === 'rest') {
+              const lbl = pIdx === 0 ? '<span class="seg-lbl">rest</span>' : '';
+              html += `<span class="seg seg-rest${afterCls}" style="${posStyle}">${lbl}</span>`;
+            }
+          }
+        }
+        return html;
+      }
+
+      /* What an empty row is doing, so a blank track never reads as missing data. */
+      function emptyRowNote(r) {
+        if (r.load) return '';
+        if (r.truck.id === 'Q-11') return state.rolled ? 'box held for the next vessel' : 'on the way back empty, 15:40';
+        if (state.spare === 'relief') return 'relief tractor to Peumo, there 15:20';
+        return 'spare tractor, in the yard at Curicó';
+      }
+
+      function renderBoard() {
+        const rows = sortRows(QV.rows(state));
+        let gridLines = '';
+        for (let h = 7; h <= 23; h++) {
+          if (h === 20) continue;
+          gridLines += `<span class="grid-hour" style="left:${pct(h * 60).toFixed(4)}%"></span>`;
+        }
+
+        const q = QV.queueFor(state);
+        let html = '';
+        for (const r of rows) {
+          const mText = marginText(r);
+          const vCls = `v-${r.verdict}`;
+          const isFlash = flashIds.has(r.truck.id) ? ' is-flashing' : '';
+          const isSel = openTruckId === r.truck.id ? ' is-selected' : '';
+
+          let trackHtml = `<div class="after-zone"></div>${gridLines}<span class="line-now"></span><span class="line-cutoff"></span>`;
+
+          if (r.plan) {
+            const plL = pct(r.plan.depart);
+            const plW = Math.max(0.2, pct(r.plan.eta) - plL);
+            trackHtml += `<span class="plan-line" style="left:${plL.toFixed(4)}%;width:${plW.toFixed(4)}%"></span>`;
+          }
+
+          trackHtml += renderSegments(r);
+
+          /* Where the box was sealed, written where the trip starts. */
+          if (r.load && r.segments.length && r.segments[0].from >= QV.AXIS_FROM + 75) {
+            trackHtml += `<span class="origin-lbl" style="left:${pct(r.segments[0].from).toFixed(4)}%">${esc(QV.PACKS[r.load.pack].town)}</span>`;
+          }
+
+          if (r.eta != null) {
+            const etaP = pct(r.eta);
+            const etaCls = r.verdict === 'in' ? 'is-in' : r.verdict === 'late' ? 'is-late' : 'is-forecast';
+            trackHtml += `<span class="eta-marker ${etaCls}" style="left:${etaP.toFixed(4)}%"></span>`;
+            if (r.verdict !== 'in' && r.verdict !== 'late') {
+              const nearCutoff = r.eta > QV.CUTOFF - 60 ? ' is-left' : '';
+              trackHtml += `<span class="eta-time ${etaCls}${nearCutoff}" style="left:${etaP.toFixed(4)}%">${QV.hhmm(r.eta)}</span>`;
+            }
+          }
+
+          if (r.load && (r.status === 'Loading' || r.status.startsWith('No tractor'))) {
+            const latestDep = QV.CUTOFF - q - (QV.PACKS[r.load.pack].leg1 + QV.LEG2);
+            if (latestDep > QV.NOW) {
+              trackHtml += `<span class="leave-caret" style="left:${pct(latestDep).toFixed(4)}%">${ICON_CARET}<span>leave by ${QV.hhmm(latestDep)}</span></span>`;
+            }
+          }
+
+          const note = emptyRowNote(r);
+          if (note) trackHtml += `<span class="row-note" style="left:${pct(QV.NOW).toFixed(4)}%">${esc(note)}</span>`;
+
+          const gateLine = r.verdict === 'late' ? `<small>gate ${QV.hhmm(r.eta)}</small>` : '';
+          if (mText) trackHtml += `<span class="margin-val ${vCls}">${esc(mText)}${gateLine}</span>`;
+
+          html += `
+            <button type="button" class="board-row${isFlash}${isSel}${r.verdict === 'in' ? ' is-done' : ''}" data-truck="${esc(r.truck.id)}" aria-label="${esc(rowAriaLabel(r))}">
+              <span class="row-left">
+                <span class="row-l1">
+                  <span class="row-unit">${esc(r.truck.id)}</span>
+                  <span class="row-plate">${esc(r.truck.plate)}</span>
+                  <span class="row-driver-mobile">${esc(shortDriver(r.truck.driver))}</span>
+                  <span class="row-spare-mobile ${vCls}">${esc(mText)}</span>
+                </span>
+                <span class="row-l2">${esc(shortDriver(r.truck.driver))} · ${esc(r.status)}</span>
+              </span>
+              <span class="row-track" aria-hidden="true">${trackHtml}</span>
+            </button>
+          `;
+        }
+        els.boardRows.innerHTML = html;
+      }
+
+      function renderActionButtons(actions) {
+        let html = '<div class="exc-actions">';
+        for (const act of actions) {
+          let outHtml = '';
+          if (act.eta != null) {
+            if (act.slack < 0) {
+              outHtml = `<span class="act-outcome is-breach">late ${esc(QV.dur(-act.slack))}</span>`;
+            } else {
+              outHtml = `<span class="act-outcome">gate ${QV.hhmm(act.eta)} · +${esc(QV.dur(act.slack))}</span>`;
+            }
+          }
+          const reasonHtml = act.disabled ? `<span class="act-reason">${esc(act.disabled)}</span>` : '';
+          html += `
+            <button type="button" class="act-btn" data-action="${esc(act.id)}"${act.disabled ? ' disabled' : ''}>
+              <span class="act-label-col">
+                <span>${esc(act.label)}</span>
+                ${reasonHtml}
+              </span>
+              ${outHtml}
+            </button>
+          `;
+        }
+        html += '</div>';
+        return html;
+      }
+
+      function renderExceptionsRail() {
+        const exList = QV.exceptions(state);
+        els.railCount.textContent = `${exList.length} open`;
+
+        let html = '';
+        if (exList.length === 0) {
+          const sum = QV.summary(state);
+          let doneMsg;
+          if (sum.late === 0 && sum.rolled === 0) {
+            doneMsg = `Nothing open. All ${sum.boxes} boxes make the stack.`;
+          } else if (sum.late === 0) {
+            doneMsg = `Nothing open. ${sum.make} of ${sum.boxes} boxes make the stack, ${sum.rolled} rolled to ${QV.NEXT_VESSEL.name}.`;
+          } else {
+            doneMsg = `Nothing open. ${sum.make} of ${sum.boxes} boxes make the stack, ${sum.late} miss.`;
+          }
+          html += `<div class="rail-empty">${esc(doneMsg)}</div>`;
+        } else {
+          html += '<div class="rail-list">';
+          for (const ex of exList) {
+            const urgent = ex.due <= 30 ? ' is-urgent' : '';
+            const stateBreach = ex.state.startsWith('Misses') ? ' is-breach' : '';
+            html += `
+              <div class="exc-block">
+                <div class="exc-top">
+                  <div class="exc-due${urgent}">
+                    <span class="exc-due-num">${ex.due}</span>
+                    <span class="exc-due-lbl">min left</span>
+                  </div>
+                  <div class="exc-body">
+                    <h3 class="exc-title"><span class="exc-title-unit">${esc(ex.truck)}</span> · ${esc(ex.title)}</h3>
+                    <p class="exc-detail">${esc(ex.detail)}</p>
+                    <p class="exc-state${stateBreach}">${esc(ex.state)}</p>
+                  </div>
+                </div>
+                ${renderActionButtons(ex.actions)}
+              </div>
+            `;
+          }
+          html += '</div>';
+        }
+
+        if (state.log.length > 0) {
+          html += `
+            <div class="done-section">
+              <div class="done-head">
+                <h3>Done today</h3>
+                <button type="button" class="reset-btn" id="reset-board">Reset board</button>
+              </div>
+              <ul class="done-list">
+          `;
+          for (let i = state.log.length - 1; i >= 0; i--) {
+            const item = state.log[i];
+            html += `
+              <li class="done-item">
+                <div class="done-text">
+                  <span class="done-meta">${QV.hhmm(item.t)} ${esc(item.truck || '')}</span>${esc(item.text)}
+                </div>
+                <button type="button" class="undo-btn" data-undo-index="${i}" aria-label="Undo ${esc(item.truck || '')} action">${ICON_UNDO}<span>Undo</span></button>
+              </li>
+            `;
+          }
+          html += '</ul></div>';
+        }
+
+        els.railBody.innerHTML = html;
+      }
+
+      function buildSparklineSvg(loadId) {
+        const tr = QV.trace(loadId, state);
+        const fc = QV.traceForecast(loadId, state);
+        const W = 120, H = 28, padX = 2, padY = 3;
+        const plotW = W - padX * 2;
+        const plotH = H - padY * 2;
+        const yMin = -2, yMax = 3;
+        const yOf = (v) => padY + ((yMax - v) / (yMax - yMin)) * plotH;
+        const minT = tr[0].t;
+        const maxT = Math.max(minT + 10, fc.length ? fc[fc.length - 1].t : tr[tr.length - 1].t);
+        const xOf = (t) => padX + ((t - minT) / (maxT - minT)) * plotW;
+
+        const alarmY = yOf(QV.ALARM);
+        const pathPts = (arr) => arr.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(p.t).toFixed(1)} ${yOf(p.v).toFixed(1)}`).join(' ');
+        const dTrace = pathPts(tr);
+        const dForecast = fc.length ? pathPts(fc) : '';
+        const clipId = `spark-clip-${loadId}`;
+
+        return `
+          <svg class="spark-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+            <defs>
+              <clipPath id="${clipId}"><rect x="0" y="0" width="${W}" height="${alarmY.toFixed(1)}"/></clipPath>
+            </defs>
+            <line x1="${padX}" y1="${alarmY.toFixed(1)}" x2="${W - padX}" y2="${alarmY.toFixed(1)}" stroke="var(--breach)" stroke-opacity="0.55" stroke-width="1"/>
+            <path d="${dTrace}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+            <path d="${dTrace}" fill="none" stroke="var(--breach)" stroke-width="1.75" clip-path="url(#${clipId})"/>
+            ${dForecast ? `<path d="${dForecast}" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3 2"/>` : ''}
+          </svg>
+        `;
+      }
+
+      function renderReefers() {
+        const currentRows = QV.rows(state);
+        const items = Object.values(QV.LOADS).map((load) => {
+          const assigned = currentRows.find((r) => r.loadId === load.id);
+          const origTruck = QV.TRUCKS.find((t) => t.load === load.id);
+          const truck = assigned ? assigned.truck : origTruck;
+          const tr = QV.trace(load.id, state);
+          const nowV = tr[tr.length - 1].v;
+          const minV = Math.min(...tr.map((p) => p.v));
+          const maxV = Math.max(...tr.map((p) => p.v));
+          const b = QV.breach(load.id);
+          const fuel = QV.GENSET[load.id];
+          return { load, truck, tr, nowV, minV, maxV, breach: b, fuel };
+        });
+
+        items.sort((a, b) => {
+          if ((b.breach > 0) !== (a.breach > 0)) return b.breach - a.breach;
+          if (b.breach !== a.breach) return b.breach - a.breach;
+          return a.truck.id.localeCompare(b.truck.id);
+        });
+
+        let html = '';
+        for (const it of items) {
+          const isBreach = it.breach > 0;
+          const nowCls = it.nowV > QV.ALARM ? 'c-breach' : 'c-ink';
+          const fuelCls = it.fuel <= 35 ? 'c-warn' : 'c-ink';
+          const statusHtml = isBreach
+            ? `<span class="c-breach">Above range ${it.breach} min</span>`
+            : `<span class="c-ok">In range</span>`;
+
+          html += `
+            <tr class="is-clickable" tabindex="0" data-truck="${esc(it.truck.id)}">
+              <td data-label="Unit" class="mono"><strong>${esc(it.truck.id)}</strong></td>
+              <td data-label="Container" class="mono">${esc(it.load.box)}</td>
+              <td data-label="Exporter">${esc(it.load.exporter)}</td>
+              <td data-label="Setpoint" class="num-col mono c-muted">${esc(QV.fmtTemp(QV.SETPOINT))}</td>
+              <td data-label="Now" class="num-col mono ${nowCls}">${esc(QV.fmtTemp(it.nowV))}</td>
+              <td data-label="Low to high" class="num-col mono c-muted">${esc(QV.fmtTemp(it.minV))} to ${esc(QV.fmtTemp(it.maxV))}</td>
+              <td data-label="Out of range" class="num-col mono ${isBreach ? 'c-breach' : 'c-muted'}">${isBreach ? esc(QV.dur(it.breach)) : '0 min'}</td>
+              <td data-label="Genset fuel" class="num-col mono ${fuelCls}">${it.fuel}%</td>
+              <td data-label="Trace">${buildSparklineSvg(it.load.id)}</td>
+              <td data-label="Status">${statusHtml}</td>
+            </tr>
+          `;
+        }
+        els.reefersTbody.innerHTML = html;
+      }
+
+      function renderDrivers() {
+        const list = QV.rows(state).map((r) => ({
+          row: r,
+          aw: QV.atWheel(r.truck, state),
+        }));
+
+        list.sort((a, b) => {
+          if (b.aw.min !== a.aw.min) return b.aw.min - a.aw.min;
+          return a.row.truck.id.localeCompare(b.row.truck.id);
+        });
+
+        let html = '';
+        for (const { row, aw } of list) {
+          const fillPct = Math.min(100, (aw.min / QV.DRIVE_LIMIT) * 100);
+          const barCls = aw.min > QV.DRIVE_LIMIT ? 'is-breach' : aw.min > 240 ? 'is-warn' : '';
+          const valCls = aw.min > QV.DRIVE_LIMIT ? 'c-breach' : aw.min > 240 ? 'c-warn' : 'c-ink';
+          const sinceText = aw.fresh ? 'Rest scheduled' : (aw.since != null ? QV.hhmm(aw.since) : 'Not started');
+          let stopHtml = '<span class="c-muted">Not driving</span>';
+          if (aw.driving) {
+            const left = QV.DRIVE_LIMIT - aw.min;
+            const stopCls = left <= 60 ? 'c-warn' : 'c-ink';
+            stopHtml = `<span class="mono ${stopCls}">${QV.hhmm(QV.NOW + left)}</span> <span class="c-muted">(${esc(QV.dur(left))})</span>`;
+          } else if (aw.fresh) {
+            stopHtml = '<span class="c-ok">Reset after rest</span>';
+          }
+
+          html += `
+            <tr class="is-clickable" tabindex="0" data-truck="${esc(row.truck.id)}">
+              <td data-label="Driver">${esc(row.truck.driver)}</td>
+              <td data-label="Unit" class="mono"><strong>${esc(row.truck.id)}</strong></td>
+              <td data-label="Status" class="c-muted">${esc(row.status)}</td>
+              <td data-label="At the wheel since" class="mono c-muted">${esc(sinceText)}</td>
+              <td data-label="Continuous driving">
+                <span class="drive-cell">
+                  <span class="drive-val ${valCls}">${esc(QV.dur(aw.min))}</span>
+                  <span class="drive-bar" aria-hidden="true">
+                    <span class="drive-fill ${barCls}" style="width:${fillPct.toFixed(1)}%"></span>
+                  </span>
+                </span>
+              </td>
+              <td data-label="Must stop by"><span>${stopHtml}</span></td>
+            </tr>
+          `;
+        }
+        els.driversTbody.innerHTML = html;
+      }
+
+      function matchesLogFilter(entry) {
+        if (logFilter === 'all') return true;
+        if (logFilter === 'dispatcher') return entry.by === 'RF';
+        if (logFilter === 'gate') return entry.by === 'Gate';
+        if (logFilter === 'sensors') return entry.by === 'GPS' || entry.by === 'Sensor';
+        return true;
+      }
+
+      function renderLog() {
+        const base = QV.history().map((e, i) => ({ ...e, seq: i }));
+        const added = state.log.map((e, i) => ({ ...e, seq: 1000 + i }));
+        const combined = base.concat(added).filter(matchesLogFilter);
+        combined.sort((a, b) => (b.t - a.t) || (b.seq - a.seq));
+
+        let html = '';
+        for (const e of combined) {
+          const unitHtml = e.truck
+            ? `<button type="button" class="log-unit-btn" data-truck="${esc(e.truck)}">${esc(e.truck)}</button>`
+            : '<span class="c-muted">Port</span>';
+          html += `
+            <tr>
+              <td data-label="Time" class="mono">${QV.hhmm(e.t)}</td>
+              <td data-label="By" class="c-muted">${esc(e.by)}</td>
+              <td data-label="Unit">${unitHtml}</td>
+              <td data-label="Entry">${esc(e.text)}</td>
+            </tr>
+          `;
+        }
+        els.logTbody.innerHTML = html;
+      }
+
+      function buildTempChartSvg(loadId) {
+        const tr = QV.trace(loadId, state);
+        const fc = QV.traceForecast(loadId, state);
+        const W = 432, H = 170;
+        const padL = 40, padR = 12, padT = 14, padB = 26;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const yMin = -2, yMax = 3;
+        const yOf = (v) => padT + ((yMax - v) / (yMax - yMin)) * plotH;
+
+        const minT = tr[0].t;
+        const maxT = Math.max(minT + 15, fc.length ? fc[fc.length - 1].t : tr[tr.length - 1].t);
+        const xOf = (t) => padL + ((t - minT) / (maxT - minT)) * plotW;
+
+        const alarmY = yOf(QV.ALARM);
+        const setY = yOf(QV.SETPOINT);
+        const bottomY = yOf(yMin);
+
+        let gridSvg = '';
+        for (let deg = -2; deg <= 3; deg++) {
+          const y = yOf(deg);
+          const lbl = deg > 0 ? `+${deg}` : deg < 0 ? `\u2212${Math.abs(deg)}` : '0';
+          gridSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`;
+          gridSvg += `<text x="${padL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--muted)" font-family="Inconsolata, monospace" font-size="11">${lbl}°</text>`;
+        }
+
+        const xTicks = [minT];
+        const firstHour = Math.ceil(minT / 60) * 60;
+        for (let t = firstHour; t < maxT; t += 60) {
+          if (xOf(t) - xOf(minT) >= 60 && xOf(maxT) - xOf(t) >= 46) {
+            xTicks.push(t);
+          }
+        }
+        if (maxT > minT) xTicks.push(maxT);
+
+        let xSvg = '';
+        for (let i = 0; i < xTicks.length; i++) {
+          const t = xTicks[i];
+          const x = xOf(t);
+          const anchor = i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle';
+          xSvg += `<text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="${anchor}" fill="var(--muted)" font-family="Inconsolata, monospace" font-size="11">${QV.hhmm(t)}</text>`;
+        }
+
+        const pathPts = (arr) => arr.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(p.t).toFixed(1)} ${yOf(p.v).toFixed(1)}`).join(' ');
+        const dTrace = pathPts(tr);
+        const dForecast = fc.length ? pathPts(fc) : '';
+        const clipId = `drawer-alarm-${loadId}`;
+
+        return `
+          <svg class="temp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperature trace from ${QV.hhmm(minT)} to ${QV.hhmm(maxT)}">
+            <defs>
+              <clipPath id="${clipId}">
+                <rect x="${padL}" y="0" width="${plotW}" height="${alarmY.toFixed(1)}"/>
+              </clipPath>
+            </defs>
+            <rect x="${padL}" y="${alarmY.toFixed(1)}" width="${plotW}" height="${(bottomY - alarmY).toFixed(1)}" fill="var(--ok)" fill-opacity="0.09"/>
+            ${gridSvg}
+            <line x1="${padL}" y1="${setY.toFixed(1)}" x2="${W - padR}" y2="${setY.toFixed(1)}" stroke="var(--muted)" stroke-dasharray="4 3" stroke-width="1"/>
+            <text x="${padL + 4}" y="${(setY + 13).toFixed(1)}" text-anchor="start" fill="var(--muted)" font-family="Varta, sans-serif" font-size="10.5">setpoint</text>
+            <line x1="${padL}" y1="${alarmY.toFixed(1)}" x2="${W - padR}" y2="${alarmY.toFixed(1)}" stroke="var(--breach)" stroke-opacity="0.8" stroke-width="1"/>
+            <text x="${padL + 4}" y="${(alarmY - 4).toFixed(1)}" text-anchor="start" fill="var(--breach)" font-family="Varta, sans-serif" font-size="10.5">alarm</text>
+            <path d="${dTrace}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="${dTrace}" fill="none" stroke="var(--breach)" stroke-width="2.2" stroke-linejoin="round" clip-path="url(#${clipId})"/>
+            ${dForecast ? `<path d="${dForecast}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="4 3" stroke-linejoin="round"/>` : ''}
+            ${xSvg}
+          </svg>
+        `;
+      }
+
+      /* After a genset restart, when the forecast drops back under the alarm line. */
+      function backInRange(loadId) {
+        const back = QV.traceForecast(loadId, state).find((p) => p.v <= QV.ALARM);
+        return back ? `, forecast back in range by ${QV.hhmm(back.t)}` : '';
+      }
+
+      function buildLegsHtml(r) {
+        const pack = QV.PACKS[r.load.pack];
+        const entries = [];
+        const segs = r.segments || [];
+
+        const firstLoad = segs.find((s) => s.kind === 'load');
+        const firstWait = segs.find((s) => s.kind === 'wait');
+        const firstTractor = segs.find((s) => s.kind === 'tractor');
+
+        if (firstTractor) {
+          entries.push({ time: `${QV.hhmm(firstTractor.from)}-${QV.hhmm(firstTractor.to)}`, desc: `Spare tractor to ${pack.name} and couple`, cls: 'is-future' });
+        }
+        if (firstLoad) {
+          entries.push({ time: `${QV.hhmm(firstLoad.from)}-${QV.hhmm(firstLoad.to)}`, desc: `Loading at ${pack.name} (${pack.town})`, cls: firstLoad.to <= QV.NOW ? '' : 'is-future' });
+        }
+        if (firstWait) {
+          entries.push({ time: `${QV.hhmm(firstWait.from)}-${QV.hhmm(firstWait.to)}`, desc: `Waiting for tractor at ${pack.name}`, cls: 'is-future' });
+        }
+
+        const leftPast = r.depart <= QV.NOW;
+        entries.push({
+          time: QV.hhmm(r.depart),
+          desc: `${leftPast ? 'Left' : 'Leaves'} ${pack.name}, ${pack.town}`,
+          cls: leftPast ? '' : 'is-future',
+        });
+
+        const pelequenTime = r.depart + pack.leg1;
+        for (const s of segs) {
+          if ((s.kind === 'rest' || s.kind === 'stop') && s.from < pelequenTime) {
+            const lbl = s.kind === 'rest' ? 'Rest at Peumo, 2 h' : (r.truck.id === 'Q-09' ? 'Genset restart at Peumo, 15 min' : 'Wait for relief tractor at Peumo, 50 min');
+            entries.push({ time: `${QV.hhmm(s.from)}-${QV.hhmm(s.to)}`, desc: lbl, cls: 'is-warn' });
+          }
+        }
+
+        entries.push({
+          time: QV.hhmm(pelequenTime),
+          desc: `Pelequén, Ruta 5 Sur to Ruta 66 (${pack.km1} km)`,
+          cls: pelequenTime <= QV.NOW ? '' : 'is-future',
+        });
+
+        for (const s of segs) {
+          if ((s.kind === 'rest' || s.kind === 'stop') && s.from >= pelequenTime) {
+            const lbl = s.kind === 'rest' ? 'Rest at Peumo, 2 h' : (r.truck.id === 'Q-09' ? 'Genset restart at Peumo, 15 min' : 'Wait for relief tractor at Peumo, 50 min');
+            entries.push({ time: `${QV.hhmm(s.from)}-${QV.hhmm(s.to)}`, desc: lbl, cls: 'is-warn' });
+          }
+        }
+
+        const qSeg = segs.find((s) => s.kind === 'queue');
+        if (qSeg) {
+          const qPast = qSeg.from <= QV.NOW;
+          entries.push({
+            time: QV.hhmm(qSeg.from),
+            desc: `Joins San Antonio gate queue (${QV.KM2} km on Ruta 66, ${QV.dur(qSeg.to - qSeg.from)} wait)`,
+            cls: qPast ? '' : 'is-future',
+          });
+        }
+
+        const gateCls = r.verdict === 'in' ? '' : r.verdict === 'late' ? 'is-late' : 'is-future';
+        entries.push({
+          time: QV.hhmm(r.eta),
+          desc: r.verdict === 'in' ? 'Gated in at San Antonio' : 'Forecast gate-in at San Antonio',
+          cls: gateCls,
+        });
+
+        let html = '<ul class="legs-list">';
+        for (const e of entries) {
+          html += `<li class="leg-row ${e.cls}"><span class="leg-time">${esc(e.time)}</span><span class="leg-desc">${esc(e.desc)}</span></li>`;
+        }
+        html += '</ul>';
+        return html;
+      }
+
+      function renderDrawer() {
+        if (!openTruckId) {
+          els.drawerBackdrop.hidden = true;
+          els.drawer.hidden = true;
+          return;
+        }
+        const rows = QV.rows(state);
+        const r = rows.find((x) => x.truck.id === openTruckId);
+        if (!r) {
+          closeDrawer(false);
+          return;
+        }
+
+        els.drawerBackdrop.hidden = false;
+        els.drawer.hidden = false;
+        els.drawerHeading.innerHTML = `${esc(r.truck.id)} · <span class="drawer-plate">${esc(r.truck.plate)}</span>`;
+        els.drawerSub.textContent = `${r.truck.driver} · ${r.status}`;
+
+        let verdictText = '';
+        let verdictCls = 'c-muted';
+        if (r.verdict === 'in') {
+          verdictText = `Gated in ${QV.hhmm(r.eta)}, ${QV.dur(r.slack)} spare`;
+          verdictCls = 'c-ok';
+        } else if (r.verdict === 'late') {
+          verdictText = `Gate-in ${QV.hhmm(r.eta)}, late by ${QV.dur(-r.slack)}`;
+          verdictCls = 'c-breach';
+        } else if (r.verdict === 'tight') {
+          verdictText = `Gate-in ${QV.hhmm(r.eta)}, ${QV.dur(r.slack)} spare`;
+          verdictCls = 'c-warn';
+        } else if (r.verdict === 'ok') {
+          verdictText = `Gate-in ${QV.hhmm(r.eta)}, ${QV.dur(r.slack)} spare`;
+          verdictCls = 'c-ok';
+        } else {
+          verdictText = r.status;
+          verdictCls = 'c-muted';
+        }
+
+        let bodyHtml = `<div class="drawer-verdict ${verdictCls}">${esc(verdictText)}</div>`;
+
+        /* An open problem comes first: whoever opens this truck is usually here to fix it. */
+        const truckEx = QV.exceptions(state).find((e) => e.truck === r.truck.id);
+        if (truckEx) {
+          bodyHtml += `
+            <section class="drawer-exc-box">
+              <h3>Open exception</h3>
+              <p class="exc-title">${esc(truckEx.title)}</p>
+              <p class="exc-detail">${esc(truckEx.detail)}</p>
+              ${renderActionButtons(truckEx.actions)}
+            </section>
+          `;
+        }
+
+        if (r.load) {
+          const pack = QV.PACKS[r.load.pack];
+          const tr = QV.trace(r.loadId, state);
+          const b = QV.breach(r.loadId);
+          const fuel = QV.GENSET[r.loadId];
+          const tempStatus = b > 0
+            ? `<span class="c-breach">${b} min above +0.5 °C${backInRange(r.load.id)}</span>`
+            : `<span class="c-ok">In range since ${QV.hhmm(tr[0].t)}</span>`;
+
+          bodyHtml += `
+            <section class="drawer-section">
+              <h3>Legs</h3>
+              ${buildLegsHtml(r)}
+            </section>
+            <section class="drawer-section">
+              <h3>Box temperature</h3>
+              ${buildTempChartSvg(r.loadId)}
+              <div class="temp-meta">
+                <span>${tempStatus}</span>
+                <span class="mono ${fuel <= 35 ? 'c-warn' : 'c-muted'}">Genset fuel ${fuel}%</span>
+              </div>
+            </section>
+            <section class="drawer-section">
+              <h3>Manifest</h3>
+              <dl class="manifest-dl">
+                <dt>Container</dt><dd class="mono">${esc(r.load.box)}</dd>
+                <dt>SAG seal</dt><dd class="mono">${esc(r.load.seal)}</dd>
+                <dt>Dispatch guide</dt><dd class="mono">${esc(r.load.guide)}</dd>
+                <dt>Exporter</dt><dd>${esc(r.load.exporter)}</dd>
+                <dt>Packhouse</dt><dd>${esc(pack.name)}, ${esc(pack.town)}</dd>
+                <dt>Vessel</dt><dd>${esc(QV.VESSEL.name)} ${esc(QV.VESSEL.voyage)} to ${esc(QV.VESSEL.to)}, sails ${esc(QV.VESSEL.sails)}</dd>
+              </dl>
+              <table class="manifest-table">
+                <thead>
+                  <tr>
+                    <th>Variety and size</th>
+                    <th class="num-col">Pallets</th>
+                    <th class="num-col">Boxes</th>
+                    <th class="num-col">Declared value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${r.load.lines.map(([name, pallets]) => {
+                    const boxes = pallets * QV.BOXES_PER_PALLET;
+                    const val = boxes * QV.PRICE[name];
+                    return `
+                      <tr>
+                        <td>${esc(name)}</td>
+                        <td class="num-col mono">${pallets}</td>
+                        <td class="num-col mono">${String(boxes)}</td>
+                        <td class="num-col mono">${esc(QV.clp(val))}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td class="num-col mono">${r.load.pallets}</td>
+                    <td class="num-col mono">${String(r.load.boxes)}</td>
+                    <td class="num-col mono">${esc(QV.clp(r.load.value))}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </section>
+          `;
+        } else {
+          const note = r.truck.id === 'Q-14'
+            ? (state.spare === 'relief'
+              ? 'Dispatched to Peumo as relief tractor for Q-05. No container coupled.'
+              : 'Spare tractor standing by in the Curicó yard. No container assigned.')
+            : (state.rolled
+              ? `Box rolled to ${QV.NEXT_VESSEL.name} (${QV.NEXT_VESSEL.stack}). No container on Friday's stack.`
+              : 'Returning empty to Los Boldos. Container reassigned to Q-14.');
+          bodyHtml += `<p class="drawer-note">${esc(note)}</p>`;
+        }
+
+        const aw = QV.atWheel(r.truck, state);
+        const atWheelText = aw.fresh ? '0 min (rest or relief scheduled)' : QV.dur(aw.min);
+        const stopByText = aw.driving
+          ? `${QV.hhmm(QV.NOW + (QV.DRIVE_LIMIT - aw.min))} (${QV.dur(QV.DRIVE_LIMIT - aw.min)} remaining)`
+          : (aw.fresh ? 'Reset after rest' : 'Not driving');
+        const stopByCls = aw.driving && (QV.DRIVE_LIMIT - aw.min <= 60) ? 'c-warn' : '';
+
+        bodyHtml += `
+          <section class="drawer-section">
+            <h3>Driver</h3>
+            <dl class="driver-dl">
+              <dt>Driver</dt><dd>${esc(r.truck.driver)}</dd>
+              <dt>At the wheel</dt><dd class="mono ${aw.min > 240 ? 'c-warn' : ''}">${esc(atWheelText)}</dd>
+              <dt>Must stop by</dt><dd class="mono ${stopByCls}">${esc(stopByText)}</dd>
+            </dl>
+          </section>
+        `;
+
+        els.drawerBody.innerHTML = bodyHtml;
+      }
+
+      function renderAll() {
+        for (const [key, node] of Object.entries(els.views)) {
+          node.hidden = key !== activeView;
+        }
+        for (const tab of els.tabs) {
+          if (tab.dataset.view === activeView) {
+            tab.setAttribute('aria-current', 'page');
+          } else {
+            tab.removeAttribute('aria-current');
+          }
+        }
+        els.sortSlack.setAttribute('aria-pressed', String(boardSort === 'slack'));
+        els.sortUnit.setAttribute('aria-pressed', String(boardSort === 'unit'));
+        for (const chip of els.chips) {
+          chip.setAttribute('aria-pressed', String(chip.dataset.filter === logFilter));
+        }
+
+        renderSummary();
+        renderBoard();
+        renderExceptionsRail();
+        renderReefers();
+        renderDrivers();
+        renderLog();
+        renderDrawer();
+      }
+
+      function affectedTrucksForAction(actionId) {
+        if (actionId === 'spare-load') return ['Q-14', 'Q-11'];
+        if (actionId === 'relief') return ['Q-14', 'Q-05'];
+        if (actionId === 'roll') return ['Q-11'];
+        if (actionId === 'rest') return ['Q-05'];
+        if (actionId === 'genset' || actionId === 'report') return ['Q-09'];
+        if (actionId === 'call') return ['Q-13', 'Q-12', 'Q-11', 'Q-10', 'Q-09', 'Q-08', 'Q-05'];
+        if (actionId === 'wait') return ['Q-07'];
+        return [];
+      }
+
+      function triggerFlash(ids) {
+        clearTimeout(flashTimer);
+        flashIds = new Set(ids);
+        flashTimer = setTimeout(() => {
+          flashIds.clear();
+          for (const el of els.boardRows.querySelectorAll('.is-flashing')) {
+            el.classList.remove('is-flashing');
+          }
+        }, 620);
+      }
+
+      function applyAction(actionId) {
+        const next = QV.apply(state, actionId);
+        if (next === state) return;
+        undoStack.push(state);
+        state = next;
+        const latest = state.log[state.log.length - 1];
+        const sum = QV.summary(state);
+        triggerFlash(affectedTrucksForAction(actionId));
+        renderAll();
+        announce(`${latest.truck ? latest.truck + ': ' : ''}${latest.text} ${sum.make} of ${sum.boxes} boxes make the stack.`);
+      }
+
+      function undoActionAt(index) {
+        if (index < 0 || index >= state.log.length) return;
+        const removed = state.log[index];
+        if (index === state.log.length - 1 && undoStack.length > 0) {
+          state = undoStack.pop();
+        } else {
+          const remaining = state.log.filter((_, i) => i !== index).map((e) => e.action);
+          undoStack.length = 0;
+          let rebuilt = QV.freshState();
+          for (const actId of remaining) {
+            undoStack.push(rebuilt);
+            rebuilt = QV.apply(rebuilt, actId);
+          }
+          state = rebuilt;
+        }
+        triggerFlash(affectedTrucksForAction(removed.action));
+        renderAll();
+        announce(`Undone: ${removed.text}`);
+      }
+
+      function resetBoard() {
+        undoStack.length = 0;
+        state = QV.freshState();
+        flashIds.clear();
+        renderAll();
+        announce('Board reset to 14:20 initial state.');
+      }
+
+      function openDrawer(truckId, updateHash) {
+        if (!QV.TRUCKS.some((t) => t.id === truckId)) return;
+        if (!openTruckId) {
+          lastFocusEl = document.activeElement;
+        }
+        openTruckId = truckId;
+        if (updateHash) {
+          history.replaceState(null, '', `#truck/${truckId}`);
+        }
+        renderBoard();
+        renderDrawer();
+        els.drawerClose.focus();
+      }
+
+      function closeDrawer(updateHash) {
+        if (!openTruckId) return;
+        openTruckId = null;
+        if (updateHash) {
+          history.replaceState(null, '', `#${activeView}`);
+        }
+        const back = lastFocusEl && lastFocusEl.dataset ? lastFocusEl.dataset.truck : null;
+        renderBoard();
+        renderDrawer();
+        const row = back ? els.boardRows.querySelector(`[data-truck="${back}"]`) : null;
+        const target = row && row.offsetParent ? row : lastFocusEl;
+        if (target && target.isConnected) target.focus();
+        lastFocusEl = null;
+      }
+
+      function syncFromHash() {
+        const raw = (window.location.hash || '#board').slice(1);
+        if (raw.startsWith('truck/')) {
+          const id = decodeURIComponent(raw.slice(6));
+          if (QV.TRUCKS.some((t) => t.id === id)) {
+            openTruckId = id;
+          } else {
+            openTruckId = null;
+          }
+        } else if (els.views[raw]) {
+          activeView = raw;
+          openTruckId = null;
+        } else {
+          activeView = 'board';
+          openTruckId = null;
+        }
+        renderAll();
+        if (openTruckId) {
+          els.drawerClose.focus();
+        }
+      }
+
+      function getFocusable(container) {
+        return Array.from(container.querySelectorAll(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => !el.hidden && el.offsetParent !== null);
+      }
+
+      /* Event wiring */
+      els.sortSlack.addEventListener('click', () => {
+        boardSort = 'slack';
+        renderAll();
+      });
+
+      els.sortUnit.addEventListener('click', () => {
+        boardSort = 'unit';
+        renderAll();
+      });
+
+      for (const chip of els.chips) {
+        chip.addEventListener('click', () => {
+          logFilter = chip.dataset.filter;
+          renderAll();
+        });
+      }
+
+      els.boardRows.addEventListener('click', (e) => {
+        const row = e.target.closest('.board-row');
+        if (row && row.dataset.truck) {
+          openDrawer(row.dataset.truck, true);
+        }
+      });
+
+      function onTableRowActivate(e) {
+        const tr = e.target.closest('tr[data-truck]');
+        if (tr) openDrawer(tr.dataset.truck, true);
+      }
+
+      els.reefersTbody.addEventListener('click', onTableRowActivate);
+      els.driversTbody.addEventListener('click', onTableRowActivate);
+
+      function onTableRowKey(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          const tr = e.target.closest('tr[data-truck]');
+          if (tr) {
+            e.preventDefault();
+            openDrawer(tr.dataset.truck, true);
+          }
+        }
+      }
+
+      els.reefersTbody.addEventListener('keydown', onTableRowKey);
+      els.driversTbody.addEventListener('keydown', onTableRowKey);
+
+      els.logTbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-truck]');
+        if (btn) openDrawer(btn.dataset.truck, true);
+      });
+
+      function onActionAreaClick(e) {
+        const actBtn = e.target.closest('button[data-action]');
+        if (actBtn && !actBtn.disabled) {
+          applyAction(actBtn.dataset.action);
+          return;
+        }
+        const undoBtn = e.target.closest('button[data-undo-index]');
+        if (undoBtn) {
+          undoActionAt(Number(undoBtn.dataset.undoIndex));
+          return;
+        }
+        if (e.target.closest('#reset-board')) {
+          resetBoard();
+        }
+      }
+
+      els.railBody.addEventListener('click', onActionAreaClick);
+      els.drawerBody.addEventListener('click', onActionAreaClick);
+
+      els.drawerClose.addEventListener('click', () => closeDrawer(true));
+      els.drawerBackdrop.addEventListener('click', () => closeDrawer(true));
+
+      document.addEventListener('keydown', (e) => {
+        if (!openTruckId) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeDrawer(true);
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusables = getFocusable(els.drawer);
+          if (!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      window.addEventListener('hashchange', syncFromHash);
+
+      renderStaticChrome();
+      syncFromHash();
+    })();
+  </script>
+</body>
+</html>
