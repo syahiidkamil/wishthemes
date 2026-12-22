@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shakedown: R-118, winter release regression</title>
+<meta name="description" content="A test run for an EV charging platform: 212 tests in sections, a result bar that filters, and results recorded step by step.">
+<meta name="theme-color" content="#14253D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700&family=Ubuntu+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#F7F8F9;--panel:#FFFFFF;--ink:#15181C;--ink-2:#434A54;--ink-3:#5E6570;
+  --line:#E3E6EA;--line-2:#CDD2D9;--field:#858C97;--hover:#F2F4F7;--select:#EFF3F9;
+  --band:#14253D;--band-hi:#243B5C;--band-ink:#FFFFFF;--band-ink-2:#B9C6DA;--band-line:#33496A;
+  --passed:#1A7F43;--passed-bg:#EDF7F1;--failed:#C22A26;--failed-bg:#FBEAE9;
+  --blocked:#8F5A00;--blocked-bg:#FAEFD8;--retest:#6B4FA3;--retest-bg:#EFEBF7;
+  --untested:#5E6570;--untested-bg:#EBEDF0;--untested-bar:#D9DDE3;
+  --r:4px;--r-card:6px;
+  --font:"Ubuntu Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Ubuntu Sans Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:13px/1.45 var(--font);font-variant-numeric:tabular-nums lining-nums}
+h1,h2,h3,h4,p,ol,ul,dl,dd,figure{margin:0}
+ol,ul{padding:0;list-style:none}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--band);outline-offset:1px;border-radius:2px}
+.band :focus-visible{outline-color:#fff}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;z-index:50;background:var(--panel);border:1px solid var(--band);padding:8px 12px;border-radius:var(--r)}
+.skip:focus{top:8px}
+.mono{font-family:var(--mono)}
+.nw{white-space:nowrap}
+.ico{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* band */
+.band{display:flex;align-items:stretch;gap:20px;height:52px;padding:0 16px;background:var(--band);color:var(--band-ink)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;text-decoration:none;letter-spacing:-.005em}
+.brand svg{width:20px;height:20px}
+.proj{display:flex;flex-direction:column;justify-content:center;padding-left:20px;border-left:1px solid var(--band-line);line-height:1.25;white-space:nowrap}
+.proj b{font-weight:600}
+.proj span{font-size:11.5px;color:var(--band-ink-2)}
+.tabs{display:flex;gap:2px;margin-left:12px;min-width:0}
+.tabs a{display:flex;align-items:center;padding:0 12px;text-decoration:none;color:var(--band-ink-2);font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent}
+.tabs a:hover{color:var(--band-ink);background:var(--band-hi)}
+.tabs a[aria-current="page"]{color:var(--band-ink);border-bottom-color:var(--band-ink)}
+.find{display:flex;align-items:center;gap:8px;align-self:center;margin-left:auto;width:236px;height:32px;padding:0 8px 0 10px;border:1px solid var(--band-line);border-radius:var(--r);color:var(--band-ink-2)}
+.find:focus-within{border-color:#fff}
+.find input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--band-ink)}
+.find input::placeholder{color:var(--band-ink-2)}
+.find kbd{font:11px var(--mono);border:1px solid var(--band-line);border-radius:3px;padding:0 5px}
+.me{align-self:center;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--band-ink);color:var(--band);font-size:11px;font-weight:700;flex:none}
+
+/* status marks */
+.st{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border-radius:var(--r);font-weight:600;font-size:12px;white-space:nowrap}
+.st .ico{width:13px;height:13px;stroke-width:2.4}
+.st-P{color:var(--passed);background:var(--passed-bg)}
+.st-F{color:var(--failed);background:var(--failed-bg)}
+.st-B{color:var(--blocked);background:var(--blocked-bg)}
+.st-R{color:var(--retest);background:var(--retest-bg)}
+.st-U{color:var(--untested);background:var(--untested-bg)}
+.c-P{color:var(--passed)}.c-F{color:var(--failed)}.c-B{color:var(--blocked)}.c-R{color:var(--retest)}.c-U{color:var(--untested)}
+.av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--untested-bg);color:var(--ink-2);font-size:10px;font-weight:700;flex:none}
+
+/* stacked bar */
+.stack{display:flex;gap:2px;width:100%;overflow:hidden;border-radius:2px}
+.stack i{display:block;height:100%;min-width:3px}
+.seg-P{background:var(--passed)}.seg-F{background:var(--failed)}.seg-B{background:var(--blocked)}.seg-R{background:var(--retest)}.seg-U{background:var(--untested-bar)}
+
+/* run header */
+.run{display:flex;flex-direction:column;min-height:0;flex:1}
+.runhead{background:var(--panel);border-bottom:1px solid var(--line-2);padding:12px 16px 10px}
+.rh-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.crumb{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.crumb a{color:var(--ink-2)}
+.rh-top h2{font-size:19px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+.state{font-size:11.5px;font-weight:600;border:1px solid var(--line-2);border-radius:var(--r);padding:1px 7px;color:var(--ink-2)}
+.ms{margin-left:auto;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink-2);white-space:nowrap}
+.ms:hover span:first-child{text-decoration:underline}
+.ms .stack{width:120px;height:8px}
+.ms b{color:var(--ink);font-weight:700}
+.rh-meta{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px;color:var(--ink-3);font-size:12px}
+.rh-meta .due{margin-left:auto;color:var(--ink-2)}
+.barwrap{position:relative;padding-top:24px}
+.cause{position:absolute;top:4px;left:0;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:var(--blocked);font-weight:500}
+.cause::before{content:"";align-self:flex-end;width:8px;height:11px;border-left:1.5px solid var(--blocked);border-top:1.5px solid var(--blocked);margin-bottom:-6px}
+.cause.flip{flex-direction:row-reverse;transform:translateX(-100%)}
+.cause.flip::before{border-left:0;border-right:1.5px solid var(--blocked)}
+.cause button{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.runbar{display:flex;gap:2px;height:22px}
+.runbar button{display:flex;align-items:center;justify-content:center;gap:4px;height:100%;min-width:6px;overflow:hidden;color:#fff;font-weight:700;font-size:12px;border-radius:2px;white-space:nowrap}
+.runbar .seg-U{color:var(--ink)}
+.runbar button[aria-pressed="false"].dim{opacity:.3;color:transparent}
+.runbar button:hover{filter:brightness(1.08)}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px}
+.legend button{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border:1px solid transparent;border-radius:var(--r);white-space:nowrap}
+.legend button:hover{background:var(--hover)}
+.legend button[aria-pressed="true"]{border-color:var(--ink);background:var(--hover)}
+.legend .ico{stroke-width:2.4}
+.legend b{font-weight:700}
+.legend span{color:var(--ink-3)}
+.legend .sum{margin-left:auto;color:var(--ink-2);font-size:12px}
+
+/* panes */
+.panes{display:grid;grid-template-columns:248px minmax(0,1fr) 468px;flex:1;min-height:0}
+.tree{overflow:auto;border-right:1px solid var(--line-2);padding:8px 0 0;display:flex;flex-direction:column}
+.tree-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 8px;width:100%;padding:5px 12px 6px 22px}
+.tree-row:hover{background:var(--hover)}
+.tree-row[aria-pressed="true"]{background:var(--select);box-shadow:inset 3px 0 0 var(--band)}
+.tree-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree-row .flag{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700}
+.tree-row .flag span{display:inline-flex;align-items:center;gap:2px}
+.tree-row .flag .ico{width:11px;height:11px;stroke-width:2.8}
+.tree-row .n{color:var(--ink-3);font-size:12px;min-width:20px;text-align:right}
+.tree-row .stack{grid-column:1/-1;height:2px}
+.tree-row.all{padding-left:12px;font-weight:600}
+.tree-group{display:flex;justify-content:space-between;padding:12px 12px 4px;font-weight:700;font-size:12px}
+.tree-group span{color:var(--ink-3);font-weight:400}
+.bench{margin-top:auto;padding:12px;border-top:1px solid var(--line-2)}
+.bench h3{font-size:12px;margin-bottom:6px}
+.bench li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;padding:2px 0;font-size:12px}
+.bench li span{color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bench li em{display:inline-flex;align-items:center;gap:4px;font-style:normal;color:var(--ink-2)}
+.bench li.off{color:var(--blocked);font-weight:600}
+.bench li.off span,.bench li.off em{color:var(--blocked)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.bench li.off .ico{width:12px;height:12px}
+
+.list{overflow:auto;background:var(--panel);min-width:0}
+.listbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.listbar p{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listbar p b{color:var(--ink)}
+.listbar .grow{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--field);border-radius:var(--r);background:var(--panel);font-weight:600;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--band);border-color:var(--band);color:#fff}
+.btn.primary:hover{background:var(--band-hi)}
+.btn.plain{border-color:transparent;background:none;color:var(--ink-2)}
+.btn.plain:hover{background:var(--hover);color:var(--ink)}
+.btn.sm{height:26px;padding:0 9px;font-size:12px}
+.btn[aria-pressed="true"]{background:var(--select);border-color:var(--band)}
+.only-narrow{display:none}
+.tests{width:100%;border-collapse:collapse;table-layout:fixed}
+.tests thead th{position:sticky;top:40px;z-index:2;background:var(--panel);text-align:left;font-size:11.5px;font-weight:600;color:var(--ink-3);height:28px;padding:0 8px;border-bottom:1px solid var(--line-2)}
+.tests .c-id{width:74px;padding-left:16px}
+.tests .c-pr{width:72px}
+.tests .c-as{width:48px}
+.tests .c-re{width:108px;padding-right:12px}
+.tests td{height:35px;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tests .sec th{background:var(--ground);text-align:left;padding:0 12px 0 16px;height:30px;border-bottom:1px solid var(--line)}
+.sec-in{display:flex;align-items:center;gap:10px;font-size:12.5px}
+.sec-in button{display:flex;align-items:center;gap:6px;min-width:0;font-weight:700}
+.sec-in button .ico{color:var(--ink-3)}
+.sec-in button[aria-expanded="false"] .ico{transform:rotate(-90deg)}
+.sec-in b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-in span{color:var(--ink-3);font-weight:400;white-space:nowrap}
+.sec-in .stack{width:96px;height:5px;margin-left:auto;flex:none}
+.tests tbody tr[data-id]{cursor:pointer}
+.tests tbody tr[data-id]:hover{background:var(--hover)}
+.tests tbody tr[aria-selected="true"]{background:var(--select)}
+.tests tbody tr[aria-selected="true"] td:first-child{box-shadow:inset 3px 0 0 var(--band)}
+.tests td.id{font-family:var(--mono);color:var(--ink-3);font-size:12.5px;padding-left:16px}
+.tests td.ttl button{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tests .st-P,.tests .st-U{background:none}
+.pri{color:var(--ink-3);font-size:12px}
+.pri-Critical{color:var(--ink);font-weight:700}
+.pri-High{color:var(--ink);font-weight:500}
+.empty{padding:48px 24px;text-align:center;color:var(--ink-2)}
+.empty p{margin-bottom:12px}
+
+/* case panel */
+.case{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--line-2)}
+.case-head{padding:10px 16px 10px;border-bottom:1px solid var(--line)}
+.case-top{display:flex;align-items:center;gap:8px;min-height:26px}
+.case-top p{color:var(--ink-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+.case-top p b{font-family:var(--mono);font-weight:500;color:var(--ink);font-size:13px;margin-right:8px}
+.icon-btn{display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r);flex:none}
+.icon-btn:hover{background:var(--hover)}
+.case h3{font-size:16px;line-height:1.35;font-weight:700;margin:4px 0 8px}
+#ctitle:focus{outline:none}
+.case-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+.case-body{flex:1;overflow:auto;padding:10px 16px 20px}
+.meta{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px 12px}
+.meta dt{font-size:11.5px;color:var(--ink-3)}
+.meta dd{font-weight:500;white-space:nowrap}
+.pre{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--ink-2)}
+.pre b{display:block;font-size:11.5px;color:var(--ink-3);font-weight:600}
+.case h4{display:flex;align-items:baseline;justify-content:space-between;margin:10px 0 6px;font-size:13px;font-weight:700}
+.case h4 span{font-size:11.5px;color:var(--ink-3);font-weight:400}
+.steps{border:1px solid var(--line-2);border-radius:var(--r-card);overflow:hidden}
+.step{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;padding:7px 10px}
+.step+.step{border-top:1px solid var(--line)}
+.step .no{font-family:var(--mono);color:var(--ink-3)}
+.step .act{font-weight:500}
+.step .exp{grid-column:2;color:var(--ink-2);font-size:12.5px}
+.step .exp span{font-size:11px;font-weight:700;color:var(--ink-3);margin-right:6px}
+.step>.st{grid-column:3;grid-row:1}
+.step .none{grid-column:3;grid-row:1;color:var(--ink-3);font-size:12px;white-space:nowrap}
+.step.is-F{box-shadow:inset 3px 0 0 var(--failed)}
+.step.is-B{box-shadow:inset 3px 0 0 var(--blocked)}
+.actual{grid-column:2/-1;margin-top:6px;padding:8px 10px;border-radius:var(--r);background:var(--failed-bg)}
+.actual b{display:block;font-size:11.5px;color:var(--failed)}
+.actual p+p{margin-top:4px}
+.actual.blk{background:var(--blocked-bg)}
+.actual.blk b{color:var(--blocked)}
+.defect{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-family:var(--mono);font-weight:500;text-decoration:underline;text-underline-offset:2px}
+.defect-line{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-top:6px}
+.defect-line small{font-size:12px;color:var(--ink-2)}
+
+.marks{grid-column:2/-1;display:flex;gap:6px;margin-top:6px}
+.marks button{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 8px;border:1px solid var(--line-2);border-radius:var(--r);font-size:12px;font-weight:600;color:var(--ink-2)}
+.marks button:hover{background:var(--hover)}
+.marks button[aria-pressed="true"].m-P{background:var(--passed);border-color:var(--passed);color:#fff}
+.marks button[aria-pressed="true"].m-F{background:var(--failed);border-color:var(--failed);color:#fff}
+.marks button[aria-pressed="true"].m-B{background:var(--blocked);border-color:var(--blocked);color:#fff}
+.fields{grid-column:2/-1;display:grid;gap:8px;margin-top:8px}
+.field{display:grid;gap:3px}
+.field label,.field .lab{font-size:11.5px;font-weight:600;color:var(--ink-2)}
+.field textarea,.field select,.field input{width:100%;border:1px solid var(--field);border-radius:var(--r);background:var(--panel);padding:6px 8px}
+.field textarea{resize:vertical;min-height:54px}
+.field select{height:32px;padding:0 6px}
+.field .err{color:var(--failed);font-size:12px;font-weight:600}
+.field [aria-invalid="true"]{border-color:var(--failed);box-shadow:0 0 0 1px var(--failed)}
+.comment{margin-top:12px}
+
+.hist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.hist li:first-child{border-top:0;padding-top:2px}
+.hist .who{font-weight:600}
+.hist time{color:var(--ink-3);font-size:12px}
+.hist p{grid-column:1/-1;color:var(--ink-2)}
+.hist-none{color:var(--ink-3)}
+
+.case-foot{border-top:1px solid var(--line-2);padding:10px 16px;background:var(--panel)}
+.foot-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.foot-row .note{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.choose{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.choose button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;border:1px solid var(--line-2);border-radius:var(--r);font-weight:600;font-size:12px}
+.choose button:hover:not(:disabled){background:var(--hover)}
+.choose button:disabled{opacity:.45}
+.choose button[aria-pressed="true"].s-P{background:var(--passed);border-color:var(--passed);color:#fff}
+.choose button[aria-pressed="true"].s-F{background:var(--failed);border-color:var(--failed);color:#fff}
+.choose button[aria-pressed="true"].s-B{background:var(--blocked);border-color:var(--blocked);color:#fff}
+.choose button[aria-pressed="true"].s-R{background:var(--retest);border-color:var(--retest);color:#fff}
+
+/* other views */
+.page{flex:1;overflow:auto;padding:20px 24px 40px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+.page-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.page-head h2{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.page-head p{color:var(--ink-2)}
+.card{background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-card);min-width:0}
+.card>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card h3{font-size:14px;font-weight:700}
+.card>header span{color:var(--ink-3);font-size:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.rows{width:100%;border-collapse:collapse}
+.rows th{text-align:left;font-size:11.5px;color:var(--ink-3);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line-2)}
+.rows td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rows tr:last-child td{border-bottom:0}
+.rows th:first-child,.rows td:first-child{padding-left:16px}
+.rows th:last-child,.rows td:last-child{padding-right:16px}
+.rows .num{text-align:right;white-space:nowrap}
+.rows .stack{height:8px;min-width:100px}
+.rows .nowrap{white-space:nowrap}
+.rows a,.link{text-underline-offset:2px}
+.rows tr.flash{background:var(--select)}
+.scroll{overflow-x:auto}
+.big-bar{padding:14px 16px}
+.big-bar .stack{height:14px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px}
+.keys span{display:inline-flex;align-items:center;gap:5px}
+.keys .ico{width:12px;height:12px;stroke-width:2.6}
+.crit li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.crit li:last-child{border-bottom:0}
+.crit li b{display:block;font-weight:600}
+.crit li small{font-size:12px;color:var(--ink-3)}
+.crit .st{justify-self:start}
+.left li{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.left li:last-child{border-bottom:0}
+.left .st{justify-self:start}
+.left b{display:block;font-weight:600}
+.left small{font-size:12px;color:var(--ink-3)}
+.feed li{display:grid;grid-template-columns:84px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 16px;border-bottom:1px solid var(--line)}
+.feed li:last-child{border-bottom:0}
+.feed time{color:var(--ink-3);font-size:12px}
+.feed button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.chart{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:end;height:220px;padding:16px 16px 0}
+.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+.col>b{text-align:center;font-weight:700;margin-bottom:4px}
+.col .pile{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:72px;margin:0 auto}
+.col .pile i{display:block;min-height:3px}
+.col>span{display:block;text-align:center;font-size:12px;color:var(--ink-3);padding:6px 0;border-top:1px solid var(--line-2);margin-top:0}
+.cases-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.cases-grid .card.side{padding:6px 0}
+.cases-grid .tree-row{padding-left:14px;grid-template-columns:minmax(0,1fr) auto}
+
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:9px 14px;background:var(--ink);color:#fff;border-radius:var(--r-card);box-shadow:0 6px 24px rgba(21,24,28,.22)}
+.scrim{position:fixed;inset:0;z-index:19;background:rgba(21,24,28,.4)}
+
+/* desktop: the app fills the window and each pane scrolls on its own */
+@media (min-width:900px){
+  body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  main{flex:1;display:flex;flex-direction:column;min-height:0}
+}
+@media (max-width:1359px){
+  .panes{grid-template-columns:232px minmax(0,1fr) 400px}
+  .tree-row .nm{white-space:normal}
+  .tree-row{padding-left:16px}
+  .tests .c-pr{width:0;padding:0;font-size:0}
+  .tests td.pr{padding:0}
+  .tests td.pr span{display:none}
+  .find{width:180px}
+  .meta{grid-template-columns:repeat(2,auto);justify-content:start;column-gap:32px}
+}
+@media (max-width:1179px){
+  .panes{grid-template-columns:minmax(0,1fr) 380px}
+  .tree{position:fixed;z-index:20;left:0;top:0;bottom:0;width:min(300px,86vw);background:var(--ground);display:none;box-shadow:0 0 40px rgba(21,24,28,.2)}
+  .tree.open{display:flex}
+  .only-narrow{display:inline-flex}
+  .proj{display:none}
+}
+@media (max-width:899px){
+  .band{flex-wrap:wrap;height:auto;gap:0 12px;padding:0 12px}
+  .brand{height:48px}
+  .find{width:auto;flex:1;min-width:0;margin-left:0}
+  .find kbd{display:none}
+  .me{margin-left:0}
+  .tabs{order:9;flex-basis:100%;margin:0 -12px;padding:0 4px;overflow-x:auto;height:40px;border-top:1px solid var(--band-line)}
+  .tabs a{padding:0 10px;flex:none}
+  .panes{display:block}
+  .list{overflow:visible}
+  .listbar{position:static;flex-wrap:wrap;height:auto;padding:8px 12px}
+  .listbar p{flex-basis:100%;order:-1;white-space:normal}
+  .listbar .grow{display:none}
+  .case{display:none;position:fixed;z-index:30;inset:0;border-left:0}
+  .case.open{display:flex}
+  .case-foot{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .toast{top:8px;bottom:auto}
+  .back{display:inline-flex!important}
+  .page{overflow:visible;padding:16px 12px 40px}
+  .two,.cases-grid{grid-template-columns:minmax(0,1fr)}
+  .runhead{padding:10px 12px}
+  .ms{margin-left:0;flex-basis:100%;flex-wrap:wrap;gap:2px 8px;white-space:normal}
+  .ms .stack{width:56px}
+  .rh-meta .due{margin-left:0;flex-basis:100%}
+  body.sheet{overflow:hidden}
+}
+.back{display:none}
+@media (max-width:640px){
+  .tests,.tests tbody{display:block}
+  .tests thead{display:none}
+  .tests tr{display:block}
+  .tests .sec th{display:block;height:auto;padding:8px 12px}
+  .tests tbody tr[data-id]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ttl ttl ttl" "id as re";gap:4px 8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line)}
+  .tests td{display:block;height:auto;padding:0;border:0}
+  .tests td.ttl{grid-area:ttl;white-space:normal}
+  .tests td.ttl button{white-space:normal}
+  .tests td.id{grid-area:id;padding:0}
+  .tests td.as{grid-area:as}
+  .tests td.re{grid-area:re;padding:0}
+  .tests tbody tr[aria-selected="true"] td:first-child{box-shadow:none}
+  .tests tbody tr[aria-selected="true"]{box-shadow:inset 3px 0 0 var(--band)}
+  .cause{position:static;transform:none!important;white-space:normal;flex-direction:row!important;margin-bottom:6px}
+  .cause::before{display:none}
+  .barwrap{padding-top:10px}
+  .legend{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:2px}
+  .legend button{padding:0 6px 0 4px;gap:5px}
+  .legend .sum{grid-column:1/-1;margin:2px 0 0 4px}
+  .rows.stacks,.rows.stacks tbody,.rows.stacks tr,.rows.stacks td{display:block}
+  .rows.stacks thead{display:none}
+  .rows.stacks tr{padding:10px 14px;border-bottom:1px solid var(--line)}
+  .rows.stacks tr:last-child{border-bottom:0}
+  .rows.stacks td,.rows.stacks td:first-child,.rows.stacks td:last-child{padding:2px 0;border:0;text-align:left}
+  .rows.stacks td[data-l]::before{content:attr(data-l) ": ";color:var(--ink-3);font-size:12px}
+  .feed li{grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+  .feed li button{grid-column:1/-1;white-space:normal}
+  .crit li{grid-template-columns:minmax(0,1fr);gap:6px}
+  .left li{grid-template-columns:minmax(0,1fr) auto}
+  .left li>span:nth-child(2){grid-column:1/-1;grid-row:2}
+}
+@media (prefers-reduced-motion:no-preference){
+  .runbar button,.stack i{transition:flex-grow .35s ease,opacity .2s ease}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!-- Icons: Lucide (ISC License), https://lucide.dev -->
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 24 24"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+</svg>
+
+<header class="band">
+  <a class="brand" href="#run">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="4" fill="#fff"/><path d="M3.5 11h2.6l1.7-5 2.6 9 2.2-7 1.2 3h2.7" fill="none" stroke="#14253D" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Shakedown
+  </a>
+  <p class="proj"><b>Skarv Lading</b><span>Charging platform</span></p>
+  <nav class="tabs" aria-label="Project">
+    <a href="#overview" data-tab="overview">Overview</a>
+    <a href="#milestones" data-tab="milestones">Milestones</a>
+    <a href="#run" data-tab="runs" aria-current="page">Runs</a>
+    <a href="#cases" data-tab="cases">Cases</a>
+    <a href="#reports" data-tab="reports">Reports</a>
+  </nav>
+  <label class="find">
+    <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="sr">Find a test by title or ID</span>
+    <input id="q" type="search" placeholder="Find a test or ID" autocomplete="off">
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <span class="me" title="Signed in as Sunniva Rake" role="img" aria-label="Signed in as Sunniva Rake">SR</span>
+</header>
+
+<main id="main">
+  <h1 class="sr">Shakedown test runs for Skarv Lading</h1>
+
+  <section class="view run" id="view-run" aria-label="Run R-118">
+    <div class="runhead">
+      <div class="rh-top">
+        <p class="crumb"><a href="#runs">Runs</a> / <span class="mono">R-118</span></p>
+        <h2>Regression, winter release RC2</h2>
+        <span class="state">Active</span>
+        <a class="ms" href="#milestones"><span>Winter release 2026.12</span><span class="stack" id="msBar" aria-hidden="true"></span><span><b id="msRun">476</b> of <span id="msAll">559</span> run, <b id="msPct">75%</b> passed</span></a>
+      </div>
+      <p class="rh-meta"><span>App 5.2.0 (build 2140)</span><span>Firmware 3.8.1-rc2</span><span>Backend 2026.12.0-rc2</span><span class="due">Code freeze Friday 11 December, 16:00</span></p>
+      <div class="barwrap">
+        <p class="cause" id="cause"></p>
+        <div class="runbar" id="runbar" role="group" aria-label="Run results. Choose a segment to filter the tests"></div>
+      </div>
+      <div class="legend" id="legend" role="group" aria-label="Filter by result"></div>
+    </div>
+
+    <div class="panes">
+      <aside class="tree" id="tree" aria-label="Sections"></aside>
+
+      <div class="list" id="list">
+        <div class="listbar">
+          <button class="btn sm only-narrow" id="openTree" type="button" aria-expanded="false" aria-controls="tree"><svg class="ico" aria-hidden="true"><use href="#i-layers"/></svg>Sections</button>
+          <p id="showing" role="status"></p>
+          <span class="grow"></span>
+          <button class="btn sm plain" id="clear" type="button" hidden>Clear filters</button>
+          <button class="btn sm" id="mine" type="button" aria-pressed="false">Assigned to me</button>
+        </div>
+        <table class="tests">
+          <thead><tr><th class="c-id" scope="col">ID</th><th scope="col">Title</th><th class="c-pr" scope="col">Priority</th><th class="c-as" scope="col"><span class="sr">Assigned to</span></th><th class="c-re" scope="col">Result</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden><p>No test matches these filters.</p><button class="btn" type="button" data-clear>Clear filters</button></div>
+      </div>
+
+      <aside class="case" id="case" aria-label="Case and result">
+        <div class="case-head">
+          <div class="case-top">
+            <button class="icon-btn back" id="back" type="button" aria-label="Back to the tests"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <p><b id="cid"></b><span id="csec"></span></p>
+            <button class="icon-btn" id="prev" type="button" aria-label="Previous test"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></button>
+            <button class="icon-btn" id="next" type="button" aria-label="Next test"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+          </div>
+          <h3 id="ctitle" tabindex="-1"></h3>
+          <div class="case-state" id="cstate"></div>
+        </div>
+        <div class="case-body" id="cbody">
+          <dl class="meta" id="cmeta"></dl>
+          <p class="pre"><b>Preconditions</b><span id="cpre"></span></p>
+          <h4>Steps <span id="stepnote"></span></h4>
+          <ol class="steps" id="steps"></ol>
+          <div class="field comment" id="commentBox" hidden><label for="comment">Comment</label><textarea id="comment" rows="2" placeholder="Build, account, anything the next tester needs"></textarea></div>
+          <h4>Results</h4>
+          <ol class="hist" id="hist"></ol>
+        </div>
+        <div class="case-foot">
+          <div class="foot-row" id="footView">
+            <button class="btn primary" id="add" type="button">Add result</button>
+            <button class="btn" id="passNext" type="button">Pass and next</button>
+          </div>
+          <div id="footRecord" hidden>
+            <div class="choose" id="choose" role="group" aria-label="Result to record"></div>
+            <div class="foot-row">
+              <button class="btn primary" id="passQuick" type="button">Pass and next</button>
+              <button class="btn primary" id="save" type="button">Save result</button>
+              <button class="btn" id="saveNext" type="button">Save and next</button>
+              <button class="btn plain" id="cancel" type="button">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view page" id="view-runs" aria-label="Runs" hidden>
+    <div class="wrap">
+      <div class="page-head"><h2>Runs</h2><p>Winter release 2026.12, newest first. R-118 opens test by test.</p></div>
+      <div class="card"><table class="rows stacks"><thead><tr><th scope="col">Run</th><th scope="col">State</th><th scope="col">Results</th><th class="num" scope="col">Passed</th><th class="num" scope="col">Failed</th><th class="num" scope="col">Untested</th></tr></thead><tbody id="runRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="view page" id="view-overview" aria-label="Overview" hidden>
+    <div class="wrap">
+      <div class="page-head"><h2>Overview</h2><p>Thursday 10 December 2026. Release on Tuesday 15 December.</p></div>
+      <div class="card"><header><h3>Left before code freeze</h3><span>R-118, freeze on Friday 11 December at 16:00</span></header><ul class="left" id="leftRows"></ul></div>
+      <div class="card"><header><h3>Open runs</h3><span>Three runs still have untested cases</span></header><table class="rows stacks"><thead><tr><th scope="col">Run</th><th scope="col">Results</th><th class="num" scope="col">Passed</th><th class="num" scope="col">Untested</th></tr></thead><tbody id="openRuns"></tbody></table></div>
+      <div class="card"><header><h3>Defects found by R-118</h3><span>Kept in the team's issue tracker, linked from results</span></header><table class="rows stacks"><thead><tr><th scope="col">Defect</th><th scope="col">Summary</th><th scope="col">Severity</th><th scope="col">State</th><th scope="col">Team</th><th class="num" scope="col">Tests</th></tr></thead><tbody id="defectRows"></tbody></table></div>
+      <div class="card"><header><h3>Latest results</h3><span>Newest first</span></header><ol class="feed" id="feed"></ol></div>
+    </div>
+  </section>
+
+  <section class="view page" id="view-milestones" aria-label="Milestones" hidden>
+    <div class="wrap">
+      <div class="page-head"><h2>Milestones</h2><p>A milestone is the sum of its runs.</p></div>
+      <div class="card">
+        <header><h3>Winter release 2026.12</h3><span>Due Tuesday 15 December, 6 runs</span></header>
+        <div class="big-bar"><span class="stack" id="msBig" aria-hidden="true"></span><div class="keys" id="msKeys"></div></div>
+      </div>
+      <div class="two">
+        <div class="card"><header><h3>Release criteria</h3><span id="critSum"></span></header><ul class="crit" id="crit"></ul></div>
+        <div class="card"><header><h3>Runs in this milestone</h3><span>Passed of total</span></header><table class="rows"><tbody id="msRuns"></tbody></table></div>
+      </div>
+      <div class="card"><header><h3>Autumn release 2026.10</h3><span>Completed, released Tuesday 20 October</span></header><table class="rows"><tbody id="pastRuns"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="view page" id="view-cases" aria-label="Cases" hidden>
+    <div class="wrap">
+      <div class="page-head"><h2>Cases</h2><p id="casesNote"></p></div>
+      <div class="cases-grid">
+        <div class="card side" id="caseTree"></div>
+        <div class="card"><header><h3 id="casesTitle"></h3><span id="casesCount"></span></header><table class="rows stacks"><thead><tr><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Type</th><th scope="col">Priority</th><th class="num" scope="col">Steps</th><th scope="col">In R-118</th></tr></thead><tbody id="caseRows"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view page" id="view-reports" aria-label="Reports" hidden>
+    <div class="wrap">
+      <div class="page-head"><h2>Reports</h2><p>Run R-118, from the first result on Wednesday to now.</p></div>
+      <div class="two">
+        <div class="card"><header><h3>Results recorded</h3><span>Per half day</span></header><div class="chart" id="chart"></div><div class="big-bar"><div class="keys" id="chartKeys"></div></div></div>
+        <div class="card"><header><h3>By area</h3><span>Passed of total</span></header><table class="rows"><tbody id="areaRows"></tbody></table></div>
+      </div>
+      <div class="card"><header><h3>By tester</h3><span>Current result of each test they hold</span></header><table class="rows stacks"><thead><tr><th scope="col">Tester</th><th scope="col">Results</th><th class="num" scope="col">Passed</th><th class="num" scope="col">Failed</th><th class="num" scope="col">Blocked</th><th class="num" scope="col">Untested</th></tr></thead><tbody id="testerRows"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p style="padding:16px">Shakedown draws its run from data in the page, so it needs JavaScript.</p></noscript>
+<script id="model">
+/* Run model. Every count on every screen is summed from this; nothing is typed twice.
+   Case line: "title|expected" or "title|action|expected". Prefix: ^ critical, + high, - low. */
+const Model = (() => {
+  const STATUS = {
+    P: { key: "passed", word: "Passed", icon: "check" },
+    F: { key: "failed", word: "Failed", icon: "x" },
+    B: { key: "blocked", word: "Blocked", icon: "ban" },
+    R: { key: "retest", word: "Retest", icon: "rotate" },
+    U: { key: "untested", word: "Untested", icon: "dash" }
+  };
+  const ORDER = ["P", "F", "B", "R", "U"];
+
+  const PEOPLE = {
+    SR: "Sunniva Rake",
+    TA: "Torstein Aas",
+    EB: "Eskil Brandvik",
+    TN: "Tuva Ness",
+    SD: "Sindre Dahlen",
+    YM: "Yusra Malik"
+  };
+
+  /* failStep: which case step failed (the case's own step is always step 2). */
+  const DEFECTS = {
+    "BUG-5120": { title: "TC-04 drops off the network after the 3.8.1-rc2 flash", sev: "Critical", state: "Open", team: "Firmware" },
+    "BUG-5114": { title: "Cable stays locked after a stop from the app", sev: "Critical", state: "Open", team: "Firmware" },
+    "BUG-5091": { title: "Stop button stays greyed out after the app returns from the background", sev: "Critical", state: "In progress", team: "Driver app" },
+    "BUG-5087": { title: "Receipt lists the VAT line twice for guest payments", sev: "High", state: "Open", team: "Payments" },
+    "BUG-5102": { title: "CDR is sent twice when a partner answers after 30 s", sev: "High", state: "Open", team: "Roaming" },
+    "BUG-5117": { title: "Queued meter values upload out of order after an outage", sev: "High", state: "Open", team: "Firmware" },
+    "BUG-5109": { title: "Night tariff reaches partners without its hours", sev: "Medium", state: "In progress", team: "Roaming" },
+    "BUG-5083": { title: "Token lookup fails for card numbers with a leading zero", sev: "High", state: "Fixed", team: "Roaming" },
+    "BUG-5079": { title: "Heartbeat ignores the interval set by the backend", sev: "Medium", state: "Fixed", team: "Firmware" },
+    "BUG-5071": { title: "Sign-in loop after a password reset", sev: "High", state: "Fixed", team: "Driver app" },
+    "BUG-5064": { title: "Map clusters hide the 350 kW sites", sev: "Medium", state: "Fixed", team: "Driver app" }
+  };
+
+  const GROUPS = [
+    { id: "app", name: "Driver app" },
+    { id: "fw", name: "Charger firmware" },
+    { id: "rm", name: "Roaming backend" }
+  ];
+
+  /* fail: index -> [defect, actual result]; retest: index -> defect; blocked: [from, to]; untested: how many at the end */
+  const SECTIONS = [
+    { id: "session", group: "app", name: "Start and stop a session", charger: "TC-01", tester: "TN", second: ["SR", 11], queue: "SR", type: "Regression",
+      pre: "Test driver driver-04@skarvlading.example with a saved card. Charger TC-01 free.",
+      setup: ["Sign in to the driver app and open a free connector on TC-01", "The connector screen shows the price and a Start button"],
+      check: ["Open Session history", "The session is listed once with the same energy"],
+      fail: { 3: ["BUG-5091", "Stop charging stayed grey for 4 minutes. Only the button on TC-01 ended the session."],
+              9: ["BUG-5114", "The app showed Stopped, but the latch held the cable until TC-01 was power cycled."] },
+      untested: 8,
+      cases: [
+        "^Start a session by scanning the charger QR code|Charging starts within 15 s and the live kWh counter appears",
+        "+Start a session from the map without scanning|The connector list opens and the chosen connector starts charging",
+        "Start is refused when the saved card has expired|No session is created and the app asks for a new card",
+        "^Stop a session after 10 minutes in the background|Bring the app back and press Stop charging|Stop is enabled and the session ends within 10 s",
+        "+Session survives the app being force closed|Force close the app, wait 5 minutes, then open it again|The running session is shown with its energy and cost",
+        "Timer starts at the charger's meter start, not at the tap|Session time matches the charger display within 2 s",
+        "Live cost follows the price per kWh of the site|Cost equals energy times the site price at every refresh",
+        "+Start a session on a roaming partner's charger|The partner price is shown before you confirm",
+        "A second car cannot start on a busy connector|The app says the connector is in use and offers a free one",
+        "^Cable unlocks after stopping from the app|Press Stop charging, then pull the cable|The latch releases and the cable comes out without force",
+        "+Stop at the charger with an RFID tag ends it in the app|The app shows the receipt within 30 s",
+        "A notification arrives when the car is full|A push arrives within 1 minute of the current dropping to zero",
+        "-Session card shows the site name and connector number|Both match the label on the charger",
+        "Idle fee warning appears 10 minutes after charging ends|A warning shows the fee per minute before it starts",
+        "+Charge limit of 80% stops the session|Charging ends at 80% and the reason is shown",
+        "Losing mobile data keeps the last known values|Values are shown with the time they were read",
+        "Session history lists the finished session first|Newest first, with energy, time and total",
+        "A deep link opens the right connector|The connector screen opens with the site preselected",
+        "-Sound and vibration confirm a started session|The phone vibrates once and the button reads Stop",
+        "Large text keeps the Stop button on screen|Stop charging is visible without scrolling",
+        "+Start is refused while an earlier session is unpaid|The app shows the open amount and a Pay button",
+        "Two phones on one account show the same session|Both update within 30 s and either can stop it",
+        "A cold battery note shows below -10 °C|A note says charging is slower while the battery warms",
+        "+Session ends cleanly when the car stops first|The app moves to the receipt with the car's stop reason",
+        "-Rating a site never blocks the receipt|The rating is saved and the receipt stays one tap away",
+        "Changing language mid-session keeps the session|Norwegian and English show the same numbers",
+        "^Emergency stop at the charger ends the session in the app|The app shows the session as stopped by the charger",
+        "Queue position is shown when all connectors are busy|The position updates as sessions end"
+      ] },
+    { id: "pay", group: "app", name: "Payment and receipts", charger: "TC-01", tester: "SD", queue: "SR", type: "Regression",
+      pre: "Test driver with one saved card and no open sessions.",
+      setup: ["Sign in with the test driver for payments", "The saved card is listed as default"],
+      check: ["Open the receipt", "The total equals the sum of its lines"],
+      fail: { 1: ["BUG-5087", "The VAT line is printed twice. The total is right."],
+              4: ["BUG-5087", "The PDF shows two VAT lines of 41.80 kr under one total."] },
+      untested: 8,
+      cases: [
+        "^Add a card and pay for a session|The charge appears once, with the receipt total",
+        "+Receipt lists energy, time and VAT as separate lines|Each line appears once and the total is their sum",
+        "Total includes 25% VAT and says so|VAT is one fifth of the total, in NOK with two decimals",
+        "+Pay as a guest from the charger QR code|The card is charged and a receipt link is offered",
+        "Guest receipt can be downloaded as a PDF|Open the receipt link and download the PDF|The PDF matches the screen and lists VAT once",
+        "+The card hold is released after a failed start|The reserved amount disappears within 1 hour",
+        "A price change mid-session keeps the start price|The whole session is billed at the price shown at start",
+        "+Receipt is emailed when the setting is on|One email arrives with the receipt attached",
+        "-Receipts can be filtered by month|Only that month's sessions are listed, with a sum",
+        "A company card adds the cost centre to the receipt|The cost centre is printed under the card label",
+        "+A declined card keeps the session open|The app asks for another card and keeps the session",
+        "Monthly invoice equals the sum of its sessions|The invoice total matches the session list to the øre",
+        "-Every line is rounded to two decimals|No line differs from the total by more than 0.00 NOK",
+        "A support refund appears in session history|The refunded amount is shown next to the original total",
+        "Member discount is shown before start|The lower price and its name are on the confirm screen",
+        "+Idle fee is its own line on the receipt|The line shows minutes and price per minute",
+        "A saved card can be removed with no open sessions|The card is gone and the next start asks for one",
+        "Partner sessions in another currency show both amounts|Both the partner amount and the NOK amount are listed",
+        "^Bank verification returns to the charger screen|The bank step returns with the session ready to start",
+        "A double tap on Pay creates one charge|Tap Pay twice quickly|One payment and one session are created",
+        "An expiring card is announced a week ahead|One notice names the card and the month",
+        "+An unpaid session is retried after 24 hours|The card is retried once and the account shows the state",
+        "-Receipt PDF reads correctly in a screen reader|Headings and line items are read in order",
+        "Free charging sites give a zero receipt|Total 0.00 NOK and no card charge"
+      ] },
+    { id: "find", group: "app", name: "Find a charger", charger: "TC-01", tester: "TN", queue: "TN", type: "Regression",
+      pre: "Staging map data loaded, location services on.",
+      setup: ["Open the driver app and allow location", "The map centres on your position"],
+      retest: { 2: "BUG-5064", 6: "BUG-5064" }, untested: 3,
+      cases: [
+        "Map shows free and busy connectors per site|Counts match the charger display within 30 s",
+        "+Filter by connector type CCS2 or Type 2|Only sites with that connector stay on the map",
+        "+350 kW sites stay visible when zoomed out|High power sites keep their own marker",
+        "Search by town finds sites within 20 km|Results are sorted by distance with the free count",
+        "-A favourite site is listed first|The site tops the list on the next open",
+        "Price per kWh is on the site card before arrival|The price matches the session price",
+        "A fast site inside a cluster shows its own marker|The 350 kW marker is not merged into the count",
+        "+Route to the site opens in the phone's map|The destination is the site entrance",
+        "Opening hours are respected in search|Closed sites are labelled with the opening time",
+        "A winter road closure does not hide the site|The site stays listed with the note",
+        "-List view counts match the map view|Same sites, same free counts",
+        "Partner chargers are marked as roaming|The card shows the partner network and its price",
+        "Refusing location still shows a map|The map opens on the last town used",
+        "+Free count updates while the site card is open|The count changes without reopening",
+        "-Site photos load on a slow network|A placeholder first, the photo within 5 s on 3G",
+        "Step-free filter lists only accessible bays|Each result states step-free access",
+        "Drive-through bays are labelled for trailers|Sites with drive-through bays carry the label",
+        "Map is usable within 2 s on a warm start|Panning works within 2 s of the tap"
+      ] },
+    { id: "signin", group: "app", name: "Sign-in and account", charger: "None", tester: "TN", queue: "TN", type: "Smoke",
+      pre: "A test mailbox and a test phone number.",
+      setup: ["Start from the signed-out app", "The sign-in screen is shown"],
+      retest: { 1: "BUG-5071" }, untested: 2,
+      cases: [
+        "^Sign in with email and a one-time code|The code arrives within 30 s and signs you in",
+        "+Password reset returns you to the map|Reset the password from the sign-in screen|You land on the map signed in, not back on sign-in",
+        "Stay signed in for 30 days|No new code is asked within 30 days",
+        "+Deleting the account removes card and history|The account cannot sign in and the card is gone",
+        "Changing phone number needs a code to the old one|The new number is active after both codes",
+        "-Profile language follows the phone setting|A Norwegian phone shows Norwegian",
+        "An RFID tag can be added to the account|The tag starts a session on a test charger",
+        "+A lost RFID tag can be blocked|The tag is refused at the charger within 1 minute",
+        "Marketing consent is off by default|The box is unticked and saved that way",
+        "+History is complete after signing out and in|Every earlier session is listed",
+        "A second device asks for a code|A code is required on the new device",
+        "-A saved car can be renamed|The new name shows on the session screen",
+        "A company account can invite a driver|The driver sees the company card after accepting",
+        "Three wrong codes lock sign-in for 15 minutes|The message states how long to wait",
+        "Account data can be exported as a file|The file lists sessions and payments",
+        "-Dark appearance follows the phone|Text stays readable on every screen"
+      ] },
+    { id: "ocpp16", group: "fw", name: "OCPP 1.6J", charger: "TC-02", tester: "EB", queue: "EB", type: "Regression",
+      pre: "TC-02 on firmware 3.8.1-rc2, message log open.",
+      setup: ["Connect the charger to the staging backend over OCPP 1.6J", "The charger is listed as connected"],
+      check: ["Read the backend message log", "No CallError is logged"],
+      retest: { 4: "BUG-5079", 11: "BUG-5079" }, untested: 5,
+      cases: [
+        "^BootNotification after a power cycle is accepted|The backend answers Accepted and sets the heartbeat interval",
+        "^RemoteStartTransaction starts charging within 15 s|The charger answers Accepted and StartTransaction follows",
+        "^StopTransaction carries the final meter value|meterStop equals the meter on the charger display",
+        "Authorize accepts a valid tag|idTagInfo status is Accepted",
+        "+Heartbeat follows the interval set by the backend|Set HeartbeatInterval to 60 and watch the log|Heartbeats arrive every 60 s",
+        "MeterValues arrive every 60 s while charging|Energy.Active.Import.Register rises on each sample",
+        "StatusNotification runs Preparing to Available|Preparing, Charging, Finishing and Available arrive in order",
+        "+RemoteStopTransaction ends the transaction|The charger answers Accepted and sends StopTransaction",
+        "An unknown tag is rejected as Invalid|The charger keeps the connector locked",
+        "+ChangeConfiguration persists across a reboot|The value is unchanged after restart",
+        "GetConfiguration marks read-only keys|readonly is true for the listed keys",
+        "+A soft Reset keeps the queued messages|Queued messages are sent after restart",
+        "Inoperative during a session waits for the end|The answer is Scheduled and applies after the session",
+        "TriggerMessage returns one MeterValues|One MeterValues arrives within 5 s",
+        "-DataTransfer from an unknown vendor is refused|The answer is UnknownVendorId",
+        "UnlockConnector releases a locked cable|The answer is Unlocked and the latch opens",
+        "+ReserveNow holds a connector for one tag|Other tags get Occupied until expiry",
+        "CancelReservation frees the connector|Status returns to Available",
+        "+SetChargingProfile limits current to 16 A|MeterValues show current at or under 16 A",
+        "ClearChargingProfile restores full power|Current returns to the previous level",
+        "GetDiagnostics uploads a log file|The upload finishes with status Uploaded",
+        "^UpdateFirmware rolls back from a bad image|The charger stays on the old version and reports InstallationFailed",
+        "SendLocalList replaces the authorisation list|listVersion increases by one",
+        "+Clock syncs from the BootNotification time|The charger clock is within 1 s of the backend",
+        "-Vendor error codes appear in StatusNotification|vendorErrorCode is filled on a fault",
+        "^Emergency stop reports Faulted|StopTransaction has reason EmergencyStop"
+      ] },
+    { id: "ocpp201", group: "fw", name: "OCPP 2.0.1", charger: "TC-04", tester: "EB", queue: "EB", type: "Regression",
+      pre: "TC-04 on firmware 3.8.1-rc2, message log open. TC-04 is the only bench charger with OCPP 2.0.1.",
+      setup: ["Connect TC-04 to the staging backend over OCPP 2.0.1", "The charger is listed as connected"],
+      check: ["Read the backend message log", "No CallError is logged"],
+      blocked: [8, 21], untested: 0,
+      cases: [
+        "^BootNotification is accepted after a firmware flash|status is Accepted and the heartbeat interval is set",
+        "+Connection holds through 30 idle minutes|No reconnect is logged",
+        "GetVariables returns the device model|SampledData and AuthCtrlr variables are listed",
+        "SetVariables applies without a reboot|attributeStatus is Accepted",
+        "+TransactionEvent Started carries the token|idToken and the EVSE id are present",
+        "TransactionEvent Updated follows every sample|seqNo rises by one each time",
+        "+RequestStartTransaction starts charging|status is Accepted and charging begins",
+        "RequestStopTransaction ends the transaction|The Ended event has stoppedReason Remote",
+        "^Plug and charge authorises with the car certificate|Charging starts with no tag or app",
+        "^Certificate renewal installs from the backend|The new certificate is used on the next session",
+        "+Smart charging limit per EVSE is respected|Current stays at or under the limit",
+        "NotifyEvent reports a cooling fan fault|The event names the component and variable",
+        "+A wrong backend certificate raises a security event|SecurityEventNotification arrives and the link is refused",
+        "Monitoring alerts above 70 °C|NotifyEvent arrives with trigger Alerting",
+        "+UpdateFirmware reports each install state|Downloading, Installing and Installed arrive in order",
+        "Offline transactions are flagged on upload|offline is true and seqNo has no gaps",
+        "-DisplayMessage shows on the charger screen|The message stays for the set duration",
+        "+Tariff text is shown before start|The price per kWh is on the screen",
+        "^The latch opens after a remote stop|The latch opens within 5 s",
+        "GetLog uploads the security log|Status is Uploaded",
+        "+A reservation expires after 15 minutes|Status returns to Available",
+        "-Screen language follows the token|A Norwegian tag shows Norwegian"
+      ] },
+    { id: "cable", group: "fw", name: "Connectors and cable lock", charger: "TC-01, TC-02", tester: "EB", queue: "EB", type: "Regression",
+      pre: "Bench vehicle simulator connected, TC-01 and TC-02 powered.",
+      setup: ["Plug the vehicle simulator into the connector", "The charger shows Preparing"],
+      fail: { 2: ["BUG-5114", "The remote stop was accepted, but the latch held until the charger was power cycled."] },
+      untested: 5,
+      cases: [
+        "^CCS2 cable stays locked for the whole session|Pulling the handle does not release it",
+        "^CCS2 cable releases after a stop at the charger|The latch opens within 3 s",
+        "+CCS2 cable releases after a remote stop|Send a remote stop, then pull the handle|The latch releases without force",
+        "Type 2 socket locks the cable at the charger end|The cable cannot be pulled while charging",
+        "+The cable releases after a power cut|The latch opens when power is lost",
+        "The latch opens at -20 °C after 40 minutes|The latch opens on the first pull",
+        "+Holster sensor detects a returned connector|The screen goes back to the start view",
+        "A wrong connector choice shows the right holster|The screen points to the CCS2 holster",
+        "-Connector lights follow the state|Green when free, blue when charging, red on a fault",
+        "A damaged cable stops charging|Charging stops and the state is Faulted",
+        "+Pins above 60 °C reduce the current|Current drops and the screen says why",
+        "Two busy connectors share power as set|Neither exceeds its share",
+        "Snow in the holster does not block a start|A start works after clearing it by hand",
+        "-The retractor returns the cable without twisting|The cable rests in the holster",
+        "+The connector works again after an emergency stop|A new session starts after reset",
+        "A pin temperature sensor fault disables the connector|The connector shows out of order",
+        "-Holster heating switches on below -5 °C|The heating log reads on",
+        "^A ground fault stops charging|Charging stops and the fault is logged"
+      ] },
+    { id: "offline", group: "fw", name: "Offline behaviour", charger: "TC-02", tester: "EB", queue: "SR", type: "Regression",
+      pre: "TC-02 with a switchable uplink on the bench.",
+      setup: ["Start a session with the uplink switch within reach", "The session is charging and online"],
+      check: ["Compare the backend session with the charger meter", "Energy matches to 0.01 kWh"],
+      fail: { 2: ["BUG-5117", "The 11:02 sample arrived after the 11:06 sample. Two values are swapped in the session graph."] },
+      untested: 6,
+      cases: [
+        "^A session continues when the uplink drops|Charging carries on and the screen says offline",
+        "^Cached tags work while the backend is unreachable|A cached tag starts, an unknown one is refused",
+        "+Queued meter values upload in order|Cut the uplink for 10 minutes, then restore it|Samples arrive oldest first with no gaps",
+        "An offline StopTransaction is sent on reconnect|The stop arrives with its original timestamp",
+        "+The charger says it has no connection and keeps working|The banner says no connection",
+        "-The outage is written to the diagnostics log|Start and end times are logged",
+        "Offline authorisation can be switched off|No tag starts a session offline",
+        "+An offline start gets its transaction id later|The backend assigns the id and the stop matches it",
+        "Clock drift stays under 1 s after 24 hours|Drift is under 1 s",
+        "Reconnect backs off instead of looping|Attempts spread out to 60 s apart",
+        "+A power cut while offline keeps the queue|The queue is intact when power returns",
+        "A queue of 500 messages uploads without loss|All 500 are acknowledged",
+        "-The app marks an offline charger out of order|The marker changes within 5 minutes",
+        "The screen shows the last known tariff offline|The tariff is shown with its date",
+        "^An offline session is billed once after sync|One charge with the right energy",
+        "The backup network takes over within 2 minutes|The charger is back online"
+      ] },
+    { id: "tariff", group: "rm", name: "Locations and tariffs", charger: "Partner sandbox", tester: "YM", queue: "YM", type: "Regression",
+      pre: "Partner sandbox, test token SL-TEST-01, backend 2026.12.0-rc2.",
+      setup: ["Register the partner sandbox on the roaming backend", "The sandbox answers on /versions"],
+      check: ["Open the partner log", "No request was answered with an error"],
+      fail: { 2: ["BUG-5109", "Both price elements arrived, but neither has start_time or end_time."] },
+      untested: 4,
+      cases: [
+        "^A new site reaches partners within 5 minutes|The location is listed with every connector",
+        "+Connector status is pushed to partners|The EVSE status matches within 60 s",
+        "+A night tariff is sent with its hours|Publish a tariff with a night price|The partner receives both elements with their time restrictions",
+        "A removed connector is marked REMOVED|The status is REMOVED, not deleted",
+        "Opening hours are part of the location|opening_times is filled",
+        "-Site photos are linked, not embedded|images carry a URL and a size",
+        "+A tariff update leaves running sessions alone|The session keeps its start price",
+        "Pagination returns every location|The pages add up to the total count",
+        "Coordinates arrive with seven decimals|Latitude and longitude match the site",
+        "-Norwegian letters survive the transfer|Å, Ø and Æ arrive unchanged",
+        "+A tariff in NOK states 25% VAT|vat is 25 on each element",
+        "A pull with date_from returns only changes|Only locations changed since then are returned",
+        "Energy and time components are both sent|ENERGY and TIME are present",
+        "-Nearby parking is listed as a facility|The facility is in the list",
+        "+A location push retries after a timeout|One retry after 60 s, then backoff",
+        "Unpublished sites are never sent|A private site stays private"
+      ] },
+    { id: "cdr", group: "rm", name: "Sessions and CDRs", charger: "Partner sandbox", tester: "YM", queue: "YM", type: "Regression",
+      pre: "Partner sandbox, test token SL-TEST-01, backend 2026.12.0-rc2.",
+      setup: ["Start a roaming session with the sandbox token", "The session is ACTIVE on both sides"],
+      check: ["Open the partner log", "No request was answered with an error"],
+      fail: { 1: ["BUG-5102", "The sandbox holds two CDRs with the same id, 31 s apart."],
+              3: ["BUG-5102", "The retry created a second invoice line for the same session."] },
+      untested: 5,
+      cases: [
+        "^The CDR matches the charger meter|total_energy equals meterStop minus meterStart",
+        "^A slow partner receives the CDR once|Delay the partner response by 35 s and stop the session|The partner holds exactly one CDR",
+        "+A session update is pushed every 5 minutes|Updates carry rising kWh",
+        "+A CDR retry creates no second invoice|Fail the first CDR with a 500 and let it retry|One invoice line exists",
+        "CDR cost equals tariff times energy and time|total_cost matches the calculation",
+        "-The CDR references its authorisation|authorization_reference is filled",
+        "+A session with zero energy still closes|Status COMPLETED with total 0",
+        "Idle time is a separate charging period|A PARKING_TIME period is present",
+        "+The CDR arrives within 10 minutes of stop|The received time is under 10 minutes",
+        "A credit CDR reverses an earlier one|credit is true and the amounts are negative",
+        "-Every timestamp is UTC|Times end in Z",
+        "A session over midnight stays one CDR|One CDR covers both days",
+        "+Partner sessions appear in the driver history|The session is listed with the partner name",
+        "Home sessions are billed in NOK|currency is NOK",
+        "+An offline session sends its CDR after sync|One CDR with the original times",
+        "-Signed meter data is included when available|signed_data is present",
+        "^A disputed session can be resent with the same id|The partner replaces it, not duplicates it",
+        "The sessions endpoint pages completely|The count matches the backend"
+      ] },
+    { id: "token", group: "rm", name: "Token authorisation", charger: "Partner sandbox", tester: "YM", queue: "YM", type: "Smoke",
+      pre: "Partner sandbox, test tokens loaded.",
+      setup: ["Send a token request from the sandbox", "The backend answers with a status"],
+      retest: { 1: "BUG-5083" }, untested: 3,
+      cases: [
+        "^A partner token is accepted in real time|ALLOWED within 2 s",
+        "+A card number with a leading zero is found|Authorise a card whose number starts with 0|The token is found and allowed",
+        "^An unknown token is rejected with a reason|NOT_ALLOWED with the reason shown",
+        "A blocked token is refused on every site|BLOCKED on every site",
+        "New cards work within an hour of list sync|The new card works after sync",
+        "+App and RFID tokens map to one driver|Both sessions appear in one history",
+        "-The issuer name is shown on the charger|The issuer name is on screen",
+        "An expired token returns EXPIRED|The answer is EXPIRED",
+        "+A timeout falls back to the cached list|The cached answer is used",
+        "A token push with a missing field is refused|Status code 2001"
+      ] }
+  ];
+
+  const PRIORITY = { "^": "Critical", "+": "High", "-": "Low" };
+  const DAY = 24 * 60;
+  const NOW = DAY + 14 * 60 + 5; /* minutes from Wed 9 Dec 00:00: Thu 10 Dec 14:05 */
+  const at = (day, h, m) => day * DAY + h * 60 + m;
+
+  const clock = (t) => {
+    const h = Math.floor((t % DAY) / 60), m = t % 60;
+    return (t >= DAY ? "Thu " : "Wed ") + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+  };
+
+  function build() {
+    const sections = [], tests = [], next = { app: 1000, fw: 2000, rm: 3000 };
+    for (const def of SECTIONS) {
+      const list = [];
+      def.cases.forEach((line, i) => {
+        const prio = PRIORITY[line[0]] || "Medium";
+        const parts = line.replace(/^[\^+\-](?=\S)/, "").split("|");
+        const title = parts[0];
+        const action = parts.length === 3 ? parts[1] : title;
+        const expected = parts[parts.length - 1];
+        const steps = [def.setup, [action, expected]];
+        if (def.check) steps.push(def.check);
+        let status = "P", defect = null, actual = null;
+        if (def.fail && def.fail[i]) { status = "F"; [defect, actual] = def.fail[i]; }
+        else if (def.retest && def.retest[i]) { status = "R"; defect = def.retest[i]; }
+        else if (def.blocked && i >= def.blocked[0] && i <= def.blocked[1]) { status = "B"; defect = "BUG-5120"; }
+        else if (i >= def.cases.length - def.untested) status = "U";
+        const num = ++next[def.group];
+        const t = {
+          id: "C" + num, title, prio, section: def.id, steps, status,
+          who: status === "U" ? def.queue : def.second && i >= def.second[1] ? def.second[0] : def.tester,
+          type: def.type, charger: def.charger, pre: def.pre,
+          estimate: 3 + ((num * 7) % 10), history: [], defect, actual
+        };
+        list.push(t);
+        tests.push(t);
+      });
+      sections.push({ id: def.id, name: def.name, group: def.group, tests: list });
+    }
+    stamp(sections);
+    return { sections, tests };
+  }
+
+  /* Give every executed test its result events. Times are spread over each tester's two days. */
+  function stamp(sections) {
+    const byTester = {};
+    let blockedAt = at(1, 11, 52), early = at(1, 8, 24);
+    const failTimes = [at(0, 10, 18), at(0, 11, 47), at(0, 13, 36), at(0, 14, 52), at(0, 15, 41), at(1, 9, 12), at(1, 10, 42), at(1, 11, 26), at(1, 13, 8)];
+    let failNo = 0;
+    for (const s of sections) for (const t of s.tests) {
+      if (t.status === "U") continue;
+      if (t.status === "B") {
+        t.history.push({ status: "B", at: blockedAt, by: "EB", note: "TC-04 has been offline since 11:40. No BootNotification after the rc2 flash.", defect: "BUG-5120", steps: ["B", null, null] });
+        blockedAt += 2;
+      } else if (s.id === "ocpp201") {
+        t.history.push({ status: "P", at: early, by: "EB", steps: t.steps.map(() => "P") });
+        early += 23;
+      } else if (t.status === "F") {
+        const time = failTimes[failNo++];
+        t.history.push({ status: "F", at: time, by: t.who, actual: t.actual, defect: t.defect, steps: t.steps.map((_, i) => (i === 0 ? "P" : i === 1 ? "F" : null)) });
+      } else if (t.status === "R") {
+        t.history.push({ status: "F", at: at(0, 9, 5) + t.estimate * 11, by: t.who, defect: t.defect, actual: DEFECTS[t.defect].title + ".", steps: t.steps.map((_, i) => (i === 0 ? "P" : i === 1 ? "F" : null)) });
+        t.history.push({ status: "R", at: at(1, 8, 36) + t.estimate, by: "TA", note: t.defect + " is fixed in this morning's build. Run it again.", defect: t.defect, steps: t.steps.map(() => null) });
+      } else {
+        (byTester[t.who] = byTester[t.who] || []).push(t);
+      }
+    }
+    const WED = 8 * 60, THU = 5 * 60 + 40; /* 08:20 to 16:20, then 08:05 to 13:45 */
+    for (const list of Object.values(byTester)) {
+      list.forEach((t, i) => {
+        const span = Math.floor((i + 0.5) * (WED + THU) / list.length);
+        const time = span < WED ? at(0, 8, 20) + span : at(1, 8, 5) + (span - WED);
+        t.history.push({ status: "P", at: time, by: t.who, steps: t.steps.map(() => "P") });
+      });
+    }
+  }
+
+  /* Runs of the milestone other than R-118 are closed records or live elsewhere: totals only. */
+  const RUNS = [
+    { id: "R-120", name: "OCPI partner interop", state: "Active", when: "Due Fri 11 Dec", counts: { P: 9, F: 0, B: 0, R: 0, U: 17 } },
+    { id: "R-119", name: "Firmware bench, 3.8.1-rc2", state: "Active", when: "Due Fri 11 Dec", counts: { P: 27, F: 1, B: 0, R: 0, U: 13 } },
+    { id: "R-118", name: "Regression, winter release RC2", state: "Active", when: "Due Fri 11 Dec", live: true },
+    { id: "R-117", name: "Smoke, RC2", state: "Closed", when: "Closed Wed 9 Dec", counts: { P: 38, F: 0, B: 0, R: 0, U: 0 } },
+    { id: "R-115", name: "Regression, RC1", state: "Closed", when: "Closed Fri 4 Dec", counts: { P: 178, F: 17, B: 5, R: 0, U: 4 } },
+    { id: "R-112", name: "Smoke, RC1", state: "Closed", when: "Closed Mon 30 Nov", counts: { P: 36, F: 2, B: 0, R: 0, U: 0 } }
+  ];
+  const PAST_RUNS = [
+    { id: "R-106", name: "Firmware bench, 3.7.4", counts: { P: 39, F: 1, B: 0, R: 0, U: 0 } },
+    { id: "R-104", name: "Regression, autumn release", counts: { P: 191, F: 3, B: 0, R: 0, U: 0 } },
+    { id: "R-103", name: "Smoke, autumn release", counts: { P: 34, F: 0, B: 0, R: 0, U: 0 } }
+  ];
+
+  const count = (tests) => {
+    const c = { P: 0, F: 0, B: 0, R: 0, U: 0 };
+    for (const t of tests) c[t.status]++;
+    return c;
+  };
+  const add = (list) => list.reduce((a, c) => { for (const k of ORDER) a[k] += c[k]; return a; }, { P: 0, F: 0, B: 0, R: 0, U: 0 });
+  const total = (c) => ORDER.reduce((n, k) => n + c[k], 0);
+  const pct = (n, of) => (of ? Math.floor((n * 100) / of) : 0);
+  const runCounts = (run, tests) => (run.live ? count(tests) : run.counts);
+
+  function exitCriteria(tests, runs) {
+    const c = count(tests), all = total(c), done = all - c.U;
+    const critical = Object.keys(DEFECTS).filter((id) => DEFECTS[id].sev === "Critical" && DEFECTS[id].state !== "Fixed" && tests.some((t) => t.defect === id && t.status !== "P"));
+    const smoke = runs.find((r) => r.id === "R-117").counts;
+    return [
+      { name: "No open critical defects in the run", met: critical.length === 0, detail: critical.length ? critical.length + " open: " + critical.join(", ") : "None open" },
+      { name: "Every test in R-118 has a result", met: c.U === 0, detail: c.U + " still untested" },
+      { name: "95% of executed tests pass", met: c.P * 100 >= done * 95, detail: pct(c.P, done) + "% of " + done + " executed" },
+      { name: "Smoke run passes on the release candidate", met: smoke.P === total(smoke), detail: "R-117: " + smoke.P + " of " + total(smoke) + " passed" }
+    ];
+  }
+
+  return { STATUS, ORDER, PEOPLE, DEFECTS, GROUPS, RUNS, PAST_RUNS, NOW, DAY, build, clock, count, add, total, pct, runCounts, exitCriteria };
+})();
+</script>
+<script>
+(() => {
+  const M = Model;
+  const { sections, tests } = M.build();
+  const byId = new Map(tests.map((t) => [t.id, t]));
+  const sectionName = new Map(sections.map((s) => [s.id, s.name]));
+  const ME = "SR";
+  const CAUSE = "BUG-5120";
+  const BENCH = [["TC-01", "CCS2, 150 kW", null], ["TC-02", "Type 2, 22 kW", null], ["TC-04", "CCS2, 350 kW", "11:40"]];
+
+  const state = { view: "run", section: null, status: null, defect: null, q: "", mine: false, sel: null, rec: null, caseSection: "session", saved: 0, shut: new Set() };
+  const $ = (id) => document.getElementById(id);
+  const narrow = matchMedia("(max-width:899px)");
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const keep = (s) => esc(s).replace(/\b(TC|BUG|R|SL-TEST)-\d+/g, '<span class="nw">$&</span>');
+  const icon = (name) => `<svg class="ico" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const pill = (k) => `<span class="st st-${k}">${icon(M.STATUS[k].icon)}${M.STATUS[k].word}</span>`;
+  const av = (who) => `<span class="av" title="${M.PEOPLE[who]}" role="img" aria-label="${M.PEOPLE[who]}">${who}</span>`;
+  const stack = (c) => M.ORDER.filter((k) => c[k]).map((k) => `<i class="seg-${k}" style="flex:${c[k]} 1 0"></i>`).join("");
+  const describe = (c) => M.ORDER.filter((k) => c[k]).map((k) => `${c[k]} ${M.STATUS[k].word.toLowerCase()}`).join(", ");
+  const bar = (c, label) => `<span class="stack" role="img" aria-label="${label || describe(c)}">${stack(c)}</span>`;
+  const keys = (c) => M.ORDER.map((k) => `<span class="c-${k}">${icon(M.STATUS[k].icon)}${M.STATUS[k].word} <b>${c[k]}</b></span>`).join("");
+  const defectLink = (id) => `<button type="button" class="defect" data-defect="${id}">${id}</button>`;
+
+  /* ---------- run view ---------- */
+  function visible() {
+    const q = state.q.trim().toLowerCase();
+    return tests.filter((t) =>
+      (!state.section || t.section === state.section) &&
+      (!state.status || t.status === state.status) &&
+      (!state.defect || t.defect === state.defect) &&
+      (!state.mine || t.who === ME) &&
+      (!q || t.title.toLowerCase().includes(q) || t.id.toLowerCase().includes(q)));
+  }
+
+  function renderHeader() {
+    const c = M.count(tests), all = M.total(c), runbar = $("runbar"), width = runbar.clientWidth || 1200;
+    const had = document.activeElement && document.activeElement.closest("#runbar,#legend");
+    const focusKey = had ? [had.id, document.activeElement.dataset.status] : null;
+    runbar.innerHTML = M.ORDER.filter((k) => c[k]).map((k) => {
+      const px = (c[k] / all) * width;
+      const text = px > 46 ? icon(M.STATUS[k].icon) + c[k] : px > 22 ? c[k] : "";
+      const name = `${M.STATUS[k].word}: ${c[k]} of ${all}`;
+      return `<button type="button" class="seg-${k}${state.status && state.status !== k ? " dim" : ""}" data-status="${k}" aria-pressed="${state.status === k}" aria-label="${name}" title="${name}" style="flex:${c[k]} 1 0">${text}</button>`;
+    }).join("");
+    $("legend").innerHTML = M.ORDER.map((k) =>
+      `<button type="button" class="c-${k}" data-status="${k}" aria-pressed="${state.status === k}">${icon(M.STATUS[k].icon)}${M.STATUS[k].word} <b>${c[k]}</b></button>`).join("") +
+      `<p class="sum">${all - c.U} of ${all} run, <b>${M.pct(c.P, all)}% passed</b></p>`;
+    if (focusKey) document.querySelector(`#${focusKey[0]} [data-status="${focusKey[1]}"]`)?.focus();
+
+    const waiting = tests.filter((t) => t.status === "B" && t.defect === CAUSE).length;
+    const cause = $("cause");
+    cause.hidden = !waiting;
+    if (waiting) {
+      const who = waiting === c.B ? `All ${waiting} blocked tests wait` : `${waiting} of ${c.B} blocked tests wait`;
+      cause.innerHTML = `<span>${who} on TC-04, offline since 11:40 · <button type="button" data-defect="${CAUSE}">${CAUSE}</button></span>`;
+      const from = ((c.P + c.F) / all) * width, to = ((c.P + c.F + c.B) / all) * width;
+      cause.classList.remove("flip");
+      cause.style.left = from + "px";
+      if (from + cause.offsetWidth > width) {
+        cause.classList.add("flip");
+        cause.style.left = Math.max(to, cause.offsetWidth) + "px";
+      }
+    }
+
+    const ms = M.add(M.RUNS.map((r) => M.runCounts(r, tests)));
+    $("msBar").innerHTML = stack(ms);
+    $("msRun").textContent = M.total(ms) - ms.U;
+    $("msAll").textContent = M.total(ms);
+    $("msPct").textContent = M.pct(ms.P, M.total(ms)) + "%";
+  }
+
+  function renderTree() {
+    const row = (s, list, cls) => {
+      const c = M.count(list);
+      const flags = ["F", "B", "R"].filter((k) => c[k]).map((k) => `<span class="c-${k}">${icon(M.STATUS[k].icon)}${c[k]}</span>`).join("");
+      return `<button type="button" class="tree-row ${cls}" data-section="${s.id}" aria-pressed="${(state.section || "") === s.id}" title="${esc(s.name)}: ${describe(c)}">
+        <span class="nm">${s.name}</span><span class="flag">${flags}</span><span class="n">${list.length}</span><span class="stack" aria-hidden="true">${stack(c)}</span></button>`;
+    };
+    const groups = M.GROUPS.map((g) => {
+      const mine = sections.filter((s) => s.group === g.id);
+      return `<p class="tree-group">${g.name}<span>${mine.reduce((n, s) => n + s.tests.length, 0)}</span></p>` + mine.map((s) => row(s, s.tests, "")).join("");
+    }).join("");
+    const waiting = tests.some((t) => t.status === "B" && t.defect === CAUSE);
+    const bench = BENCH.map(([id, what, since]) => since
+      ? `<li class="off"><b class="mono">${id}</b><span>${what}</span><em>${icon("wifi-off")}since ${since}</em></li>`
+      : `<li><b class="mono">${id}</b><span>${what}</span><em><i class="dot"></i>online</em></li>`).join("");
+    $("tree").innerHTML = row({ id: "", name: "All tests" }, tests, "all") + groups +
+      `<div class="bench"><h3>Bench chargers</h3><ul>${bench}</ul>${waiting ? "" : "<p>No test is waiting on TC-04.</p>"}</div>`;
+  }
+
+  function renderRows() {
+    const list = visible(), shown = new Set(list.map((t) => t.id));
+    const filtering = !!(state.section || state.status || state.defect || state.mine || state.q.trim());
+    $("rows").innerHTML = sections.map((s) => {
+      let rows = s.tests.filter((t) => shown.has(t.id));
+      if (!rows.length) return "";
+      const c = M.count(s.tests), open = filtering || !state.shut.has(s.id);
+      if (!open) rows = [];
+      return `<tr class="sec"><th colspan="5" scope="colgroup"><div class="sec-in"><button type="button" data-toggle="${s.id}" aria-expanded="${open}"${filtering ? " disabled" : ""}>${icon("down")}<b>${s.name}</b></button><span>${s.tests.length} tests</span><span class="stack" role="img" aria-label="${describe(c)}">${stack(c)}</span></div></th></tr>` +
+        rows.map((t) => `<tr data-id="${t.id}" aria-selected="${t.id === state.sel}">
+          <td class="id">${t.id}</td><td class="ttl"><button type="button" title="${esc(t.title)}">${esc(t.title)}</button></td>
+          <td class="pr"><span class="pri pri-${t.prio}">${t.prio}</span></td><td class="as">${av(t.who)}</td><td class="re">${pill(t.status)}</td></tr>`).join("");
+    }).join("");
+    const parts = [];
+    if (state.section) parts.push(sectionName.get(state.section));
+    if (state.status) parts.push(M.STATUS[state.status].word);
+    if (state.defect) parts.push("linked to " + state.defect);
+    if (state.mine) parts.push("assigned to you");
+    if (state.q.trim()) parts.push(`matching “${esc(state.q.trim())}”`);
+    $("showing").innerHTML = parts.length ? `<b>${list.length}</b> of ${tests.length} tests: ${parts.join(", ")}` : `<b>${tests.length}</b> tests in 11 sections`;
+    $("clear").hidden = !parts.length;
+    $("mine").setAttribute("aria-pressed", state.mine);
+    $("empty").hidden = list.length > 0;
+  }
+
+  /* ---------- case panel ---------- */
+  const fresh = (t) => ({ marks: t.steps.map(() => null), actual: "", defect: "", comment: "", picked: null, tried: false });
+  const computed = (r) => r.marks.includes("F") ? "F" : r.marks.includes("B") ? "B" : r.picked || (r.marks.every((m) => m === "P") ? "P" : null);
+
+  function defectOptions(selected, none) {
+    const open = Object.keys(M.DEFECTS).filter((id) => M.DEFECTS[id].state !== "Fixed");
+    return `<option value="">${none}</option><option value="new"${selected === "new" ? " selected" : ""}>New defect from this result</option>` +
+      open.map((id) => `<option value="${id}"${selected === id ? " selected" : ""}>${id}: ${esc(M.DEFECTS[id].title)}</option>`).join("");
+  }
+
+  function stepFields(i, r, firstFail) {
+    if (i !== firstFail) return "";
+    const noActual = r.tried && !r.actual.trim(), noDefect = r.tried && !r.defect;
+    return `<div class="fields">
+      <div class="field"><label for="actual">Actual result</label><textarea id="actual" rows="2" placeholder="What happened instead" aria-invalid="${noActual}">${esc(r.actual)}</textarea>${noActual ? `<p class="err">Say what happened in step ${i + 1}.</p>` : ""}</div>
+      <div class="field"><label for="defect">Defect</label><select id="defect" aria-invalid="${noDefect}">${defectOptions(r.defect, "Link a defect")}</select>${noDefect ? `<p class="err">Link a defect, or create one from this result.</p>` : ""}</div>
+    </div>`;
+  }
+
+  function stepItem(t, i, last) {
+    const [act, exp] = t.steps[i], r = state.rec;
+    const mark = r ? r.marks[i] : last && last.steps[i];
+    let right = "", extra = "";
+    if (r) {
+      extra = `<div class="marks" role="group" aria-label="Result of step ${i + 1}">` + [["P", "Pass"], ["F", "Fail"], ["B", "Block"]].map(([k, w]) =>
+        `<button type="button" class="m-${k}" data-step="${i}" data-mark="${k}" aria-pressed="${mark === k}">${icon(M.STATUS[k].icon)}${w}</button>`).join("") + `</div>` +
+        stepFields(i, r, r.marks.indexOf("F"));
+    } else {
+      right = mark ? pill(mark) : `<span class="none">${last ? "Not reached" : ""}</span>`;
+      if (mark === "F") extra = `<div class="actual"><b>Actual result</b><p>${keep(last.actual)}</p>${last.defect ? `<p class="defect-line">${defectLink(last.defect)}<small>${M.DEFECTS[last.defect].state}, ${M.DEFECTS[last.defect].team}</small></p>` : ""}</div>`;
+      if (mark === "B") extra = `<div class="actual blk"><b>Blocked</b><p>${esc(last.note || last.comment || "")}</p>${last.defect ? `<p class="defect-line">${defectLink(last.defect)}<small>${M.DEFECTS[last.defect].state}, ${M.DEFECTS[last.defect].team}</small></p>` : ""}</div>`;
+    }
+    return `<li class="step${mark ? " is-" + mark : ""}"><span class="no">${i + 1}</span><span class="act">${keep(act)}</span><p class="exp"><span>Expected</span>${keep(exp)}</p>${right}${extra}</li>`;
+  }
+
+  function renderCase() {
+    const t = byId.get(state.sel), r = state.rec, last = t.history[t.history.length - 1];
+    $("cid").textContent = t.id;
+    $("csec").textContent = sectionName.get(t.section);
+    $("ctitle").textContent = t.title;
+    $("cstate").innerHTML = pill(t.status) + `<span>${last ? `${M.PEOPLE[last.by]}, ${M.clock(last.at)}` : "Not run yet in R-118"}</span><span>· ${t.type} case</span>`;
+    $("cmeta").innerHTML = [["Priority", t.prio], ["Assigned to", M.PEOPLE[t.who]], ["Charger", t.charger], ["Estimate", t.estimate + " min"]]
+      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+    $("cpre").innerHTML = keep(t.pre);
+    $("stepnote").textContent = r ? "Mark each step" : "As last recorded";
+    $("steps").innerHTML = t.steps.map((_, i) => stepItem(t, i, last)).join("");
+    $("commentBox").hidden = !r;
+    if (r) {
+      $("comment").value = r.comment;
+      const need = r.tried && computed(r) === "B" && !r.comment.trim();
+      $("comment").setAttribute("aria-invalid", need);
+      $("comment").placeholder = need ? "Say what blocks this test" : "Build, account, anything the next tester needs";
+    }
+    $("hist").innerHTML = t.history.length ? t.history.slice().reverse().map((h) => {
+      const text = h.comment || h.note || (h.status === "F" ? h.actual : "");
+      return `<li>${pill(h.status)}<span class="who">${M.PEOPLE[h.by]}</span><time>${M.clock(h.at)}</time>${text ? `<p>${esc(text)}${h.status === "F" && h.defect ? " " + defectLink(h.defect) : ""}</p>` : ""}</li>`;
+    }).join("") : `<li class="hist-none"><p>No results yet. The first one you save shows here.</p></li>`;
+    $("footView").hidden = !!r;
+    $("footRecord").hidden = !r;
+    if (r) renderChoose();
+    const list = visible(), at = list.findIndex((x) => x.id === t.id);
+    $("prev").disabled = at <= 0;
+    $("next").disabled = at >= list.length - 1;
+  }
+
+  function renderChoose() {
+    const r = state.rec, now = computed(r), hasFail = r.marks.includes("F"), hasBlock = r.marks.includes("B");
+    $("choose").innerHTML = ["P", "F", "B", "R"].map((k) => {
+      const off = hasFail ? k !== "F" : k === "F" || (hasBlock && k !== "B");
+      const why = k === "F" && !hasFail ? ' title="Mark the step that failed"' : "";
+      return `<button type="button" class="s-${k}" data-pick="${k}" aria-pressed="${now === k}"${off ? " disabled" : ""}${why}>${icon(M.STATUS[k].icon)}${M.STATUS[k].word}</button>`;
+    }).join("");
+    const t = byId.get(state.sel), pristine = !r.marks.some(Boolean) && !r.picked;
+    $("passQuick").hidden = !pristine;
+    $("save").hidden = $("saveNext").hidden = pristine;
+    $("cancel").hidden = !t.history.length && pristine;
+  }
+
+  /* ---------- actions ---------- */
+  function select(id, open) {
+    state.sel = id;
+    state.rec = byId.get(id).status === "U" ? fresh(byId.get(id)) : null;
+    document.querySelectorAll("#rows tr[data-id]").forEach((tr) => tr.setAttribute("aria-selected", tr.dataset.id === id));
+    renderCase();
+    $("cbody").scrollTop = 0;
+    if (open && narrow.matches) sheet(true);
+  }
+
+  function sheet(open) {
+    const was = $("case").classList.contains("open");
+    $("case").classList.toggle("open", open);
+    document.body.classList.toggle("sheet", open);
+    if (open) $("ctitle").focus({ preventScroll: true });
+    else if (was) document.querySelector(`#rows tr[data-id="${state.sel}"] button`)?.focus();
+  }
+
+  function tree(open) {
+    $("tree").classList.toggle("open", open);
+    $("scrim").hidden = !open;
+    $("openTree").setAttribute("aria-expanded", open);
+  }
+
+  let toastTimer;
+  function toast(html) {
+    const el = $("toast");
+    el.innerHTML = html;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+  }
+
+  function nextUntested(after) {
+    const start = tests.indexOf(after);
+    const inView = new Set(visible().map((t) => t.id));
+    const rest = tests.slice(start + 1).concat(tests.slice(0, start)).filter((t) => t.status === "U");
+    return rest.find((t) => inView.has(t.id)) || rest[0];
+  }
+
+  function commit(t, result, thenNext) {
+    const before = M.count(tests)[result.status];
+    state.saved += 1;
+    result.at = M.NOW + state.saved;
+    result.by = ME;
+    t.history.push(result);
+    t.status = result.status;
+    t.defect = result.status === "P" ? null : result.defect || (result.status === "R" ? t.defect : null);
+    state.rec = null;
+    const after = M.count(tests)[result.status];
+    const word = M.STATUS[result.status].word;
+    toast(`${icon(M.STATUS[result.status].icon)}<span><b class="mono">${t.id}</b> recorded as ${word.toLowerCase()}. ${word} ${before} to ${after}.</span>`);
+    renderRun();
+    const n = thenNext && nextUntested(t);
+    if (n) {
+      if (state.shut.delete(n.section)) renderRows();
+      select(n.id);
+      if (!narrow.matches) document.querySelector(`#rows tr[data-id="${n.id}"]`)?.scrollIntoView({ block: "nearest" });
+      $("passQuick").focus({ preventScroll: true });
+    } else {
+      $("add").focus({ preventScroll: true });
+    }
+  }
+
+  function save(thenNext) {
+    const t = byId.get(state.sel), r = state.rec, status = computed(r);
+    if (!status) return toast("<span>Mark the steps, or choose Passed, Blocked or Retest.</span>");
+    r.tried = true;
+    const missing = status === "F" ? !r.actual.trim() || !r.defect : status === "B" && !r.comment.trim() && !r.defect;
+    if (missing) {
+      renderCase();
+      const bad = $("case").querySelector('[aria-invalid="true"]');
+      if (bad) bad.focus();
+      return;
+    }
+    let defect = r.defect || null;
+    if (defect === "new") {
+      defect = "BUG-" + (5121 + Object.values(M.DEFECTS).filter((d) => d.state === "New").length);
+      const teams = { app: "Driver app", fw: "Firmware", rm: "Roaming" };
+      const group = sections.find((s) => s.id === t.section).group;
+      M.DEFECTS[defect] = { title: r.actual.trim().slice(0, 80), sev: t.prio === "Critical" ? "Critical" : "High", state: "New", team: teams[group] };
+    }
+    const failed = r.marks.indexOf("F");
+    commit(t, {
+      status, defect,
+      actual: status === "F" ? r.actual.trim() : null,
+      comment: r.comment.trim() || (status === "F" ? `Step ${failed + 1}: ${r.actual.trim()}` : ""),
+      steps: status === "P" ? t.steps.map(() => "P") : r.marks.slice()
+    }, thenNext);
+  }
+
+  function passAndNext() {
+    const t = byId.get(state.sel);
+    commit(t, { status: "P", steps: t.steps.map(() => "P"), comment: "" }, true);
+  }
+
+  function filter(patch) {
+    Object.assign(state, patch);
+    renderHeader();
+    renderTree();
+    renderRows();
+    const list = visible();
+    if (list.length && !list.some((t) => t.id === state.sel)) select(list[0].id);
+    else renderCase();
+    $("list").scrollTop = 0;
+  }
+  const clearAll = () => { $("q").value = ""; filter({ section: null, status: null, defect: null, q: "", mine: false }); };
+
+  function renderRun() {
+    renderHeader();
+    renderTree();
+    renderRows();
+    renderCase();
+  }
+
+  /* ---------- other views ---------- */
+  const runName = (r) => r.live ? `<a href="#run"><b>${r.name}</b></a>` : `<b>${r.name}</b>`;
+
+  const views = {
+    run: () => renderRun(),
+    runs() {
+      $("runRows").innerHTML = M.RUNS.map((r) => {
+        const c = M.runCounts(r, tests), n = M.total(c);
+        return `<tr><td><span class="mono">${r.id}</span> ${runName(r)}</td><td class="nowrap">${r.state} · ${r.when}</td><td>${bar(c)}</td><td class="num" data-l="Passed">${c.P} of ${n}</td><td class="num" data-l="Failed">${c.F}</td><td class="num" data-l="Untested">${c.U}</td></tr>`;
+      }).join("");
+    },
+    overview() {
+      const c = M.count(tests);
+      const defectsOf = (k) => [...new Set(tests.filter((t) => t.status === k && t.defect).map((t) => t.defect))];
+      const failed = defectsOf("F"), critical = failed.filter((id) => M.DEFECTS[id].sev === "Critical").length;
+      const waiting = tests.filter((t) => t.status === "B" && t.defect === CAUSE).length;
+      const holders = Object.keys(M.PEOPLE).map((p) => [p, tests.filter((t) => t.who === p && t.status === "U").length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]);
+      const items = [
+        ["B", "Blocked", waiting ? `${waiting} tests wait on TC-04, offline since 11:40` : "Nothing is waiting on TC-04", waiting ? `${CAUSE} is open with the firmware team${c.B > waiting ? `, ${c.B - waiting} more blocked for other reasons` : ""}` : "See each result for its reason"],
+        ["F", "Failed", `${c.F} tests fail on ${failed.length} defects`, `${critical} of those defects ${critical === 1 ? "is" : "are"} critical`],
+        ["R", "Retest", `${c.R} tests are waiting for a rerun`, "Their defects were fixed in this morning's build"],
+        ["U", "Untested", `${c.U} tests have no result yet`, holders.map(([p, n]) => `${M.PEOPLE[p]} ${n}`).join(", ")]
+      ];
+      $("leftRows").innerHTML = items.filter(([k]) => c[k]).map(([k, word, head, note]) =>
+        `<li><span class="st st-${k}">${icon(M.STATUS[k].icon)}${word} ${c[k]}</span><span><b>${head}</b><small>${note}</small></span><button type="button" class="btn sm" data-show="${k}">Show tests</button></li>`).join("") ||
+        `<li><span class="st st-P">${icon("check")}Done</span><span><b>Every test in R-118 has passed</b></span></li>`;
+      const open = M.RUNS.filter((r) => r.state === "Active");
+      $("openRuns").innerHTML = open.map((r) => {
+        const c = M.runCounts(r, tests);
+        return `<tr><td><span class="mono">${r.id}</span> ${runName(r)}</td><td style="width:40%">${bar(c)}</td><td class="num" data-l="Passed">${c.P} of ${M.total(c)}</td><td class="num" data-l="Untested">${c.U}</td></tr>`;
+      }).join("");
+      const rank = { Critical: 0, High: 1, Medium: 2 };
+      const linked = (id) => tests.filter((t) => t.defect === id && t.status !== "P").length;
+      $("defectRows").innerHTML = Object.keys(M.DEFECTS).filter(linked)
+        .sort((a, b) => (M.DEFECTS[a].state === "Fixed") - (M.DEFECTS[b].state === "Fixed") || rank[M.DEFECTS[a].sev] - rank[M.DEFECTS[b].sev] || linked(b) - linked(a))
+        .map((id) => {
+          const d = M.DEFECTS[id];
+          return `<tr><td class="mono nowrap">${id}</td><td>${esc(d.title)}</td><td data-l="Severity"><span class="pri pri-${d.sev}">${d.sev}</span></td><td class="nowrap">${d.state}</td><td class="nowrap" data-l="Team">${d.team}</td><td class="num"><button type="button" class="defect" data-defect="${id}">${linked(id)} ${linked(id) === 1 ? "test" : "tests"}</button></td></tr>`;
+        }).join("");
+      $("feed").innerHTML = tests.flatMap((t) => t.history.map((h) => ({ t, h }))).sort((a, b) => b.h.at - a.h.at).slice(0, 8)
+        .map(({ t, h }) => `<li><time>${M.clock(h.at)}</time>${pill(h.status)}<button type="button" data-open="${t.id}"><span class="mono">${t.id}</span> ${esc(t.title)}</button><span>${M.PEOPLE[h.by]}</span></li>`).join("");
+    },
+    milestones() {
+      const ms = M.add(M.RUNS.map((r) => M.runCounts(r, tests)));
+      $("msBig").innerHTML = stack(ms);
+      $("msKeys").innerHTML = `<span><b>${M.pct(ms.P, M.total(ms))}% passed</b> of ${M.total(ms)} results across 6 runs</span>` + keys(ms);
+      const crit = M.exitCriteria(tests, M.RUNS);
+      $("critSum").textContent = `${crit.filter((c) => c.met).length} of ${crit.length} met`;
+      $("crit").innerHTML = crit.map((c) => `<li>${c.met ? `<span class="st st-P">${icon("check")}Met</span>` : `<span class="st st-F">${icon("x")}Not met</span>`}<span><b>${c.name}</b><small>${c.detail}</small></span></li>`).join("");
+      $("msRuns").innerHTML = M.RUNS.map((r) => {
+        const c = M.runCounts(r, tests);
+        return `<tr><td><span class="mono">${r.id}</span> ${runName(r)}</td><td style="width:32%">${bar(c)}</td><td class="num">${c.P} of ${M.total(c)}</td></tr>`;
+      }).join("");
+      $("pastRuns").innerHTML = M.PAST_RUNS.map((r) => `<tr><td><span class="mono">${r.id}</span> <b>${r.name}</b></td><td style="width:32%">${bar(r.counts)}</td><td class="num">${r.counts.P} of ${M.total(r.counts)}</td></tr>`).join("");
+    },
+    cases() {
+      const s = sections.find((x) => x.id === state.caseSection);
+      $("casesNote").textContent = `${tests.length} cases in ${sections.length} sections. Steps are shared by every run.`;
+      $("caseTree").innerHTML = M.GROUPS.map((g) => `<p class="tree-group">${g.name}</p>` + sections.filter((x) => x.group === g.id).map((x) =>
+        `<button type="button" class="tree-row" data-case-section="${x.id}" aria-pressed="${x.id === s.id}"><span class="nm">${x.name}</span><span class="n">${x.tests.length}</span></button>`).join("")).join("");
+      $("casesTitle").textContent = s.name;
+      $("casesCount").textContent = `${s.tests.length} cases`;
+      $("caseRows").innerHTML = s.tests.map((t) => `<tr><td class="mono">${t.id}</td><td><button type="button" class="link" data-open="${t.id}">${esc(t.title)}</button></td><td data-l="Type">${t.type}</td><td data-l="Priority"><span class="pri pri-${t.prio}">${t.prio}</span></td><td class="num" data-l="Steps">${t.steps.length}</td><td data-l="In R-118">${pill(t.status)}</td></tr>`).join("");
+    },
+    reports() {
+      const slots = [["Wed morning", 0, 12 * 60], ["Wed afternoon", 12 * 60, M.DAY], ["Thu morning", M.DAY, M.DAY + 12 * 60], ["Thu afternoon", M.DAY + 12 * 60, 3 * M.DAY]];
+      const events = tests.flatMap((t) => t.history);
+      const cols = slots.map(([name, from, to]) => {
+        const c = { P: 0, F: 0, B: 0, R: 0, U: 0 };
+        for (const h of events) if (h.at >= from && h.at < to) c[h.status] += 1;
+        return { name, c, n: M.total(c) };
+      });
+      const max = Math.max(...cols.map((x) => x.n));
+      $("chart").innerHTML = cols.map((x) => `<div class="col" role="img" aria-label="${x.name}: ${x.n} results, ${describe(x.c)}"><b>${x.n}</b><div class="pile" style="height:${(x.n / max) * 150}px">${M.ORDER.filter((k) => x.c[k]).map((k) => `<i class="seg-${k}" style="flex:${x.c[k]} 1 0" title="${x.c[k]} ${M.STATUS[k].word.toLowerCase()}"></i>`).join("")}</div><span>${x.name}</span></div>`).join("");
+      $("chartKeys").innerHTML = ["P", "F", "B", "R"].map((k) => `<span class="c-${k}">${icon(M.STATUS[k].icon)}${M.STATUS[k].word}</span>`).join("");
+      $("areaRows").innerHTML = M.GROUPS.map((g) => {
+        const c = M.add(sections.filter((s) => s.group === g.id).map((s) => M.count(s.tests)));
+        return `<tr><td class="nowrap"><b>${g.name}</b></td><td style="width:50%">${bar(c)}</td><td class="num">${c.P} of ${M.total(c)}</td></tr>`;
+      }).join("");
+      $("testerRows").innerHTML = Object.keys(M.PEOPLE).map((who) => {
+        const list = tests.filter((t) => t.who === who);
+        if (!list.length) return "";
+        const c = M.count(list);
+        return `<tr><td>${av(who)} ${M.PEOPLE[who]}</td><td style="width:36%">${bar(c)}</td><td class="num" data-l="Passed">${c.P}</td><td class="num" data-l="Failed">${c.F}</td><td class="num" data-l="Blocked">${c.B}</td><td class="num" data-l="Untested">${c.U}</td></tr>`;
+      }).join("");
+    }
+  };
+
+  function route() {
+    const name = location.hash.slice(1);
+    if (name === "main" && $("rows").children.length) return;
+    state.view = views[name] ? name : "run";
+    for (const key of Object.keys(views)) $("view-" + key).hidden = key !== state.view;
+    const tab = state.view === "run" ? "runs" : state.view;
+    document.querySelectorAll(".tabs a").forEach((a) => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    tree(false);
+    sheet(false);
+    views[state.view]();
+    window.scrollTo(0, 0);
+  }
+  const go = (name) => { if (state.view === name) return; history.pushState(null, "", "#" + name); route(); };
+
+  function openTest(id) {
+    state.shut.delete(byId.get(id).section);
+    Object.assign(state, { section: null, status: null, defect: null, q: "", mine: false, sel: id });
+    $("q").value = "";
+    go("run");
+    select(id, true);
+    document.querySelector(`#rows tr[data-id="${id}"]`)?.scrollIntoView({ block: "center" });
+    if (!narrow.matches) window.scrollTo(0, 0);
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", (e) => {
+    const row = e.target.closest("tr[data-id]");
+    if (row) return select(row.dataset.id, true);
+    const el = e.target.closest("button");
+    if (!el) return;
+    const d = el.dataset;
+    if (d.toggle) {
+      state.shut.has(d.toggle) ? state.shut.delete(d.toggle) : state.shut.add(d.toggle);
+      renderRows();
+      return document.querySelector(`[data-toggle="${d.toggle}"]`)?.focus();
+    }
+    if (d.status) return filter({ status: state.status === d.status ? null : d.status, defect: null });
+    if (d.section !== undefined) { tree(false); return filter({ section: d.section || null }); }
+    if (d.defect) {
+      go("run");
+      $("q").value = "";
+      return filter({ defect: d.defect, status: null, section: null, q: "", mine: false });
+    }
+    if (d.show) {
+      go("run");
+      $("q").value = "";
+      return filter({ status: d.show, defect: null, section: null, q: "", mine: false });
+    }
+    if (d.open) return openTest(d.open);
+    if (d.caseSection) { state.caseSection = d.caseSection; views.cases(); return document.querySelector(`[data-case-section="${d.caseSection}"]`)?.focus(); }
+    if (d.mark) {
+      const r = state.rec, i = +d.step;
+      r.marks[i] = r.marks[i] === d.mark ? null : d.mark;
+      r.picked = null;
+      renderCase();
+      const again = document.querySelector(`[data-step="${i}"][data-mark="${d.mark}"]`);
+      if (d.mark === "F" && r.marks[i] === "F" && $("actual")) $("actual").focus();
+      else again?.focus();
+      return;
+    }
+    if (d.pick) {
+      const r = state.rec;
+      r.picked = d.pick;
+      if (d.pick === "P") r.marks = r.marks.map(() => "P");
+      if (d.pick === "R" || d.pick === "B") r.marks = r.marks.map((m) => (m === "P" || m === "B" ? m : null));
+      renderCase();
+      return document.querySelector(`[data-pick="${d.pick}"]`)?.focus();
+    }
+    switch (el.id) {
+      case "clear": return clearAll();
+      case "mine": return filter({ mine: !state.mine });
+      case "openTree": return tree(!$("tree").classList.contains("open"));
+      case "add": state.rec = fresh(byId.get(state.sel)); renderCase(); return document.querySelector('[data-step="0"]')?.focus();
+      case "passNext": case "passQuick": return passAndNext();
+      case "cancel": state.rec = byId.get(state.sel).status === "U" ? fresh(byId.get(state.sel)) : null; return renderCase();
+      case "save": return save(false);
+      case "saveNext": return save(true);
+      case "back": return sheet(false);
+      case "prev": case "next": {
+        const list = visible(), at = list.findIndex((t) => t.id === state.sel) + (el.id === "next" ? 1 : -1);
+        if (!list[at]) return;
+        select(list[at].id);
+        return document.querySelector(`#rows tr[data-id="${list[at].id}"]`)?.scrollIntoView({ block: "nearest" });
+      }
+      default:
+        if (el.hasAttribute("data-clear")) clearAll();
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    const { id, value } = e.target;
+    if (id === "q") { go("run"); return filter({ q: value }); }
+    if (!state.rec) return;
+    if (value.trim() && e.target.getAttribute("aria-invalid") === "true") {
+      e.target.setAttribute("aria-invalid", "false");
+      e.target.parentElement.querySelector(".err")?.remove();
+    }
+    if (id === "actual") state.rec.actual = value;
+    if (id === "comment") state.rec.comment = value;
+    if (id === "defect") state.rec.defect = value;
+  });
+
+  $("scrim").addEventListener("click", () => tree(false));
+
+  document.addEventListener("keydown", (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (e.key === "/" && !typing) { e.preventDefault(); $("q").focus(); return; }
+    if (e.key === "Escape") {
+      if ($("tree").classList.contains("open")) { tree(false); $("openTree").focus(); }
+      else if ($("case").classList.contains("open")) sheet(false);
+      return;
+    }
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target.closest("#rows")) {
+      e.preventDefault();
+      const list = visible(), at = list.findIndex((t) => t.id === e.target.closest("tr").dataset.id) + (e.key === "ArrowDown" ? 1 : -1);
+      if (!list[at]) return;
+      select(list[at].id);
+      document.querySelector(`#rows tr[data-id="${list[at].id}"] button`).focus();
+    }
+  });
+
+  narrow.addEventListener("change", () => sheet(false));
+  let resize;
+  addEventListener("resize", () => { clearTimeout(resize); resize = setTimeout(() => { if (state.view === "run") renderHeader(); }, 120); });
+  addEventListener("popstate", route);
+  addEventListener("hashchange", route);
+  document.fonts?.ready.then(() => { if (state.view === "run") renderHeader(); });
+
+  state.sel = tests.find((t) => t.status === "F").id;
+  if (narrow.matches) state.shut = new Set(sections.map((s) => s.id).filter((id) => id !== byId.get(state.sel).section));
+  route();
+  renderCase();
+})();
+</script>
+</body>
+</html>
