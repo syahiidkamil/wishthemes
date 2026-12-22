@@ -63,6 +63,8 @@ characters at most).
 
 - No em dashes in any shipped file, docs included. Invented brands and people, `.example` domains, no
   real company logos or names, no real phone numbers, no children in photographs.
+- A page that names a business, people or clients says once, in its footer, that they are invented
+  for the theme. This matters most where the copy reports faults, money or health.
 - **No faces** unless your prompt grants a face budget. Use names and roles, or initials avatars.
 - Stock photographs only CC0, Public Domain Mark or CC BY, through `scripts/photo-search.mjs`,
   credited in `PHOTOS.md`. Unsplash, Pexels and Pixabay are not used. Generated images follow the
