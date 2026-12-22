@@ -36,6 +36,8 @@ The owner rejected a whole collection as "AI slop". So the design comes from out
 `gitignored/portrait-claims/<slug>.txt`. Nothing else. Other agents are building other themes in this
 worktree right now.
 
+The scratchpad is shared between agents: put temporary files in a subfolder named after your slug.
+
 If a script fails because Playwright's own browser is not downloaded, run it with the installed
 Chrome: `node --import ./scripts/use-chrome.mjs <script> ...`. Do not download browsers.
 
