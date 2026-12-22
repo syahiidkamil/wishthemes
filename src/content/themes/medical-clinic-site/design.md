@@ -198,14 +198,17 @@ Shot list, so a replacement keeps the look:
 
 Header with computed open status; segmented choices and language chips (real radio buttons); next
 free times grouped by doctor, with each time a button; week view with day tabs and time buttons; empty
-state that offers who does speak the language; booking dialog with visit type and per-field errors;
-confirmation with a calendar file; department rows; doctor cards with working days and a button for the
+state that offers who does speak the language; booking dialog with visit type and per-field errors (family
+doctor, women and children and physiotherapy ask which kind of visit, because the fee differs);
+confirmation with a calendar file and how to cancel; address with phone and email; department rows; doctor cards with working days and a button for the
 next free time; fee table; hours table with today marked; emergency block; phone booking bar.
 `components.html` shows them with their states.
 
 ## Data
 
-One object in `index.html` holds hours, the holiday, staff, sessions, languages, fees and what to bring.
+One object in `index.html` holds hours, the holiday, staff, sessions, languages, fees, what to bring and
+the contact details. The phone number and the `.example` email are placeholders: replace both, they are
+shown in Getting here, the footer and the booking confirmation.
 Every time, day, count, price and open or closed line is computed from it. Doctors are booked in 20
 minute slots and physiotherapy in 45 minute slots inside each person's sessions, so slots never
 overlap; a fixed hash marks some as taken, so the page reads the same on every visit. The demo clock is

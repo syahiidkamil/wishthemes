@@ -15,8 +15,8 @@ The room picture was made first from a written brief. It was then passed to the 
 | photo-table-fir.webp | The same table in silver fir | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
 | photo-chair.webp | A dining chair with wedged tenons | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
 | photo-bench.webp | A plank bench with a pegged stretcher | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
-| photo-sideboard.webp | A sideboard with dovetailed corners | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
-| photo-side-table.webp | A side table with a dovetailed drawer and a cup | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
+| photo-sideboard.webp | A sideboard seen from one corner, through dovetails on its side panel | Generated, OpenAI image tool through Codex | Generated for this theme | none | Remade 2026-12-23 from the first sideboard picture and a drawing of the joint, then given the ash table's wall and floor; converted to WebP |
+| photo-side-table.webp | A side table with a jointed drawer front and a cup | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
 | photo-shelf.webp | A wall shelf with cups, a bowl and blank books | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
 | photo-stool.webp | A round stool with three wedged legs | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |
 | photo-coat-rail.webp | A coat rail with pegs, a scarf and a linen bag | Generated, OpenAI image tool through Codex | Generated for this theme | none | Converted to WebP |

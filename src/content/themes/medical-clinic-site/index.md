@@ -39,10 +39,10 @@ inside:
     - name: "Opening hours"
       what: "Hours by weekday with today marked, the Friday break, the closed holiday and what to do in an emergency"
     - name: "Getting here"
-      what: "Address, step at the door, bus stop and parking, in words"
+      what: "Address, phone and email, step at the door, bus stop and parking, in words"
     - name: "What to bring"
       what: "A short list for each service, the same list the booking confirmation shows"
-  notIncluded: "No backend: a booking lasts only while the page is open and nothing is sent. Privacy, Feedback and Careers are placeholders. Portraits and rooms are generated images."
+  notIncluded: "No backend: a booking lasts only while the page is open and nothing is sent. Phone, email and footer links are placeholders. Portraits and rooms are generated images."
 ---
 
 For a neighbourhood clinic or practice where people choose by service and language: free times show before any form, and a relative can book for someone they look after.

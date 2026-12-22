@@ -139,6 +139,7 @@ The direction for a replacement shoot, so the range still reads as one maker:
 - One house, one season. Pale cool limewash walls (not beige), wide pale fir floor, soft window light from the left, snow outside. Neutral white balance.
 - One room picture, wide, with the hero piece's top clear in the upper middle where the tag's dot lands (45.75 percent across, 41 percent down).
 - One studio corner for every piece: same wall, same floor, same light, 3:2, piece centred with even margin, 50mm at about 100cm.
+- The sideboard is turned about 35 degrees so the through dovetails on its side panel show: from the front they cannot be seen. Check any joint in a picture at full size before the page names it.
 - The hero piece photographed once per wood from an identical camera position, because the page swaps them in place.
 - Four boards in one frame, face up, left to right ash, elm, oak, fir. The page crops them; the crop boxes are in the `WOODS` array.
 - One picture of hands at the bench, no face.
@@ -155,7 +156,8 @@ One `WOODS` array, one `PIECES` array, one `FINISHES` array and three delivery r
 
 - Price = round(ash base x wood factor) + finish surcharge. Factors: ash 1, silver fir 0.85, oak 1.15, elm 1.35. Surcharge is on the ash base to the nearest 5 euros: white oil 4 percent, lye and soap 3 percent.
 - Weight = round(volume in cubic metres x density). Densities: ash 690, oak 710, elm 670, silver fir 470 kg per cubic metre.
-- Lead time in weeks: ash 8, fir 8, oak 10, elm 14, counted as five working days each from Monday 14 December 2026. Weekends, 24 December to 6 January, 29 March, 6, 17 and 27 May 2027 are skipped. The delivery week is the ISO week after the last working day: ash and fir week 8, oak week 10, elm week 15.
+- Lead time in weeks: ash 8, fir 8, oak 10, elm 14, counted as five working days each from Monday 14 December 2026. Weekends, 24 December to 6 January, 29 March, 6, 17 and 27 May 2027 are skipped. Delivery is the working week after the last working day, written as dates only (ash and fir 22 to 26 February 2027), never as a calendar week number, because the making steps count weeks from 1.
+- A card's "from" price is the lowest over every size and wood (silver fir in the smallest size), with the range of lead times beside it, not one wood's.
 - Listed prices include Austrian VAT at 20 percent. Delivery is 95 (Vorarlberg and Tyrol), 160 (rest of Austria) or 220 (Germany), once per order. For Germany the drawer replaces 20 percent with German VAT at 19 percent (total less gross / 120).
 
 The dates are fixed for the demo. A real shop takes today's date and its own closure list.

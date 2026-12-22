@@ -42,7 +42,7 @@ inside:
     - name: "Price by addresses"
       what: "Type or slide the number of old addresses and the matching price row is highlighted"
     - name: "Before you book"
-      what: "Five questions that open and close, including what nobody can promise"
+      what: "Five questions with every answer in the open, led by what nobody can promise"
   notIncluded: "A crawler, a redirect engine, sign-in and any backend. The redirect table holds sample rows, the form sends nothing and footer links are placeholders."
 ---
 

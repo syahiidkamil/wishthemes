@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: "Site migration landing / Holdfast"
-description: "Landing page for Holdfast, invented software that keeps search traffic through a website move. White ground, warm near-black ink, one red for actions and the two weekly averages, Brygada 1918 headings over Nata Sans text and figures, and a customer's result as the headline with its weekly clicks drawn under it."
+description: "Landing page for Holdfast, invented software that keeps search traffic through a website move. White ground, warm near-black ink, one red for actions and the two weekly averages, one family, Nata Sans, for headings, text and figures, and a customer's result as the headline with its weekly clicks drawn under it."
 
 colors:
   ground: "#FFFFFF"
@@ -19,28 +19,30 @@ colors:
 
 typography:
   h1:
-    fontFamily: "Brygada 1918, Georgia, serif"
-    fontSize: 52px
-    fontWeight: 500
-    lineHeight: 1.08
-    letterSpacing: -0.015em
+    fontFamily: "Nata Sans, system-ui, sans-serif"
+    fontSize: 48px
+    fontWeight: 600
+    lineHeight: 1.12
+    letterSpacing: -0.028em
     fontVariantNumeric: "lining-nums"
   h2:
-    fontFamily: "Brygada 1918, Georgia, serif"
-    fontSize: 38px
-    fontWeight: 500
-    lineHeight: 1.15
-    letterSpacing: -0.01em
-  h3:
-    fontFamily: "Brygada 1918, Georgia, serif"
-    fontSize: 21px
+    fontFamily: "Nata Sans, system-ui, sans-serif"
+    fontSize: 33px
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: 1.2
+    letterSpacing: -0.022em
+  h3:
+    fontFamily: "Nata Sans, system-ui, sans-serif"
+    fontSize: 19px
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: -0.012em
   quote:
-    fontFamily: "Brygada 1918, Georgia, serif"
-    fontSize: 24px
+    fontFamily: "Nata Sans, system-ui, sans-serif"
+    fontSize: 21px
     fontWeight: 500
-    lineHeight: 1.38
+    lineHeight: 1.5
+    letterSpacing: -0.012em
   body:
     fontFamily: "Nata Sans, system-ui, sans-serif"
     fontSize: 16px
@@ -128,14 +130,17 @@ The bars are warm grey before the move and near-black from it, both at least 3:1
 
 ## Type
 
-Brygada 1918 sets headings, the customer quote and the wordmark only. It has no tabular figures, so no column of numbers is
-ever set in it. Nata Sans sets all text and every figure with tabular lining figures. Totals stay in the
-regular weight, because bold digits in Nata Sans are a different width.
+Nata Sans is the only family: headings, quote, wordmark, text and figures. Headings are semibold and
+tightened a little; the wordmark is bold. Every column and running figure uses tabular lining figures.
+Totals stay in the regular weight, because bold digits in Nata Sans are a different width.
 
 ## Layout
 
-One column up to 1200px. Sections are separated by space, not by boxes. The chart, the funnel table and
-the price table are drawn on the page with hairlines. Nothing is a floating card.
+One column up to 1200px. Sections are separated by space, not by boxes, and each opens with its heading
+alone, with no small label above it. The chart, the funnel table and the price table are drawn on the page
+with hairlines. The questions are not folded away: every answer is open in a three-column grid, and the
+one a buyer most fears ("Will we keep every click?") takes two columns and larger text. Nothing is a
+floating card.
 
 ## Data
 
@@ -153,7 +158,7 @@ earlier, impressions, product views and orders, plus address counts and a sample
 Case tabs, the result headline with its sum line, the weekly bar chart with move marker and average
 lines, the facts row, the funnel table, the quote block, the other-move row with its small chart, the
 address check with its three answers, the redirect table, the move timeline, the price tier table, the
-question list and the move form. `components.html` shows each with its states.
+open answers grid and the move form (it offers the earliest possible switch week and the four after it). `components.html` shows each with its states.
 
 The chart is redrawn by script at the width it is given, so its labels never shrink below 11px. Without
 script the headline, the sum and a sentence with both averages stay readable.
@@ -172,7 +177,8 @@ turns off smooth scrolling.
 ## Responsive behaviour
 
 Under 1080px the navigation becomes a menu button. Under 900px the two-column sections stack, and under
-640px each funnel stage becomes its own block, so no figure is cut off. The chart has fewer date labels on
+640px each funnel stage becomes its own block, so no figure is cut off. The answers go from three
+columns to two under 860px and to one under 600px. The chart has fewer date labels on
 narrow screens. Long addresses wrap after a slash.
 
 ## Accessibility
@@ -186,3 +192,5 @@ answer and the price, a hidden table of the weekly values behind the chart, and 
 - Do draw the averages the headline compares.
 - Don't add a gradient area under the chart, a logo wall or a promise about ranking positions.
 - Don't turn the price table into three cards.
+- Don't add a serif for the headline or a small label over each section: both turn the page into the
+  usual software landing page.

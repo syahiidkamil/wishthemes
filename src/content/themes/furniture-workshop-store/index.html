@@ -1510,6 +1510,14 @@
       max-width: 44ch;
     }
 
+    .footer-note {
+      margin: 16px 0 0;
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--muted);
+      max-width: 44ch;
+    }
+
     .footer-group-title {
       font-family: var(--font-display);
       font-size: 16px;
@@ -2208,6 +2216,7 @@
           <a href="mailto:werkstatt@zinken.example">werkstatt@zinken.example</a>.
           Showroom Friday 14:00 to 18:00, Saturday 09:00 to 12:00.
         </address>
+        <p class="footer-note">Werkstatt Zinken, its people and its prices are invented for this theme.</p>
       </div>
 
       <div>
@@ -2378,13 +2387,13 @@
         },
         {
           id: 'zinken',
-          joint: { box: [130, 95, 300], text: 'The corners are cut by hand so one board locks into the other, end grain left showing. The workshop is named after this joint.' },
+          joint: { box: [150, 80, 320], text: 'The corners are cut by hand so one board locks into the other, end grain left showing. The workshop is named after this joint.' },
           name: 'Zinken sideboard',
           collection: 'dining',
           heldBy: 'corners dovetailed by hand',
           defaultSizeIndex: 0,
           photos: { ash: 'photo-sideboard.webp' },
-          altBase: 'Zinken solid ash sideboard with jointed corners showing end grain',
+          altBase: 'Zinken solid ash sideboard, seen from one corner, with through dovetails on its side panel',
           sizes: [
             { label: '160 cm', base: 3450, volume: 0.087 },
             { label: '200 cm', base: 3980, volume: 0.105 }
@@ -2395,7 +2404,8 @@
           joint: { box: [440, 300, 300], text: 'The drawer front is jointed into its sides and the joint is left to be seen.' },
           name: 'Fuge side table',
           collection: 'living',
-          heldBy: 'a jointed drawer box',
+          heldBy: 'a drawer front jointed into its sides',
+          cardLine: 'Drawer front jointed into its sides',
           defaultSizeIndex: 0,
           photos: { ash: 'photo-side-table.webp' },
           altBase: 'Fuge solid ash side table with a jointed drawer front',
@@ -2493,12 +2503,9 @@
         return false;
       }
 
-      function isoWeekNumber(ms) {
+      function dayMonth(ms) {
         const d = new Date(ms);
-        const dow = d.getUTCDay() || 7;
-        d.setUTCDate(d.getUTCDate() + 4 - dow);
-        const yearStart = Date.UTC(d.getUTCFullYear(), 0, 1);
-        return Math.ceil((((d.getTime() - yearStart) / 86400000) + 1) / 7);
+        return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
       }
 
       function computeDeliverySchedule(leadWeeks) {
@@ -2520,8 +2527,6 @@
         const lastDow = new Date(lastWorkDay).getUTCDay() || 7;
         const deliveryMon = lastWorkDay + (8 - lastDow) * 86400000;
         const deliveryFri = deliveryMon + 4 * 86400000;
-        const weekNum = isoWeekNumber(deliveryMon);
-
         const monDate = new Date(deliveryMon);
         const friDate = new Date(deliveryFri);
         const rangeText = monDate.getUTCMonth() === friDate.getUTCMonth()
@@ -2539,17 +2544,15 @@
             });
           }
           weeks.push({
-            weekNum: isoWeekNumber(mon),
+            mon: mon,
             isDelivery: isDelivery,
             days: days
           });
         }
 
         return {
-          weekNum: weekNum,
           deliveryMon: deliveryMon,
-          label: 'Week ' + weekNum + ', ' + rangeText,
-          shortLabel: 'Week ' + weekNum + ' (' + rangeText + ')',
+          label: rangeText,
           weeks: weeks
         };
       }
@@ -2716,8 +2719,9 @@
 
       /* Render 4: Pieces grid */
       function renderPiecesGrid() {
-        const ash = getWood('ash');
         const clear = getFinish('clear');
+        const leadWeeks = WOODS.map(function (w) { return w.weeks; });
+        const leadRange = Math.min.apply(null, leadWeeks) + ' to ' + Math.max.apply(null, leadWeeks) + ' weeks';
         const filtered = state.collection === 'all'
           ? PIECES
           : PIECES.filter(function (p) { return p.collection === state.collection; });
@@ -2728,8 +2732,9 @@
           : filtered.length + ' ' + colObj.label.toLowerCase() + ' pieces';
 
         elPiecesGrid.innerHTML = filtered.map(function (piece) {
-          const minPrice = Math.min.apply(null, piece.sizes.map(function (s) {
-            return calcUnitPrice(s, ash, clear);
+          /* lowest over every size and wood, so the picker never goes below it */
+          const minPrice = Math.min.apply(null, piece.sizes.flatMap(function (s) {
+            return WOODS.map(function (w) { return calcUnitPrice(s, w, clear); });
           }));
             return (
             '<button type="button" class="piece-card" data-piece-id="' + piece.id + '">' +
@@ -2740,10 +2745,10 @@
                 '<span class="piece-card-top">' +
                   '<span class="piece-card-name">' + piece.name + '</span>' +
                 '</span>' +
-                '<span class="piece-card-joint">Held by ' + piece.heldBy + '</span>' +
+                '<span class="piece-card-joint">' + (piece.cardLine || 'Held by ' + piece.heldBy) + '</span>' +
                 '<span class="piece-card-meta">' +
                   '<span class="piece-card-price num">from ' + fmtWholeEur.format(minPrice) + '</span>' +
-                  '<span class="piece-card-lead num">' + ash.weeks + ' weeks in ash</span>' +
+                  '<span class="piece-card-lead num">' + leadRange + '</span>' +
                 '</span>' +
               '</span>' +
             '</button>'
@@ -2891,17 +2896,17 @@
         elSpecDelivery.textContent = schedule.label;
         renderJoint(piece, photoInfo.src);
 
-        elWeekStripEnd.textContent = 'Delivery: Week ' + schedule.weekNum;
+        elWeekStripEnd.textContent = 'Delivery: ' + schedule.label;
         elWeekClosedLabel.textContent = wood.weeks >= 14
           ? 'Closed 24 Dec to 6 Jan, 29 Mar'
           : 'Closed 24 Dec to 6 Jan';
         elWeekStrip.setAttribute(
           'aria-label',
-          'Workshop schedule from 14 December 2026 to ' + schedule.label + ', including winter closure from 24 December to 6 January.'
+          'Workshop schedule from 14 December 2026 to delivery on ' + schedule.label + ', including winter closure from 24 December to 6 January.'
         );
         elWeekStrip.innerHTML = schedule.weeks.map(function (wk) {
           const cls = wk.isDelivery ? 'week-cell week-cell--delivery' : 'week-cell';
-          const title = wk.isDelivery ? 'Delivery week ' + wk.weekNum : 'Week ' + wk.weekNum;
+          const title = (wk.isDelivery ? 'Delivery, week of ' : 'Week of ') + dayMonth(wk.mon);
           const segs = wk.days.map(function (d) {
             return '<span class="day-seg' + (d.closed ? ' day-seg--closed' : '') + '"></span>';
           }).join('');
