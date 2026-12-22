@@ -114,7 +114,7 @@ typography:
     letterSpacing: 0
   keycap:
     fontFamily: "Spline Sans Mono, ui-monospace, SF Mono, Menlo, monospace"
-    fontSize: 10px
+    fontSize: 11px
     fontWeight: 400
     lineHeight: 14px
     letterSpacing: 0
@@ -197,7 +197,7 @@ This file explains the startup pitch deck theme: the business behind the slides,
 
 Masten Grid Systems Inc. (`masten.example`) is an invented Toronto industrial-infrastructure startup building **Masten Node M2**, a non-invasive clamp-on thermal and ultrasonic partial-discharge sensor for 10 to 60 MVA utility substation transformers, paired with **Masten Fleet** diagnostics software. The deck is a **$3.2M Seed Round** presentation dated December 2026.
 
-A founder pitch deck is read twice: once projected or screen-shared live in a 10-minute partner meeting, and once asynchronously as an exported PDF or deep-linked URL (`#slide-5`) skimmed in 90 seconds. That sets three design priorities over slide decoration:
+A founder pitch deck is read twice: once projected or screen-shared live in a 10-minute partner meeting, and once asynchronously as an exported PDF or deep-linked URL (`#traction`) skimmed in 90 seconds. That sets three design priorities over slide decoration:
 
 1. **One thesis per slide.** Every headline states the conclusion ("North America's substation fleet averages 38 years old, and replacements take 112 weeks") rather than a generic topic word.
 2. **Arithmetic investors can audit on the spot.** Traction, ARR, market sizing (TAM, SAM, SOM), CAC payback, LTV:CAC, Use of Funds, and the 18-month Series A target all come from one JavaScript object (`DECK_DATA`) and reconcile exactly.
@@ -282,7 +282,8 @@ Every measured text pair exceeds 5.37:1. On Slide 1, telemetry text never sits d
 
 - **Desktop & tablet (`>= 768px`):** Every slide renders on a deterministic `1280 x 720` (16:9) coordinate system, centered inside the dark `#141619` stage above a 52px control bar and scaled proportionally via `ResizeObserver` (`--slide-scale`) so the entire slide stays visible and letterboxed at any window ratio without inner scrollbars.
 - **Phone Reading Mode (`<= 767px`, verified at 360px and 390px):** Rather than shrinking a 16:9 slide down to a 340 x 191px strip with illegible 4px copy, the deck automatically switches into a **stacked phone reading mode**. The active slide expands to 100% viewport width, multi-column grids stack cleanly into 1 or 2 columns, body copy stays at 14.5 to 15px, SVG charts remain responsive via `viewBox`, and wide tables scroll smoothly inside their own `.table-scroll` / `.pw-table-wrap` containers with zero page-level horizontal overflow. Touch swipe left/right navigates slides (while ignoring swipes inside horizontally scrollable tables), and the control bar pins cleanly at the bottom.
-- **Print to PDF (`@media print`):** `@page { size: 1280px 720px landscape; margin: 0; }` hides stage chrome and overlays, resets scaling to 1:1, and outputs all twelve slides one per page (`break-after: page`).
+- **Print to PDF (`@media print`):** `@page { size: 1280px 720px; margin: 0; }` (no `landscape` keyword: it is invalid beside explicit lengths and the browser then drops the whole size) hides stage chrome and overlays, resets scaling to 1:1, and outputs all twelve slides one per page (`break-after: page`). **Print with notes** (help overlay or presenter view) gives one page per slide with the slide at 0.62 and its notes beside it; the thumbnail uses `zoom`, because pagination cuts a `transform`-scaled box at the page edge.
+- **Type floor on the stage:** 12px for text that is not a label. 11px is kept for tracked uppercase labels, monospace marks and the source line.
 
 ## Elevation, shape and motion
 
@@ -305,7 +306,10 @@ All financial figures derive from `DECK_DATA` in `index.html`:
 - **Market (Slide 6):** Pure recurring SaaS ARR at `$3,600/yr` per transformer: TAM `1,650,000 x $3,600 = $5.94B`, SAM `229,400 x $3,600 = $825.8M` (`74%` of `310,000` NA substation units), SOM `9,200 x $3,600 = $33.1M` (`4.0%` of SAM). The three tier bars are drawn to scale against TAM, from `DECK_DATA`: TAM full width, SAM `13.9%`. SOM is `0.6%` of TAM and would be invisible, so it takes a minimum width (`3%` of the track or `6px`, whichever is larger) and its card carries a note saying so; the note hides itself if the data ever lifts SOM above the minimum.
 - **Unit Economics (Slide 7):** Year-1 blended GM `(720 + 3,204) / 5,400 = 72.7%`; steady-state software GM `89.0%`; current avg utility ARR `$748,800 / 14 = $53,486`; CAC payback `8.5 mo` on initial 8-unit contract and `6.1 mo` at current avg utility ARR (24,000 / (53,486 x 0.89 / 12) = 6.05, rounded once); 5-year LTV:CAC `9.9x`.
 - **The Ask (Slide 11):** `$3,200,000` Seed allocated `45%` (`$1,440,000`) Engineering, `30%` (`$960,000`) Utility Sales, `15%` (`$480,000`) Tooling & Inventory, `10%` (`$320,000`) Compliance & Reserve (sum `100%`, `$3,200,000`). Runway `$3,200,000 / $155,000 = 20.6 months`. Series A target `950 nodes x $3,600/yr = $3.42M ARR`.
-- **Percentages and speaker notes:** every percentage on Slides 2 to 9 and every figure in the notes that comes from this data is bound to it (`data-bind` on a slide, `{{key}}` in a note, one map for both), so a headline, a table cell and a note cannot disagree. The Slide 3 hardware saving is `1 - $1,800 / $42,000 = 95.7%`, shown as `96%`: hardware prices only, before the `$3,600/yr` subscription, and the slide shows both prices beside it. Pilot conversion is `14 / 18 = 78%`. Outside claims that repeat (`91%` manually inspected, `142%` cohort NDR) are single entries in `DECK_DATA.claims`. The few percentages left as plain text (mock table values on Slide 4, `0% logo churn`, three market tailwinds on Slide 6) are on an allow-list in `derived-percentages.mjs`, which fails when a new one is typed.
+- **Percentages and speaker notes:** the computed percentages on the slides and the figures in the notes are bound to this data (`data-bind` on a slide, `{{key}}` in a note, one map for both), so a headline, a table cell and a note cannot disagree. Notes are keyed by slide id, so a reordered deck keeps them. The Slide 3 hardware saving is `1 - $1,800 / $42,000 = 95.7%`, shown as `96%`: hardware prices only, before the `$3,600/yr` subscription, and the slide shows both prices beside it. Pilot conversion is `14 / 18 = 78%`. Outside claims that repeat (`91%` manually inspected, `142%` cohort NDR) are single entries in `DECK_DATA.claims`.
+- **Verify hook:** `window.__DECK_VERIFY__()` returns `{ reconciles, checks, figures }`. `figures` holds every number the slides show (typed claims live in `DECK_DATA.claims` and `DECK_DATA.sample`); `checks` test the arithmetic and that the headline figures typed into the markup still say what the data says. Change a price or a count and the stale headline fails.
+- **Node-hours (Slide 8):** `1,026` node-months in 2026 x `730` hours = `749k`, computed from the traction series.
+- **Source lines** name Masten's own analysis, interviews and quotes, never a real organisation: the figures are invented, so no real body may appear to stand behind them. Standards (IEEE C57.91, IEC 61850, DNP3) are named as standards only.
 
 ## Components
 
@@ -314,14 +318,14 @@ Every layout and control is demonstrated standalone in `components.html`:
 - Ten slide layouts: Title, Section Divider, Big Number, Two Column, Chart, Quote, Team Grid, Comparison Table, Timeline, Closing.
 - Interactive stage controls: Prev/Next buttons, tabular counter (`01 / 12`), hairline progress bar, Overview (`O`), Presenter (`S`), Fullscreen (`F`), Keys (`?`), Print PDF.
 - Overview grid (`O`): live scaled miniatures of all 12 slides with current-slide indicator and keyboard/click jump.
-- Presenter view (`S`): current and next live slide miniatures, founder speaker notes with pace cues and `A-`/`A+` text scaling, and a Pause/Reset presentation timer.
+- Presenter view (`S`): a second window (the same file with `?presenter`) with current and next live slide miniatures, founder speaker notes with pace cues and `A-`/`A+` text scaling, a Pause/Reset timer, the clock and Print with notes. The two windows steer each other with `postMessage` over the window handle, which works from `file://`. On phones, or when pop-ups are blocked, the same view opens in the page.
 
 ## Accessibility
 
-- Single `<h1>` on Slide 1 (`<h2>` on Slides 2 to 12), `<main>` and `<nav>` landmarks, skip link, and an `aria-live="polite"` slide announcer.
+- Single `<h1>` on Slide 1 (`<h2>` on Slides 2 to 12), `<main>` and `<nav>` landmarks, skip link, an `aria-live="polite"` slide announcer, and each slide announced as a slide, "5 of 12".
 - Complete keyboard support (`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`, `Space`/`Shift+Space`, `PageUp`/`PageDown`, `Home`/`End`, a number then `Enter`, `O`, `S`, `F`, `B` or `.`, `?`, `Esc`), with `2px` visible focus rings on every interactive control and chart bar. A typed number shows as a "Go to 12" chip in the bar, expires after 2.5 seconds and is dropped by `Esc` or any other key; `99` on a 12-slide deck announces "No slide 99" and stays put. Keys with `Ctrl`, `Cmd` or `Alt` are never taken from the browser.
-- `B` or `.` covers the screen in black and announces it; `B`, `.`, `Esc` or a click returns, and nothing behind the cover moves meanwhile. `?` opens the key list (`#help-modal`). Both are ignored while the overview or presenter view is open.
-- Deep links: `#slide-5` and the older `#5` open that slide (out of range clamps to the nearest slide, anything else opens slide 1), and moving through the deck rewrites the address to `#slide-n` without adding history entries. No element is given the id `slide-n` on purpose: the browser would scroll the clipped slide frame a few pixels sideways to reach it.
+- `B` or `.` covers the screen in black and announces it; `B`, `.`, `Esc` or a click returns, and nothing behind the cover moves meanwhile. `?` opens the key list (`#help-modal`). Both are ignored while the overview or presenter view is open, and in the presenter window, which only moves, times and goes full screen.
+- Deep links: every slide has an id (`#traction`, `#ask`); `#5` and `#slide-5` also work (out of range clamps to the nearest slide, anything else opens slide 1), and moving through the deck rewrites the address to the slide's id without adding history entries. The shell uses `overflow: clip`, so the browser cannot scroll the slide frame sideways to reach a linked slide.
 - All three overlays (`role="dialog"`, `aria-modal="true"`) move focus in on open and restore focus to the trigger button on close.
 - Traction SVG bars are keyboard-focusable (`tabindex="0"`) and announce their exact monthly ARR, MRR, nodes, and utility count in a live tooltip.
 

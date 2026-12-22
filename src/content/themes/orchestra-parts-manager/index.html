@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourth Desk · parts library for an orchestra</title>
+<meta name="description" content="Fourth Desk is an invented parts library for an orchestra librarian: season, programme and work folders, parts by desk with versions and who opened them, and the page of music beside them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Istok+Web:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#FBFAFC; --surface:#FFFFFF; --side:#F3F0F5; --ink:#17141A; --muted:#5D5763;
+  --line:#E5E1E9; --line-strong:#87808F; --plum:#7B1F55; --plum-dark:#641845; --on-plum:#FFFFFF;
+  --tint:#F6EBF1; --tint-strong:#EFDDE7; --pencil:#3D3A46;
+  --font:"Istok Web","Segoe UI",system-ui,sans-serif;
+  --r-control:7px; --r-panel:10px;
+  --top:56px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 14px/1.45 var(--font);font-variant-numeric:tabular-nums lining-nums}
+h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--plum)}
+:focus-visible{outline:2px solid var(--plum);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:var(--r-control);z-index:50}
+.skip:focus{left:8px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* top bar */
+.top{height:var(--top);display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:20}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand svg{width:20px;height:20px}
+.orch{color:var(--muted);padding-left:14px;border-left:1px solid var(--line);white-space:nowrap}
+.search{flex:1;max-width:340px;margin-left:56px;position:relative}
+.search svg{position:absolute;left:10px;top:9px;color:var(--muted)}
+.search input{width:100%;height:34px;padding:0 10px 0 34px;border:1px solid var(--line-strong);border-radius:var(--r-control);background:var(--ground)}
+.spacer{flex:1}
+.now{color:var(--muted);white-space:nowrap}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:0;background:transparent;border-radius:var(--r-control);position:relative}
+.iconbtn:hover{background:var(--side)}
+.badge{position:absolute;top:2px;right:2px;min-width:15px;height:15px;border-radius:8px;background:var(--plum);color:var(--on-plum);font-size:10px;line-height:15px;text-align:center;padding:0 3px}
+.me{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.only-narrow{display:none}
+
+.popover{position:absolute;right:12px;top:50px;width:340px;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);box-shadow:0 12px 32px rgba(23,20,26,.14);z-index:30;max-height:70vh;overflow:auto}
+.popover h2{font-size:14px;padding:12px 14px 6px}
+.popover li{padding:9px 14px;border-top:1px solid var(--line)}
+.popover time{display:block;color:var(--muted);font-size:12px}
+
+/* shell */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr) 468px;height:calc(100vh - var(--top));min-height:560px}
+.side{background:var(--side);border-right:1px solid var(--line);overflow:auto;display:flex;flex-direction:column;padding:12px 8px}
+.centre{overflow:auto;min-width:0}
+.preview{background:var(--surface);border-left:1px solid var(--line);overflow:auto;min-width:0}
+
+/* tree */
+.side h2{font-size:12px;font-weight:700;color:var(--muted);padding:2px 8px 6px}
+.tree ul{margin-left:13px;border-left:1px solid #DCD6E2;padding-left:3px}
+.node{display:flex;align-items:center;gap:7px;width:100%;min-height:31px;padding:4px 8px;border:0;background:transparent;text-align:left;border-radius:var(--r-control)}
+.node:hover{background:#E9E4ED}
+.node[aria-current="true"]{background:var(--tint-strong);color:var(--plum-dark);font-weight:700}
+.node .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node .ct{font-weight:400;font-size:12px;color:var(--muted)}
+.node[aria-current="true"] .ct{color:var(--plum-dark)}
+.node svg.chev{width:12px;height:12px;transition:transform .15s}
+.node[aria-expanded="true"] svg.chev{transform:rotate(90deg)}
+.reh{margin-top:22px;border-top:1px solid #DCD6E2;padding-top:12px}
+.reh li{display:flex;justify-content:space-between;gap:8px;padding:3px 8px}
+.reh li span{color:var(--muted)}
+.reh li.next{font-weight:700}
+.reh li.next span{color:var(--plum)}
+.wait button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;padding:3px 8px;border-radius:var(--r-control);text-align:left}
+.wait button:hover{background:#E9E4ED}
+.wait span{color:var(--muted)}
+.reh p{padding:0 8px;color:var(--muted)}
+.side-foot{margin-top:auto;padding:16px 8px 2px;color:var(--muted);font-size:12px;line-height:1.5}
+
+/* centre */
+.head{padding:12px 20px 12px}
+.headrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:8px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;font-size:12px;color:var(--muted);flex:1;min-width:150px}
+.crumbs button{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+h1{font-size:22px;line-height:1.3;font-weight:700}
+.actions{display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 13px;border-radius:var(--r-control);border:1px solid var(--line-strong);background:var(--surface);white-space:nowrap}
+.btn:hover{background:var(--side)}
+.btn.primary{background:var(--plum);border-color:var(--plum);color:var(--on-plum);font-weight:700}
+.btn.primary:hover{background:var(--plum-dark)}
+.btn.primary:disabled{opacity:.5;background:var(--plum);cursor:not-allowed}
+.btn.small{height:28px;padding:0 10px;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--r-control);overflow:hidden;background:var(--surface)}
+.seg button{width:34px;height:32px;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.sub{color:var(--muted);margin-top:2px}
+.notice{display:flex;align-items:center;gap:12px;margin-top:10px;padding:9px 12px;background:var(--tint);border-radius:var(--r-panel)}
+.notice p{flex:1}
+.notice .btn{height:30px}
+
+/* parts table */
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.tbl th{position:sticky;top:0;background:var(--ground);text-align:left;font-size:12px;font-weight:400;color:var(--muted);height:30px;padding:0 8px;border-bottom:1px solid var(--line);z-index:1}
+.tbl th:first-child,.tbl td:first-child{padding-left:20px}
+.tbl th:last-child,.tbl td:last-child{padding-right:20px}
+.tbl td{height:37px;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl tr.group th{position:static;height:28px;background:var(--ground);color:var(--ink);font-weight:700;vertical-align:bottom;padding-bottom:4px}
+.tbl tr.row{cursor:pointer;background:var(--surface)}
+.tbl tr.row:hover{background:#F8F5F9}
+.tbl tr.row.sel{background:var(--tint-strong)}
+.tbl .h-part{width:39%}.tbl .h-ver{width:11%}.tbl th.col-by{width:17%}.tbl .h-sent{width:15%}.tbl .h-open{width:18%}
+.partcell{display:flex;align-items:center;gap:8px;min-width:0}
+.partcell button{border:0;background:none;padding:0;text-align:left;font-weight:700;white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.partcell button small{font-weight:400;color:var(--muted);font-size:13px}
+.avs{display:flex;flex:none}
+.av{width:23px;height:23px;border-radius:50%;background:var(--side);border:1.5px solid var(--surface);font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-left:-4px;color:var(--ink)}
+.av:first-child{margin-left:0}
+.ver{display:inline-flex;align-items:center;gap:6px}
+.tag{font-size:11px;font-weight:700;background:var(--plum);color:var(--on-plum);border-radius:4px;padding:0 5px;line-height:17px}
+.muted{color:var(--muted)}
+.open{display:inline-flex;align-items:center;gap:7px}
+.dots{display:inline-flex;gap:3px}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--plum)}
+.dot.on{background:var(--plum)}
+.plain{width:100%;border-collapse:collapse}
+.empty{padding:36px 20px;text-align:center;color:var(--muted)}
+.empty .btn{margin-top:10px}
+
+/* grid view */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:4px 20px 24px}
+.card{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-panel);padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.card[aria-pressed="true"]{border-color:var(--plum);box-shadow:0 0 0 1px var(--plum)}
+.card img{width:100%;height:128px;object-fit:cover;object-position:top center;border:1px solid var(--line);background:#fff;border-radius:4px}
+.card>b{font-weight:700}
+.card>span{color:var(--muted);font-size:12px}
+.card>span.mini{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:128px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);text-align:center;padding:8px}
+.mini i{font-style:normal;font-weight:700}
+
+/* preview */
+.pv-head{display:flex;align-items:center;gap:10px;padding:12px 18px 0}
+.pv-head>div{flex:1;min-width:0}
+.pv-kicker{font-size:12px;color:var(--muted)}
+.pv-head h2{font-size:16px;line-height:1.35}
+.pv-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 18px 10px}
+.versions{display:inline-flex;gap:4px}
+.versions button{height:28px;min-width:38px;padding:0 9px;border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-control)}
+.versions button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.versions button.old{color:var(--muted);text-decoration:line-through}
+.versions button.old[aria-pressed="true"]{color:#fff}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-left:auto}
+.check input{accent-color:var(--plum);width:15px;height:15px;margin:0}
+.paper-wrap{margin:0 18px;background:var(--side);border-radius:var(--r-panel);padding:10px;overflow:auto;max-height:calc(100vh - var(--top) - 108px)}
+.paper{position:relative;background:#fff;box-shadow:0 1px 3px rgba(23,20,26,.18);width:100%;margin:0 auto;aspect-ratio:1000/1550}
+.paper.zoom{width:180%}
+.paper img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.paper svg{position:absolute;inset:0;width:100%;height:100%}
+.superseded-strip{margin:0 18px 8px;padding:6px 10px;border-radius:var(--r-control);background:var(--ink);color:#fff;font-size:13px}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:14% 10% 8%;text-align:center}
+.cover .c1{font-size:13px;color:var(--muted)}
+.cover .c2{font-size:20px;font-weight:700;margin-top:18px}
+.cover .c3{margin-top:4px}
+.cover .c4{margin-top:auto;font-size:13px;color:var(--muted)}
+.pv-sec{padding:14px 18px 0}
+.pv-sec:last-child{padding-bottom:28px}
+.pv-sec h3{font-size:13px;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pv-sec li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pv-sec li span:last-child{color:var(--muted);text-align:right;white-space:nowrap}
+.filemeta{padding:10px 18px 0;color:var(--muted);font-size:13px}
+
+/* dialogs */
+dialog{width:540px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);border:0;border-radius:14px;padding:0;background:var(--surface);color:var(--ink);box-shadow:0 24px 64px rgba(23,20,26,.3)}
+dialog::backdrop{background:rgba(23,20,26,.45)}
+.dlg-head{display:flex;align-items:center;gap:10px;padding:16px 20px 10px}
+.dlg-head h2{font-size:18px;flex:1}
+.dlg-body{padding:0 20px 14px;display:grid;gap:14px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface)}
+.field{display:grid;gap:4px}
+.field>label,.field>.lbl{font-weight:700;font-size:13px}
+select,textarea{border:1px solid var(--line-strong);border-radius:var(--r-control);background:var(--surface);padding:6px 10px;width:100%}
+textarea{resize:vertical;min-height:58px;line-height:1.45}
+@media (max-width:719px){textarea{min-height:104px}}
+.filebox{display:flex;align-items:center;gap:10px;border:1px solid var(--line-strong);border-radius:var(--r-control);padding:8px 10px}
+.filebox div{flex:1;min-width:0}
+.filebox b{display:block;overflow-wrap:anywhere}
+.filebox small{color:var(--muted)}
+.filebox:focus-within label{outline:2px solid var(--plum);outline-offset:2px}
+.who{border:1px solid var(--line);border-radius:var(--r-control)}
+.who li{display:flex;justify-content:space-between;gap:10px;padding:5px 10px;border-bottom:1px solid var(--line)}
+.who li:last-child{border-bottom:0}
+.who li span:last-child{color:var(--muted)}
+.who li.no span:last-child{color:var(--plum);font-weight:700}
+.effect{background:var(--tint);border-radius:var(--r-control);padding:9px 12px}
+.linkrow{display:flex;gap:8px}
+.linkrow select{flex:1}
+.linkrow .btn{height:36px}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r-control);z-index:40;max-width:calc(100vw - 24px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.scrim{display:none}
+
+@media (max-width:1365px){
+  .app{grid-template-columns:232px minmax(0,1fr) 384px}
+  .avs{display:none}
+  .node{gap:5px;padding:4px 6px}
+}
+@media (max-width:1239px){
+  .app{grid-template-columns:228px minmax(0,1fr) 320px}
+  .search{margin-left:0}
+  .orch{display:none}
+  .avs,.wd{display:none}
+  .head{padding:12px 14px}
+  .tbl th,.tbl td{padding:0 5px}
+  .tbl th:first-child,.tbl td:first-child{padding-left:14px}
+  .tbl th:last-child,.tbl td:last-child{padding-right:10px}
+  .tbl .h-part{width:31%}.tbl .h-ver{width:13%}.tbl th.col-by{width:20%}.tbl .h-sent{width:15%}.tbl .h-open{width:21%}
+  .node{gap:5px;padding:4px 6px}
+}
+@media (max-width:959px){
+  .only-narrow{display:inline-flex}
+  .app{display:block;height:auto;min-height:0}
+  .centre{overflow:visible;padding-bottom:32px}
+  .side{position:fixed;top:0;bottom:0;left:0;width:280px;max-width:86vw;z-index:35;transform:translateX(-102%);visibility:hidden;transition:transform .2s,visibility .2s}
+  .side.open{transform:none;visibility:visible}
+  .scrim{position:fixed;inset:0;background:rgba(23,20,26,.45);z-index:34}
+  .scrim.on{display:block}
+  .preview{position:fixed;inset:0;z-index:33;border:0;display:none}
+  .preview.open{display:block}
+  .paper-wrap{max-height:none}
+  .avs{display:flex}
+  .wd{display:inline}
+  .tbl .h-sent{width:15%}
+  .tbl .h-part{width:39%}
+}
+@media (max-width:719px){
+  .now,.orch{display:none}
+  .top{gap:6px;padding:0 8px}
+  .search{margin-left:4px;min-width:0;max-width:none}
+  .spacer{display:none}
+  .head{padding:12px 14px 10px}
+  h1{font-size:19px}
+  .crumbs{flex-basis:100%}
+  #shareBtn .lab{display:none}
+  #shareBtn{width:34px;padding:0}
+  .notice{flex-direction:column;align-items:flex-start}
+  .tbl,.tbl tbody,.tbl tr,.tbl td,.tbl th{display:block}
+  .tbl thead{position:absolute;left:-9999px}
+  .tbl tr.group th{padding:10px 14px 4px;height:auto}
+  .tbl tr.row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;column-gap:10px;row-gap:3px;padding:9px 14px;border-bottom:1px solid var(--line)}
+  .tbl tr.row td,.tbl tr.row td:first-child,.tbl tr.row td:last-child{height:auto;padding:0;border:0}
+  .tbl tr.row td:first-child{grid-column:1/-1}
+  .tbl tr.row td.col-by{display:block;color:var(--muted)}
+  .tbl tr.row td.col-sent{color:var(--muted)}
+  .tbl tr.row td.col-open{justify-self:end}
+  .avs{display:flex}
+  .brand span{display:none}
+  .grid{padding:4px 14px 24px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the parts</a>
+
+<svg style="display:none" aria-hidden="true">
+  <!-- Icons: Lucide (ISC licence), https://lucide.dev -->
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 12h16M4 6h16M4 18h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+</svg>
+
+<header class="top">
+  <button class="iconbtn only-narrow" id="menuBtn" type="button" aria-controls="side" aria-expanded="false" aria-label="Open the library"><svg class="i"><use href="#i-menu"/></svg></button>
+  <a class="brand" href="#main" aria-label="Fourth Desk, home">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.6 3.5h14.8l-1.7 8.6H4.3z" fill="#7B1F55"/><path d="M10 12v4.6M5.6 18.6 10 16l4.4 2.6" fill="none" stroke="#17141A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Fourth Desk</span>
+  </a>
+  <span class="orch">Kanaker Sinfonietta</span>
+  <form class="search" role="search" onsubmit="return false">
+    <label class="vh" for="q">Search parts or players</label>
+    <svg class="i"><use href="#i-search"/></svg>
+    <input type="search" id="q" placeholder="Search parts or players" autocomplete="off">
+  </form>
+  <span class="spacer"></span>
+  <span class="now" id="now">Fri 11 Dec, 10:00</span>
+  <button class="iconbtn" id="actBtn" type="button" aria-expanded="false" aria-controls="activity" aria-label="Activity"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="badge">1</span></button>
+  <span class="me" title="Ruzanna T., librarian"><span class="vh">Signed in as Ruzanna T., librarian</span><span aria-hidden="true">RT</span></span>
+  <div class="popover" id="activity" hidden>
+    <h2>Activity</h2>
+    <ul id="actList"></ul>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="side" id="side" aria-label="Library">
+    <h2>Library</h2>
+    <ul class="tree" id="tree"></ul>
+    <section class="reh" aria-labelledby="waitH" id="waitSec">
+      <h2 id="waitH">Not opened yet</h2>
+      <ul class="wait" id="wait"></ul>
+    </section>
+    <section class="reh" aria-labelledby="rehH">
+      <h2 id="rehH">Winter concert rehearsals</h2>
+      <ol id="reh"></ol>
+    </section>
+    <footer class="side-foot">Demo. The orchestra, its players and this library are invented. The music is a public-domain engraving of Mozart's K. 201.</footer>
+  </nav>
+
+  <main class="centre" id="main" tabindex="-1">
+    <div class="head">
+      <div class="headrow">
+        <nav class="crumbs" aria-label="Folder path" id="crumbs"></nav>
+        <div class="actions" id="actions">
+          <button class="btn primary" type="button" id="uploadBtn"><svg class="i"><use href="#i-upload"/></svg>Upload new version</button>
+          <button class="btn" type="button" id="shareBtn" aria-label="Share"><svg class="i"><use href="#i-share"/></svg><span class="lab">Share</span></button>
+          <span class="seg" role="group" aria-label="Show parts as">
+            <button type="button" id="viewList" aria-pressed="true" aria-label="List"><svg class="i"><use href="#i-list"/></svg></button>
+            <button type="button" id="viewGrid" aria-pressed="false" aria-label="Grid of pages"><svg class="i"><use href="#i-grid"/></svg></button>
+          </span>
+        </div>
+      </div>
+      <h1 id="title">Mozart, Symphony No. 29 in A, K. 201</h1>
+      <p class="sub" id="sub"></p>
+      <div id="notice"></div>
+    </div>
+    <h2 class="vh">Parts</h2>
+    <div id="content"></div>
+  </main>
+
+  <aside class="preview" id="preview" aria-label="Page preview">
+    <div class="pv-head">
+      <div>
+        <p class="pv-kicker">Page preview <span id="pvWork">· Symphony No. 29</span></p>
+        <h2 id="pvTitle">Violin I, desk 1</h2>
+      </div>
+      <button class="btn small" type="button" id="zoomBtn" aria-pressed="false"><svg class="i"><use href="#i-zoom"/></svg>Zoom</button>
+      <button class="iconbtn only-narrow" type="button" id="pvClose" aria-label="Close the page preview"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="pv-bar">
+      <span class="versions" role="group" aria-label="Versions of this part" id="pvVersions"></span>
+      <label class="check" id="diffWrap"><input type="checkbox" id="diff"><span id="diffLabel">Mark changes</span></label>
+    </div>
+    <p class="superseded-strip" id="oldStrip" hidden></p>
+    <div class="paper-wrap" id="paperWrap">
+      <figure class="paper" id="paper">
+        <img id="pageImg" src="photo-part-violin1.webp" width="1000" height="1550" alt="Violin I part of Mozart's Symphony No. 29, first movement, with pencilled bowings">
+        <svg id="marks" viewBox="0 0 1000 1550" role="img" aria-label="Bowing marks"></svg>
+      </figure>
+    </div>
+    <p class="filemeta" id="fileMeta"></p>
+    <section class="pv-sec" aria-labelledby="opH">
+      <h3 id="opH"><span id="opTitle">Opened</span><button class="btn small" type="button" id="remindBtn">Remind</button></h3>
+      <ul id="pvOpened"></ul>
+    </section>
+    <section class="pv-sec" aria-labelledby="hiH">
+      <h3 id="hiH">Version history</h3>
+      <ul id="pvHistory"></ul>
+    </section>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+
+<dialog id="upload" aria-labelledby="upH">
+  <form method="dialog" id="upForm">
+    <div class="dlg-head"><h2 id="upH">New version</h2><button class="iconbtn" type="button" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="field"><label for="upSection">Section</label><select id="upSection"></select></div>
+      <div class="field">
+        <span class="lbl">File</span>
+        <div class="filebox">
+          <div><b id="upName"></b><small id="upSrc"></small></div>
+          <label class="btn small" for="upFile">Choose file</label>
+          <input class="vh" type="file" id="upFile" accept="application/pdf,image/*">
+        </div>
+      </div>
+      <div class="field"><label for="upNote">What changed (players see this)</label><textarea id="upNote"></textarea></div>
+      <div class="field">
+        <span class="lbl" id="upWhoH"></span>
+        <ul class="who" id="upWho" aria-labelledby="upWhoH"></ul>
+      </div>
+      <p class="effect" id="upEffect"></p>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn primary" type="submit" id="upSend">Send</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="share" aria-labelledby="shH">
+  <div class="dlg-head"><h2 id="shH">Share this work</h2><button class="iconbtn" type="button" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body">
+    <p class="muted" id="shSub"></p>
+    <div class="field">
+      <span class="lbl">Who sees what</span>
+      <ul class="who">
+        <li><span>Players</span><span id="shPlayers"></span></li>
+        <li><span>Conductor</span><span>Full score and every part</span></li>
+        <li><span>Librarian</span><span>Everything, including old versions</span></li>
+      </ul>
+    </div>
+    <label class="check" style="margin-left:0"><input type="checkbox" checked>Players can download and print their own part</label>
+    <div class="field">
+      <label for="shPart">Link for a deputy (one part, no account)</label>
+      <div class="linkrow"><select id="shPart"></select><button class="btn" type="button" id="copyLink"><svg class="i"><use href="#i-link"/></svg>Copy link</button></div>
+      <span class="muted" id="shExpiry"></span>
+    </div>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" type="button" data-close>Done</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function at(m,d,h,min){return new Date(Date.UTC(2026,m-1,d,h||0,min||0))}
+function day(t){return DAYS[t.getUTCDay()]+" "+t.getUTCDate()+" "+MONTHS[t.getUTCMonth()]}
+function time(t){return String(t.getUTCHours()).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0")}
+var NOW=at(12,11,10,0);
+function daysUntil(t){return Math.round((Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate())-Date.UTC(2026,11,11))/864e5)}
+
+/* ---------- people and sections ---------- */
+var PEOPLE={nare:"Nare M.",levon:"Levon A.",ani:"Ani G.",hayk:"Hayk S.",sona:"Sona V.",davit:"Davit K.",
+  aram:"Aram P.",lilit:"Lilit H.",mariam:"Mariam T.",gor:"Gor B.",anush:"Anush D.",
+  gayane:"Gayane R.",vahan:"Vahan E.",karine:"Karine O.",suren:"Suren M.",
+  tigran:"Tigran K.",meline:"Meline A.",ashot:"Ashot N.",ruben:"Ruben G.",
+  shushan:"Shushan P.",arpine:"Arpine S.",armen:"Armen T.",hasmik:"Hasmik V."};
+var SECTIONS=[
+  {id:"vn1",name:"Violin I",file:"ViolinI",page:"violin1",desks:[["nare","levon"],["ani","hayk"],["sona","davit"]]},
+  {id:"vn2",name:"Violin II",file:"ViolinII",page:"violin2",desks:[["aram","lilit"],["mariam","gor"],["anush"]]},
+  {id:"va",name:"Viola",file:"Viola",page:"viola",desks:[["gayane","vahan"],["karine","suren"]]},
+  {id:"vc",name:"Cello",file:"Cello",page:"cello-bass",desks:[["tigran","meline"],["ashot"]]},
+  {id:"db",name:"Double bass",file:"Bass",page:"cello-bass",desks:[["ruben"]]},
+  {id:"ob1",name:"Oboe 1",file:"Oboe1",page:"oboi",wind:true,desks:[["shushan"]]},
+  {id:"ob2",name:"Oboe 2",file:"Oboe2",page:"oboi",wind:true,desks:[["arpine"]]},
+  {id:"hn1",name:"Horn 1",file:"Horn1",page:"corni",wind:true,desks:[["armen"]]},
+  {id:"hn2",name:"Horn 2",file:"Horn2",page:"corni",wind:true,desks:[["hasmik"]]}
+];
+var SEC={};SECTIONS.forEach(function(s){SEC[s.id]=s;s.players=[].concat.apply([],s.desks)});
+
+/* ---------- programmes and works ---------- */
+var SEASONS=[
+  {id:"s2627",name:"Season 2026/27",programmes:["winter","spring","autumn"]},
+  {id:"s2526",name:"Season 2025/26",programmes:[],archived:true}
+];
+var PROGRAMMES={
+  winter:{name:"Winter concert",date:at(12,19),works:["holberg","k219","k201"],season:"s2627"},
+  spring:{name:"Spring tour",label:"March 2027",works:["haydn44","tchaik"],season:"s2627"},
+  autumn:{name:"Autumn concert",date:at(10,10),works:["k136","suk"],season:"s2627",archived:true}
+};
+var WORKS={
+  holberg:{composer:"Grieg",title:"Holberg Suite, Op. 40",short:"Grieg, Holberg Suite",tree:"Grieg, Holberg Suite",winds:false,prog:"winter",file:"Holberg"},
+  k219:{composer:"Mozart",title:"Violin Concerto No. 5 in A, K. 219",short:"Mozart, Violin Concerto No. 5",tree:"Mozart, Concerto 5",winds:true,prog:"winter",file:"K219",solo:"Solo part: with the soloist"},
+  k201:{composer:"Mozart",title:"Symphony No. 29 in A, K. 201",short:"Mozart, Symphony No. 29",tree:"Mozart, Symphony 29",winds:true,prog:"winter",file:"K201"},
+  haydn44:{composer:"Haydn",title:"Symphony No. 44 in E minor",short:"Haydn, Symphony No. 44",tree:"Haydn, Symphony 44",winds:true,prog:"spring",file:"Hob44"},
+  tchaik:{composer:"Tchaikovsky",title:"Serenade for Strings, Op. 48",short:"Tchaikovsky, Serenade",tree:"Tchaikovsky",winds:false,prog:"spring",file:"Op48"},
+  k136:{composer:"Mozart",title:"Divertimento in D, K. 136",short:"Mozart, Divertimento",tree:"Mozart, K. 136",winds:false,prog:"autumn",file:"K136"},
+  suk:{composer:"Suk",title:"Serenade for Strings, Op. 6",short:"Suk, Serenade",tree:"Suk, Serenade",winds:false,prog:"autumn",file:"Op6"}
+};
+var BOWER={vn1:"nare",vn2:"aram",va:"gayane",vc:"tigran",db:"ruben"};
+
+/* each work holds, per section, its versions and the current send with who opened it */
+function V(n,date,by,note){return {n:n,date:date,by:by,note:note}}
+function sectionsOf(w){return SECTIONS.filter(function(s){return WORKS[w].winds||!s.wind})}
+var PARTS={};
+Object.keys(WORKS).forEach(function(w){
+  PARTS[w]={};
+  sectionsOf(w).forEach(function(s){
+    var st={versions:[],sent:null,opened:{}};
+    var bow=s.wind?null:BOWER[s.id];
+    var prog=WORKS[w].prog;
+    if(prog==="winter"){
+      st.versions.push(V(1,at(11,30,11,0),"ruzanna","Scan of the edition, not marked"));
+      if(w==="holberg"&&bow){st.versions.push(V(2,at(12,1,16,20),bow,"Bowings before the first rehearsal"))}
+      if(w==="k201"&&bow){
+        if(s.id==="vn1"){
+          st.versions.push(V(2,at(12,3,22,10),"nare","First bowings"));
+          st.versions.push(V(3,at(12,8,18,40),"nare","After Tuesday's rehearsal"));
+        }else{
+          st.versions.push(V(2,s.id==="vn2"?at(12,9,14,5):at(12,8,19,5),bow,"Bowings from the leader, copied"));
+        }
+      }
+    }else if(prog==="spring"){
+      st.versions.push(V(1,at(12,10,15,0),"ruzanna","Scan of the edition, not marked"));
+    }else{
+      st.versions.push(V(1,at(9,1,10,0),"ruzanna","Scan of the edition, not marked"));
+      if(bow)st.versions.push(V(2,at(9,14,12,0),bow,"Concert bowings"));
+    }
+    if(prog!=="spring"){
+      var cur=st.versions[st.versions.length-1];
+      st.sent=cur.date;
+      s.players.forEach(function(p,i){
+        var n=p.charCodeAt(0)*37+p.charCodeAt(1)*11+i*191,c=cur.date;
+        var t=new Date(Date.UTC(c.getUTCFullYear(),c.getUTCMonth(),c.getUTCDate()+1+n%2,9+n%12,n*7%60));
+        st.opened[p]=t<NOW?t:new Date(c.getTime()+60*6e4);
+      });
+    }
+    PARTS[w][s.id]=st;
+  });
+});
+/* the K. 201 state this Friday morning */
+(function(){
+  var o=PARTS.k201;
+  o.vn1.opened={nare:at(12,8,19,2),levon:at(12,8,19,15),ani:at(12,8,21,12),hayk:at(12,9,8,40),sona:at(12,9,22,5),davit:null};
+  o.vn2.opened={aram:at(12,9,14,6),lilit:at(12,9,17,20),mariam:at(12,9,19,44),gor:at(12,10,9,2),anush:null};
+  o.hn2.opened={hasmik:null};
+  PARTS.k219.vn1.opened.sona=null;
+  PARTS.k219.va.opened.suren=null;
+  PARTS.holberg.vc.opened.ashot=null;
+})();
+
+var activity=[
+  {t:at(12,10,21,40),text:"Nare M. sent you a scan of the marked Violin I stand copy, Symphony No. 29.",fresh:true},
+  {t:at(12,9,14,5),text:"Aram P.'s bowings went to Violin II as v2."},
+  {t:at(12,8,18,40),text:"You sent Violin I v3 to 6 players."},
+  {t:at(11,30,11,0),text:"You sent 15 parts of Symphony No. 29 to 23 players."}
+];
+
+/* ---------- bowing marks. Page coordinates of notes, from the re-flowed page (see PHOTOS.md) ---------- */
+var BARS={1:{mid:315,x:[219,267,352,384,416]},3:{mid:315,x:[741,786,870,900,930]},5:{mid:500,x:[454,499,578,610,640]},
+  7:{mid:685,x:[173,221,303,337,370]},8:{mid:685,x:[438,543]},9:{mid:685,x:[683,717,750,784,820,856,889,925]},
+  13:{mid:1055,x:[168,215,298,330,363]},15:{mid:1055,x:[700,768,865,898,930]},17:{mid:1240,x:[455,525,618,647,676]},19:{mid:1425,x:[175,333]}};
+var LIFT={1:50,3:50,5:50,7:50,8:50,9:50,13:68,15:68,17:88,19:86};
+var LINE_STARTS=[[4,151,500],[7,153,685],[10,150,870],[13,150,1055],[16,146,1240],[19,151,1425]];
+function m(bar,i,k,text){return {bar:bar,i:i,k:k,text:text||""}}
+var VN1={
+  1:[],
+  2:[m(1,0,"d"),m(1,2,"u"),m(3,0,"d"),m(5,0,"d"),m(7,0,"d"),m(9,0,"d"),m(13,0,"d"),m(15,0,"d")],
+  3:[m(1,0,"d"),m(1,2,"u"),m(3,0,"d"),m(3,2,"u"),m(5,0,"d"),m(5,2,"u"),m(7,0,"d"),m(7,2,"u"),m(8,0,"d"),m(8,1,"u"),m(9,0,"d"),m(13,0,"d"),m(15,0,"d"),m(17,0,"d"),m(19,0,"t","upper half")],
+  4:[m(1,0,"d"),m(1,2,"d",","),m(3,0,"d"),m(3,2,"d",","),m(5,0,"d"),m(5,2,"d",","),m(7,0,"d"),m(7,2,"d",","),m(8,0,"d"),m(8,1,"d",","),m(9,0,"u"),m(13,0,"d"),m(15,0,"d"),m(17,0,"d"),m(19,0,"t","upper half")]
+};
+var UPNOTE="Pickups in bars 1, 3, 5 and 7 now start down bow, after a lift. Retake on the trill in bar 8. Bar 9 starts up bow.";
+/* a few pencil marks for the other string parts, page coordinates */
+var OTHER={violin2:[[325,265,"u"],[475,265,"d"],[185,450,"d"],[175,1003,"d"]],viola:[[225,265,"d"],[475,265,"u"],[180,450,"u"]],"cello-bass":[[225,265,"d"],[470,265,"u"],[175,450,"u"]]};
+
+function keyOf(x){return x.bar+":"+x.i}
+function changedKeys(a,b){
+  var A={},B={},out={};
+  a.forEach(function(x){A[keyOf(x)]=x.k+x.text});
+  b.forEach(function(x){B[keyOf(x)]=x.k+x.text});
+  Object.keys(A).concat(Object.keys(B)).forEach(function(k){if(A[k]!==B[k])out[k]=1});
+  return out;
+}
+function changedBars(a,b){
+  var seen={};Object.keys(changedKeys(a,b)).forEach(function(k){seen[+k.split(":")[0]]=1});
+  return Object.keys(seen).map(Number).sort(function(x,y){return x-y});
+}
+var NEWBARS=changedBars(VN1[3],VN1[4]);
+var BOWED={2:3,3:8,4:10};
+
+/* ---------- state ---------- */
+var state={node:"k201",part:"vn1-0",view:"list",ver:null,q:"",open:{s2627:true,winter:true,spring:false,autumn:false,s2526:false}};
+
+function partList(w){
+  var out=[];
+  sectionsOf(w).forEach(function(s){
+    s.desks.forEach(function(players,d){out.push({id:s.id+"-"+d,sec:s,desk:d,players:players})});
+  });
+  return out;
+}
+function partName(p){return p.sec.wind?p.sec.name:p.sec.name+", desk "+(p.desk+1)}
+function current(w,sid){var v=PARTS[w][sid].versions;return v[v.length-1]}
+function openedCount(w,p){var o=PARTS[w][p.sec.id].opened;return p.players.filter(function(id){return o[id]}).length}
+function sentCount(w,p){return PARTS[w][p.sec.id].sent?p.players.length:0}
+function totals(w){
+  var t={parts:0,players:0,sent:0,opened:0};
+  partList(w).forEach(function(p){t.parts++;t.players+=p.players.length;t.sent+=sentCount(w,p);t.opened+=openedCount(w,p)});
+  return t;
+}
+function who(id){return id==="ruzanna"?"Ruzanna T.":PEOPLE[id]}
+function initials(n){return n.split(" ").map(function(x){return x[0]}).join("")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* ---------- tree ---------- */
+function node(id,label,opts){
+  var cur=state.node===id,exp=opts.folder?' aria-expanded="'+!!state.open[id]+'"':"";
+  return '<button type="button" class="node" data-node="'+id+'"'+(cur?' aria-current="true"':"")+exp+'>'+
+    (opts.folder?'<svg class="i chev"><use href="#i-chev"/></svg><svg class="i"><use href="#i-folder"/></svg>':"")+
+    '<span class="nm">'+esc(label)+'</span>'+(opts.count?'<span class="ct">'+esc(opts.count)+'</span>':"")+'</button>';
+}
+function renderTree(){
+  $("tree").innerHTML=SEASONS.map(function(s){
+    var kids=state.open[s.id]?"<ul>"+(s.programmes.length?s.programmes.map(function(pid){
+      var p=PROGRAMMES[pid],when=p.date?p.date.getUTCDate()+" "+MONTHS[p.date.getUTCMonth()]:"Mar 2027";
+      var works=state.open[pid]?"<ul>"+p.works.map(function(w){
+        return "<li>"+node(w,WORKS[w].tree,{count:partList(w).length})+"</li>"}).join("")+"</ul>":"";
+      return "<li>"+node(pid,p.name,{folder:true,count:when})+works+"</li>";
+    }).join(""):'<li class="muted" style="padding:4px 8px">Archived, 4 programmes</li>')+"</ul>":"";
+    return "<li>"+node(s.id,s.name,{folder:true})+kids+"</li>";
+  }).join("");
+}
+function renderWaiting(){
+  var w=WORKS[state.node]?state.node:"k201",rows=[];
+  partList(w).forEach(function(p){
+    var st=PARTS[w][p.sec.id];
+    if(st.sent)p.players.forEach(function(id){if(!st.opened[id])rows.push({id:id,p:p,v:current(w,p.sec.id).n})});
+  });
+  $("waitSec").hidden=!rows.length;
+  var shown=rows.slice(0,5);
+  $("wait").innerHTML=shown.map(function(r){return '<li><button type="button" data-wait="'+r.p.id+'" data-work="'+w+'">'+PEOPLE[r.id]+'<span>'+r.p.sec.name+" v"+r.v+"</span></button></li>"}).join("")+
+    (rows.length>shown.length?'<li><p>and '+(rows.length-shown.length)+" more</p></li>":"");
+}
+function renderRehearsals(){
+  var list=[[8,"Strings"],[10,"Full"],[15,"Full"],[17,"Full"],[19,"Dress, concert"]];
+  var next=list.filter(function(r){return r[0]>=11})[0];
+  $("reh").innerHTML=list.map(function(r){
+    var t=at(12,r[0]),n=r===next,d=daysUntil(t);
+    return '<li'+(n?' class="next"':"")+'>'+day(t)+'<span>'+(n?"in "+d+" days":d<0?"done":r[1])+'</span></li>';
+  }).join("");
+}
+
+/* ---------- centre ---------- */
+function crumb(id,label){return '<button type="button" data-node="'+id+'">'+esc(label)+'</button>'}
+function renderCentre(){
+  var id=state.node,content=$("content");
+  var isWork=!!WORKS[id];
+  $("actions").style.display=isWork?"":"none";
+  $("notice").innerHTML="";
+  if(isWork){
+    var w=WORKS[id],p=PROGRAMMES[w.prog],t=totals(id);
+    $("crumbs").innerHTML=crumb("s2627","Season 2026/27")+"<span>/</span>"+crumb(w.prog,p.name);
+    $("title").textContent=w.composer+", "+w.title;
+    var when=p.date?day(p.date):p.label;
+    $("sub").textContent=t.parts+" parts for "+t.players+" players · concert "+when+" · "+(t.sent?"opened by "+t.opened+" of "+t.sent:"not sent yet")+(w.solo?" · "+w.solo:"");
+    renderNotice(id,t);
+    renderParts(id);
+  }else if(PROGRAMMES[id]){
+    var pr=PROGRAMMES[id];
+    $("crumbs").innerHTML=crumb("s2627","Season 2026/27");
+    $("title").textContent=pr.name;
+    $("sub").textContent=(pr.date?day(pr.date):pr.label)+" · "+pr.works.length+" works"+(pr.date&&!pr.archived?" · in "+daysUntil(pr.date)+" days":"");
+    content.innerHTML='<table class="tbl"><thead><tr><th style="width:52%">Work</th><th>Parts</th><th>Players sent</th><th>Opened</th></tr></thead><tbody>'+
+      pr.works.map(function(wid){var x=totals(wid);
+        return '<tr class="row" data-node="'+wid+'"><td><div class="partcell"><button type="button">'+esc(WORKS[wid].short)+'</button></div></td><td class="col-ver">'+x.parts+' parts</td><td class="col-sent">'+(x.sent?x.sent+" sent":"Not sent")+'</td><td class="col-open">'+(x.sent?x.opened+" of "+x.sent:"-")+'</td></tr>';
+      }).join("")+"</tbody></table>";
+  }else{
+    var s=SEASONS.filter(function(x){return x.id===id})[0];
+    $("crumbs").innerHTML="<span>Library</span>";
+    $("title").textContent=s.name;
+    $("sub").textContent=s.archived?"Archived. Parts stay readable to the librarian.":s.programmes.length+" programmes";
+    content.innerHTML=s.archived?'<p class="empty">Nothing is open from this season.</p>':
+      '<table class="tbl"><thead><tr><th style="width:52%">Programme</th><th>Date</th><th>Works</th><th>State</th></tr></thead><tbody>'+
+      s.programmes.map(function(pid){var q=PROGRAMMES[pid];
+        return '<tr class="row" data-node="'+pid+'"><td><div class="partcell"><button type="button">'+q.name+'</button></div></td><td class="col-ver">'+(q.date?day(q.date):q.label)+'</td><td class="col-sent">'+q.works.length+" works</td><td class='col-open'>"+(q.archived?"Played":pid==="spring"?"Not sent":"In rehearsal")+"</td></tr>";
+      }).join("")+"</tbody></table>";
+  }
+}
+function renderNotice(id,t){
+  var box=$("notice");
+  if(id==="k201"){
+    var v=current("k201","vn1");
+    if(v.n===3){
+      box.innerHTML='<div class="notice"><p><b>Nare M. changed the bowings</b> in '+NEWBARS.length+' bars of Violin I at last night\'s rehearsal. The players still have v3.</p><button type="button" class="btn small" data-act="upload">Upload v4</button></div>';
+    }else if(v.by==="nare"){
+      var o=PARTS.k201.vn1,n=SEC.vn1.players.filter(function(x){return o.opened[x]}).length;
+      box.innerHTML='<div class="notice"><p><b>Violin I v'+v.n+' was sent at '+time(v.date)+'.</b> '+n+' of '+SEC.vn1.players.length+' have opened it. v'+(v.n-1)+' is marked superseded.</p></div>';
+    }
+  }else if(t.sent===0){
+    box.innerHTML='<div class="notice"><p>Not sent yet. Players cannot see these parts until you send them.</p><button type="button" class="btn small" data-act="sendall">Send '+t.parts+' parts</button></div>';
+  }
+}
+function matches(p){
+  var q=state.q.trim().toLowerCase();
+  if(!q)return true;
+  return (partName(p)+" "+p.players.map(function(x){return PEOPLE[x]}).join(" ")).toLowerCase().indexOf(q)>-1;
+}
+function openCell(w,p){
+  if(!PARTS[w][p.sec.id].sent)return '<span class="muted">Not sent</span>';
+  var o=PARTS[w][p.sec.id].opened;
+  return '<span class="open"><span class="dots" aria-hidden="true">'+p.players.map(function(id){return '<span class="dot'+(o[id]?" on":"")+'"></span>'}).join("")+'</span>'+openedCount(w,p)+" of "+p.players.length+"</span>";
+}
+function renderParts(w){
+  var list=partList(w).filter(matches),content=$("content");
+  if(!list.length){
+    content.innerHTML='<div class="empty"><p>No part or player matches "'+esc(state.q)+'".</p><button type="button" class="btn small" data-act="clear">Clear search</button></div>';
+    return;
+  }
+  if(state.view==="grid"){
+    content.innerHTML='<div class="grid">'+list.map(function(p){
+      var v=current(w,p.sec.id);
+      var img=w==="k201"?'<img src="photo-part-'+p.sec.page+'.webp" alt="" loading="lazy" width="1000" height="1550">':'<span class="mini"><i>'+esc(WORKS[w].composer)+'</i>'+esc(WORKS[w].title)+'<b>'+esc(partName(p))+'</b></span>';
+      return '<button type="button" class="card" data-part="'+p.id+'" aria-pressed="'+(state.part===p.id)+'">'+img+'<b>'+esc(partName(p))+'</b><span>v'+v.n+' · '+(PARTS[w][p.sec.id].sent?"opened "+openedCount(w,p)+" of "+p.players.length:"not sent")+'</span></button>';
+    }).join("")+"</div>";
+    return;
+  }
+  var groups=[["Strings, one part a desk",function(p){return !p.sec.wind}],["Winds, shared stave, both players",function(p){return p.sec.wind}]];
+  var html='<table class="tbl"><thead><tr><th scope="col" class="h-part">Part</th><th scope="col" class="h-ver">Version</th><th scope="col" class="col-by">Bowings by</th><th scope="col" class="h-sent">Sent</th><th scope="col" class="h-open">Opened</th></tr></thead><tbody>';
+  groups.forEach(function(g){
+    var rows=list.filter(g[1]);
+    if(!rows.length)return;
+    html+='<tr class="group"><th colspan="5" scope="colgroup">'+g[0]+'</th></tr>';
+    rows.forEach(function(p){
+      var st=PARTS[w][p.sec.id],v=current(w,p.sec.id),sel=state.part===p.id;
+      var isNew=v.date.getTime()===NOW.getTime();
+      var bower=p.sec.wind?"Not bowed":(v.n>1?who(v.by):"Not yet");
+      html+='<tr class="row'+(sel?" sel":"")+'" data-part="'+p.id+'"><td><div class="partcell"><button type="button"'+(sel?' aria-current="true"':"")+'>'+esc(p.sec.name)+(p.sec.wind?"":' <small>desk '+(p.desk+1)+'</small>')+'</button><span class="avs" aria-label="'+esc(p.players.map(function(x){return PEOPLE[x]}).join(" and "))+'" role="img">'+p.players.map(function(x){return '<span class="av" title="'+PEOPLE[x]+'">'+initials(PEOPLE[x])+'</span>'}).join("")+'</span></div></td>'+
+        '<td class="col-ver"><span class="ver">v'+v.n+(isNew?'<span class="tag">new</span>':"")+'</span></td>'+
+        '<td class="col-by'+(p.sec.wind||v.n<2?" muted":"")+'">'+bower+'</td>'+
+        '<td class="col-sent'+(st.sent?"":" muted")+'">'+(st.sent?'<span class="wd">'+DAYS[st.sent.getUTCDay()]+' </span>'+st.sent.getUTCDate()+" "+MONTHS[st.sent.getUTCMonth()]:"Not sent")+'</td>'+
+        '<td class="col-open">'+openCell(w,p)+'</td></tr>';
+    });
+  });
+  content.innerHTML=html+"</tbody></table>";
+}
+
+/* ---------- preview ---------- */
+function selectedPart(){
+  var w=WORKS[state.node]?state.node:"k201";
+  var list=partList(w);
+  return {w:w,p:list.filter(function(p){return p.id===state.part})[0]||list[0]};
+}
+function symbol(k,x,y,color){
+  var w=((x*7+y*3)%11-5)*.45,v=((x*3+y*5)%7-3)*.5,pen='" fill="none" stroke="'+color+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="';
+  if(k==="d")return '<path d="M'+(x-11)+' '+(y+v)+'Q'+(x-12+w)+' '+(y-10)+' '+(x-10+w)+' '+(y-21)+'M'+(x-12)+' '+(y-19+v)+'Q'+x+' '+(y-22+w)+' '+(x+12)+' '+(y-20)+pen+'4.6"/><path d="M'+(x+10+w)+' '+(y-19)+'Q'+(x+12)+' '+(y-9)+' '+(x+10+v)+' '+(y+1)+pen+'3.2"/>';
+  return '<path d="M'+(x-10+w)+' '+(y-23)+'Q'+(x-4)+' '+(y-11+v)+' '+(x+v*.6)+' '+y+'Q'+(x+4)+' '+(y-12)+' '+(x+11+w)+' '+(y-24+v)+pen+'3.6"/>';
+}
+function pencil(x,y,text,color,size){
+  return '<text x="'+x+'" y="'+y+'" font-family="Istok Web, sans-serif" font-style="italic" font-size="'+(size||32)+'" fill="'+color+'">'+esc(text)+'</text>';
+}
+function markPos(x){
+  var b=BARS[x.bar];
+  var lift=LIFT[x.bar]+(x.bar===8&&x.i===1?30:0);
+  return {x:b.x[x.i],y:b.mid-lift};
+}
+function drawMark(x,color){
+  var p=markPos(x);
+  if(x.k==="t")return pencil(p.x-20,p.y+2,x.text,color);
+  return (x.text===","?'<text x="'+(p.x-30)+'" y="'+(p.y-4)+'" font-size="46" font-weight="700" fill="'+color+'">,</text>':"")+symbol(x.k,p.x,p.y,color);
+}
+function drawMarks(w,sec,ver){
+  var svg="";
+  if(w!=="k201"){$("marks").innerHTML="";return []}
+  var showDiff=$("diff").checked&&ver>2;
+  var graphite="#3D3A46",plum="#7B1F55";
+  if(sec.id==="vn1"){
+    var marks=VN1[Math.min(ver,4)],prev=VN1[Math.min(ver-1,4)]||[];
+    var keys=showDiff?changedKeys(prev,marks):{};
+    var bars=showDiff?changedBars(prev,marks):[];
+    bars.forEach(function(b){
+      var B=BARS[b],x0=B.x[0]-38,x1=B.x[B.x.length-1]+26;
+      var top=Math.min.apply(null,marks.filter(function(x){return x.bar===b}).map(function(x){return markPos(x).y}))-30;
+      svg+='<rect x="'+x0+'" y="'+top+'" width="'+(x1-x0)+'" height="'+(B.mid+40-top)+'" rx="8" fill="'+plum+'" fill-opacity=".09"/>';
+    });
+    marks.forEach(function(x){svg+=drawMark(x,keys[keyOf(x)]?plum:graphite)});
+    if(ver>1){LINE_STARTS.forEach(function(l){svg+=pencil(l[1]-106,l[2]-40,l[0],"#6B6672",24)})}
+    if(ver>1){var v=PARTS.k201.vn1.versions[ver-1];svg+=pencil(742,82,"bowed N.M. "+BOWED[Math.min(ver,4)]+".12",Object.keys(keys).length?plum:graphite,30)}
+    svg+=pencil(900,1518,"V.S.",graphite,30);
+    $("marks").innerHTML=svg;
+    return bars;
+  }
+  if(!sec.wind&&ver>1&&OTHER[sec.page]){
+    OTHER[sec.page].forEach(function(o){svg+=symbol(o[2],o[0],o[1],graphite)});
+    svg+=pencil(720,82,"bowings from N.M.",graphite,30);
+  }
+  $("marks").innerHTML=svg;
+  return [];
+}
+function renderPreview(){
+  var s=selectedPart(),w=s.w,p=s.p,sec=p.sec;
+  var st=PARTS[w][sec.id],versions=st.versions,cur=versions[versions.length-1];
+  var ver=state.ver&&state.ver<=versions.length?state.ver:cur.n;
+  var v=versions[ver-1];
+  $("pvTitle").textContent=partName(p);
+  $("pvWork").textContent="· "+WORKS[w].short.split(", ")[1];
+  $("pvVersions").innerHTML=versions.map(function(x){
+    return '<button type="button" data-ver="'+x.n+'" aria-pressed="'+(x.n===ver)+'"'+(x.n<cur.n?' class="old" aria-label="v'+x.n+', superseded"':"")+'>v'+x.n+'</button>';
+  }).join("");
+  var img=$("pageImg"),cover=$("paper").querySelector(".cover");
+  if(cover)cover.remove();
+  if(w==="k201"){
+    img.hidden=false;
+    img.src="photo-part-"+sec.page+".webp";
+    img.alt=sec.name+" part of Mozart's Symphony No. 29, first movement, first page"+(!sec.wind&&ver>1?", with pencilled bowings":"");
+  }else{
+    img.hidden=true;
+    var d=document.createElement("div");d.className="cover";
+    d.innerHTML='<span class="c1">Kanaker Sinfonietta · library copy</span><span class="c2">'+esc(WORKS[w].composer)+'</span><span class="c3">'+esc(WORKS[w].title)+'</span><span class="c2">'+esc(partName(p))+'</span><span class="c4">Cover sheet, v'+ver+'. This demo holds page scans for Symphony No. 29 only.</span>';
+    $("paper").appendChild(d);
+  }
+  var canDiff=w==="k201"&&sec.id==="vn1"&&ver>2;
+  $("diffWrap").style.visibility=canDiff?"visible":"hidden";
+  $("diffLabel").textContent="Mark changes from v"+(ver-1);
+  var bars=drawMarks(w,sec,ver);
+  $("oldStrip").hidden=ver===cur.n;
+  if(ver!==cur.n)$("oldStrip").textContent="v"+ver+" is superseded. v"+cur.n+" replaced it on "+day(cur.date)+".";
+  $("fileMeta").innerHTML=esc(WORKS[w].file+"_"+sec.file+"_v"+ver+".pdf")+" · "+who(v.by)+", "+day(v.date)+" "+time(v.date)+"<br>"+esc(v.note)+(sec.wind&&w==="k201"?" · shared stave, both players":"")+(canDiff&&bars.length?" · changed bars "+bars.join(", "):"");
+  $("opTitle").textContent=st.sent?"Opened v"+cur.n:"Not sent yet";
+  $("pvOpened").innerHTML=p.players.map(function(id){
+    var t=st.opened[id];
+    return "<li><span>"+PEOPLE[id]+"</span><span>"+(!st.sent?"waiting":t?day(t)+", "+time(t):"not opened")+"</span></li>";
+  }).join("");
+  var missing=st.sent?sec.players.filter(function(id){return !st.opened[id]}).length:0;
+  $("remindBtn").hidden=!missing;
+  $("remindBtn").textContent="Remind "+missing+" in "+sec.name;
+  $("pvHistory").innerHTML=versions.slice().reverse().map(function(x){
+    return "<li><span><b>v"+x.n+"</b> "+esc(x.note)+"</span><span>"+(x.n===cur.n?"current":"superseded")+" · "+day(x.date)+"</span></li>";
+  }).join("");
+}
+
+/* ---------- activity ---------- */
+function renderActivity(){
+  $("actList").innerHTML=activity.map(function(a){return "<li>"+esc(a.text)+"<time>"+day(a.t)+", "+time(a.t)+"</time></li>"}).join("");
+  var n=activity.filter(function(a){return a.fresh}).length;
+  $("badge").hidden=!n;$("badge").textContent=n;
+}
+
+function render(){renderTree();renderCentre();renderPreview();renderWaiting()}
+var toastTimer;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("on");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on")},3200);
+}
+
+/* ---------- narrow screens ---------- */
+var narrow=window.matchMedia("(max-width:959px)");
+function setDrawer(on){
+  $("side").classList.toggle("open",on);$("scrim").classList.toggle("on",on);
+  $("menuBtn").setAttribute("aria-expanded",on);
+  $("main").inert=on;
+  if(on){var f=$("side").querySelector("button");if(f)f.focus()}
+}
+var lastRow=null;
+function setSheet(on){
+  $("preview").classList.toggle("open",on);
+  if(narrow.matches){
+    $("main").inert=on;document.querySelector(".top").inert=on;
+    document.body.style.overflow=on?"hidden":"";
+    if(on)$("pvClose").focus();
+    else{var r=document.querySelector('[data-part="'+state.part+'"] button, button[data-part="'+state.part+'"]');if(r)r.focus()}
+  }
+}
+narrow.addEventListener("change",function(){setDrawer(false);$("preview").classList.remove("open");$("main").inert=false;document.querySelector(".top").inert=false;document.body.style.overflow=""});
+
+/* ---------- navigation ---------- */
+function go(id){
+  state.node=id;state.ver=null;
+  if(PROGRAMMES[id]){state.open[id]=true;state.open.s2627=true}
+  if(WORKS[id]){state.open[WORKS[id].prog]=true;var l=partList(id);if(!l.some(function(p){return p.id===state.part}))state.part=l[0].id}
+  state.q="";$("q").value="";
+  render();
+  $("side").scrollTop=0;
+  $("main").scrollTop=0;
+}
+$("tree").addEventListener("click",function(e){
+  var b=e.target.closest("[data-node]");if(!b)return;
+  var id=b.dataset.node;
+  if(b.hasAttribute("aria-expanded")){
+    state.open[id]=state.node===id?!state.open[id]:true;
+  }
+  go(id);
+  if(narrow.matches&&WORKS[id])setDrawer(false);
+  else{var f=$("tree").querySelector('[data-node="'+id+'"]');if(f)f.focus()}
+});
+$("wait").addEventListener("click",function(e){
+  var b=e.target.closest("[data-wait]");if(!b)return;
+  if(state.node!==b.dataset.work)go(b.dataset.work);
+  if(narrow.matches)setDrawer(false);
+  selectPart(b.dataset.wait,true);
+});
+$("crumbs").addEventListener("click",function(e){var b=e.target.closest("[data-node]");if(b)go(b.dataset.node)});
+$("content").addEventListener("click",function(e){
+  var act=e.target.closest("[data-act]");
+  if(act&&act.dataset.act==="clear"){state.q="";$("q").value="";renderCentre();return}
+  var n=e.target.closest("[data-node]");if(n){go(n.dataset.node);return}
+  var r=e.target.closest("[data-part]");if(!r)return;
+  selectPart(r.dataset.part,true);
+});
+$("content").addEventListener("keydown",function(e){
+  if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
+  var rows=Array.prototype.slice.call($("content").querySelectorAll("tr[data-part]"));
+  var i=rows.indexOf(e.target.closest("tr[data-part]"));if(i<0)return;
+  e.preventDefault();
+  var j=Math.max(0,Math.min(rows.length-1,i+(e.key==="ArrowDown"?1:-1)));
+  selectPart(rows[j].dataset.part,false);
+});
+function selectPart(id,openSheet){
+  state.part=id;state.ver=null;
+  renderCentre();renderPreview();
+  var f=document.querySelector('tr[data-part="'+id+'"] button, button.card[data-part="'+id+'"]');
+  if(f)f.focus({preventScroll:false});
+  $("preview").scrollTop=0;
+  if(openSheet&&narrow.matches)setSheet(true);
+}
+$("notice").addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]");if(!b)return;
+  if(b.dataset.act==="upload")openUpload("vn1");
+  if(b.dataset.act==="sendall"){
+    var w=state.node,n=0;
+    sectionsOf(w).forEach(function(s){PARTS[w][s.id].sent=NOW;s.players.forEach(function(p){PARTS[w][s.id].opened[p]=null})});
+    n=totals(w).parts;
+    activity.unshift({t:NOW,text:"You sent "+n+" parts of "+WORKS[w].short.split(", ")[1]+"."});
+    renderActivity();render();toast(n+" parts sent. Players see their own part only.");
+  }
+});
+$("q").addEventListener("input",function(){
+  state.q=this.value;
+  if(!WORKS[state.node]){state.node="k201";renderTree()}
+  renderCentre();
+});
+$("viewList").addEventListener("click",function(){setView("list")});
+$("viewGrid").addEventListener("click",function(){setView("grid")});
+function setView(v){state.view=v;$("viewList").setAttribute("aria-pressed",v==="list");$("viewGrid").setAttribute("aria-pressed",v==="grid");renderCentre()}
+$("pvVersions").addEventListener("click",function(e){
+  var b=e.target.closest("[data-ver]");if(!b)return;
+  state.ver=+b.dataset.ver;renderPreview();
+  var f=$("pvVersions").querySelector('[data-ver="'+state.ver+'"]');if(f)f.focus();
+});
+$("diff").addEventListener("change",renderPreview);
+$("zoomBtn").addEventListener("click",function(){
+  var on=$("paper").classList.toggle("zoom");this.setAttribute("aria-pressed",on);
+});
+$("pvClose").addEventListener("click",function(){setSheet(false)});
+$("menuBtn").addEventListener("click",function(){setDrawer(!$("side").classList.contains("open"))});
+$("scrim").addEventListener("click",function(){setDrawer(false);$("menuBtn").focus()});
+$("remindBtn").addEventListener("click",function(){
+  var s=selectedPart(),st=PARTS[s.w][s.p.sec.id];
+  var miss=s.p.sec.players.filter(function(id){return !st.opened[id]}).map(function(id){return PEOPLE[id]});
+  activity.unshift({t:NOW,text:"You reminded "+miss.join(", ")+" to open "+s.p.sec.name+" v"+current(s.w,s.p.sec.id).n+"."});
+  renderActivity();toast("Reminder sent to "+miss.join(", ")+".");
+});
+function setActivity(on){
+  $("activity").hidden=!on;$("actBtn").setAttribute("aria-expanded",on);
+  if(on){activity.forEach(function(a){a.fresh=false});$("badge").hidden=true}
+}
+$("actBtn").addEventListener("click",function(e){e.stopPropagation();setActivity($("activity").hidden)});
+document.addEventListener("click",function(e){if(!$("activity").hidden&&!e.target.closest("#activity"))setActivity(false)});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  if(!$("activity").hidden){setActivity(false);$("actBtn").focus()}
+  else if($("side").classList.contains("open")){setDrawer(false);$("menuBtn").focus()}
+  else if($("preview").classList.contains("open"))setSheet(false);
+});
+Array.prototype.forEach.call(document.querySelectorAll("dialog [data-close]"),function(b){b.addEventListener("click",function(){b.closest("dialog").close()})});
+
+/* ---------- upload a new version ---------- */
+var upSec="vn1";
+function openUpload(sid){
+  var w=state.node;if(!WORKS[w])return;
+  var opts=sectionsOf(w);
+  $("upSection").innerHTML=opts.map(function(s){return '<option value="'+s.id+'">'+s.name+'</option>'}).join("");
+  upSec=opts.some(function(s){return s.id===sid})?sid:opts[0].id;
+  $("upSection").value=upSec;
+  fillUpload();
+  $("upload").showModal();
+}
+/* the leader's marked Violin I copy is already waiting, so it counts as a chosen file */
+function isStory(w,sid,cur){return w==="k201"&&sid==="vn1"&&cur.n===3}
+function showFile(){
+  var w=state.node,cur=current(w,upSec),file=$("upFile").files[0],story=isStory(w,upSec,cur);
+  var prepared=WORKS[w].file+"_"+SEC[upSec].file+"_v"+(cur.n+1)+".pdf";
+  $("upName").textContent=file?file.name:story?prepared:"No file chosen";
+  $("upSrc").textContent=file?"From this computer. The demo does not read it.":story?"Nare M.'s stand copy, scanned Thu 10 Dec, 21:40":"Choose the scan or export of the new part";
+  $("upSend").disabled=!(file||story);
+}
+function fillUpload(){
+  var w=state.node,s=SEC[upSec],st=PARTS[w][upSec],cur=current(w,upSec),n=cur.n+1;
+  $("upFile").value="";
+  var story=isStory(w,upSec,cur);
+  showFile();
+  $("upNote").value=story?UPNOTE:"";
+  var names=s.players;
+  var opened=names.filter(function(id){return st.opened[id]}).length;
+  $("upWhoH").textContent=st.sent?"Who opened v"+cur.n+": "+opened+" of "+names.length:"v"+cur.n+" was never sent";
+  $("upWho").innerHTML=names.map(function(id){
+    var t=st.opened[id];
+    return "<li"+(st.sent&&!t?' class="no"':"")+"><span>"+PEOPLE[id]+"</span><span>"+(!st.sent?"-":t?day(t)+", "+time(t):"never opened")+"</span></li>";
+  }).join("");
+  var others=sectionsOf(w).length-1;
+  $("upEffect").innerHTML="<b>Sends to "+s.name+" only:</b> "+names.length+(names.length===1?" player":" players")+", "+s.desks.length+(s.wind?" part":s.desks.length===1?" desk":" desks")+". The other "+others+" sections are not touched. v"+cur.n+" is marked superseded, and anyone who opens it is told v"+n+" replaces it.";
+  $("upSend").textContent="Send v"+n+" to "+s.name;
+}
+$("uploadBtn").addEventListener("click",function(){openUpload(selectedPart().p.sec.id)});
+$("upSection").addEventListener("change",function(){upSec=this.value;fillUpload()});
+$("upFile").addEventListener("change",showFile);
+$("upForm").addEventListener("submit",function(){
+  var w=state.node,s=SEC[upSec],st=PARTS[w][upSec],cur=current(w,upSec),n=cur.n+1;
+  var note=$("upNote").value.trim()||"New version";
+  var story=isStory(w,upSec,cur);
+  st.versions.push(V(n,NOW,story?"nare":(BOWER[upSec]||"ruzanna"),note));
+  st.sent=NOW;s.players.forEach(function(p){st.opened[p]=null});
+  activity.unshift({t:NOW,text:"You sent "+s.name+" v"+n+" to "+s.players.length+(s.players.length===1?" player":" players")+", "+WORKS[w].short.split(", ")[1]+". v"+cur.n+" superseded."});
+  if(story)activity.forEach(function(a){a.fresh=false});
+  state.part=upSec+"-0";state.ver=null;
+  $("diff").checked=true;
+  renderActivity();render();
+  $("preview").scrollTop=0;
+  toast("v"+n+" sent to "+s.name+". v"+cur.n+" marked superseded.");
+});
+
+/* ---------- share ---------- */
+$("shareBtn").addEventListener("click",function(){
+  var w=state.node,t=totals(w),p=PROGRAMMES[WORKS[w].prog];
+  $("shSub").textContent=WORKS[w].composer+", "+WORKS[w].title+" · "+p.name;
+  $("shPlayers").textContent=t.players+" players, their own part only";
+  $("shPart").innerHTML=partList(w).map(function(x){return '<option value="'+x.id+'">'+partName(x)+'</option>'}).join("");
+  $("shPart").value=selectedPart().p.id;
+  $("shExpiry").textContent=p.date?"Stops working after "+day(p.date)+".":"Stops working after the tour.";
+  $("share").showModal();
+});
+$("copyLink").addEventListener("click",function(){
+  var link="https://fourthdesk.example/d/"+state.node+"-"+$("shPart").value;
+  var done=function(){toast("Link copied: "+link)};
+  if(navigator.clipboard)navigator.clipboard.writeText(link).then(done,done);else done();
+  $("share").close();
+});
+
+renderRehearsals();renderActivity();render();
+})();
+</script>
+</body>
+</html>

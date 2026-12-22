@@ -134,6 +134,7 @@
     height: 100dvh;
     width: 100%;
     overflow: hidden;
+    overflow: clip; /* a slide link such as #market must not scroll the shell to reach its target */
     background: var(--stage);
   }
 
@@ -146,6 +147,7 @@
     justify-content: center;
     padding: 18px 24px;
     overflow: hidden;
+    overflow: clip;
   }
 
   .slide-scaler {
@@ -165,6 +167,7 @@
     transform-origin: top left;
     border-radius: 6px;
     overflow: hidden;
+    overflow: clip;
     border: 1px solid var(--stage-line);
     box-shadow: var(--shadow-slide);
     background: var(--canvas);
@@ -435,7 +438,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     padding: 3px 8px;
     border-radius: var(--r-xs);
@@ -458,7 +461,7 @@
     gap: 12px;
   }
   .tele-k {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--ink-3);
     margin-bottom: 2px;
   }
@@ -824,7 +827,7 @@
   }
   .kpi-val.accent { color: var(--accent); }
   .kpi-sub {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--ink-3);
     margin-top: 4px;
   }
@@ -873,7 +876,7 @@
     display: flex;
     align-items: center;
   }
-  #traction-chart {
+  .traction-chart {
     width: 100%;
     height: 100%;
     max-height: 235px;
@@ -1239,7 +1242,7 @@
     border-left: 1px solid var(--line);
   }
   .qs-val { font-size: 24px; font-weight: 600; color: var(--accent); line-height: 1.1; }
-  .qs-lab { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; }
+  .qs-lab { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
 
   /* ---------- Slide 10: Team ---------- */
   .team-grid {
@@ -1812,6 +1815,20 @@
     border-radius: var(--r-xs);
   }
 
+  .pres-clock {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--on-stage-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  #presenter-modal .overlay-head, #presenter-modal .timer-cluster { flex-wrap: wrap; }
+
+  /* The second window (the same file with ?presenter): only the presenter view. */
+  body.is-presenter .deck-app, body.is-presenter .skip-link, body.is-presenter .only-modal { display: none; }
+
+  /* Filled only while "Print with notes" runs */
+  #print-root { display: none; }
+
   /* ---------- Compact Bar for Narrow Tablets (768px - 900px) ---------- */
   @media (max-width: 900px) {
     .deck-bar { padding: 0 12px; gap: 8px; }
@@ -1903,7 +1920,7 @@
     .photo-panel img { height: 210px; }
 
     .chart-svg-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; display: block; }
-    #traction-chart { min-width: 540px; height: 185px; }
+    .traction-chart { min-width: 540px; height: 185px; }
 
     /* Sticky phone bottom bar */
     .deck-bar {
@@ -1931,7 +1948,7 @@
 
   /* ---------- Print to PDF: One 16:9 Slide Per Page ---------- */
   @media print {
-    @page { size: 1280px 720px landscape; margin: 0; }
+    @page { size: 1280px 720px; margin: 0; }
     html, body {
       width: 1280px;
       height: auto;
@@ -1969,6 +1986,37 @@
       page-break-after: auto;
       break-after: auto;
     }
+
+    /* Print with notes: one page per slide, the slide at 0.62 with its notes beside it */
+    body.print-notes .deck-app { display: none !important; }
+    body.print-notes #print-root { display: block !important; }
+    .pn-page {
+      width: 1280px;
+      height: 720px;
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      padding: 0 40px;
+      overflow: hidden;
+      background: #FFFFFF;
+      color: var(--ink);
+      break-after: page;
+    }
+    .pn-page:last-child { break-after: auto; }
+    .pn-thumb {
+      position: relative;
+      flex: 0 0 auto;
+      width: 794px;
+      height: 447px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+    }
+    /* zoom, not transform: pagination cuts a scaled box where its unscaled height crosses the page edge */
+    .pn-thumb .ov-thumb-inner { zoom: 0.62; }
+    .pn-notes h3 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
+    .pn-notes p { margin: 0 0 10px; font-size: 15px; line-height: 1.55; }
+    .pn-notes ul { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.55; }
+    .pn-notes li { margin-bottom: 8px; }
   }
 </style>
 </head>
@@ -1982,7 +2030,7 @@
       <div class="slides-frame" id="slides-frame">
 
         <!-- SLIDE 1: TITLE COVER -->
-        <section class="slide slide-flush is-active" data-slide="1" data-title="Title" aria-label="Slide 1: Title">
+        <section class="slide slide-flush is-active" id="title" data-slide="1" data-title="Title" aria-roledescription="slide" aria-label="1 of 12: Title">
           <div class="cover-grid">
             <div class="cover-left">
               <div class="cover-top">
@@ -2021,7 +2069,7 @@
             <div class="cover-right">
               <img class="cover-photo" src="photo-substation-hero.webp" width="840" height="1050" alt="High-voltage utility switchyard with steel lattice gantries and porcelain insulators">
               <div class="cover-scrim" aria-hidden="true"></div>
-              <div class="telemetry-overlay" aria-label="Sample transformer telemetry card">
+              <div class="telemetry-overlay" data-over-photo aria-label="Sample transformer telemetry card">
                 <div class="tele-top">
                   <span class="tele-id">SUB-09-TX1 · 25 MVA · Cedar Valley Co-op</span>
                   <span class="status-pill status-ok">Normal</span>
@@ -2046,7 +2094,7 @@
         </section>
 
         <!-- SLIDE 2: PROBLEM -->
-        <section class="slide" data-slide="2" data-title="Problem" aria-label="Slide 2: Problem">
+        <section class="slide" id="problem" data-slide="2" data-title="Problem" aria-roledescription="slide" aria-label="2 of 12: Problem">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">02</span> Problem</span>
             <span class="brand-inline">
@@ -2111,13 +2159,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>Sources: Masten analysis of public utility asset counts, 2025; utility customer interviews (n = 46 North American co-ops and munis); $42,000+ from 2026 utility RFP quotes for inline DGA monitors</span>
+            <span class="slide-source">Sources: Masten analysis of public utility asset counts, 2025; utility customer interviews (n = 46 North American co-ops and munis); $42,000+ from 2026 utility RFP quotes for inline DGA monitors</span>
             <span class="mono">02 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 3: SOLUTION -->
-        <section class="slide" data-slide="3" data-title="Solution" aria-label="Slide 3: Solution">
+        <section class="slide" id="solution" data-slide="3" data-title="Solution" aria-roledescription="slide" aria-label="3 of 12: Solution">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">03</span> Solution</span>
             <span class="brand-inline">
@@ -2172,8 +2220,8 @@
                     <!-- Main steel tank -->
                     <rect x="22" y="60" width="148" height="184" rx="4" fill="#ECEAE3" stroke="#11151B" stroke-width="1.8"/>
                     <line x1="22" y1="84" x2="170" y2="84" stroke="#C2BEB3" stroke-width="1.2"/>
-                    <text x="96" y="142" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#3D4550">Oil-Immersed</text>
-                    <text x="96" y="160" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#3D4550">Core &amp; Windings</text>
+                    <text x="96" y="142" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#3D4550">Oil-Immersed</text>
+                    <text x="96" y="160" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#3D4550">Core &amp; Windings</text>
 
                     <!-- Concrete pad -->
                     <rect x="-6" y="244" width="190" height="15" rx="2" fill="#D5D2C9" stroke="#76808E" stroke-width="1.2"/>
@@ -2199,9 +2247,9 @@
                     <rect x="0" y="0" width="314" height="118" rx="6" fill="#FFFFFF" stroke="#1C4E80" stroke-width="1.5"/>
                     <rect x="0" y="0" width="314" height="28" rx="6" fill="#E7F0F7"/>
                     <text x="14" y="18" font-family="Spline Sans Mono, monospace" font-size="11.5" font-weight="500" fill="#153C63">ON-DEVICE DSP + PHYSICS MODEL</text>
-                    <text x="14" y="50" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="#11151B">1. Ultrasonic partial discharge (20 to 180 kHz)</text>
-                    <text x="14" y="73" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="#11151B">2. Winding thermal observer (IEEE C57.91)</text>
-                    <text x="14" y="96" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="#11151B">3. Tap-changer mechanical signature drift</text>
+                    <text x="12" y="50" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#11151B">1. Ultrasonic partial discharge (20 to 180 kHz)</text>
+                    <text x="12" y="73" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#11151B">2. Winding thermal observer (IEEE C57.91)</text>
+                    <text x="12" y="96" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#11151B">3. Tap-changer mechanical signature drift</text>
                   </g>
 
                   <!-- Down arrow to SCADA / Fleet -->
@@ -2213,8 +2261,8 @@
                     <rect x="0" y="0" width="314" height="96" rx="6" fill="#FFFFFF" stroke="#C2BEB3" stroke-width="1.4"/>
                     <text x="14" y="23" font-family="Spline Sans Mono, monospace" font-size="11.5" font-weight="500" fill="#59626E">UTILITY INTEGRATION</text>
                     <text x="14" y="46" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" font-weight="600" fill="#11151B">Masten Fleet + Native SCADA Bridge</text>
-                    <text x="14" y="66" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" fill="#3D4550">DNP3 &amp; IEC 61850 alarms straight into existing</text>
-                    <text x="14" y="83" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" fill="#3D4550">control-room screens and Maximo work orders.</text>
+                    <text x="14" y="66" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#3D4550">DNP3 &amp; <tspan data-figure-exempt>IEC 61850</tspan> alarms straight into existing</text>
+                    <text x="14" y="83" font-family="Plus Jakarta Sans, sans-serif" font-size="12.5" fill="#3D4550">control-room screens and Maximo work orders.</text>
                   </g>
                 </svg>
               </div>
@@ -2246,13 +2294,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>Masten Node M2: self-powered via auxiliary CT harvest + 5-year Li-SOCl2 backup cell; $42k inline DGA price from 2026 utility RFP quotes; the saving is hardware price only, subscription excluded</span>
+            <span class="slide-source">Masten Node M2: self-powered via auxiliary CT harvest + 5-year Li-SOCl2 backup cell; $42k inline DGA price from 2026 utility RFP quotes; the saving is hardware price only, subscription excluded</span>
             <span class="mono">03 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 4: PRODUCT -->
-        <section class="slide" data-slide="4" data-title="Product" aria-label="Slide 4: Product">
+        <section class="slide" id="product" data-slide="4" data-title="Product" aria-roledescription="slide" aria-label="4 of 12: Product">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">04</span> Product</span>
             <span class="brand-inline">
@@ -2331,13 +2379,13 @@
                   <div class="pw-detail-head">
                     <div>
                       <h3 class="pw-detail-title">SUB-14-TX2 · Phase B HV Bushing</h3>
-                      <p class="pw-detail-sub">Installed 1989 · Node M2-0142 · Last packet 14s ago</p>
+                      <p class="pw-detail-sub">Installed 1991 · Node M2-0142 · Last packet 14s ago</p>
                     </div>
                     <span class="status-pill status-warn">6 wk window</span>
                   </div>
 
                   <div class="pw-diag-box">
-                    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin-bottom:6px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-bottom:6px;">
                       <span>30-day acoustic PD trend (pC)</span>
                       <span class="mono" style="color:var(--warn);font-weight:500;">+14.2 °C vs baseline</span>
                     </div>
@@ -2359,18 +2407,18 @@
             <div class="pw-footer-strip">
               <div class="cap-item"><span class="mono" style="color:var(--accent);">01</span><span><strong>Acoustic PD Fingerprinting:</strong> Separates internal bushing discharge from rain and corona noise.</span></div>
               <div class="cap-item"><span class="mono" style="color:var(--accent);">02</span><span><strong>Dynamic Load Headroom:</strong> Lets operators safely push 15% more peak capacity on healthy units.</span></div>
-              <div class="cap-item"><span class="mono" style="color:var(--accent);">03</span><span><strong>Zero New Workflow:</strong> Pushes native DNP3 / IEC 61850 points into SCADA and Maximo.</span></div>
+              <div class="cap-item"><span class="mono" style="color:var(--accent);">03</span><span><strong>Zero New Workflow:</strong> Pushes native DNP3 / <span data-figure-exempt>IEC 61850</span> points into SCADA and Maximo.</span></div>
             </div>
           </div>
 
           <div class="slide-foot">
-            <span>Live production UI screen geometry; sample asset data modeled on Cedar Valley Co-op deployment</span>
+            <span class="slide-source">Live production UI screen geometry; sample asset data modeled on Cedar Valley Co-op deployment</span>
             <span class="mono">04 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 5: TRACTION (REAL SVG CHART FROM DATA) -->
-        <section class="slide" data-slide="5" data-title="Traction" aria-label="Slide 5: Traction">
+        <section class="slide" id="traction" data-slide="5" data-title="Traction" aria-roledescription="slide" aria-label="5 of 12: Traction">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">05</span> Traction</span>
             <span class="brand-inline">
@@ -2414,7 +2462,7 @@
                 </div>
               </div>
               <div class="chart-svg-wrap" id="traction-chart-wrap">
-                <svg id="traction-chart" viewBox="0 0 1120 225" role="img" aria-label="Monthly ARR and active deployed nodes from January 2026 ($57.6k ARR, 16 nodes) to December 2026 ($748.8k ARR, 208 nodes)"></svg>
+                <svg id="traction-chart" class="traction-chart" viewBox="0 0 1120 225" role="img" aria-label="Monthly ARR and active deployed nodes from January 2026 ($57.6k ARR, 16 nodes) to December 2026 ($748.8k ARR, 208 nodes)"></svg>
                 <div id="chart-tooltip" class="chart-tooltip" role="status" aria-live="polite"></div>
               </div>
             </div>
@@ -2433,13 +2481,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>ARR equals active nodes × $3,600/yr recurring SaaS; excludes $374.4k cumulative 2026 hardware revenue</span>
+            <span class="slide-source">ARR equals active nodes × $3,600/yr recurring SaaS; excludes $374.4k cumulative 2026 hardware revenue</span>
             <span class="mono">05 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 6: MARKET (TAM / SAM / SOM WITH ARITHMETIC) -->
-        <section class="slide" data-slide="6" data-title="Market" aria-label="Slide 6: Market">
+        <section class="slide" id="market" data-slide="6" data-title="Market" aria-roledescription="slide" aria-label="6 of 12: Market">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">06</span> Market Size</span>
             <span class="brand-inline">
@@ -2498,7 +2546,7 @@
                   </div>
                   <div class="tailwind-item">
                     <div class="tailwind-k">Dedicated grid resilience funding</div>
-                    <p class="tailwind-v">US DOE GRIP grants and Canadian Clean Electricity funds reimburse 50% of monitoring rollouts for rural electric cooperatives.</p>
+                    <p class="tailwind-v">Public grid resilience grants can reimburse 50% of monitoring rollouts for rural electric cooperatives.</p>
                   </div>
                 </div>
               </div>
@@ -2506,13 +2554,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>Bottom-up inventory basis: Masten analysis of public utility asset counts, 2025</span>
+            <span class="slide-source">Bottom-up inventory basis: Masten analysis of public utility asset counts, 2025; why-now percentages are Masten estimates</span>
             <span class="mono">06 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 7: BUSINESS MODEL -->
-        <section class="slide" data-slide="7" data-title="Business Model" aria-label="Slide 7: Business Model">
+        <section class="slide" id="business-model" data-slide="7" data-title="Business Model" aria-roledescription="slide" aria-label="7 of 12: Business Model">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">07</span> Business Model</span>
             <span class="brand-inline">
@@ -2540,7 +2588,7 @@
                       <span class="sku-name">Masten Fleet Diagnostics (Annual SaaS)</span>
                       <span class="sku-price num">$3,600 / yr</span>
                     </div>
-                    <div class="sku-meta">$300/mo billed annually. Includes cellular LTE-M SIM, continuous PD &amp; thermal analytics, and DNP3 / IEC 61850 SCADA bridge. COGS $396/yr (<span data-bind="swGm">89.0%</span> GM).</div>
+                    <div class="sku-meta">$300/mo billed annually. Includes cellular LTE-M SIM, continuous PD &amp; thermal analytics, and DNP3 / <span data-figure-exempt>IEC 61850</span> SCADA bridge. COGS $396/yr (<span data-bind="swGm">89.0%</span> GM).</div>
                   </div>
                 </div>
 
@@ -2589,13 +2637,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>All unit economics computed live from 14 paying utility accounts and actual 2026 bill of materials</span>
+            <span class="slide-source">All unit economics computed live from 14 paying utility accounts and actual 2026 bill of materials</span>
             <span class="mono">07 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 8: COMPETITION -->
-        <section class="slide" data-slide="8" data-title="Competition" aria-label="Slide 8: Competition">
+        <section class="slide" id="competition" data-slide="8" data-title="Competition" aria-roledescription="slide" aria-label="8 of 12: Competition">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">08</span> Competition</span>
             <span class="brand-inline">
@@ -2604,7 +2652,7 @@
             </span>
           </div>
           <h2 class="slide-title">Built for the <span data-bind="manualPct">91%</span> of substations where $42k inline DGA never pencils out.</h2>
-          <p class="slide-sub">We do not replace flagship gas chromatographs on 500 kV transmission units. We own the vast unmonitored distribution fleet below them.</p>
+          <p class="slide-sub">We do not replace flagship gas chromatographs on <span data-figure-exempt>500 kV</span> transmission units. We own the vast unmonitored distribution fleet below them.</p>
 
           <div class="slide-body">
             <div class="comp-grid">
@@ -2625,7 +2673,7 @@
                       <td class="num">$1,800 + $3.6k/yr</td>
                       <td>None (28 min live)</td>
                       <td>Yes (24/7 + 4 to 14 wk alert)</td>
-                      <td>Yes (DNP3 &amp; IEC 61850)</td>
+                      <td>Yes (DNP3 &amp; <span data-figure-exempt>IEC 61850</span>)</td>
                     </tr>
                     <tr>
                       <td style="font-weight:600;color:var(--ink);">Inline Oil DGA OEMs</td>
@@ -2666,13 +2714,13 @@
 
                   <!-- Competitors -->
                   <circle cx="96" cy="58" r="7" fill="#76808E"/>
-                  <text x="96" y="79" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="#3D4550">Inline Oil DGA</text>
+                  <text x="96" y="79" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="#3D4550">Inline Oil DGA</text>
 
                   <circle cx="116" cy="184" r="7" fill="#76808E"/>
-                  <text x="116" y="205" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="#3D4550">Annual Oil Draw</text>
+                  <text x="116" y="205" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="#3D4550">Annual Oil Draw</text>
 
                   <circle cx="256" cy="178" r="7" fill="#76808E"/>
-                  <text x="256" y="199" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="#3D4550">Generic IoT</text>
+                  <text x="256" y="199" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600" fill="#3D4550">Generic IoT</text>
 
                   <!-- Masten highlight -->
                   <circle cx="268" cy="54" r="18" fill="#E7F0F7"/>
@@ -2680,20 +2728,20 @@
                   <text x="268" y="84" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#1C4E80">Masten M2</text>
                 </svg>
                 <div style="font-size:12px;line-height:1.48;color:var(--ink-2);padding-top:10px;border-top:1px solid var(--line);">
-                  <strong style="color:var(--ink);">Defensibility:</strong> 180M+ labeled substation acoustic/thermal waveform hours across 14 operating utilities and proprietary IEEE C57.91 inverse-thermal calibration.
+                  <strong style="color:var(--ink);">Defensibility:</strong> <span data-bind="nodeHours">749k</span> node-hours of substation acoustic and thermal waveform logged in 2026 across 14 utilities, and proprietary IEEE C57.91 inverse-thermal calibration.
                 </div>
               </div>
             </div>
           </div>
 
           <div class="slide-foot">
-            <span>Pricing benchmarks from 2026 North American utility RFP responses and customer invoices</span>
+            <span class="slide-source">Pricing benchmarks from 2026 North American utility RFP responses and customer invoices</span>
             <span class="mono">08 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 9: GO TO MARKET -->
-        <section class="slide" data-slide="9" data-title="Go to Market" aria-label="Slide 9: Go to Market">
+        <section class="slide" id="go-to-market" data-slide="9" data-title="Go to Market" aria-roledescription="slide" aria-label="9 of 12: Go to Market">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">09</span> Go to Market</span>
             <span class="brand-inline">
@@ -2762,13 +2810,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>Conversion rate measured across all 18 paid pilots initiated between Oct 2025 and Oct 2026</span>
+            <span class="slide-source">Conversion rate measured across all 18 paid pilots initiated between Oct 2025 and Oct 2026</span>
             <span class="mono">09 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 10: TEAM -->
-        <section class="slide" data-slide="10" data-title="Team" aria-label="Slide 10: Team">
+        <section class="slide" id="team" data-slide="10" data-title="Team" aria-roledescription="slide" aria-label="10 of 12: Team">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">10</span> Team</span>
             <span class="brand-inline">
@@ -2788,7 +2836,7 @@
                 <div class="member-info">
                   <h3 class="member-name">Ananya Nair</h3>
                   <div class="member-role">Co-founder &amp; CEO</div>
-                  <p class="member-bio">9 years running substation capital programs at Great Lakes Power &amp; Grid across 420 substations. M.Eng Electrical Power, U of Toronto.</p>
+                  <p class="member-bio">9 years running substation capital programs at an Ontario transmission utility across 420 substations. M.Eng Electrical Power, U of Toronto.</p>
                 </div>
               </article>
 
@@ -2810,7 +2858,7 @@
                 <div class="member-info">
                   <h3 class="member-name">Lena Hartmann</h3>
                   <div class="member-role">VP Engineering</div>
-                  <p class="member-bio">Former Staff SCADA &amp; Telemetry Architect at Cascadia Energy Systems. Built real-time DNP3 and IEC 61850 historian pipelines.</p>
+                  <p class="member-bio">Former Staff SCADA &amp; Telemetry Architect at Cascadia Energy Systems. Built real-time DNP3 and <span data-figure-exempt>IEC 61850</span> historian pipelines.</p>
                 </div>
               </article>
 
@@ -2833,13 +2881,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>Founders hold 100% of core IP (2 pending USPTO acoustic/thermal sensor patents assigned to Masten)</span>
+            <span class="slide-source">Founders hold 100% of core IP (2 acoustic/thermal sensor patents pending in the US, assigned to Masten)</span>
             <span class="mono">10 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 11: THE ASK & USE OF FUNDS -->
-        <section class="slide" data-slide="11" data-title="The Ask &amp; Use of Funds" aria-label="Slide 11: The Ask and Use of Funds">
+        <section class="slide" id="ask" data-slide="11" data-title="The Ask &amp; Use of Funds" aria-roledescription="slide" aria-label="11 of 12: The Ask and Use of Funds">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">11</span> The Ask &amp; Use of Funds</span>
             <span class="brand-inline">
@@ -2888,7 +2936,7 @@
                       <span class="ms-dot"></span>
                       <div class="ms-q">Q2 2027 · Month 6</div>
                       <div class="ms-title">UL / CSA Class I Div 2 + 24 Utilities</div>
-                      <p class="ms-desc">Complete substation hazardous-location certification, ship native IEC 61850 bridge, and scale to 360 active M2 nodes ($1.30M ARR).</p>
+                      <p class="ms-desc">Complete substation hazardous-location certification, ship native <span data-figure-exempt>IEC 61850</span> bridge, and scale to 360 active M2 nodes ($1.30M ARR).</p>
                     </div>
                     <div class="ms-item">
                       <span class="ms-dot"></span>
@@ -2909,13 +2957,13 @@
           </div>
 
           <div class="slide-foot">
-            <span>Series A target reconciles: 950 active M2 nodes × $3,600/yr recurring SaaS = $3,420,000 ARR</span>
+            <span class="slide-source">Series A target reconciles: 950 active M2 nodes × $3,600/yr recurring SaaS = $3,420,000 ARR</span>
             <span class="mono">11 / 12</span>
           </div>
         </section>
 
         <!-- SLIDE 12: CLOSING CONTACT (DARK ANCHOR) -->
-        <section class="slide is-dark" data-slide="12" data-title="Contact" aria-label="Slide 12: Contact">
+        <section class="slide is-dark" id="contact" data-slide="12" data-title="Contact" aria-roledescription="slide" aria-label="12 of 12: Contact">
           <div class="slide-head">
             <span class="kicker"><span class="kicker-num">12</span> Contact</span>
             <span class="brand-inline">
@@ -2949,14 +2997,14 @@
               </div>
               <div style="border-top:1px solid var(--dark-line);padding-top:16px;">
                 <div class="contact-row-label">Hardware Lab &amp; HQ</div>
-                <div class="contact-row-val" style="font-size:14.5px;">240 Spadina Ave, Suite 410</div>
-                <div class="contact-row-sub">Toronto, ON · Field Ops in Portland, OR</div>
+                <div class="contact-row-val" style="font-size:14.5px;">Toronto, Ontario</div>
+                <div class="contact-row-sub">Field operations in Portland, Oregon</div>
               </div>
             </div>
           </div>
 
           <div class="slide-foot">
-            <span>Confidential · Masten Grid Systems Inc. · December 2026</span>
+            <span class="slide-source">Confidential · December 2026 · Masten Grid Systems, its customers, people and figures are invented for this theme.</span>
             <span class="mono">12 / 12</span>
           </div>
         </section>
@@ -3033,10 +3081,12 @@
       <span class="timer-val" id="pres-timer" aria-label="Elapsed presentation timer">00:00</span>
       <button type="button" class="bar-btn" id="btn-timer-toggle">Pause</button>
       <button type="button" class="bar-btn" id="btn-timer-reset">Reset</button>
+      <span class="pres-clock" id="pres-clock" aria-label="Time of day"></span>
       <span class="bar-divider" aria-hidden="true"></span>
       <button type="button" class="bar-btn" id="btn-pres-prev" aria-label="Previous slide in presenter view">Prev</button>
       <button type="button" class="bar-btn" id="btn-pres-next" aria-label="Next slide in presenter view">Next</button>
-      <button type="button" class="bar-btn" id="btn-close-presenter" aria-label="Close presenter view">
+      <button type="button" class="bar-btn" id="btn-pres-print">Print with notes</button>
+      <button type="button" class="bar-btn only-modal" id="btn-close-presenter" aria-label="Close presenter view">
         <span>Close</span>
         <span class="keycap">Esc</span>
       </button>
@@ -3087,12 +3137,14 @@
     <div class="help-row"><span>Black screen, again to return</span><span class="help-keys"><span class="keycap">B</span><span class="keycap">.</span></span></div>
     <div class="help-row"><span>This list</span><span class="help-keys"><span class="keycap">?</span></span></div>
     <div class="help-row"><span>Close what is open</span><span class="help-keys"><span class="keycap">Esc</span></span></div>
-    <p class="help-note">A link such as <span class="mono">#slide-5</span> opens that slide. Print or save as PDF with the PDF button.</p>
+    <p class="help-note">A link such as <span class="mono">#market</span> or <span class="mono">#6</span> opens that slide. The PDF button gives one slide per page.</p>
+    <p class="help-note"><button type="button" class="bar-btn" id="btn-print-notes" style="border-color:var(--stage-line);">Print with notes</button></p>
   </div>
 </div>
 
 <!-- BLACK SCREEN (B or .) -->
 <div class="blackout" id="blackout" hidden></div>
+<div id="print-root" aria-hidden="true"></div>
 
 <script>
 (() => {
@@ -3120,8 +3172,30 @@
     claims: {
       manuallyInspectedPct: 91,
       cohortNdrPct: 142,
+      logoChurnPct: 0,
+      fleetAgeYears: 38,
+      replacementWeeks: 112,
+      unplannedFailureCost: 900000,
+      faultsCaught: 7,
+      falseAlarmBaseUnitMonths: 100,
+      sensorBandKhz: 180,
+      headroomPct: 15,
+      peakLoadGrowthPct: 28,
+      nameplateLoadPct: 85,
+      grantSharePct: 50,
+      toolingVolumeUnits: 1000,
+      bufferStockUnits: 400,
+      founderIpPct: 100,
+      pilotFee: 12000,
+      pilotApprovalCap: 15000,
+      substationsRun: 420,
+      turbinesFitted: 18000,
+      salesBookings: 28000000,
+      competitors: { annualOilDraw: 650, iotHardware: 900, iotPerYear: 1200 },
     },
     pilots: { started: 18, converted: 14 },
+    // The sample co-op on the product slide
+    sample: { activeUnits: 18, loadPct: { 'SUB-14-TX2': 84, 'SUB-09-TX1': 67, 'SUB-22-TX3': 72, 'SUB-04-TX1': 54 } },
     traction: [
       { month: 'Jan', utilities: 2,  units: 16 },
       { month: 'Feb', utilities: 3,  units: 22 },
@@ -3150,6 +3224,8 @@
       avgNetBurn: 155000,
       seriesAUtilities: 48,
       seriesANodes: 950,
+      seriesAMonth: 18,
+      milestoneNodes: [360, 550],
       useOfFunds: [
         { label: 'Engineering & Firmware', detail: '5 hires (DSP, SCADA, physics), UL/CSA Div 2 cert', pct: 45, color: '#1C4E80' },
         { label: 'Utility Sales & Field Ops', detail: '3 regional utility AEs + 2 commissioning engineers', pct: 30, color: '#4B7AA8' },
@@ -3157,59 +3233,60 @@
         { label: 'Compliance & Reserve', detail: 'SOC 2 Type II, NERC CIP documentation, legal', pct: 10, color: '#8A94A3' },
       ],
     },
-    notes: [
-      {
+    notes: {
+      'title': {
         cue: 'Pace target: 0:40 · Open calm, state what we do in one breath',
         body: '<p>Good morning. I am Ananya Nair, co-founder and CEO of Masten Grid Systems. We build clamp-on thermal and acoustic diagnostics for substation distribution transformers.</p><ul><li>One number to anchor the room: we are at <strong>$748.8k ARR</strong> across 14 paying utilities with 208 active nodes, all installed live in under 30 minutes.</li><li>We are raising a <strong>$3.2M Seed</strong> with $1.1M committed by Northshore Industrial Ventures.</li></ul>'
       },
-      {
+      'problem': {
         cue: 'Pace target: 1:25 · Let the 112-week lead time land',
         body: '<p>Every utility executive we speak with faces the same physical bottleneck: their mid-tier substation transformers average 38 years old, and if one fails today, the OEM replacement queue is 112 weeks.</p><ul><li>Incumbent inline DGA monitors cost $42k+ and force a 12-hour substation outage to tap the oil valve.</li><li>So {{manualPct}} of 10 to 60 MVA transformers are still checked once a year with a manual oil syringe. One unexpected failure costs roughly $900k.</li></ul>'
       },
-      {
+      'solution': {
         cue: 'Pace target: 2:15 · Explain how clamp-on beats oil tapping',
         body: '<p>Masten Node M2 clamps magnetically onto the energized tank wall with a split-core ground-strap pickup. Zero oil penetration, zero switching plan, 28-minute install.</p><ul><li>We fuse ultrasonic partial-discharge signatures with an IEEE C57.91 winding-temperature observer and tap-changer vibration tracking.</li><li>That gives grid engineers 4 to 14 weeks of advance warning at {{hwSaving}} lower hardware cost than inline DGA.</li></ul>'
       },
-      {
+      'product': {
         cue: 'Pace target: 3:05 · Point to SUB-14-TX2 on the right',
         body: '<p>Utilities do not want another dashboard to babysit. Masten Fleet prioritizes the single transformer drifting out of baseline and pushes native DNP3 and IEC 61850 alarm points straight into existing SCADA screens.</p><ul><li>Here on SUB-14-TX2, acoustic PD climbed past 50 pC with a +14.2 °C hotspot shift, giving Cedar Valley a 6-week maintenance window to swap the bushing during a planned Sunday outage.</li></ul>'
       },
-      {
+      'traction': {
         cue: 'Pace target: 4:05 · Walk left-to-right across the 2026 curve',
         body: '<p>We grew from $57.6k ARR in January to $748.8k ARR in December ({{cmgr6}} trailing 6-month compound monthly growth) with zero logo churn.</p><ul><li>Our 6-month cohort net dollar retention is {{ndrPct}} because utilities expand from initial 4-unit pilots to 15+ units across their district substations.</li><li>Across 208 active nodes, we caught 7 incipient bushing and tap-changer faults in 2026, saving customers an estimated $6.3M.</li></ul>'
       },
-      {
+      'market': {
         cue: 'Pace target: 4:55 · Walk through the exact bottom-up math',
         body: '<p>All market sizing here uses pure recurring software ARR ($3,600/yr per transformer), excluding hardware.</p><ul><li>North America has 310,000 distribution substation transformers; {{agingShare}} ({{samUnits}} units) are over 20 years old and unmonitored, giving an $825.8M SAM.</li><li>Capturing just {{somShare}} of SAM (9,200 units across ~{{somUtilities}} utilities) builds a $33.1M ARR business.</li></ul>'
       },
-      {
+      'business-model': {
         cue: 'Pace target: 5:50 · Emphasize hardware as a wedge, not a drag',
         body: '<p>Hardware is priced at $1,800 one-time ({{hwGmRound}} margin today, {{hwGmScaleRound}} after tooling) so it passes through operations budgets without a capital-committee cycle.</p><ul><li>The real engine is the $3,600/yr software subscription at {{swGm}} gross margin.</li><li>At our current average of 14.9 units per utility ($53.5k ARR), fully-loaded CAC of $24k pays back in {{paybackCurrent}}, and 5-year LTV:CAC is {{ltvCac}}.</li></ul>'
       },
-      {
+      'competition': {
         cue: 'Pace target: 6:35 · Be honest about where inline DGA still wins',
         body: '<p>Investors often ask why legacy OEMs do not come down-market. Their channel and service margin are built around $42k gas chromatographs on 500 kV transmission banks.</p><ul><li>On the other side, generic industrial vibration sensors lack bushing partial-discharge physics and DNP3 SCADA integration. We own the unmonitored 10 to 60 MVA gap.</li></ul>'
       },
-      {
+      'go-to-market': {
         cue: 'Pace target: 7:25 · Show why utility sales move fast here',
         body: '<p>Our go-to-market avoids 18-month IOU RFP cycles. We enter regional co-op and municipal utility associations with a $12,000 paid 4-unit 60-day pilot that sits under discretionary spending caps.</p><ul><li>{{pilotsConverted}} of our {{pilotsStarted}} pilots have converted to annual fleet contracts ({{pilotPct}} conversion) in a median of 62 days, and we have 34 qualified pilots queued for H1 2027.</li></ul>'
       },
-      {
+      'team': {
         cue: 'Pace target: 8:10 · Connect each leader to the execution risk they retire',
         body: '<p>This team has lived inside utility substations and industrial instrumentation for a decade each.</p><ul><li>I ran substation capital programs across 420 sites; Piotr shipped 18,000 ultrasonic NDT sensors; Lena built production DNP3 SCADA historians; Gareth carries $28M in North American co-op switchgear bookings.</li></ul>'
       },
-      {
+      'ask': {
         cue: 'Pace target: 9:00 · Tie every dollar to the Series A threshold',
         body: '<p>We are raising $3.2M at $12.8M pre-money ($1.1M committed by Northshore Industrial Ventures). At $155k average net monthly burn, this gives 20.6 months of runway.</p><ul><li>45% goes to engineering and UL/CSA certification, 30% to three regional utility sales pods, 15% to die-cast tooling that drops unit COGS to $790, and 10% to compliance and reserve.</li><li>Target by Q2 2028: 48 utilities, 950 live nodes, $3.42M ARR.</li></ul>'
       },
-      {
+      'contact': {
         cue: 'Pace target: 9:30 · Open floor for investor Q&A',
         body: '<p>Thank you. Happy to walk through the live Node M2 telemetry sandbox, our bill-of-materials breakdown, or introduce you directly to our utility engineering champions.</p><ul><li>Data room link: masten.example/data-room.</li></ul>'
       },
-    ],
+    },
   };
 
   /* ---------- Derived Metrics & Invariant Computation ---------- */
+  const HOURS_PER_MONTH = 730;
   function computeMetrics() {
     const P = DECK_DATA.pricing;
     const rows = DECK_DATA.traction.map((r) => {
@@ -3260,6 +3337,14 @@
     const uofAmtSum = uofRows.reduce((a, b) => a + b.amount, 0);
     const runway = DECK_DATA.round.total / DECK_DATA.round.avgNetBurn;
     const seriesAArr = DECK_DATA.round.seriesANodes * P.swArrPerUnit;
+    const milestoneArr = DECK_DATA.round.milestoneNodes.map((n) => n * P.swArrPerUnit);
+    const arrMultiple = seriesAArr / latest.arr;
+    const bufferMonths = runway - DECK_DATA.round.seriesAMonth;
+    const landHardware = P.initialRolloutUnits * P.hwPrice;
+    const landArr = P.initialRolloutUnits * P.swArrPerUnit;
+    const hwRevenue = latest.units * P.hwPrice;
+    const outageAvoided = DECK_DATA.claims.faultsCaught * DECK_DATA.claims.unplannedFailureCost;
+    const nodeHours = rows.reduce((hours, r) => hours + r.units, 0) * HOURS_PER_MONTH;
 
     return {
       rows, first, latest, cmgr6, avgUnits, avgArr, yr1BlendedGm,
@@ -3267,6 +3352,7 @@
       paybackInitial, paybackCurrent, ltvCac,
       tam, samUnits, sam, som, samOfTam, somOfTam, somShareOfSam, somUtilities, pilotConversion,
       uofRows, uofPctSum, uofAmtSum, runway, seriesAArr,
+      milestoneArr, arrMultiple, bufferMonths, landHardware, landArr, hwRevenue, outageAvoided, nodeHours,
     };
   }
 
@@ -3285,6 +3371,7 @@
     const P = DECK_DATA.pricing;
     return {
       roundAmount: '$3.2M Seed',
+      nodeHours: fmtInt(M.nodeHours / 1000) + 'k',
       hwSaving: fmtPct0(M.hwSaving),
       hwSavingPrices: `$${fmtInt(P.hwPrice)} vs $${fmtInt(P.incumbentDgaUnit / 1000)}k`,
       hwGm: fmtPct(M.hwGm),
@@ -3374,8 +3461,9 @@
     const plotH = H - padT - padB;
     const maxArr = 800000;
     const maxUnits = 240;
-    // The chart is drawn 1120 wide and shown at about 0.91 of that, so 12.5 here renders at 11.3px.
+    // The chart is drawn 1120 wide and shown at about 0.91 of that: 12.5 (mono) renders at 11.3px, 13.5 at 12.2px.
     const LABEL = 12.5;
+    const MONTH_LABEL = 13.5;
 
     const ns = 'http://www.w3.org/2000/svg';
     const el = (tag, attrs = {}, text) => {
@@ -3396,6 +3484,7 @@
         'stroke-width': val === 0 ? 1.2 : 1,
       }));
       svg.appendChild(el('text', {
+        'data-figure-exempt': '',
         x: padL - 10, y: y + 4,
         'text-anchor': 'end',
         'font-family': 'Spline Sans Mono, monospace',
@@ -3408,6 +3497,7 @@
     [0, 80, 160, 240].forEach((u) => {
       const y = padT + plotH - (u / maxUnits) * plotH;
       svg.appendChild(el('text', {
+        'data-figure-exempt': '',
         x: W - padR + 10, y: y + 4,
         'text-anchor': 'start',
         'font-family': 'Spline Sans Mono, monospace',
@@ -3456,7 +3546,7 @@
         y: padT + plotH + 18,
         'text-anchor': 'middle',
         'font-family': 'Plus Jakarta Sans, sans-serif',
-        'font-size': LABEL,
+        'font-size': MONTH_LABEL,
         'font-weight': isLast ? 600 : 400,
         fill: isLast ? '#11151B' : '#59626E',
       }, row.month));
@@ -3543,6 +3633,9 @@
   /* =========================================================================
      DECK NAVIGATION, SCALING, OVERVIEW, PRESENTER VIEW & TOUCH SWIPE
      ========================================================================= */
+  const SLUG = 'startup-pitch-deck';
+  const isPresenterWindow = new URLSearchParams(location.search).has('presenter');
+  const PHONE_MAX = 767;
   const slides = Array.from(document.querySelectorAll('.slide'));
   const total = slides.length;
   let current = 0;
@@ -3591,7 +3684,7 @@
     document.documentElement.style.setProperty('--slide-scale', scale.toFixed(4));
   }
 
-  function goTo(index, { updateHash = true, announce = true } = {}) {
+  function goTo(index, { updateHash = true, announce = true, fromPeer = false } = {}) {
     const clamped = Math.max(0, Math.min(total - 1, index));
     current = clamped;
 
@@ -3609,8 +3702,8 @@
     btnPrev.disabled = current === 0;
     btnNext.disabled = current === total - 1;
 
-    if (updateHash) {
-      const targetHash = `#slide-${num}`;
+    if (updateHash && !isPresenterWindow) {
+      const targetHash = `#${slides[current].id}`;
       if (location.hash !== targetHash) {
         try { history.replaceState(null, '', targetHash); } catch (_) { location.hash = targetHash; }
       }
@@ -3623,15 +3716,61 @@
     }
     if (activeModal === 'overview') highlightOverview();
     if (activeModal === 'presenter') syncPresenter();
+    // The presenter window steers the room; the room window reports where it is.
+    if (!isPresenterWindow) send(speaker, 'state');
+    else if (!fromPeer) send(window.opener, 'goto');
   }
 
-  /** Slide index for #slide-5 (the link form) or #5 (older links); anything else is slide 1.
-   *  No element carries the id slide-N on purpose: with a matching id the browser also scrolls the clipped
-   *  slide frame sideways by a few pixels to reach it, and the slide lands off-centre. */
+  /** Slide index for #market (a slide id), #6 or the older #slide-6; anything else is slide 1.
+   *  The shell uses overflow: clip, so reaching a slide by its id cannot scroll the frame off centre. */
   function parseHash() {
-    const m = location.hash.match(/^#(?:slide-)?(\d+)$/);
+    const hash = location.hash.slice(1);
+    const byId = slides.findIndex((s) => s.id === hash);
+    if (byId >= 0) return byId;
+    const m = hash.match(/^(?:slide-)?(\d+)$/);
     if (!m) return 0;
     return Math.max(0, Math.min(total - 1, parseInt(m[1], 10) - 1));
+  }
+
+  /* ---------- Presenter window sync: postMessage over the window handle ----------
+     The origin is "null" on file://, so a message is trusted by its source window and deck name only. */
+  let speaker = null;
+  function send(target, type) {
+    if (!target || target.closed) return;
+    target.postMessage({ deck: SLUG, type, index: current, step: 0 }, '*');
+  }
+  const openedByMe = (source) => {
+    try { return source.opener === window; } catch (_) { return false; }
+  };
+  window.addEventListener('message', (e) => {
+    const m = e.data;
+    if (!m || m.deck !== SLUG || !e.source) return;
+    if (isPresenterWindow) {
+      if (e.source === window.opener && m.type === 'state') goTo(m.index, { fromPeer: true });
+      return;
+    }
+    // A hello may pair a window this one opened, also after this page was reloaded.
+    if (m.type === 'hello' && (e.source === speaker || ((!speaker || speaker.closed) && openedByMe(e.source)))) {
+      speaker = e.source;
+      send(speaker, 'state');
+    } else if (m.type === 'goto' && e.source === speaker) {
+      goTo(m.index);
+    }
+  });
+
+  /** S: a second window for the speaker's screen; the in-page view on phones and when pop-ups are blocked. */
+  function openPresenter() {
+    if (activeModal !== 'presenter' && window.innerWidth > PHONE_MAX) {
+      const url = location.href.split('#')[0].split('?')[0] + '?presenter';
+      const view = window.open(url, `presenter-${SLUG}`, 'popup,width=1180,height=760');
+      if (view) {
+        closeModal(false);
+        speaker = view;
+        view.focus();
+        return;
+      }
+    }
+    openModal('presenter', btnPresenter);
   }
 
   /* ---------- Overview Grid ---------- */
@@ -3729,6 +3868,13 @@
     if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
   }
 
+  /** Notes quote the computed figures, not typed ones: {{key}} is replaced from the same map the slides use. */
+  function noteFor(index) {
+    const note = DECK_DATA.notes[slides[index].id] || { cue: '', body: '' };
+    const values = boundValues();
+    return { cue: note.cue, body: note.body.replace(/\{\{(\w+)\}\}/g, (whole, key) => (key in values ? values[key] : whole)) };
+  }
+
   function mountMiniature(slotEl, slideIdx) {
     slotEl.innerHTML = '';
     if (slideIdx >= total) {
@@ -3741,6 +3887,7 @@
     clone.style.opacity = '1';
     clone.style.visibility = 'visible';
     clone.style.transform = 'none';
+    clone.removeAttribute('id');
     clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
     const inner = document.createElement('div');
     inner.className = 'ov-thumb-inner';
@@ -3755,11 +3902,9 @@
     presPosEl.textContent = `${pad2(num)} / ${pad2(total)}`;
     presCurrTitle.textContent = slides[current].getAttribute('data-title') || '';
     presNextTitle.textContent = current + 1 < total ? (slides[current + 1].getAttribute('data-title') || '') : 'End of deck';
-    const note = DECK_DATA.notes[current] || { cue: '', body: '' };
+    const note = noteFor(current);
     presCueEl.textContent = note.cue;
-    // Notes quote the computed figures, not typed ones: {{key}} is replaced from the same map the slides use.
-    const values = boundValues();
-    presNotesEl.innerHTML = note.body.replace(/\{\{(\w+)\}\}/g, (whole, key) => (key in values ? values[key] : whole));
+    presNotesEl.innerHTML = note.body;
     presNotesEl.style.fontSize = noteFontSize + 'px';
     mountMiniature(presCurrSlot, current);
     mountMiniature(presNextSlot, current + 1);
@@ -3809,6 +3954,35 @@
     }
   }
 
+  /* ---------- Print with notes ---------- */
+  async function printWithNotes() {
+    closeModal(false);
+    const root = document.getElementById('print-root');
+    const pages = slides.map((slide, i) => {
+      const page = document.createElement('div');
+      page.className = 'pn-page';
+      const thumb = document.createElement('div');
+      thumb.className = 'pn-thumb';
+      mountMiniature(thumb, i);
+      thumb.firstElementChild.style.transform = ''; // the print stylesheet sets the 0.62 size
+      const notes = document.createElement('div');
+      notes.className = 'pn-notes';
+      notes.innerHTML = `<h3>${i + 1}. ${slide.getAttribute('data-title').replace(/&/g, '&amp;')}</h3>${noteFor(i).body}`;
+      page.append(thumb, notes);
+      return page;
+    });
+    root.replaceChildren(...pages);
+    const images = Array.from(root.querySelectorAll('img'));
+    images.forEach((img) => { img.loading = 'eager'; });
+    await Promise.all(images.map((img) => img.decode().catch(() => {})));
+    document.body.classList.add('print-notes');
+    window.print();
+  }
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('print-notes');
+    document.getElementById('print-root').replaceChildren();
+  });
+
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
       if (document.documentElement.requestFullscreen) {
@@ -3827,7 +4001,9 @@
   btnPrev.addEventListener('click', () => goTo(current - 1));
   btnNext.addEventListener('click', () => goTo(current + 1));
   btnOverview.addEventListener('click', () => openModal('overview', btnOverview));
-  btnPresenter.addEventListener('click', () => openModal('presenter', btnPresenter));
+  btnPresenter.addEventListener('click', openPresenter);
+  document.getElementById('btn-print-notes').addEventListener('click', printWithNotes);
+  document.getElementById('btn-pres-print').addEventListener('click', printWithNotes);
   btnFullscreen.addEventListener('click', toggleFullscreen);
   btnPrint.addEventListener('click', () => window.print());
   btnHelp.addEventListener('click', () => openModal('help', btnHelp));
@@ -3923,6 +4099,7 @@
     // Anything other than a digit or the Enter that ends the number abandons a half-typed number.
     if (!isDigit && key !== 'Enter' && key !== 'Shift') clearJump();
 
+    if (isPresenterWindow && (key === 'Escape' || key === '?' || isBlackoutKey || /^[os]$/i.test(key))) return;
     if (key === 'Escape' && activeModal) {
       e.preventDefault();
       closeModal();
@@ -3940,7 +4117,7 @@
     }
     if (key === 's' || key === 'S') {
       e.preventDefault();
-      openModal('presenter', btnPresenter);
+      if (!e.repeat) openPresenter();
       return;
     }
     if (key === 'f' || key === 'F') {
@@ -3967,7 +4144,7 @@
     }
 
     if (key === 'ArrowRight' || key === 'ArrowDown' || key === 'PageDown' || (key === ' ' && !e.shiftKey)) {
-      if (key === ' ' && tag === 'button') return;
+      if (key === ' ' && (tag === 'button' || tag === 'a')) return;
       e.preventDefault();
       goTo(current + 1);
     } else if (key === 'ArrowLeft' || key === 'ArrowUp' || key === 'PageUp' || (key === ' ' && e.shiftKey)) {
@@ -4001,6 +4178,7 @@
   }, { passive: true });
 
   window.addEventListener('hashchange', () => {
+    if (isPresenterWindow) return;
     const idx = parseHash();
     if (idx !== current) goTo(idx, { updateHash: false });
   });
@@ -4015,35 +4193,77 @@
     new ResizeObserver(updateScale).observe(stageEl);
   }
 
-  /* Verification Hook for Automated Math Checks */
-  window.__DECK_VERIFY__ = () => ({
-    slideCount: total,
-    latestArr: M.latest.arr,
-    latestMrr: M.latest.mrr,
-    latestUnits: M.latest.units,
-    latestUtilities: M.latest.utilities,
-    tam: M.tam,
-    sam: M.sam,
-    som: M.som,
-    uofPctSum: M.uofPctSum,
-    uofAmtSum: M.uofAmtSum,
-    roundTotal: DECK_DATA.round.total,
-    seriesAArr: M.seriesAArr,
-    cmgr6: M.cmgr6,
-    cmgr6Window: 'Jun to Dec 2026',
-    hwSaving: M.hwSaving,
-    pilotConversion: M.pilotConversion,
-    somShareOfSam: M.somShareOfSam,
-    reconciles: (
-      M.latest.arr === M.latest.units * DECK_DATA.pricing.swArrPerUnit &&
-      M.uofPctSum === 100 &&
-      M.uofAmtSum === DECK_DATA.round.total &&
-      M.tam === DECK_DATA.market.tamUnits * DECK_DATA.pricing.swArrPerUnit &&
-      M.sam === M.samUnits * DECK_DATA.pricing.swArrPerUnit &&
-      M.som === DECK_DATA.market.somUnits * DECK_DATA.pricing.swArrPerUnit &&
-      M.seriesAArr === DECK_DATA.round.seriesANodes * DECK_DATA.pricing.swArrPerUnit
-    ),
-  });
+  /* ---------- Verification hook ----------
+     figures: every number the slides show, from the data. checks: what must add up, and that the headline
+     figures typed into the markup still say what the data says. */
+  function verifyFigures() {
+    const { pricing: P, claims: C, market, round, pilots, sample, traction } = DECK_DATA;
+    const { competitors, ...claims } = C;
+    return {
+      ...claims, ...competitors,
+      hwPrice: P.hwPrice, hwCogs: P.hwCogs, hwCogsScale: P.hwCogsScale, swArrPerUnit: P.swArrPerUnit,
+      swMrrPerUnit: P.swMrrPerUnit, swCogsPerUnit: P.swCogsPerUnit, cacPerUtility: P.cacPerUtility,
+      incumbentDgaUnit: P.incumbentDgaUnit,
+      monthlyArr: M.rows.map((r) => r.arr), monthlyUnits: traction.map((r) => r.units),
+      firstArr: M.first.arr, latestArr: M.latest.arr, latestUnits: M.latest.units, latestUtilities: M.latest.utilities,
+      arrSinceJanuary: M.latest.arr / M.first.arr, cmgr6: M.cmgr6, hwRevenue: M.hwRevenue,
+      outageAvoided: M.outageAvoided, nodeHours: M.nodeHours,
+      tamUnits: market.tamUnits, samTotalNA: market.samTotalNA, samAgingPct: market.samAgingPct,
+      samUnits: M.samUnits, somUnits: market.somUnits, somUtilities: M.somUtilities,
+      tam: M.tam, sam: M.sam, som: M.som, somShareOfSam: M.somShareOfSam, somOfTam: M.somOfTam,
+      hwSaving: M.hwSaving, hwGm: M.hwGm, hwGmScale: M.hwGmScale, swGm: M.swGm, yr1BlendedGm: M.yr1BlendedGm,
+      avgArr: M.avgArr, avgUnits: M.avgUnits, ltvCac: M.ltvCac, landHardware: M.landHardware, landArr: M.landArr,
+      landAcv: M.landHardware + M.landArr,
+      pilotsStarted: pilots.started, pilotsConverted: pilots.converted, pilotConversion: M.pilotConversion,
+      roundTotal: round.total, preMoney: round.preMoney, committed: round.committed, avgNetBurn: round.avgNetBurn,
+      useOfFundsPct: M.uofRows.map((u) => u.pct), useOfFundsAmount: M.uofRows.map((u) => u.amount),
+      useOfFundsPctSum: M.uofPctSum, runwayMonths: M.runway, bufferMonths: M.bufferMonths,
+      seriesANodes: round.seriesANodes, seriesAArr: M.seriesAArr, arrMultiple: M.arrMultiple,
+      milestoneNodes: round.milestoneNodes, milestoneArr: M.milestoneArr,
+      sampleUnits: sample.activeUnits, sampleLoadPct: Object.values(sample.loadPct),
+    };
+  }
+
+  function verifyChecks() {
+    const { pricing: P, claims: C, market, round, pilots, sample } = DECK_DATA;
+    const price = P.swArrPerUnit;
+    const usd = (v) => '$' + fmtInt(v);
+    const slideText = (id) => document.getElementById(id).textContent.replace(/\s+/g, ' ');
+    const says = (id, ...parts) => ({ name: `slide ${id} shows ${parts.join(', ')}`, ok: parts.every((t) => slideText(id).includes(t)) });
+    const rows = Array.from(document.querySelectorAll('#product .pw-table tbody tr'));
+    const [sixMonths, twelveMonths] = M.milestoneArr;
+
+    return [
+      { name: 'every month: ARR is nodes times the yearly price', ok: M.rows.every((r) => r.arr === r.units * price) },
+      { name: 'nodes and utilities never fall from one month to the next', ok: M.rows.every((r, i) => !i || (r.units >= M.rows[i - 1].units && r.utilities >= M.rows[i - 1].utilities)) },
+      { name: 'converted pilots are the paying utilities', ok: pilots.converted === M.latest.utilities },
+      { name: 'TAM, SAM and SOM are units times price', ok: M.tam === market.tamUnits * price && M.sam === M.samUnits * price && M.som === market.somUnits * price },
+      { name: 'use of funds is 100% and sums to the round', ok: M.uofPctSum === 100 && M.uofAmtSum === round.total },
+      { name: 'Series A ARR is nodes times the yearly price', ok: M.seriesAArr === round.seriesANodes * price },
+      { name: 'milestone nodes rise towards the Series A target', ok: round.milestoneNodes.every((n, i, all) => n > (i ? all[i - 1] : M.latest.units) && n < round.seriesANodes) },
+      { name: 'the runway outlasts the Series A month', ok: M.bufferMonths > 0 },
+      { name: 'the pilot fee is under the approval cap', ok: C.pilotFee < C.pilotApprovalCap },
+      { name: 'the buffer stock fits inside the tooling line', ok: C.bufferStockUnits * P.hwCogsScale < M.uofRows[2].amount },
+      { name: 'the asset table loads match the sample data', ok: rows.length === Object.keys(sample.loadPct).length && rows.every((tr) => tr.cells[4].textContent === sample.loadPct[tr.cells[0].textContent] + '%') },
+      says('product', `${sample.activeUnits} active units`),
+      says('go-to-market', `${sample.activeUnits} active nodes`, usd(C.pilotFee), `$${C.pilotApprovalCap / 1000}k Cap`, `$${C.unplannedFailureCost / 1000}k outage`),
+      says('problem', `${C.replacementWeeks} weeks`, usd(P.incumbentDgaUnit), usd(C.unplannedFailureCost)),
+      says('solution', usd(P.hwPrice), `$${P.incumbentDgaUnit / 1000}k`),
+      says('traction', fmtK(M.latest.arr), `${M.latest.utilities} paying utilities`, `$${(M.outageAvoided / 1e6).toFixed(1)}M`, fmtK(M.hwRevenue)),
+      says('market', `$${(M.sam / 1e6).toFixed(1)}M`, usd(price)),
+      says('business-model', usd(P.hwPrice), usd(price), usd(P.hwCogs), usd(P.swCogsPerUnit), usd(M.landHardware), usd(M.landArr), usd(M.landHardware + M.landArr), usd(P.cacPerUtility)),
+      says('competition', `${C.manuallyInspectedPct}%`, `$${P.incumbentDgaUnit / 1000}k`, `${usd(P.hwPrice)} + $${price / 1000}k/yr`),
+      says('ask', `$${round.total / 1e6}M Seed`, `${fmtM(M.seriesAArr)} ARR`, `${round.seriesANodes} live nodes`, `$${round.committed / 1e6}M committed`,
+        `$${round.preMoney / 1e6}M`, `$${round.avgNetBurn / 1000}k / mo`, `(${fmtM(sixMonths)} ARR)`, `(${fmtM(twelveMonths)} ARR)`,
+        `${M.arrMultiple.toFixed(1)}x ARR growth`, `${M.bufferMonths.toFixed(1)} months of cash buffer`, usd(M.seriesAArr)),
+      says('contact', `$${round.total / 1e6}M Seed`, `$${round.committed / 1e6}M committed`, `${fmtPct0(M.pilotConversion)} Pilot Conversion`),
+    ];
+  }
+
+  window.__DECK_VERIFY__ = () => {
+    const checks = verifyChecks();
+    return { reconciles: checks.every((c) => c.ok), checks, figures: verifyFigures() };
+  };
 
   /* Boot */
   bindMetrics();
@@ -4051,7 +4271,22 @@
   renderTractionChart();
   renderUseOfFunds();
   updateScale();
-  goTo(parseHash(), { updateHash: false, announce: false });
+  goTo(parseHash(), { updateHash: false, announce: false, fromPeer: true });
+
+  function renderClock() {
+    document.getElementById('pres-clock').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+  renderClock();
+  setInterval(renderClock, 1000);
+
+  if (isPresenterWindow) {
+    document.body.classList.add('is-presenter');
+    document.title = 'Presenter view | Masten Grid Systems';
+    openModal('presenter', btnPresenter);
+    const hello = () => send(window.opener, 'hello');
+    window.addEventListener('focus', hello);
+    hello();
+  }
 })();
 </script>
 </body>

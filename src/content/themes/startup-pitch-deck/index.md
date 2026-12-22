@@ -12,7 +12,7 @@ tags:
   - print-to-pdf
 frameworks:
   - HTML
-description: "A twelve-slide seed round deck for an invented substation monitoring startup, on warm paper with one Prussian blue accent. Keyboard and swipe navigation, an overview grid, a presenter view with notes and a timer, and a print stylesheet that gives one slide per PDF page. Every chart and table reads one data object, so ARR, market size and use of funds add up; headline percentages and the speaker notes read it too, and the dollar headlines are typed."
+description: "A twelve-slide seed round deck for an invented substation monitoring startup, on warm paper with one Prussian blue accent. Keyboard and swipe navigation, an overview grid, a presenter window with notes and a timer, and printing with one 16:9 slide per PDF page, with or without notes. Every chart and table reads one data object, so ARR, market size and use of funds add up; headline percentages and the speaker notes read it too, and a built-in check catches a typed dollar headline that no longer matches."
 thumbnail: "/theme-files/startup-pitch-deck/thumbnail.png"
 files:
   html: "/theme-files/startup-pitch-deck/index.html"
@@ -54,14 +54,14 @@ inside:
       what: "Raise, pre-money and runway, the funds split four ways in a bar and a list, and an 18-month milestone timeline."
     - name: "Contact"
       what: "Dark closing slide with the round, three proof points and contacts for the CEO, the data room and the office."
-  notIncluded: "A slide editor and PowerPoint or Keynote export: you edit the HTML, and PDF comes from the browser's print. Charts, percentages and notes read DECK_DATA; headline dollar figures are typed."
+  notIncluded: "A slide editor and PowerPoint or Keynote export: you edit the HTML and print to PDF. Charts and notes read DECK_DATA; headline figures are typed and the verify hook flags a stale one."
 ---
 
 For a founder who needs an investor deck that opens in any browser, presents from a laptop and prints to PDF, with its charts drawn from one data object.
 
 ## Files
 
-- `index.html`: the full deck, twelve 1280 x 720 slides scaled to the screen, and the ground truth for this theme. Arrow keys (Up and Down too), Space, a number then Enter to jump to a slide, `O` for the overview, `S` for the presenter view, `F` for full screen, `B` or `.` to black out the screen and `?` for the key list all work, and so do deep links such as `#slide-5` (plain `#5` still opens slide 5).
+- `index.html`: the full deck, twelve 1280 x 720 slides scaled to the screen, and the ground truth for this theme. Arrow keys (Up and Down too), Space, a number then Enter to jump to a slide, `O` for the overview, `S` for the presenter window, `F` for full screen, `B` or `.` to black out the screen and `?` for the key list all work, and so do deep links such as `#traction` (`#5` and `#slide-5` also work). The help overlay and the presenter view offer Print with notes.
 - `components.html`: the slide layouts on their own (title, section divider, big number, two column, chart, quote, team grid, comparison table, timeline, closing) and the deck controls.
 - `design.md`: the tokens, the slide grid, the data model behind the figures, and the reasoning.
 - `photo-*.webp` and `PHOTOS.md`: six photographs, two of substations and four team portraits, with the source of each. Five are CC0 and one is CC BY 4.0, which needs the credit given there. They are not covered by the MIT licence.

@@ -44,3 +44,12 @@ caps deployments, and each push costs one.
 - T045 (property management) is turned to the tenant's side instead of being merged into T013:
   as first written the two were the same page, and a merge would drop a backlog row for good.
 
+## Calls made while directing batches 11 to 13
+
+- T021 (browser extension) may name the browsers it runs in, as plain text with no logos. Saying where
+  an extension works is a fact a buyer needs, and names no business in an invented claim. The same for
+  aircraft type codes on T088 (a CV).
+- T075 (wedding) is built without couple photographs: one consistent pair cannot be sourced honestly.
+- T087 (artist portfolio) is a wood sculptor shown with generated photographs, because stock would
+  put a real artist's work under an invented name. It is dropped if the set does not look like one hand.
+
