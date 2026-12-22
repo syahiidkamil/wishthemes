@@ -215,8 +215,9 @@ See `components.html` for each with its states.
 - **Section tree**: each section with total, failed, blocked and retest counts and a 2px bar.
 - **Bench**: the three test chargers and their state, under the tree.
 - **Test table**: grouped by section, collapsible, keyboard up and down moves the selection.
-- **Case panel**: status line, four facts, preconditions, numbered steps with expected results,
-  history, and a footer that is either "Add result / Pass and next" or the result choice.
+- **Case panel**: status line, four facts, preconditions, numbered steps with expected results (or one
+  expected result where no steps are written), history, and a footer that is either "Add result / Pass
+  and next" or the result choice.
 - **Result entry**: mark each step. Any failed step makes the result Failed and requires the actual
   result and a defect (existing, or a new one created from the result). Blocked requires a reason.
 
@@ -225,6 +226,11 @@ See `components.html` for each with its states.
 `Model` in the page holds 212 cases in 11 sections (Driver app 86, Charger firmware 82, Roaming
 backend 44), 11 defects, five people, six runs of the winter milestone and three of the autumn one.
 Every count on every screen is summed from it.
+
+Every case in Start and stop a session, and every untested, failed and retest case, is written out as
+steps (82 in all). The other 130 are one expected result under their preconditions; the panel heads
+them "Expected result" and judges them as a whole. A closing check (history, meter, log) is added only
+to the cases where there is something for it to read.
 
 At load: 134 passed, 9 failed, 14 blocked, 6 retest, 49 untested. Section bars sum to the run bar.
 The milestone is the sum of its six runs: 422 of 559 passed (75%). R-118 is the only run held test by
@@ -271,7 +277,7 @@ a name. Results are announced by the toast (`role="status"`). Colour never carri
 |---|---|
 | Sidebar, four KPI cards, a donut, "98% pass rate" | Top tabs, one bar, a run in trouble |
 | Every test green | 63% passed two days in, with the reason on screen |
-| "Login test 1" | 212 distinct cases with steps and expected results |
+| "Login test 1" | 212 distinct cases with expected results, the ones still open written as steps |
 | Status as a coloured dot | Glyph, word and colour |
 | A sparkle "generate with AI" button | None |
 
@@ -288,6 +294,7 @@ a name. Results are announced by the toast (`role="status"`). Colour never carri
 ## Known gaps
 
 - No server or sign-in; results last until reload.
+- 130 passed and blocked cases have no written steps, only an expected result.
 - Cases, runs and milestones cannot be created or edited.
 - Only R-118 can be opened test by test.
 - No bulk result entry, attachments or elapsed timer, which the real tools have.

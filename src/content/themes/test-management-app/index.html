@@ -203,6 +203,10 @@ button:disabled{cursor:not-allowed}
 .step .exp span{font-size:11px;font-weight:700;color:var(--ink-3);margin-right:6px}
 .step>.st{grid-column:3;grid-row:1}
 .step .none{grid-column:3;grid-row:1;color:var(--ink-3);font-size:12px;white-space:nowrap}
+.step.solo{grid-template-columns:minmax(0,1fr) auto}
+.step.solo .exp{grid-column:1;grid-row:1;color:var(--ink);font-size:13px}
+.step.solo>.st,.step.solo .none{grid-column:2}
+.step.solo .marks,.step.solo .fields,.step.solo .actual{grid-column:1/-1}
 .step.is-F{box-shadow:inset 3px 0 0 var(--failed)}
 .step.is-B{box-shadow:inset 3px 0 0 var(--blocked)}
 .actual{grid-column:2/-1;margin-top:6px;padding:8px 10px;border-radius:var(--r);background:var(--failed-bg)}
@@ -480,7 +484,7 @@ button:disabled{cursor:not-allowed}
         <div class="case-body" id="cbody">
           <dl class="meta" id="cmeta"></dl>
           <p class="pre"><b>Preconditions</b><span id="cpre"></span></p>
-          <h4>Steps <span id="stepnote"></span></h4>
+          <h4><b id="stephead">Steps</b> <span id="stepnote"></span></h4>
           <ol class="steps" id="steps"></ol>
           <div class="field comment" id="commentBox" hidden><label for="comment">Comment</label><textarea id="comment" rows="2" placeholder="Build, account, anything the next tester needs"></textarea></div>
           <h4>Results</h4>
@@ -554,7 +558,7 @@ button:disabled{cursor:not-allowed}
         <div class="card"><header><h3>Results recorded</h3><span>Per half day</span></header><div class="chart" id="chart"></div><div class="big-bar"><div class="keys" id="chartKeys"></div></div></div>
         <div class="card"><header><h3>By area</h3><span>Passed of total</span></header><table class="rows"><tbody id="areaRows"></tbody></table></div>
       </div>
-      <div class="card"><header><h3>By tester</h3><span>Current result of each test they hold</span></header><table class="rows stacks"><thead><tr><th scope="col">Tester</th><th scope="col">Results</th><th class="num" scope="col">Passed</th><th class="num" scope="col">Failed</th><th class="num" scope="col">Blocked</th><th class="num" scope="col">Untested</th></tr></thead><tbody id="testerRows"></tbody></table></div>
+      <div class="card"><header><h3>By tester</h3><span>Current result of each test they hold</span></header><table class="rows stacks"><thead><tr><th scope="col">Tester</th><th scope="col">Results</th><th class="num" scope="col">Passed</th><th class="num" scope="col">Failed</th><th class="num" scope="col">Blocked</th><th class="num" scope="col">Retest</th><th class="num" scope="col">Untested</th></tr></thead><tbody id="testerRows"></tbody></table></div>
     </div>
   </section>
 </main>
@@ -605,55 +609,90 @@ const Model = (() => {
     { id: "rm", name: "Roaming backend" }
   ];
 
-  /* fail: index -> [defect, actual result]; retest: index -> defect; blocked: [from, to]; untested: how many at the end */
+  /* Session cases that begin with the car already charging. */
+  const RUNNING = { setup: ["Start a session on TC-01 from the driver app", "The live kWh counter is running"] };
+  const GUEST = "A test card and a signed-out phone. Charger TC-01 free.";
+
+  /* fail: index -> [defect, actual result]; retest: index -> defect; blocked: [from, to]; untested: how many at the end.
+     own: index -> what differs for that case (setup, pre, charger).
+     check: a closing step. checkOn lists the only cases that get it, checkOff the ones that do not. */
   const SECTIONS = [
     { id: "session", group: "app", name: "Start and stop a session", charger: "TC-01", tester: "TN", second: ["SR", 11], queue: "SR", type: "Regression",
       pre: "Test driver driver-04@skarvlading.example with a saved card. Charger TC-01 free.",
       setup: ["Sign in to the driver app and open a free connector on TC-01", "The connector screen shows the price and a Start button"],
       check: ["Open Session history", "The session is listed once with the same energy"],
+      checkOn: [3, 9, 10, 14, 21, 23, 24, 26],
+      own: {
+        0: { setup: ["Sign in to the driver app and open the scanner", "The camera view asks for the code on the charger"] },
+        1: { setup: ["Sign in to the driver app and stay on the map", "The site with TC-01 shows a free connector"] },
+        2: { pre: "Test driver whose saved card expired last month. Charger TC-01 free." },
+        3: { setup: ["Start a session on TC-01, then leave the app in the background for 10 minutes", "The charger keeps charging"] },
+        4: RUNNING, 5: RUNNING, 6: RUNNING,
+        7: { setup: ["Sign in to the driver app and open the partner charger on the map", "The connector screen names the partner network"],
+             pre: "Test driver with a saved card. A partner sandbox charger is on the staging map.", charger: "Partner sandbox" },
+        8: { setup: ["Start a session on TC-01 from a second driver's phone", "TC-01 shows the connector as in use"],
+             pre: "Two test drivers with saved cards. Charger TC-01 free at the start." },
+        9: RUNNING,
+        10: { ...RUNNING, pre: "Test driver with a saved card and a linked RFID tag. Charger TC-01 free." },
+        11: RUNNING, 12: RUNNING, 13: RUNNING, 14: RUNNING, 15: RUNNING,
+        16: { setup: ["Finish a short session on TC-01", "The app shows its receipt"] },
+        17: { setup: ["Sign in to the driver app, then close it", "The app is closed and still signed in"] },
+        19: RUNNING,
+        20: { pre: "Test driver with one unpaid session from yesterday. Charger TC-01 free." },
+        21: RUNNING, 23: RUNNING, 24: RUNNING, 25: RUNNING, 26: RUNNING,
+        27: { setup: ["Sign in to the driver app and open the site with TC-01", "The site card shows no free connector"],
+              pre: "Every connector at the site is taken by a test vehicle." }
+      },
       fail: { 3: ["BUG-5091", "Stop charging stayed grey for 4 minutes. Only the button on TC-01 ended the session."],
               9: ["BUG-5114", "The app showed Stopped, but the latch held the cable until TC-01 was power cycled."] },
       untested: 8,
       cases: [
-        "^Start a session by scanning the charger QR code|Charging starts within 15 s and the live kWh counter appears",
-        "+Start a session from the map without scanning|The connector list opens and the chosen connector starts charging",
-        "Start is refused when the saved card has expired|No session is created and the app asks for a new card",
+        "^Start a session by scanning the charger QR code|Plug the test car into TC-01, scan the QR code and press Start|Charging starts within 15 s and the live kWh counter appears",
+        "+Start a session from the map without scanning|Tap the site, choose a free connector on TC-01 and press Start|The connector list opens and the chosen connector starts charging",
+        "Start is refused when the saved card has expired|Press Start with the expired card selected|No session is created and the app asks for a new card",
         "^Stop a session after 10 minutes in the background|Bring the app back and press Stop charging|Stop is enabled and the session ends within 10 s",
         "+Session survives the app being force closed|Force close the app, wait 5 minutes, then open it again|The running session is shown with its energy and cost",
-        "Timer starts at the charger's meter start, not at the tap|Session time matches the charger display within 2 s",
-        "Live cost follows the price per kWh of the site|Cost equals energy times the site price at every refresh",
-        "+Start a session on a roaming partner's charger|The partner price is shown before you confirm",
-        "A second car cannot start on a busy connector|The app says the connector is in use and offers a free one",
+        "Timer starts at the charger's meter start, not at the tap|Compare the app timer with the charger display one minute in|Session time matches the charger display within 2 s",
+        "Live cost follows the price per kWh of the site|Watch three refreshes and multiply the energy by the site price|Cost equals energy times the site price at every refresh",
+        "+Start a session on a roaming partner's charger|Choose a connector and press Start|The partner price is shown before you confirm",
+        "A second car cannot start on a busy connector|On the first phone, open the same connector and press Start|The app says the connector is in use and offers a free one",
         "^Cable unlocks after stopping from the app|Press Stop charging, then pull the cable|The latch releases and the cable comes out without force",
-        "+Stop at the charger with an RFID tag ends it in the app|The app shows the receipt within 30 s",
-        "A notification arrives when the car is full|A push arrives within 1 minute of the current dropping to zero",
-        "-Session card shows the site name and connector number|Both match the label on the charger",
-        "Idle fee warning appears 10 minutes after charging ends|A warning shows the fee per minute before it starts",
-        "+Charge limit of 80% stops the session|Charging ends at 80% and the reason is shown",
-        "Losing mobile data keeps the last known values|Values are shown with the time they were read",
-        "Session history lists the finished session first|Newest first, with energy, time and total",
-        "A deep link opens the right connector|The connector screen opens with the site preselected",
-        "-Sound and vibration confirm a started session|The phone vibrates once and the button reads Stop",
-        "Large text keeps the Stop button on screen|Stop charging is visible without scrolling",
-        "+Start is refused while an earlier session is unpaid|The app shows the open amount and a Pay button",
-        "Two phones on one account show the same session|Both update within 30 s and either can stop it",
-        "A cold battery note shows below -10 °C|A note says charging is slower while the battery warms",
-        "+Session ends cleanly when the car stops first|The app moves to the receipt with the car's stop reason",
-        "-Rating a site never blocks the receipt|The rating is saved and the receipt stays one tap away",
-        "Changing language mid-session keeps the session|Norwegian and English show the same numbers",
-        "^Emergency stop at the charger ends the session in the app|The app shows the session as stopped by the charger",
-        "Queue position is shown when all connectors are busy|The position updates as sessions end"
+        "+Stop at the charger with an RFID tag ends it in the app|Hold the RFID tag to the reader on TC-01|The app shows the receipt within 30 s",
+        "A notification arrives when the car is full|Lock the phone and let the vehicle simulator reach 100%|A push arrives within 1 minute of the current dropping to zero",
+        "-Session card shows the site name and connector number|Open the session card and read the label on TC-01|Both match the label on the charger",
+        "Idle fee warning appears 10 minutes after charging ends|Let charging finish and leave the cable plugged in for 10 minutes|A warning shows the fee per minute before it starts",
+        "+Charge limit of 80% stops the session|Set the charge limit to 80% and let the simulator charge up to it|Charging ends at 80% and the reason is shown",
+        "Losing mobile data keeps the last known values|Turn on flight mode on the phone and reopen the session screen|Values are shown with the time they were read",
+        "Session history lists the finished session first|Open Session history|Newest first, with energy, time and total",
+        "A deep link opens the right connector|Open the link for TC-01 from a test message|The connector screen opens with the site preselected",
+        "-Sound and vibration confirm a started session|Turn the phone's sound on and press Start|The phone vibrates once and the button reads Stop",
+        "Large text keeps the Stop button on screen|Set the phone to its largest text size and reopen the session screen|Stop charging is visible without scrolling",
+        "+Start is refused while an earlier session is unpaid|Press Start|The app shows the open amount and a Pay button",
+        "Two phones on one account show the same session|Sign in on a second phone, compare both, then press Stop charging there|Both update within 30 s and either can stop it",
+        "A cold battery note shows below -10 °C|Set the simulator to a -14 °C battery and press Start|A note says charging is slower while the battery warms",
+        "+Session ends cleanly when the car stops first|Stop charging from the vehicle simulator|The app moves to the receipt with the car's stop reason",
+        "-Rating a site never blocks the receipt|Press Stop charging, then rate the site on the closing screen|The rating is saved and the receipt stays one tap away",
+        "Changing language mid-session keeps the session|Switch the app from Norwegian to English on the session screen|Norwegian and English show the same numbers",
+        "^Emergency stop at the charger ends the session in the app|Press the emergency stop button on TC-01|The app shows the session as stopped by the charger",
+        "Queue position is shown when all connectors are busy|Join the queue, then end one of the test sessions|The position updates as sessions end"
       ] },
     { id: "pay", group: "app", name: "Payment and receipts", charger: "TC-01", tester: "SD", queue: "SR", type: "Regression",
       pre: "Test driver with one saved card and no open sessions.",
       setup: ["Sign in with the test driver for payments", "The saved card is listed as default"],
-      check: ["Open the receipt", "The total equals the sum of its lines"],
+      own: {
+        1: { setup: ["Scan the QR code on TC-01 without signing in", "The guest payment screen shows the price"], pre: GUEST },
+        4: { setup: ["Pay as a guest from the QR code on TC-01 and stop the session", "A receipt link is offered"], pre: GUEST },
+        17: { pre: "Test driver with a saved card. A partner sandbox charger billing in SEK is on the map.", charger: "Partner sandbox" },
+        18: { pre: "Test driver with a card that asks for bank verification." },
+        20: { pre: "Test driver whose saved card expires at the end of this month." },
+        21: { pre: "Test driver whose last session was declined at payment." }
+      },
       fail: { 1: ["BUG-5087", "The VAT line is printed twice. The total is right."],
               4: ["BUG-5087", "The PDF shows two VAT lines of 41.80 kr under one total."] },
       untested: 8,
       cases: [
         "^Add a card and pay for a session|The charge appears once, with the receipt total",
-        "+Receipt lists energy, time and VAT as separate lines|Each line appears once and the total is their sum",
+        "+Receipt lists energy, time and VAT as separate lines|Pay as a guest, stop after 5 minutes and open the receipt|Each line appears once and the total is their sum",
         "Total includes 25% VAT and says so|VAT is one fifth of the total, in NOK with two decimals",
         "+Pay as a guest from the charger QR code|The card is charged and a receipt link is offered",
         "Guest receipt can be downloaded as a PDF|Open the receipt link and download the PDF|The PDF matches the screen and lists VAT once",
@@ -668,14 +707,14 @@ const Model = (() => {
         "A support refund appears in session history|The refunded amount is shown next to the original total",
         "Member discount is shown before start|The lower price and its name are on the confirm screen",
         "+Idle fee is its own line on the receipt|The line shows minutes and price per minute",
-        "A saved card can be removed with no open sessions|The card is gone and the next start asks for one",
-        "Partner sessions in another currency show both amounts|Both the partner amount and the NOK amount are listed",
-        "^Bank verification returns to the charger screen|The bank step returns with the session ready to start",
+        "A saved card can be removed with no open sessions|Remove the card under Payment, then open TC-01 and press Start|The card is gone and the next start asks for one",
+        "Partner sessions in another currency show both amounts|Finish a session on a partner charger that bills in SEK and open its receipt|Both the partner amount and the NOK amount are listed",
+        "^Bank verification returns to the charger screen|Open TC-01, press Start and approve the payment in the bank's app|The bank step returns with the session ready to start",
         "A double tap on Pay creates one charge|Tap Pay twice quickly|One payment and one session are created",
-        "An expiring card is announced a week ahead|One notice names the card and the month",
-        "+An unpaid session is retried after 24 hours|The card is retried once and the account shows the state",
-        "-Receipt PDF reads correctly in a screen reader|Headings and line items are read in order",
-        "Free charging sites give a zero receipt|Total 0.00 NOK and no card charge"
+        "An expiring card is announced a week ahead|Set the staging date a week before the card expires and open the app|One notice names the card and the month",
+        "+An unpaid session is retried after 24 hours|Move the staging clock forward 24 hours and open the account|The card is retried once and the account shows the state",
+        "-Receipt PDF reads correctly in a screen reader|Download a receipt PDF and read it with the phone's screen reader|Headings and line items are read in order",
+        "Free charging sites give a zero receipt|Finish a session at a free test site and open the receipt|Total 0.00 NOK and no card charge"
       ] },
     { id: "find", group: "app", name: "Find a charger", charger: "TC-01", tester: "TN", queue: "TN", type: "Regression",
       pre: "Staging map data loaded, location services on.",
@@ -684,11 +723,11 @@ const Model = (() => {
       cases: [
         "Map shows free and busy connectors per site|Counts match the charger display within 30 s",
         "+Filter by connector type CCS2 or Type 2|Only sites with that connector stay on the map",
-        "+350 kW sites stay visible when zoomed out|High power sites keep their own marker",
+        "+350 kW sites stay visible when zoomed out|Zoom out until all of southern Norway is in view|High power sites keep their own marker",
         "Search by town finds sites within 20 km|Results are sorted by distance with the free count",
         "-A favourite site is listed first|The site tops the list on the next open",
         "Price per kWh is on the site card before arrival|The price matches the session price",
-        "A fast site inside a cluster shows its own marker|The 350 kW marker is not merged into the count",
+        "A fast site inside a cluster shows its own marker|Zoom to a town where a 350 kW site sits among slower ones|The 350 kW marker is not merged into the count",
         "+Route to the site opens in the phone's map|The destination is the site entrance",
         "Opening hours are respected in search|Closed sites are labelled with the opening time",
         "A winter road closure does not hide the site|The site stays listed with the note",
@@ -697,9 +736,9 @@ const Model = (() => {
         "Refusing location still shows a map|The map opens on the last town used",
         "+Free count updates while the site card is open|The count changes without reopening",
         "-Site photos load on a slow network|A placeholder first, the photo within 5 s on 3G",
-        "Step-free filter lists only accessible bays|Each result states step-free access",
-        "Drive-through bays are labelled for trailers|Sites with drive-through bays carry the label",
-        "Map is usable within 2 s on a warm start|Panning works within 2 s of the tap"
+        "Step-free filter lists only accessible bays|Turn on the Step-free filter and open three of the results|Each result states step-free access",
+        "Drive-through bays are labelled for trailers|Open a test site that has drive-through bays|Sites with drive-through bays carry the label",
+        "Map is usable within 2 s on a warm start|Leave the app, tap its icon again and drag the map at once|Panning works within 2 s of the tap"
       ] },
     { id: "signin", group: "app", name: "Sign-in and account", charger: "None", tester: "TN", queue: "TN", type: "Smoke",
       pre: "A test mailbox and a test phone number.",
@@ -720,8 +759,8 @@ const Model = (() => {
         "-A saved car can be renamed|The new name shows on the session screen",
         "A company account can invite a driver|The driver sees the company card after accepting",
         "Three wrong codes lock sign-in for 15 minutes|The message states how long to wait",
-        "Account data can be exported as a file|The file lists sessions and payments",
-        "-Dark appearance follows the phone|Text stays readable on every screen"
+        "Account data can be exported as a file|Sign in, open Account and choose Export my data|The file lists sessions and payments",
+        "-Dark appearance follows the phone|Switch the phone to dark appearance, sign in and open the map and a receipt|Text stays readable on every screen"
       ] },
     { id: "ocpp16", group: "fw", name: "OCPP 1.6J", charger: "TC-02", tester: "EB", queue: "EB", type: "Regression",
       pre: "TC-02 on firmware 3.8.1-rc2, message log open.",
@@ -740,7 +779,7 @@ const Model = (() => {
         "An unknown tag is rejected as Invalid|The charger keeps the connector locked",
         "+ChangeConfiguration persists across a reboot|The value is unchanged after restart",
         "GetConfiguration marks read-only keys|readonly is true for the listed keys",
-        "+A soft Reset keeps the queued messages|Queued messages are sent after restart",
+        "+A soft Reset keeps the queued messages|Send Reset with type Soft while meter values are still queued|Queued messages are sent after restart",
         "Inoperative during a session waits for the end|The answer is Scheduled and applies after the session",
         "TriggerMessage returns one MeterValues|One MeterValues arrives within 5 s",
         "-DataTransfer from an unknown vendor is refused|The answer is UnknownVendorId",
@@ -750,11 +789,11 @@ const Model = (() => {
         "+SetChargingProfile limits current to 16 A|MeterValues show current at or under 16 A",
         "ClearChargingProfile restores full power|Current returns to the previous level",
         "GetDiagnostics uploads a log file|The upload finishes with status Uploaded",
-        "^UpdateFirmware rolls back from a bad image|The charger stays on the old version and reports InstallationFailed",
-        "SendLocalList replaces the authorisation list|listVersion increases by one",
-        "+Clock syncs from the BootNotification time|The charger clock is within 1 s of the backend",
-        "-Vendor error codes appear in StatusNotification|vendorErrorCode is filled on a fault",
-        "^Emergency stop reports Faulted|StopTransaction has reason EmergencyStop"
+        "^UpdateFirmware rolls back from a bad image|Send UpdateFirmware pointing at the corrupted test image|The charger stays on the old version and reports InstallationFailed",
+        "SendLocalList replaces the authorisation list|Send SendLocalList with updateType Full, then GetLocalListVersion|listVersion increases by one",
+        "+Clock syncs from the BootNotification time|Set the charger clock 5 minutes wrong and power cycle it|The charger clock is within 1 s of the backend",
+        "-Vendor error codes appear in StatusNotification|Trigger a fault with the bench test switch|vendorErrorCode is filled on a fault",
+        "^Emergency stop reports Faulted|Start a transaction on TC-02, then press its emergency stop|StopTransaction has reason EmergencyStop"
       ] },
     { id: "ocpp201", group: "fw", name: "OCPP 2.0.1", charger: "TC-04", tester: "EB", queue: "EB", type: "Regression",
       pre: "TC-04 on firmware 3.8.1-rc2, message log open. TC-04 is the only bench charger with OCPP 2.0.1.",
@@ -789,6 +828,10 @@ const Model = (() => {
       pre: "Bench vehicle simulator connected, TC-01 and TC-02 powered.",
       setup: ["Plug the vehicle simulator into the connector", "The charger shows Preparing"],
       fail: { 2: ["BUG-5114", "The remote stop was accepted, but the latch held until the charger was power cycled."] },
+      own: {
+        2: { setup: ["Start a session from the vehicle simulator", "The car is charging and the cable is locked"] },
+        16: { setup: ["Hang the connector back in its holster", "The charger shows Available"] }
+      },
       untested: 5,
       cases: [
         "^CCS2 cable stays locked for the whole session|Pulling the handle does not release it",
@@ -804,16 +847,17 @@ const Model = (() => {
         "+Pins above 60 °C reduce the current|Current drops and the screen says why",
         "Two busy connectors share power as set|Neither exceeds its share",
         "Snow in the holster does not block a start|A start works after clearing it by hand",
-        "-The retractor returns the cable without twisting|The cable rests in the holster",
-        "+The connector works again after an emergency stop|A new session starts after reset",
-        "A pin temperature sensor fault disables the connector|The connector shows out of order",
-        "-Holster heating switches on below -5 °C|The heating log reads on",
-        "^A ground fault stops charging|Charging stops and the fault is logged"
+        "-The retractor returns the cable without twisting|Unplug the connector and let the retractor take the cable back|The cable rests in the holster",
+        "+The connector works again after an emergency stop|Press the emergency stop, release it, reset the charger and start again|A new session starts after reset",
+        "A pin temperature sensor fault disables the connector|Disconnect the pin sensor lead on the bench|The connector shows out of order",
+        "-Holster heating switches on below -5 °C|Cool the holster sensor to -6 °C and read the heating log|The heating log reads on",
+        "^A ground fault stops charging|Start charging, then inject a ground fault with the bench test box|Charging stops and the fault is logged"
       ] },
     { id: "offline", group: "fw", name: "Offline behaviour", charger: "TC-02", tester: "EB", queue: "SR", type: "Regression",
       pre: "TC-02 with a switchable uplink on the bench.",
       setup: ["Start a session with the uplink switch within reach", "The session is charging and online"],
       check: ["Compare the backend session with the charger meter", "Energy matches to 0.01 kWh"],
+      checkOn: [2, 10, 14],
       fail: { 2: ["BUG-5117", "The 11:02 sample arrived after the 11:06 sample. Two values are swapped in the session graph."] },
       untested: 6,
       cases: [
@@ -827,18 +871,19 @@ const Model = (() => {
         "+An offline start gets its transaction id later|The backend assigns the id and the stop matches it",
         "Clock drift stays under 1 s after 24 hours|Drift is under 1 s",
         "Reconnect backs off instead of looping|Attempts spread out to 60 s apart",
-        "+A power cut while offline keeps the queue|The queue is intact when power returns",
-        "A queue of 500 messages uploads without loss|All 500 are acknowledged",
-        "-The app marks an offline charger out of order|The marker changes within 5 minutes",
-        "The screen shows the last known tariff offline|The tariff is shown with its date",
-        "^An offline session is billed once after sync|One charge with the right energy",
-        "The backup network takes over within 2 minutes|The charger is back online"
+        "+A power cut while offline keeps the queue|With the uplink cut, switch the charger's power off for 1 minute|The queue is intact when power returns",
+        "A queue of 500 messages uploads without loss|Cut the uplink, load 500 test messages, then restore it|All 500 are acknowledged",
+        "-The app marks an offline charger out of order|Cut the uplink and watch TC-02 on the driver app map|The marker changes within 5 minutes",
+        "The screen shows the last known tariff offline|Cut the uplink and open the price screen on the charger|The tariff is shown with its date",
+        "^An offline session is billed once after sync|Cut the uplink, stop the session, then restore it after 10 minutes|One charge with the right energy",
+        "The backup network takes over within 2 minutes|Pull the wired network and leave the mobile modem on|The charger is back online"
       ] },
     { id: "tariff", group: "rm", name: "Locations and tariffs", charger: "Partner sandbox", tester: "YM", queue: "YM", type: "Regression",
       pre: "Partner sandbox, test token SL-TEST-01, backend 2026.12.0-rc2.",
       setup: ["Register the partner sandbox on the roaming backend", "The sandbox answers on /versions"],
       check: ["Open the partner log", "No request was answered with an error"],
       fail: { 2: ["BUG-5109", "Both price elements arrived, but neither has start_time or end_time."] },
+      checkOff: [14],
       untested: 4,
       cases: [
         "^A new site reaches partners within 5 minutes|The location is listed with every connector",
@@ -853,10 +898,10 @@ const Model = (() => {
         "-Norwegian letters survive the transfer|Å, Ø and Æ arrive unchanged",
         "+A tariff in NOK states 25% VAT|vat is 25 on each element",
         "A pull with date_from returns only changes|Only locations changed since then are returned",
-        "Energy and time components are both sent|ENERGY and TIME are present",
-        "-Nearby parking is listed as a facility|The facility is in the list",
-        "+A location push retries after a timeout|One retry after 60 s, then backoff",
-        "Unpublished sites are never sent|A private site stays private"
+        "Energy and time components are both sent|Publish a tariff with prices per kWh and per minute, then pull it|ENERGY and TIME are present",
+        "-Nearby parking is listed as a facility|Add parking to a test site and pull the location|The facility is in the list",
+        "+A location push retries after a timeout|Stop the sandbox from answering, then change a connector's status|One retry after 60 s, then backoff",
+        "Unpublished sites are never sent|Mark a test site unpublished and pull all locations|A private site stays private"
       ] },
     { id: "cdr", group: "rm", name: "Sessions and CDRs", charger: "Partner sandbox", tester: "YM", queue: "YM", type: "Regression",
       pre: "Partner sandbox, test token SL-TEST-01, backend 2026.12.0-rc2.",
@@ -864,6 +909,7 @@ const Model = (() => {
       check: ["Open the partner log", "No request was answered with an error"],
       fail: { 1: ["BUG-5102", "The sandbox holds two CDRs with the same id, 31 s apart."],
               3: ["BUG-5102", "The retry created a second invoice line for the same session."] },
+      checkOff: [3],
       untested: 5,
       cases: [
         "^The CDR matches the charger meter|total_energy equals meterStop minus meterStart",
@@ -879,11 +925,11 @@ const Model = (() => {
         "-Every timestamp is UTC|Times end in Z",
         "A session over midnight stays one CDR|One CDR covers both days",
         "+Partner sessions appear in the driver history|The session is listed with the partner name",
-        "Home sessions are billed in NOK|currency is NOK",
-        "+An offline session sends its CDR after sync|One CDR with the original times",
-        "-Signed meter data is included when available|signed_data is present",
-        "^A disputed session can be resent with the same id|The partner replaces it, not duplicates it",
-        "The sessions endpoint pages completely|The count matches the backend"
+        "Home sessions are billed in NOK|Stop the session at a Norwegian test site and read the CDR|currency is NOK",
+        "+An offline session sends its CDR after sync|Cut the charger's uplink, stop the session, then restore it|One CDR with the original times",
+        "-Signed meter data is included when available|Stop the session on a charger with a signing meter and read the CDR|signed_data is present",
+        "^A disputed session can be resent with the same id|Stop the session, then send the same CDR again from the backend|The partner replaces it, not duplicates it",
+        "The sessions endpoint pages completely|Pull the sessions endpoint page by page with limit=10|The count matches the backend"
       ] },
     { id: "token", group: "rm", name: "Token authorisation", charger: "Partner sandbox", tester: "YM", queue: "YM", type: "Smoke",
       pre: "Partner sandbox, test tokens loaded.",
@@ -897,9 +943,9 @@ const Model = (() => {
         "New cards work within an hour of list sync|The new card works after sync",
         "+App and RFID tokens map to one driver|Both sessions appear in one history",
         "-The issuer name is shown on the charger|The issuer name is on screen",
-        "An expired token returns EXPIRED|The answer is EXPIRED",
-        "+A timeout falls back to the cached list|The cached answer is used",
-        "A token push with a missing field is refused|Status code 2001"
+        "An expired token returns EXPIRED|Authorise a test token whose validity ended last week|The answer is EXPIRED",
+        "+A timeout falls back to the cached list|Delay the authorisation answer past the timeout, then present a cached card|The cached answer is used",
+        "A token push with a missing field is refused|PUT a token without its contract_id|Status code 2001"
       ] }
   ];
 
@@ -921,10 +967,13 @@ const Model = (() => {
         const prio = PRIORITY[line[0]] || "Medium";
         const parts = line.replace(/^[\^+\-](?=\S)/, "").split("|");
         const title = parts[0];
-        const action = parts.length === 3 ? parts[1] : title;
         const expected = parts[parts.length - 1];
-        const steps = [def.setup, [action, expected]];
-        if (def.check) steps.push(def.check);
+        const own = (def.own && def.own[i]) || {};
+        const checked = def.check && (def.checkOn ? def.checkOn.includes(i) : !(def.checkOff || []).includes(i));
+        /* A case without a written action is one expected result under its preconditions, not a made-up step. */
+        const steps = parts.length === 3
+          ? [own.setup || def.setup, [parts[1], expected], ...(checked ? [def.check] : [])]
+          : [["", expected]];
         let status = "P", defect = null, actual = null;
         if (def.fail && def.fail[i]) { status = "F"; [defect, actual] = def.fail[i]; }
         else if (def.retest && def.retest[i]) { status = "R"; defect = def.retest[i]; }
@@ -934,7 +983,7 @@ const Model = (() => {
         const t = {
           id: "C" + num, title, prio, section: def.id, steps, status,
           who: status === "U" ? def.queue : def.second && i >= def.second[1] ? def.second[0] : def.tester,
-          type: def.type, charger: def.charger, pre: def.pre,
+          type: def.type, charger: own.charger || def.charger, pre: own.pre || def.pre,
           estimate: 3 + ((num * 7) % 10), history: [], defect, actual
         };
         list.push(t);
@@ -955,7 +1004,7 @@ const Model = (() => {
     for (const s of sections) for (const t of s.tests) {
       if (t.status === "U") continue;
       if (t.status === "B") {
-        t.history.push({ status: "B", at: blockedAt, by: "EB", note: "TC-04 has been offline since 11:40. No BootNotification after the rc2 flash.", defect: "BUG-5120", steps: ["B", null, null] });
+        t.history.push({ status: "B", at: blockedAt, by: "EB", note: "TC-04 has been offline since 11:40. No BootNotification after the rc2 flash.", defect: "BUG-5120", steps: t.steps.map((_, i) => (i === 0 ? "B" : null)) });
         blockedAt += 2;
       } else if (s.id === "ocpp201") {
         t.history.push({ status: "P", at: early, by: "EB", steps: t.steps.map(() => "P") });
@@ -1043,6 +1092,8 @@ const Model = (() => {
   const describe = (c) => M.ORDER.filter((k) => c[k]).map((k) => `${c[k]} ${M.STATUS[k].word.toLowerCase()}`).join(", ");
   const bar = (c, label) => `<span class="stack" role="img" aria-label="${label || describe(c)}">${stack(c)}</span>`;
   const keys = (c) => M.ORDER.map((k) => `<span class="c-${k}">${icon(M.STATUS[k].icon)}${M.STATUS[k].word} <b>${c[k]}</b></span>`).join("");
+  /* A case nobody wrote steps for: one expected result, judged as a whole. */
+  const oneResult = (t) => !t.steps[0][0];
   const defectLink = (id) => `<button type="button" class="defect" data-defect="${id}">${id}</button>`;
 
   /* ---------- run view ---------- */
@@ -1147,29 +1198,30 @@ const Model = (() => {
       open.map((id) => `<option value="${id}"${selected === id ? " selected" : ""}>${id}: ${esc(M.DEFECTS[id].title)}</option>`).join("");
   }
 
-  function stepFields(i, r, firstFail) {
+  function stepFields(i, r, firstFail, one) {
     if (i !== firstFail) return "";
     const noActual = r.tried && !r.actual.trim(), noDefect = r.tried && !r.defect;
     return `<div class="fields">
-      <div class="field"><label for="actual">Actual result</label><textarea id="actual" rows="2" placeholder="What happened instead" aria-invalid="${noActual}">${esc(r.actual)}</textarea>${noActual ? `<p class="err">Say what happened in step ${i + 1}.</p>` : ""}</div>
+      <div class="field"><label for="actual">Actual result</label><textarea id="actual" rows="2" placeholder="What happened instead" aria-invalid="${noActual}">${esc(r.actual)}</textarea>${noActual ? `<p class="err">${one ? "Say what happened." : `Say what happened in step ${i + 1}.`}</p>` : ""}</div>
       <div class="field"><label for="defect">Defect</label><select id="defect" aria-invalid="${noDefect}">${defectOptions(r.defect, "Link a defect")}</select>${noDefect ? `<p class="err">Link a defect, or create one from this result.</p>` : ""}</div>
     </div>`;
   }
 
   function stepItem(t, i, last) {
-    const [act, exp] = t.steps[i], r = state.rec;
+    const [act, exp] = t.steps[i], r = state.rec, one = oneResult(t);
     const mark = r ? r.marks[i] : last && last.steps[i];
     let right = "", extra = "";
     if (r) {
-      extra = `<div class="marks" role="group" aria-label="Result of step ${i + 1}">` + [["P", "Pass"], ["F", "Fail"], ["B", "Block"]].map(([k, w]) =>
+      extra = `<div class="marks" role="group" aria-label="${one ? "Result of this case" : "Result of step " + (i + 1)}">` + [["P", "Pass"], ["F", "Fail"], ["B", "Block"]].map(([k, w]) =>
         `<button type="button" class="m-${k}" data-step="${i}" data-mark="${k}" aria-pressed="${mark === k}">${icon(M.STATUS[k].icon)}${w}</button>`).join("") + `</div>` +
-        stepFields(i, r, r.marks.indexOf("F"));
+        stepFields(i, r, r.marks.indexOf("F"), one);
     } else {
       right = mark ? pill(mark) : `<span class="none">${last ? "Not reached" : ""}</span>`;
       if (mark === "F") extra = `<div class="actual"><b>Actual result</b><p>${keep(last.actual)}</p>${last.defect ? `<p class="defect-line">${defectLink(last.defect)}<small>${M.DEFECTS[last.defect].state}, ${M.DEFECTS[last.defect].team}</small></p>` : ""}</div>`;
       if (mark === "B") extra = `<div class="actual blk"><b>Blocked</b><p>${esc(last.note || last.comment || "")}</p>${last.defect ? `<p class="defect-line">${defectLink(last.defect)}<small>${M.DEFECTS[last.defect].state}, ${M.DEFECTS[last.defect].team}</small></p>` : ""}</div>`;
     }
-    return `<li class="step${mark ? " is-" + mark : ""}"><span class="no">${i + 1}</span><span class="act">${keep(act)}</span><p class="exp"><span>Expected</span>${keep(exp)}</p>${right}${extra}</li>`;
+    const what = one ? `<p class="exp">${keep(exp)}</p>` : `<span class="no">${i + 1}</span><span class="act">${keep(act)}</span><p class="exp"><span>Expected</span>${keep(exp)}</p>`;
+    return `<li class="step${one ? " solo" : ""}${mark ? " is-" + mark : ""}">${what}${right}${extra}</li>`;
   }
 
   function renderCase() {
@@ -1181,7 +1233,8 @@ const Model = (() => {
     $("cmeta").innerHTML = [["Priority", t.prio], ["Assigned to", M.PEOPLE[t.who]], ["Charger", t.charger], ["Estimate", t.estimate + " min"]]
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     $("cpre").innerHTML = keep(t.pre);
-    $("stepnote").textContent = r ? "Mark each step" : "As last recorded";
+    $("stephead").textContent = oneResult(t) ? "Expected result" : "Steps";
+    $("stepnote").textContent = r ? (oneResult(t) ? "Mark the result" : "Mark each step") : "As last recorded";
     $("steps").innerHTML = t.steps.map((_, i) => stepItem(t, i, last)).join("");
     $("commentBox").hidden = !r;
     if (r) {
@@ -1204,12 +1257,13 @@ const Model = (() => {
 
   function renderChoose() {
     const r = state.rec, now = computed(r), hasFail = r.marks.includes("F"), hasBlock = r.marks.includes("B");
+    const t = byId.get(state.sel);
     $("choose").innerHTML = ["P", "F", "B", "R"].map((k) => {
       const off = hasFail ? k !== "F" : k === "F" || (hasBlock && k !== "B");
-      const why = k === "F" && !hasFail ? ' title="Mark the step that failed"' : "";
+      const why = k === "F" && !hasFail ? ` title="Mark ${oneResult(t) ? "the expected result" : "the step that"} failed"` : "";
       return `<button type="button" class="s-${k}" data-pick="${k}" aria-pressed="${now === k}"${off ? " disabled" : ""}${why}>${icon(M.STATUS[k].icon)}${M.STATUS[k].word}</button>`;
     }).join("");
-    const t = byId.get(state.sel), pristine = !r.marks.some(Boolean) && !r.picked;
+    const pristine = !r.marks.some(Boolean) && !r.picked;
     $("passQuick").hidden = !pristine;
     $("save").hidden = $("saveNext").hidden = pristine;
     $("cancel").hidden = !t.history.length && pristine;
@@ -1281,7 +1335,7 @@ const Model = (() => {
 
   function save(thenNext) {
     const t = byId.get(state.sel), r = state.rec, status = computed(r);
-    if (!status) return toast("<span>Mark the steps, or choose Passed, Blocked or Retest.</span>");
+    if (!status) return toast(`<span>Mark ${oneResult(t) ? "the result" : "the steps"}, or choose Passed, Blocked or Retest.</span>`);
     r.tried = true;
     const missing = status === "F" ? !r.actual.trim() || !r.defect : status === "B" && !r.comment.trim() && !r.defect;
     if (missing) {
@@ -1301,7 +1355,7 @@ const Model = (() => {
     commit(t, {
       status, defect,
       actual: status === "F" ? r.actual.trim() : null,
-      comment: r.comment.trim() || (status === "F" ? `Step ${failed + 1}: ${r.actual.trim()}` : ""),
+      comment: r.comment.trim() || (status === "F" ? (oneResult(t) ? "" : `Step ${failed + 1}: `) + r.actual.trim() : ""),
       steps: status === "P" ? t.steps.map(() => "P") : r.marks.slice()
     }, thenNext);
   }
@@ -1392,7 +1446,7 @@ const Model = (() => {
         `<button type="button" class="tree-row" data-case-section="${x.id}" aria-pressed="${x.id === s.id}"><span class="nm">${x.name}</span><span class="n">${x.tests.length}</span></button>`).join("")).join("");
       $("casesTitle").textContent = s.name;
       $("casesCount").textContent = `${s.tests.length} cases`;
-      $("caseRows").innerHTML = s.tests.map((t) => `<tr><td class="mono">${t.id}</td><td><button type="button" class="link" data-open="${t.id}">${esc(t.title)}</button></td><td data-l="Type">${t.type}</td><td data-l="Priority"><span class="pri pri-${t.prio}">${t.prio}</span></td><td class="num" data-l="Steps">${t.steps.length}</td><td data-l="In R-118">${pill(t.status)}</td></tr>`).join("");
+      $("caseRows").innerHTML = s.tests.map((t) => `<tr><td class="mono">${t.id}</td><td><button type="button" class="link" data-open="${t.id}">${esc(t.title)}</button></td><td data-l="Type">${t.type}</td><td data-l="Priority"><span class="pri pri-${t.prio}">${t.prio}</span></td><td class="num" data-l="Steps">${oneResult(t) ? "Result only" : t.steps.length}</td><td data-l="In R-118">${pill(t.status)}</td></tr>`).join("");
     },
     reports() {
       const slots = [["Wed morning", 0, 12 * 60], ["Wed afternoon", 12 * 60, M.DAY], ["Thu morning", M.DAY, M.DAY + 12 * 60], ["Thu afternoon", M.DAY + 12 * 60, 3 * M.DAY]];
@@ -1413,7 +1467,7 @@ const Model = (() => {
         const list = tests.filter((t) => t.who === who);
         if (!list.length) return "";
         const c = M.count(list);
-        return `<tr><td>${av(who)} ${M.PEOPLE[who]}</td><td style="width:36%">${bar(c)}</td><td class="num" data-l="Passed">${c.P}</td><td class="num" data-l="Failed">${c.F}</td><td class="num" data-l="Blocked">${c.B}</td><td class="num" data-l="Untested">${c.U}</td></tr>`;
+        return `<tr><td>${av(who)} ${M.PEOPLE[who]}</td><td style="width:36%">${bar(c)}</td><td class="num" data-l="Passed">${c.P}</td><td class="num" data-l="Failed">${c.F}</td><td class="num" data-l="Blocked">${c.B}</td><td class="num" data-l="Retest">${c.R}</td><td class="num" data-l="Untested">${c.U}</td></tr>`;
       }).join("");
     }
   };

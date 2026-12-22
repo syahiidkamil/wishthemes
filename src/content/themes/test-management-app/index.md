@@ -12,7 +12,7 @@ tags:
   - light
 frameworks:
   - HTML
-description: "A test management tool in use during a release regression at an EV charging operator. 212 cases with steps and expected results, a result bar that filters, a section tree, results recorded step by step with defect links, and a milestone summed from its runs."
+description: "A test management tool in use during a release regression at an EV charging operator. 212 cases with expected results, the open ones written as steps, a result bar that filters, a section tree, results recorded step by step with defect links, and a milestone summed from its runs."
 thumbnail: "/theme-files/test-management-app/thumbnail.png"
 files:
   html: "/theme-files/test-management-app/index.html"
@@ -41,7 +41,7 @@ inside:
       what: "The case library by section with type, priority and step count; any case opens in the run."
     - name: "Reports"
       what: "Results per half day, passed of total by area, and where each tester's tests stand."
-  notIncluded: "No server, sign-in or issue tracker. Cases and runs cannot be created or edited, only run R-118 opens test by test, and results you record are lost on reload."
+  notIncluded: "No server, sign-in or issue tracker. No creating or editing cases and runs. Only run R-118 opens test by test, results are lost on reload, and 130 cases show one expected result, not steps."
 ---
 
 For QA and release tools where a team records manual results step by step, and the totals on every screen have to agree with the tests.

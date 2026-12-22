@@ -36,7 +36,7 @@ inside:
     - name: "Unlock schedule"
       what: "Drag or step through 49 months; a column per month, meters per holder, the treasury apart, a cliff marked"
     - name: "Governance"
-      what: "Four steps with durations, then seven votes on one scale with a quorum line and a result for each"
+      what: "Four steps with durations, then nine votes on one scale with a quorum line and a result for each"
     - name: "Upgrades shipped"
       what: "A dated log, incident included, and three Next items with a status and no quarter"
     - name: "Where MRN is used"
