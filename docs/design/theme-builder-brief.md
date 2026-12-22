@@ -66,6 +66,8 @@ In `design.md`, every style under `typography` (`h1`, `body` and the rest) carri
 
 - No em dashes in any shipped file, docs included. Invented brands and people, `.example` domains, no
   real company logos or names, no real phone numbers, no children in photographs.
+- Search every invented surname and brand together with the trade and the city before using it: a
+  name that points at a real person or firm in that trade is replaced, disclaimer or not.
 - A page that names a business, people or clients says once, in its footer, that they are invented
   for the theme. This matters most where the copy reports faults, money or health.
 - **No faces** unless your prompt grants a face budget. Use names and roles, or initials avatars.
