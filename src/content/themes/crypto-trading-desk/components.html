@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shek O Desk: components</title>
+<link href="https://fonts.googleapis.com/css2?family=Cascadia+Mono:wght@400;500;600&family=Mohave:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #FAFAF8;
+  --surface: #FFFFFF;
+  --ink: #16181B;
+  --muted: #5B6068;
+  --line: #E4E3DD;
+  --edge: #84878D;
+  --bid: #1757C2;
+  --bid-row: #E8F0FC;
+  --bid-bar: #CFDFF8;
+  --ask: #A44400;
+  --ask-row: #FCEEE3;
+  --ask-bar: #F7D8C0;
+  --price-col: #F4F3EE;
+  --row-line: #EFEEE9;
+  --volume: #D6D5CF;
+  --radius: 4px;
+  --radius-panel: 6px;
+}
+html, body { margin: 0; }
+* { box-sizing: border-box; }
+body {
+  background: var(--ground); color: var(--ink);
+  font-family: 'Mohave', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px; line-height: 1.35;
+}
+.mono { font-family: 'Cascadia Mono', ui-monospace, SFMono-Regular, monospace; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mono-sm { font-family: 'Cascadia Mono', ui-monospace, SFMono-Regular, monospace; font-size: 12px; font-variant-numeric: tabular-nums; }
+a { color: var(--ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input { font-family: inherit; font-size: 15px; color: var(--ink); }
+button {
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius);
+  cursor: pointer; padding: 0 10px; min-height: 32px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; line-height: 1;
+}
+button:hover:not(:disabled) { background: var(--ground); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--bid); outline-offset: 1px; }
+svg[hidden] { display: none; }
+#playBtn { min-width: 84px; }
+.field > .num-input { flex: none; width: 100%; }
+#bestPxBtn[aria-pressed="true"] { background: var(--bid-row); border-color: var(--bid); color: var(--bid); font-weight: 600; }
+#bestPxBtn[data-side="S"][aria-pressed="true"] { background: var(--ask-row); border-color: var(--ask); color: var(--ask); }
+.chip { cursor: pointer; }
+.chip-short, .head-short { display: none; }
+.skip { position: absolute; left: -9999px; top: 6px; background: var(--ink); color: var(--surface); padding: 6px 12px; border-radius: var(--radius); z-index: 100; }
+.skip:focus { left: 8px; }
+
+/* Header */
+.topbar {
+  height: 56px; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; position: relative;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: 0.01em; white-space: nowrap; }
+.topnav { display: flex; align-items: center; gap: 2px; }
+.topnav a { padding: 6px 10px; min-height: 32px; display: inline-flex; align-items: center; border-radius: var(--radius); font-size: 15px; font-weight: 500; color: var(--muted); }
+.topnav a:hover { color: var(--ink); background: var(--ground); text-decoration: none; }
+.menu-btn { display: none; }
+.replay-group { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
+.seg button { border: 0; border-right: 1px solid var(--line); border-radius: 0; min-height: 32px; padding: 0 9px; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.clock { color: var(--ink); white-space: nowrap; }
+.trader { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.avatar {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--ground); border: 1px solid var(--edge);
+  font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+.trader-name { font-size: 15px; font-weight: 500; }
+
+/* Pair strip */
+.pair-strip {
+  min-height: 52px; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.pair-strip-left { display: flex; align-items: center; gap: 20px; min-width: 0; flex: 1; }
+.pair-tabs { display: flex; align-items: stretch; gap: 4px; overflow-x: auto; scrollbar-width: thin; max-width: 100%; }
+.pair-tab {
+  border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent; padding: 6px 12px; min-height: 44px;
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; white-space: nowrap;
+}
+.pair-tab:hover { background: var(--ground); }
+.pair-tab[aria-selected="true"] { border-bottom-color: var(--ink); background: var(--ground); }
+.pair-tab-id { font-size: 15px; font-weight: 600; line-height: 1.1; }
+.pair-tab-px { color: var(--muted); line-height: 1.1; }
+.pair-tab[aria-selected="true"] .pair-tab-px { color: var(--ink); }
+.pair-stats { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.stat-item { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.stat-lbl { font-size: 14px; color: var(--muted); }
+.disclaimer-note { font-size: 14px; color: var(--muted); white-space: nowrap; }
+
+/* Workspace grid */
+.workspace {
+  display: grid; grid-template-columns: minmax(420px, 1fr) 560px 340px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  height: calc(100vh - 108px); min-height: 784px; max-height: 840px;
+}
+.col-left, .col-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.col-left { border-right: 1px solid var(--line); }
+.col-right { border-left: 1px solid var(--line); }
+.pane { padding: 8px 14px; min-width: 0; }
+.pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.pane-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.01em; }
+.pane-sub { font-size: 14px; font-weight: 500; color: var(--muted); }
+
+/* Left: Candles + Trades */
+.pane-chart { flex: 1 1 360px; min-height: 290px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.chart-wrap { flex: 1; min-height: 0; position: relative; }
+.chart-svg { width: 100%; height: 100%; display: block; }
+.pane-trades { flex: 0 0 auto; display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 8px; }
+.trades-tbl { width: 100%; border-collapse: collapse; }
+.trades-tbl th { font-size: 14px; font-weight: 500; color: var(--muted); text-align: left; padding: 2px 4px 4px; border-bottom: 1px solid var(--line); }
+.trades-tbl td { padding: 3px 4px; border-bottom: 1px solid var(--line); line-height: 1.2; }
+.trades-tbl tr:last-child td { border-bottom: 0; }
+.trades-tbl .num { text-align: right; }
+.side-b { color: var(--bid); font-weight: 600; }
+.side-s { color: var(--ask); font-weight: 600; }
+
+/* Centre: Price Ladder */
+.pane-ladder { display: flex; flex-direction: column; padding: 0; min-width: 0; min-height: 0; }
+.ladder-top { padding: 7px 14px 6px; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.ladder-status {
+  padding: 3px 14px; min-height: 26px; background: var(--ground); border-bottom: 1px solid var(--line);
+  font-size: 14px; color: var(--ink); display: flex; align-items: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ladder-head, .ld-row { display: grid; grid-template-columns: 136px 100px 88px 100px 136px; align-items: center; }
+.ladder-head { height: 26px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--muted); }
+.ladder-head > div { padding: 0 6px; }
+.ladder-head .h-bid { text-align: right; }
+.ladder-head .h-px { text-align: center; color: var(--ink); }
+.ladder-head .h-ask { text-align: left; }
+.ladder-head .h-my-ask { text-align: right; }
+.ladder-grid { flex: 1 1 auto; overflow: hidden; user-select: none; }
+.ld-row { height: 26px; border-bottom: 1px solid var(--row-line); }
+.ld-cell { height: 26px; display: flex; align-items: center; position: relative; padding: 0 6px; cursor: pointer; overflow: hidden; }
+.ld-cell:hover { background: var(--ground); }
+.ld-cell:focus-visible { z-index: 3; outline: 2px solid var(--bid); outline-offset: -2px; }
+.ld-bid { justify-content: flex-end; border-left: 1px solid var(--line); }
+.ld-ask { justify-content: flex-start; border-right: 1px solid var(--line); }
+.ld-bid.is-best { background: var(--bid-row); }
+.ld-bid.is-best .ld-val { color: var(--bid); font-weight: 600; }
+.ld-ask.is-best { background: var(--ask-row); }
+.ld-ask.is-best .ld-val { color: var(--ask); font-weight: 600; }
+.ld-bar { position: absolute; top: 2px; bottom: 2px; pointer-events: none; }
+.ld-bar-bid { right: 0; background: var(--bid-bar); }
+.ld-bar-ask { left: 0; background: var(--ask-bar); }
+.ld-val { position: relative; z-index: 1; }
+.ld-price { justify-content: center; font-weight: 500; border: 1px solid transparent; background: var(--price-col); }
+.ld-price.is-last { border-color: var(--ink); font-weight: 600; }
+.ld-my-bid { justify-content: flex-end; padding: 0 3px; }
+.ld-my-ask { justify-content: flex-start; padding: 0 3px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; max-width: 100%;
+  padding: 0 3px 0 6px; border-radius: 3px; color: var(--surface); letter-spacing: -0.03em; white-space: nowrap;
+}
+.chip[hidden] { display: none; }
+.chip-bid { background: var(--bid); }
+.chip-ask { background: var(--ask); }
+.chip-ahead { opacity: 0.9; }
+.chip-x {
+  background: transparent; border: 0; color: var(--surface); min-height: 18px; width: 18px;
+  padding: 0; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center;
+}
+.chip-x:hover { background: rgba(255, 255, 255, 0.22); }
+.ladder-foot {
+  height: 44px; padding: 0 12px; border-top: 1px solid var(--line); background: var(--ground);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.depth-summary { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.depth-item { display: inline-flex; align-items: baseline; gap: 5px; }
+.ladder-actions { display: flex; align-items: center; gap: 6px; }
+
+/* Right: Client order, Ticket, Take cost */
+.pane-client { border-bottom: 1px solid var(--line); }
+.client-meta { font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+.meter-svg { width: 100%; height: 14px; display: block; margin-bottom: 6px; }
+.client-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.cnum-lbl { display: block; font-size: 14px; color: var(--muted); }
+.client-avg { margin: 0; font-size: 14px; color: var(--ink); }
+
+.pane-ticket { border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.ticket-seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.ticket-seg button[data-side="B"][aria-pressed="true"] { background: var(--bid); color: var(--surface); }
+.ticket-seg button[data-side="S"][aria-pressed="true"] { background: var(--ask); color: var(--surface); }
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field-head { display: flex; align-items: center; justify-content: space-between; }
+.field label { font-size: 14px; color: var(--muted); font-weight: 500; }
+.input-row { display: flex; align-items: stretch; gap: 4px; }
+.num-input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 8px;
+  border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); text-align: right;
+}
+.step-btn { min-width: 32px; padding: 0 8px; }
+.quick-row { display: flex; gap: 4px; flex-wrap: wrap; }
+.quick-row button { flex: 1 1 auto; min-height: 32px; padding: 0 6px; }
+.for-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.preview-list { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; border-top: 1px solid var(--line); }
+.preview-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); }
+.preview-row .mono-sm { color: var(--ink); }
+.btn-primary { width: 100%; min-height: 36px; background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; font-size: 16px; }
+.btn-primary:hover:not(:disabled) { background: #2A2E34; }
+.ticket-refusal { margin: 0; min-height: 36px; font-size: 14px; color: var(--muted); line-height: 1.28; }
+.ticket-refusal.is-refused { color: var(--ask); }
+.take-text strong { font-family: 'Cascadia Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; }
+.pane-take { flex: 1 1 auto; }
+.take-text { margin: 0; font-size: 15px; line-height: 1.38; color: var(--ink); }
+
+/* Below the fold */
+.below { padding: 20px 16px 28px; max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.panel-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; }
+.panel-box-head { padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-box-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.scroll-x { overflow-x: auto; max-width: 100%; }
+.data-tbl { width: 100%; border-collapse: collapse; }
+.data-tbl th { font-size: 14px; font-weight: 600; color: var(--muted); text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--ground); white-space: nowrap; }
+.data-tbl td { padding: 7px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.data-tbl tr:last-child td { border-bottom: 0; }
+.data-tbl .num { text-align: right; }
+.data-tbl .grp-row td { background: var(--ground); font-weight: 600; font-size: 15px; color: var(--ink); padding-top: 9px; padding-bottom: 7px; }
+.data-tbl .tot-row td { background: var(--surface); font-weight: 400; border-top: 1px solid var(--edge); }
+.empty-msg { padding: 16px 14px; margin: 0; font-size: 15px; color: var(--muted); }
+.bottom-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.cancel-sm { min-height: 32px; padding: 0 8px; font-size: 14px; }
+.site-footer { border-top: 1px solid var(--line); background: var(--surface); padding: 16px; font-size: 14px; color: var(--muted); text-align: center; }
+.site-footer p { margin: 0 auto; max-width: 900px; }
+
+/* Responsive: 1100 to 1439px */
+@media (max-width: 1439px) {
+  .workspace { grid-template-columns: minmax(300px, 1fr) 480px 300px; }
+  .ladder-head, .ld-row { grid-template-columns: 116px 88px 72px 88px 116px; }
+}
+
+/* Responsive: Under 1100px */
+@media (max-width: 1099px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 320px; height: auto; min-height: 0; max-height: none; }
+  .pane-ladder { grid-column: 1; grid-row: 1; }
+  .col-right { grid-column: 2; grid-row: 1; }
+  .col-left { grid-column: 1 / -1; grid-row: 2; border-right: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
+  .pane-chart { border-bottom: 0; border-right: 1px solid var(--line); min-height: 320px; }
+  .ladder-head, .ld-row { grid-template-columns: 1fr 78px 88px 78px 1fr; }
+  .bottom-tables { grid-template-columns: 1fr; }
+  .trader-name { display: none; }
+  .topbar { height: auto; flex-wrap: wrap; padding: 8px 14px; row-gap: 8px; }
+  .topbar-right { flex-wrap: wrap; margin-left: auto; }
+  .pair-strip { flex-wrap: wrap; padding: 4px 14px 8px; row-gap: 4px; }
+  .pair-strip-left { flex-wrap: wrap; row-gap: 4px; }
+}
+
+/* Responsive: Under 760px */
+@media (max-width: 759px) {
+  .topbar { height: auto; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+  .topbar-left { width: 100%; justify-content: space-between; }
+  .topbar-right { width: 100%; justify-content: space-between; gap: 6px; }
+  .clock-desktop, .trader { display: none; }
+  .clock-mobile { display: inline; }
+  .menu-btn { display: inline-flex; }
+  .topnav {
+    display: none; position: absolute; left: 0; right: 0; top: 100%;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    flex-direction: column; align-items: stretch; padding: 8px 12px; z-index: 40;
+  }
+  .topnav.is-open { display: flex; }
+  .topnav a { padding: 8px 10px; }
+  .pair-strip { padding: 4px 12px 8px; flex-direction: column; align-items: stretch; gap: 6px; }
+  .pair-strip-left { flex-direction: column; align-items: stretch; gap: 6px; }
+  .pair-stats { gap: 12px; }
+  .workspace { display: flex; flex-direction: column; }
+  .col-left, .col-right { display: contents; }
+  .pane-client { order: 1; border-bottom: 1px solid var(--line); }
+  .pane-ladder { order: 2; border-bottom: 1px solid var(--line); }
+  .pane-ticket { order: 3; border-bottom: 1px solid var(--line); }
+  .pane-take { order: 4; border-bottom: 1px solid var(--line); }
+  .pane-chart { order: 5; border-right: 0; border-bottom: 1px solid var(--line); min-height: 280px; }
+  .pane-trades { order: 6; }
+  .ladder-head, .ld-row { grid-template-columns: 54px minmax(0, 1fr) 86px minmax(0, 1fr) 54px; }
+  .ld-cell { padding: 0 3px; }
+  .ld-cell .mono, .ld-price { font-size: 12px; }
+  .chip { padding: 0 2px 0 3px; gap: 1px; letter-spacing: -0.05em; }
+  .chip-x { width: 14px; min-height: 16px; }
+  .btn-word { display: none; }
+  #playBtn { min-width: 36px; }
+  #restartBtn { min-width: 36px; }
+  .ladder-status { white-space: normal; min-height: 44px; line-height: 1.25; padding: 4px 12px; }
+  .chip-ahead, .chip-main, .chip-x, .head-long { display: none; }
+  .chip-short, .head-short { display: inline; }
+  .ld-row .chip { width: 100%; justify-content: center; padding: 0 1px; }
+  .ladder-head > div { padding: 0 3px; }
+  .ladder-foot { flex-wrap: wrap; height: auto; padding: 8px 10px; }
+  .below { padding: 14px 10px 22px; }
+}
+@media (min-width: 760px) { .clock-mobile { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.sheet { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.sheet > * { min-width: 0; }
+.sheet > header h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+.sheet p { margin: 0; color: var(--muted); }
+.block h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+.demo { margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 14px; min-width: 0; }
+.demo.flush { padding: 0; overflow: hidden; }
+.line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pair-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.ticket-demo { display: flex; flex-direction: column; gap: 8px; }
+.meter-demo + .meter-demo { margin-top: 10px; }
+.is-focus { outline: 2px solid var(--bid); outline-offset: -2px; }
+@media (min-width: 760px) { .demo .ladder-head, .demo .ld-row { grid-template-columns: minmax(0, 1fr) 90px 100px 90px minmax(0, 1fr); } }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.swatch { border: 1px solid var(--line); border-radius: var(--radius); padding: 30px 8px 6px; font-size: 14px; }
+.topbar.demo-bar { border: 0; height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.demo-bar .clock-mobile { display: none; }
+@media (max-width: 759px) {
+  .demo-bar .topnav, .demo-bar .menu-btn { display: none; }
+  .demo-bar .clock-desktop, .demo-bar .trader { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="sheet">
+<header><h1>Shek O Desk components</h1>
+<p>The pieces of the ladder screen on one sheet, with their states. Figures are invented, dated 14 December 2026.</p></header>
+
+<section class="block"><h2>Colour</h2><p>Ink acts, blue bids, orange asks. B and S letters travel with the colours.</p>
+<div class="demo"><div class="swatches"><div class="swatch" style="background:var(--ground);color:#16181B">ground</div><div class="swatch" style="background:var(--surface);color:#16181B">surface</div><div class="swatch" style="background:var(--ink);color:#FFFFFF">ink</div><div class="swatch" style="background:var(--muted);color:#FFFFFF">muted</div><div class="swatch" style="background:var(--line);color:#16181B">line</div><div class="swatch" style="background:var(--edge);color:#16181B">edge</div><div class="swatch" style="background:var(--bid);color:#FFFFFF">bid</div><div class="swatch" style="background:var(--bid-row);color:#16181B">bid-row</div><div class="swatch" style="background:var(--bid-bar);color:#16181B">bid-bar</div><div class="swatch" style="background:var(--ask);color:#FFFFFF">ask</div><div class="swatch" style="background:var(--ask-row);color:#16181B">ask-row</div><div class="swatch" style="background:var(--ask-bar);color:#16181B">ask-bar</div></div></div></section>
+
+<section class="block"><h2>Header and replay controls</h2>
+<div class="demo flush"><div class="topbar demo-bar">
+<div class="topbar-left"><span class="brand"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="2" y="3" width="9" height="3" rx="0.5" fill="currentColor"/>
+        <rect x="2" y="8.5" width="13" height="3" rx="0.5" fill="currentColor"/>
+        <rect x="2" y="14" width="16" height="3" rx="0.5" fill="currentColor"/>
+      </svg><span>Shek O Desk</span></span>
+<nav class="topnav" aria-label="Sample sections"><a href="#ladder-demo">Ladder</a><a href="#tables-demo">Wallets</a></nav></div>
+<div class="topbar-right"><div class="replay-group" role="group" aria-label="Replay controls">
+<button type="button">Pause</button><div class="seg"><button type="button" class="mono-sm" aria-pressed="true">1x</button><button type="button" class="mono-sm" aria-pressed="false">4x</button><button type="button" class="mono-sm" aria-pressed="false">16x</button></div><button type="button">Restart</button></div>
+<span class="clock clock-desktop mono-sm">Mon 14 Dec 2026 · 10:00:00 HKT</span>
+<div class="trader"><span class="avatar" aria-hidden="true">HT</span><span class="trader-name">Hiu-ying Tam</span></div></div>
+</div></div></section>
+
+<section class="block"><h2>Pair tabs</h2>
+<div class="demo"><div class="pair-tabs" role="tablist" aria-label="Sample pairs">
+<button type="button" role="tab" class="pair-tab" aria-selected="true"><span class="pair-tab-id">BTC/HKD</span><span class="pair-tab-px mono-sm">364,650</span></button>
+<button type="button" role="tab" class="pair-tab" aria-selected="false"><span class="pair-tab-id">ETH/HKD</span><span class="pair-tab-px mono-sm">13,422.0</span></button>
+<button type="button" role="tab" class="pair-tab" aria-selected="false"><span class="pair-tab-id">SOL/HKD</span><span class="pair-tab-px mono-sm">613.70</span></button>
+</div></div></section>
+
+<section class="block" id="ladder-demo"><h2>Price ladder rows</h2><p>From the top: a resting ask level, your sell with its queue, best ask, last trade inside the spread, best bid, your buy, keyboard focus.</p>
+<div class="demo flush"><div class="ladder-head" aria-hidden="true"><div><span class="head-long">Your buy · ahead</span><span class="head-short">Buy</span></div><div class="h-bid"><span class="side-b">B</span> Bid size</div><div class="h-px">Price HKD</div><div class="h-ask">Ask size <span class="side-s">S</span></div><div class="h-my-ask"><span class="head-long">Your sell · ahead</span><span class="head-short">Sell</span></div></div>
+<div class="ld-row"><div class="ld-cell ld-my ld-my-bid"></div><div class="ld-cell ld-size ld-bid"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-price mono">365,150</div><div class="ld-cell ld-size ld-ask"><span class="ld-bar ld-bar-ask" style="width:94%"></span><span class="ld-val mono-sm">0.7363</span></div><div class="ld-cell ld-my ld-my-ask"></div></div>
+<div class="ld-row"><div class="ld-cell ld-my ld-my-bid"></div><div class="ld-cell ld-size ld-bid"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-price mono">364,850</div><div class="ld-cell ld-size ld-ask"><span class="ld-bar ld-bar-ask" style="width:36%"></span><span class="ld-val mono-sm">0.2808</span></div><div class="ld-cell ld-my ld-my-ask"><span class="chip chip-ask mono-sm"><span class="chip-main">0.2500</span><span class="chip-ahead"> · 0.28</span><span class="chip-short">0.25</span><button type="button" class="chip-x" aria-label="Cancel your order"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span></div></div>
+<div class="ld-row"><div class="ld-cell ld-my ld-my-bid"></div><div class="ld-cell ld-size ld-bid"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-price mono">364,700</div><div class="ld-cell ld-size ld-ask is-best"><span class="ld-bar ld-bar-ask" style="width:4%"></span><span class="ld-val mono-sm">0.0298</span></div><div class="ld-cell ld-my ld-my-ask"></div></div>
+<div class="ld-row"><div class="ld-cell ld-my ld-my-bid"></div><div class="ld-cell ld-size ld-bid"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-price mono is-last">364,650</div><div class="ld-cell ld-size ld-ask"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-my ld-my-ask"></div></div>
+<div class="ld-row"><div class="ld-cell ld-my ld-my-bid"></div><div class="ld-cell ld-size ld-bid is-best"><span class="ld-bar ld-bar-bid" style="width:5%"></span><span class="ld-val mono-sm">0.0273</span></div><div class="ld-cell ld-price mono">364,600</div><div class="ld-cell ld-size ld-ask"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-my ld-my-ask"></div></div>
+<div class="ld-row"><div class="ld-cell ld-my ld-my-bid"><span class="chip chip-bid mono-sm"><span class="chip-main">0.3000</span><span class="chip-ahead"> · 0.30</span><span class="chip-short">0.30</span><button type="button" class="chip-x" aria-label="Cancel your order"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span></div><div class="ld-cell ld-size ld-bid"><span class="ld-bar ld-bar-bid" style="width:78%"></span><span class="ld-val mono-sm">0.5985</span></div><div class="ld-cell ld-price mono">364,500</div><div class="ld-cell ld-size ld-ask"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-my ld-my-ask"></div></div>
+<div class="ld-row"><div class="ld-cell ld-my ld-my-bid"></div><div class="ld-cell ld-size ld-bid"><span class="ld-bar ld-bar-bid" style="width:28%"></span><span class="ld-val mono-sm">0.2100</span></div><div class="ld-cell ld-price mono is-focus">364,450</div><div class="ld-cell ld-size ld-ask"><span class="ld-val mono-sm"></span></div><div class="ld-cell ld-my ld-my-ask"></div></div>
+</div></section>
+
+<section class="block"><h2>Status and refusal lines</h2>
+<div class="demo flush">
+<div class="ladder-status">Resting: buy 0.2500 BTC at 364,500 for K-07, 0.5985 ahead of you.</div>
+<div class="ladder-status">Filled: bought 0.0285 BTC at 364,400 for K-07.</div>
+<div class="ladder-status">Not placed: that price would take the ask at once. This desk only rests orders.</div>
+</div></section>
+
+<section class="block"><h2>Client order meter</h2><p>Solid is filled, hatched is resting, empty is not placed.</p>
+<div class="demo"><div class="meter-demo"><span class="cnum-lbl">0.6000 filled, 0.7000 resting</span><svg class="meter-svg" viewBox="0 0 300 14" preserveAspectRatio="none" role="img" aria-label="0.6000 filled, 0.7000 resting"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#E8F0FC"/><line x1="0" y1="0" x2="0" y2="6" stroke="#1757C2" stroke-width="2"/></pattern></defs><rect x="0.5" y="0.5" width="299" height="13" rx="2" fill="#FFFFFF" stroke="#84878D" vector-effect="non-scaling-stroke"/><rect x="0.5" y="0.5" width="89.7" height="13" fill="#16181B"/><rect x="90.2" y="0.5" width="104.6" height="13" fill="url(#hatch)"/></svg></div><div class="meter-demo"><span class="cnum-lbl">1.3000 filled, nothing resting</span><svg class="meter-svg" viewBox="0 0 300 14" preserveAspectRatio="none" role="img" aria-label="1.3000 filled, nothing resting"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#E8F0FC"/><line x1="0" y1="0" x2="0" y2="6" stroke="#1757C2" stroke-width="2"/></pattern></defs><rect x="0.5" y="0.5" width="299" height="13" rx="2" fill="#FFFFFF" stroke="#84878D" vector-effect="non-scaling-stroke"/><rect x="0.5" y="0.5" width="194.3" height="13" fill="#16181B"/><rect x="194.8" y="0.5" width="0.0" height="13" fill="url(#hatch)"/></svg></div><div class="meter-demo"><span class="cnum-lbl">2.0000 filled</span><svg class="meter-svg" viewBox="0 0 300 14" preserveAspectRatio="none" role="img" aria-label="2.0000 filled"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#E8F0FC"/><line x1="0" y1="0" x2="0" y2="6" stroke="#1757C2" stroke-width="2"/></pattern></defs><rect x="0.5" y="0.5" width="299" height="13" rx="2" fill="#FFFFFF" stroke="#84878D" vector-effect="non-scaling-stroke"/><rect x="0.5" y="0.5" width="299.0" height="13" fill="#16181B"/><rect x="299.5" y="0.5" width="0.0" height="13" fill="url(#hatch)"/></svg></div></div></section>
+
+<section class="block"><h2>Order ticket controls</h2>
+<div class="demo"><div class="pair-2">
+<div class="ticket-demo">
+<div class="seg ticket-seg"><button type="button" data-side="B" aria-pressed="true">B Buy</button><button type="button" data-side="S" aria-pressed="false">S Sell</button></div>
+<div class="field"><div class="field-head"><label for="c-price">Price (HKD)</label><button type="button" id="bestPxBtn" aria-pressed="true">Best bid</button></div>
+<div class="input-row"><button type="button" class="step-btn mono" aria-label="One tick lower">-</button><input id="c-price" class="num-input mono" value="364,600" readonly><button type="button" class="step-btn mono" aria-label="One tick higher">+</button></div></div>
+<div class="quick-row"><button type="button" class="mono-sm">0.0500</button><button type="button" class="mono-sm">0.1000</button><button type="button" class="mono-sm">0.2500</button><button type="button">All unplaced</button></div>
+<div class="for-row"><span class="stat-lbl">For</span><div class="seg"><button type="button" aria-pressed="true">K-07</button><button type="button" aria-pressed="false">Desk</button></div></div>
+</div>
+<div class="ticket-demo">
+<div class="preview-list"><div class="preview-row"><span>Order value</span><span class="mono-sm">HK$91,150.00</span></div><div class="preview-row"><span>Fee 0.10%</span><span class="mono-sm">HK$91.15</span></div><div class="preview-row"><span>Queue ahead if placed now</span><span class="mono-sm">0.0273 BTC</span></div></div>
+<button type="button" class="btn-primary">Rest buy order</button>
+<p class="ticket-refusal">Post-only: it waits in the queue and never takes the other side.</p>
+<button type="button" class="btn-primary" disabled>Rest buy order</button>
+<p class="ticket-refusal is-refused">Not placed: above K-07's cap of HK$365,500.</p>
+</div></div></div></section>
+
+<section class="block"><h2>Take cost</h2>
+<div class="demo"><p class="take-text">Buying the 1.4000 BTC K-07 still lacks at once would walk 9 asks up to HK$365,050: average HK$364,928, HK$303 over mid, <strong>HK$459.57</strong> more than resting at the bid.</p></div></section>
+
+<section class="block" id="tables-demo"><h2>Tables</h2><p>Figures are right-aligned in the mono face; group rows separate the two accounts. An empty list says so.</p>
+<div class="demo flush"><div class="scroll-x" tabindex="0" aria-label="Sample wallet rows"><table class="data-tbl">
+<thead><tr><th>Asset</th><th class="num">Balance</th><th class="num">Available</th><th class="num">Value HKD</th><th class="num">Unrealised P&amp;L HKD</th><th></th></tr></thead>
+<tbody>
+<tr class="grp-row"><td colspan="6">Desk</td></tr>
+<tr><td>BTC</td><td class="mono-sm num">1.2000</td><td class="mono-sm num">1.2000</td><td class="mono-sm num">437,550.00</td><td class="mono-sm num">+7,470.00</td><td></td></tr>
+<tr><td>ETH</td><td class="mono-sm num">14.500</td><td class="mono-sm num">12.500</td><td class="mono-sm num">194,626.25</td><td class="mono-sm num">−2,755.00</td><td></td></tr>
+<tr class="grp-row"><td colspan="6">K-07, client money held apart</td></tr>
+<tr><td>BTC</td><td class="mono-sm num">0.6000</td><td class="mono-sm num">0.6000</td><td class="mono-sm num">218,775.00</td><td class="mono-sm num">+157.50</td><td><button type="button" class="cancel-sm">Cancel</button></td></tr>
+</tbody></table></div>
+<p class="empty-msg">No working orders resting on the book.</p></div></section>
+
+<section class="block"><h2>Footer note</h2>
+<div class="demo flush"><footer class="site-footer"><p>Shek O Desk, its trader and its client are invented for this theme. No order leaves this page, and nothing here is advice.</p></footer></div></section>
+</main>
+</body>
+</html>

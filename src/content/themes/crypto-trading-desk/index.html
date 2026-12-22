@@ -1,0 +1,1622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shek O Desk: price ladder and order ticket</title>
+<meta name="description" content="Shek O Desk crypto execution screen with live price ladder, client order progress, post-only order ticket, candles, trades, wallets, working orders and fills.">
+<link href="https://fonts.googleapis.com/css2?family=Cascadia+Mono:wght@400;500;600&family=Mohave:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #FAFAF8;
+  --surface: #FFFFFF;
+  --ink: #16181B;
+  --muted: #5B6068;
+  --line: #E4E3DD;
+  --edge: #84878D;
+  --bid: #1757C2;
+  --bid-row: #E8F0FC;
+  --bid-bar: #CFDFF8;
+  --ask: #A44400;
+  --ask-row: #FCEEE3;
+  --ask-bar: #F7D8C0;
+  --price-col: #F4F3EE;
+  --row-line: #EFEEE9;
+  --volume: #D6D5CF;
+  --radius: 4px;
+  --radius-panel: 6px;
+}
+html, body { margin: 0; }
+* { box-sizing: border-box; }
+body {
+  background: var(--ground); color: var(--ink);
+  font-family: 'Mohave', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px; line-height: 1.35;
+}
+.mono { font-family: 'Cascadia Mono', ui-monospace, SFMono-Regular, monospace; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mono-sm { font-family: 'Cascadia Mono', ui-monospace, SFMono-Regular, monospace; font-size: 12px; font-variant-numeric: tabular-nums; }
+a { color: var(--ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input { font-family: inherit; font-size: 15px; color: var(--ink); }
+button {
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius);
+  cursor: pointer; padding: 0 10px; min-height: 32px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; line-height: 1;
+}
+button:hover:not(:disabled) { background: var(--ground); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--bid); outline-offset: 1px; }
+svg[hidden] { display: none; }
+#playBtn { min-width: 84px; }
+.field > .num-input { flex: none; width: 100%; }
+#bestPxBtn[aria-pressed="true"] { background: var(--bid-row); border-color: var(--bid); color: var(--bid); font-weight: 600; }
+#bestPxBtn[data-side="S"][aria-pressed="true"] { background: var(--ask-row); border-color: var(--ask); color: var(--ask); }
+.chip { cursor: pointer; }
+.chip-short, .head-short { display: none; }
+.skip { position: absolute; left: -9999px; top: 6px; background: var(--ink); color: var(--surface); padding: 6px 12px; border-radius: var(--radius); z-index: 100; }
+.skip:focus { left: 8px; }
+
+/* Header */
+.topbar {
+  height: 56px; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; position: relative;
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: 0.01em; white-space: nowrap; }
+.topnav { display: flex; align-items: center; gap: 2px; }
+.topnav a { padding: 6px 10px; min-height: 32px; display: inline-flex; align-items: center; border-radius: var(--radius); font-size: 15px; font-weight: 500; color: var(--muted); }
+.topnav a:hover { color: var(--ink); background: var(--ground); text-decoration: none; }
+.menu-btn { display: none; }
+.replay-group { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
+.seg button { border: 0; border-right: 1px solid var(--line); border-radius: 0; min-height: 32px; padding: 0 9px; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.clock { color: var(--ink); white-space: nowrap; }
+.trader { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.avatar {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--ground); border: 1px solid var(--edge);
+  font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+.trader-name { font-size: 15px; font-weight: 500; }
+
+/* Pair strip */
+.pair-strip {
+  min-height: 52px; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.pair-strip-left { display: flex; align-items: center; gap: 20px; min-width: 0; flex: 1; }
+.pair-tabs { display: flex; align-items: stretch; gap: 4px; overflow-x: auto; scrollbar-width: thin; max-width: 100%; }
+.pair-tab {
+  border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent; padding: 6px 12px; min-height: 44px;
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; white-space: nowrap;
+}
+.pair-tab:hover { background: var(--ground); }
+.pair-tab[aria-selected="true"] { border-bottom-color: var(--ink); background: var(--ground); }
+.pair-tab-id { font-size: 15px; font-weight: 600; line-height: 1.1; }
+.pair-tab-px { color: var(--muted); line-height: 1.1; }
+.pair-tab[aria-selected="true"] .pair-tab-px { color: var(--ink); }
+.pair-stats { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.stat-item { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.stat-lbl { font-size: 14px; color: var(--muted); }
+.disclaimer-note { font-size: 14px; color: var(--muted); white-space: nowrap; }
+
+/* Workspace grid */
+.workspace {
+  display: grid; grid-template-columns: minmax(420px, 1fr) 560px 340px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  height: calc(100vh - 108px); min-height: 784px; max-height: 840px;
+}
+.col-left, .col-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.col-left { border-right: 1px solid var(--line); }
+.col-right { border-left: 1px solid var(--line); }
+.pane { padding: 8px 14px; min-width: 0; }
+.pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.pane-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.01em; }
+.pane-sub { font-size: 14px; font-weight: 500; color: var(--muted); }
+
+/* Left: Candles + Trades */
+.pane-chart { flex: 1 1 360px; min-height: 290px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.chart-wrap { flex: 1; min-height: 0; position: relative; }
+.chart-svg { width: 100%; height: 100%; display: block; }
+.pane-trades { flex: 0 0 auto; display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 8px; }
+.trades-tbl { width: 100%; border-collapse: collapse; }
+.trades-tbl th { font-size: 14px; font-weight: 500; color: var(--muted); text-align: left; padding: 2px 4px 4px; border-bottom: 1px solid var(--line); }
+.trades-tbl td { padding: 3px 4px; border-bottom: 1px solid var(--line); line-height: 1.2; }
+.trades-tbl tr:last-child td { border-bottom: 0; }
+.trades-tbl .num { text-align: right; }
+.side-b { color: var(--bid); font-weight: 600; }
+.side-s { color: var(--ask); font-weight: 600; }
+
+/* Centre: Price Ladder */
+.pane-ladder { display: flex; flex-direction: column; padding: 0; min-width: 0; min-height: 0; }
+.ladder-top { padding: 7px 14px 6px; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.ladder-status {
+  padding: 3px 14px; min-height: 26px; background: var(--ground); border-bottom: 1px solid var(--line);
+  font-size: 14px; color: var(--ink); display: flex; align-items: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ladder-head, .ld-row { display: grid; grid-template-columns: 136px 100px 88px 100px 136px; align-items: center; }
+.ladder-head { height: 26px; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--muted); }
+.ladder-head > div { padding: 0 6px; }
+.ladder-head .h-bid { text-align: right; }
+.ladder-head .h-px { text-align: center; color: var(--ink); }
+.ladder-head .h-ask { text-align: left; }
+.ladder-head .h-my-ask { text-align: right; }
+.ladder-grid { flex: 1 1 auto; overflow: hidden; user-select: none; }
+.ld-row { height: 26px; border-bottom: 1px solid var(--row-line); }
+.ld-cell { height: 26px; display: flex; align-items: center; position: relative; padding: 0 6px; cursor: pointer; overflow: hidden; }
+.ld-cell:hover { background: var(--ground); }
+.ld-cell:focus-visible { z-index: 3; outline: 2px solid var(--bid); outline-offset: -2px; }
+.ld-bid { justify-content: flex-end; border-left: 1px solid var(--line); }
+.ld-ask { justify-content: flex-start; border-right: 1px solid var(--line); }
+.ld-bid.is-best { background: var(--bid-row); }
+.ld-bid.is-best .ld-val { color: var(--bid); font-weight: 600; }
+.ld-ask.is-best { background: var(--ask-row); }
+.ld-ask.is-best .ld-val { color: var(--ask); font-weight: 600; }
+.ld-bar { position: absolute; top: 2px; bottom: 2px; pointer-events: none; }
+.ld-bar-bid { right: 0; background: var(--bid-bar); }
+.ld-bar-ask { left: 0; background: var(--ask-bar); }
+.ld-val { position: relative; z-index: 1; }
+.ld-price { justify-content: center; font-weight: 500; border: 1px solid transparent; background: var(--price-col); }
+.ld-price.is-last { border-color: var(--ink); font-weight: 600; }
+.ld-my-bid { justify-content: flex-end; padding: 0 3px; }
+.ld-my-ask { justify-content: flex-start; padding: 0 3px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; max-width: 100%;
+  padding: 0 3px 0 6px; border-radius: 3px; color: var(--surface); letter-spacing: -0.03em; white-space: nowrap;
+}
+.chip[hidden] { display: none; }
+.chip-bid { background: var(--bid); }
+.chip-ask { background: var(--ask); }
+.chip-ahead { opacity: 0.9; }
+.chip-x {
+  background: transparent; border: 0; color: var(--surface); min-height: 18px; width: 18px;
+  padding: 0; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center;
+}
+.chip-x:hover { background: rgba(255, 255, 255, 0.22); }
+.ladder-foot {
+  height: 44px; padding: 0 12px; border-top: 1px solid var(--line); background: var(--ground);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.depth-summary { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.depth-item { display: inline-flex; align-items: baseline; gap: 5px; }
+.ladder-actions { display: flex; align-items: center; gap: 6px; }
+
+/* Right: Client order, Ticket, Take cost */
+.pane-client { border-bottom: 1px solid var(--line); }
+.client-meta { font-size: 14px; color: var(--muted); margin: 0 0 6px; }
+.meter-svg { width: 100%; height: 14px; display: block; margin-bottom: 6px; }
+.client-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.cnum-lbl { display: block; font-size: 14px; color: var(--muted); }
+.client-avg { margin: 0; font-size: 14px; color: var(--ink); }
+
+.pane-ticket { border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.ticket-seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.ticket-seg button[data-side="B"][aria-pressed="true"] { background: var(--bid); color: var(--surface); }
+.ticket-seg button[data-side="S"][aria-pressed="true"] { background: var(--ask); color: var(--surface); }
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field-head { display: flex; align-items: center; justify-content: space-between; }
+.field label { font-size: 14px; color: var(--muted); font-weight: 500; }
+.input-row { display: flex; align-items: stretch; gap: 4px; }
+.num-input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 8px;
+  border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); text-align: right;
+}
+.step-btn { min-width: 32px; padding: 0 8px; }
+.quick-row { display: flex; gap: 4px; flex-wrap: wrap; }
+.quick-row button { flex: 1 1 auto; min-height: 32px; padding: 0 6px; }
+.for-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.preview-list { display: flex; flex-direction: column; gap: 2px; padding-top: 4px; border-top: 1px solid var(--line); }
+.preview-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); }
+.preview-row .mono-sm { color: var(--ink); }
+.btn-primary { width: 100%; min-height: 36px; background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; font-size: 16px; }
+.btn-primary:hover:not(:disabled) { background: #2A2E34; }
+.ticket-refusal { margin: 0; min-height: 36px; font-size: 14px; color: var(--muted); line-height: 1.28; }
+.ticket-refusal.is-refused { color: var(--ask); }
+.take-text strong { font-family: 'Cascadia Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; }
+.pane-take { flex: 1 1 auto; }
+.take-text { margin: 0; font-size: 15px; line-height: 1.38; color: var(--ink); }
+
+/* Below the fold */
+.below { padding: 20px 16px 28px; max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.panel-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; }
+.panel-box-head { padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-box-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.scroll-x { overflow-x: auto; max-width: 100%; }
+.data-tbl { width: 100%; border-collapse: collapse; }
+.data-tbl th { font-size: 14px; font-weight: 600; color: var(--muted); text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--ground); white-space: nowrap; }
+.data-tbl td { padding: 7px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.data-tbl tr:last-child td { border-bottom: 0; }
+.data-tbl .num { text-align: right; }
+.data-tbl .grp-row td { background: var(--ground); font-weight: 600; font-size: 15px; color: var(--ink); padding-top: 9px; padding-bottom: 7px; }
+.data-tbl .tot-row td { background: var(--surface); font-weight: 400; border-top: 1px solid var(--edge); }
+.empty-msg { padding: 16px 14px; margin: 0; font-size: 15px; color: var(--muted); }
+.bottom-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.cancel-sm { min-height: 32px; padding: 0 8px; font-size: 14px; }
+.site-footer { border-top: 1px solid var(--line); background: var(--surface); padding: 16px; font-size: 14px; color: var(--muted); text-align: center; }
+.site-footer p { margin: 0 auto; max-width: 900px; }
+
+/* Responsive: 1100 to 1439px */
+@media (max-width: 1439px) {
+  .workspace { grid-template-columns: minmax(300px, 1fr) 480px 300px; }
+  .ladder-head, .ld-row { grid-template-columns: 116px 88px 72px 88px 116px; }
+}
+
+/* Responsive: Under 1100px */
+@media (max-width: 1099px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 320px; height: auto; min-height: 0; max-height: none; }
+  .pane-ladder { grid-column: 1; grid-row: 1; }
+  .col-right { grid-column: 2; grid-row: 1; }
+  .col-left { grid-column: 1 / -1; grid-row: 2; border-right: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; }
+  .pane-chart { border-bottom: 0; border-right: 1px solid var(--line); min-height: 320px; }
+  .ladder-head, .ld-row { grid-template-columns: 1fr 78px 88px 78px 1fr; }
+  .bottom-tables { grid-template-columns: 1fr; }
+  .trader-name { display: none; }
+  .topbar { height: auto; flex-wrap: wrap; padding: 8px 14px; row-gap: 8px; }
+  .topbar-right { flex-wrap: wrap; margin-left: auto; }
+  .pair-strip { flex-wrap: wrap; padding: 4px 14px 8px; row-gap: 4px; }
+  .pair-strip-left { flex-wrap: wrap; row-gap: 4px; }
+}
+
+/* Responsive: Under 760px */
+@media (max-width: 759px) {
+  .topbar { height: auto; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+  .topbar-left { width: 100%; justify-content: space-between; }
+  .topbar-right { width: 100%; justify-content: space-between; gap: 6px; }
+  .clock-desktop, .trader { display: none; }
+  .clock-mobile { display: inline; }
+  .menu-btn { display: inline-flex; }
+  .topnav {
+    display: none; position: absolute; left: 0; right: 0; top: 100%;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+    flex-direction: column; align-items: stretch; padding: 8px 12px; z-index: 40;
+  }
+  .topnav.is-open { display: flex; }
+  .topnav a { padding: 8px 10px; }
+  .pair-strip { padding: 4px 12px 8px; flex-direction: column; align-items: stretch; gap: 6px; }
+  .pair-strip-left { flex-direction: column; align-items: stretch; gap: 6px; }
+  .pair-stats { gap: 12px; }
+  .workspace { display: flex; flex-direction: column; }
+  .col-left, .col-right { display: contents; }
+  .pane-client { order: 1; border-bottom: 1px solid var(--line); }
+  .pane-ladder { order: 2; border-bottom: 1px solid var(--line); }
+  .pane-ticket { order: 3; border-bottom: 1px solid var(--line); }
+  .pane-take { order: 4; border-bottom: 1px solid var(--line); }
+  .pane-chart { order: 5; border-right: 0; border-bottom: 1px solid var(--line); min-height: 280px; }
+  .pane-trades { order: 6; }
+  .ladder-head, .ld-row { grid-template-columns: 54px minmax(0, 1fr) 86px minmax(0, 1fr) 54px; }
+  .ld-cell { padding: 0 3px; }
+  .ld-cell .mono, .ld-price { font-size: 12px; }
+  .chip { padding: 0 2px 0 3px; gap: 1px; letter-spacing: -0.05em; }
+  .chip-x { width: 14px; min-height: 16px; }
+  .btn-word { display: none; }
+  #playBtn { min-width: 36px; }
+  #restartBtn { min-width: 36px; }
+  .ladder-status { white-space: normal; min-height: 44px; line-height: 1.25; padding: 4px 12px; }
+  .chip-ahead, .chip-main, .chip-x, .head-long { display: none; }
+  .chip-short, .head-short { display: inline; }
+  .ld-row .chip { width: 100%; justify-content: center; padding: 0 1px; }
+  .ladder-head > div { padding: 0 3px; }
+  .ladder-foot { flex-wrap: wrap; height: auto; padding: 8px 10px; }
+  .below { padding: 14px 10px 22px; }
+}
+@media (min-width: 760px) { .clock-mobile { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to workspace</a>
+<!-- Lucide icons, ISC licence -->
+
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="brand" href="#ladder">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="2" y="3" width="9" height="3" rx="0.5" fill="currentColor"/>
+        <rect x="2" y="8.5" width="13" height="3" rx="0.5" fill="currentColor"/>
+        <rect x="2" y="14" width="16" height="3" rx="0.5" fill="currentColor"/>
+      </svg>
+      <span>Shek O Desk</span>
+    </a>
+    <span class="clock clock-mobile mono-sm" id="clockMobile" aria-live="off">14 Dec · 10:00:00 HKT</span>
+    <nav class="topnav" id="mainNav" aria-label="Desk sections">
+      <a href="#ladder">Ladder</a>
+      <a href="#wallets">Wallets</a>
+      <a href="#working-orders">Working orders</a>
+      <a href="#fills">Fills</a>
+    </nav>
+  </div>
+  <div class="topbar-right">
+    <div class="replay-group" role="group" aria-label="Replay controls">
+      <button type="button" id="playBtn" aria-label="Pause replay">
+        <svg id="iconPause" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        <svg id="iconPlay" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span id="playLbl" class="btn-word">Pause</span>
+      </button>
+      <div class="seg" role="group" aria-label="Replay speed">
+        <button type="button" class="speed-btn mono-sm" data-speed="1" aria-pressed="true">1x</button>
+        <button type="button" class="speed-btn mono-sm" data-speed="4" aria-pressed="false">4x</button>
+        <button type="button" class="speed-btn mono-sm" data-speed="16" aria-pressed="false">16x</button>
+      </div>
+      <button type="button" id="restartBtn" aria-label="Restart replay">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span class="btn-word">Restart</span>
+      </button>
+    </div>
+    <span class="clock clock-desktop mono-sm" id="clockDesktop" aria-live="off">Mon 14 Dec 2026 · 10:00:00 HKT</span>
+    <div class="trader" title="Hiu-ying Tam, Shek O Desk (shekodesk.example)">
+      <span class="avatar" aria-hidden="true">HT</span>
+      <span class="trader-name">Hiu-ying Tam</span>
+    </div>
+    <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav">Menu</button>
+  </div>
+</header>
+
+<div class="pair-strip">
+  <div class="pair-strip-left">
+    <div class="pair-tabs" id="pairTabs" role="tablist" aria-label="Currency pairs"></div>
+    <div class="pair-stats">
+      <span class="stat-item"><span class="stat-lbl">Spread</span> <span class="mono-sm" id="statSpread"></span></span>
+      <span class="stat-item"><span class="stat-lbl">Volume since 07:00</span> <span class="mono-sm" id="statVol"></span></span>
+    </div>
+  </div>
+  <span class="disclaimer-note">Invented prices, 14 December 2026</span>
+</div>
+
+<main id="main">
+  <div class="workspace">
+    <div class="col-left">
+      <section class="pane pane-chart" aria-labelledby="h-candles">
+        <div class="pane-head">
+          <h2 class="pane-title" id="h-candles">Candles <span class="pane-sub" id="chartSub">BTC/HKD, 5 minutes</span></h2>
+          <span class="pane-sub mono-sm" id="chartLast"></span>
+        </div>
+        <div class="chart-wrap">
+          <svg class="chart-svg" id="candleSvg" viewBox="0 0 460 320" role="img" aria-label="5-minute candlestick chart"></svg>
+        </div>
+      </section>
+
+      <section class="pane pane-trades" aria-labelledby="h-trades">
+        <div class="pane-head">
+          <h2 class="pane-title" id="h-trades">Trades</h2>
+          <span class="pane-sub">B took the ask, S hit the bid</span>
+        </div>
+        <table class="trades-tbl">
+          <thead>
+            <tr><th>Time</th><th class="num">Price</th><th class="num">Size</th><th class="num">Side</th></tr>
+          </thead>
+          <tbody id="tradesBody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="pane pane-ladder" id="ladder" aria-labelledby="h-ladder">
+      <div class="ladder-top">
+        <h1 class="pane-title" id="h-ladder">Price ladder</h1>
+        <span class="pane-sub mono-sm" id="ladderMid"></span>
+      </div>
+      <div class="ladder-status" id="ladderStatus" aria-live="polite">Press a price to rest an order. Arrows move, Enter places, Escape cancels.</div>
+      <div class="ladder-head" aria-hidden="true">
+        <div><span class="head-long">Your buy · ahead</span><span class="head-short">Buy</span></div>
+        <div class="h-bid"><span class="side-b">B</span> Bid size</div>
+        <div class="h-px">Price HKD</div>
+        <div class="h-ask">Ask size <span class="side-s">S</span></div>
+        <div class="h-my-ask"><span class="head-long">Your sell · ahead</span><span class="head-short">Sell</span></div>
+      </div>
+      <div class="ladder-grid" id="ladderGrid" role="grid" aria-label="Price ladder"></div>
+      <div class="ladder-foot">
+        <div class="depth-summary">
+          <span class="depth-item"><span class="stat-lbl">Bid depth</span> <span class="mono-sm" id="visBidDepth"></span></span>
+          <span class="depth-item"><span class="stat-lbl">Ask depth</span> <span class="mono-sm" id="visAskDepth"></span></span>
+        </div>
+        <div class="ladder-actions">
+          <button type="button" id="centreBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/></svg>
+            <span>Centre</span>
+          </button>
+          <button type="button" id="cancelAllBtn">Cancel all</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="col-right">
+      <section class="pane pane-client" aria-labelledby="h-client">
+        <div class="pane-head">
+          <h2 class="pane-title" id="h-client">Client order <span class="mono">K-07</span></h2>
+        </div>
+        <p class="client-meta" id="clientMeta"></p>
+        <svg class="meter-svg" id="clientMeter" viewBox="0 0 300 14" preserveAspectRatio="none" role="img" aria-label="Client order progress">
+          <defs>
+            <pattern id="hatch-bid" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="#E8F0FC"/>
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#1757C2" stroke-width="2"/>
+            </pattern>
+          </defs>
+          <rect x="0.5" y="0.5" width="299" height="13" rx="2" fill="#FFFFFF" stroke="#84878D" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <rect id="meterFilled" x="0.5" y="0.5" width="0" height="13" fill="#16181B"/>
+          <rect id="meterWorking" x="0.5" y="0.5" width="0" height="13" fill="url(#hatch-bid)"/>
+        </svg>
+        <div class="client-nums">
+          <div><span class="cnum-lbl">Filled</span><span class="mono" id="cFilled"></span></div>
+          <div><span class="cnum-lbl">Resting</span><span class="mono" id="cWorking"></span></div>
+          <div><span class="cnum-lbl">Not placed</span><span class="mono" id="cUnplaced"></span></div>
+        </div>
+        <p class="client-avg" id="clientAvg"></p>
+      </section>
+
+      <section class="pane pane-ticket" aria-labelledby="h-ticket">
+        <div class="pane-head">
+          <h2 class="pane-title" id="h-ticket">Order ticket</h2>
+          <span class="pane-sub mono-sm" id="ticketPairLbl">BTC/HKD</span>
+        </div>
+        <div class="seg ticket-seg" role="group" aria-label="Order side">
+          <button type="button" id="sideBuyBtn" data-side="B" aria-pressed="true">B Buy</button>
+          <button type="button" id="sideSellBtn" data-side="S" aria-pressed="false">S Sell</button>
+        </div>
+        <div class="field">
+          <div class="field-head">
+            <label for="priceInput">Price (HKD)</label>
+            <button type="button" id="bestPxBtn">Best bid</button>
+          </div>
+          <div class="input-row">
+            <button type="button" class="step-btn mono" id="tickDownBtn" aria-label="Decrease price by one tick">-</button>
+            <input type="text" inputmode="decimal" id="priceInput" class="num-input mono" autocomplete="off">
+            <button type="button" class="step-btn mono" id="tickUpBtn" aria-label="Increase price by one tick">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="qtyInput">Quantity (<span id="qtyAssetLbl">BTC</span>)</label></div>
+          <input type="text" inputmode="decimal" id="qtyInput" class="num-input mono" autocomplete="off">
+          <div class="quick-row" id="quickQtyRow"></div>
+        </div>
+        <div class="for-row">
+          <span class="stat-lbl">For</span>
+          <div class="seg" role="group" aria-label="Account">
+            <button type="button" id="ownerClientBtn" aria-pressed="true">K-07</button>
+            <button type="button" id="ownerDeskBtn" aria-pressed="false">Desk</button>
+          </div>
+        </div>
+        <div class="preview-list">
+          <div class="preview-row"><span>Order value</span><span class="mono-sm" id="prevVal"></span></div>
+          <div class="preview-row"><span>Fee 0.10%</span><span class="mono-sm" id="prevFee"></span></div>
+          <div class="preview-row"><span>Queue ahead if placed now</span><span class="mono-sm" id="prevQueue"></span></div>
+        </div>
+        <button type="button" class="btn-primary" id="submitOrderBtn">Rest buy order</button>
+        <p class="ticket-refusal" id="ticketRefusal" aria-live="polite"></p>
+      </section>
+
+      <section class="pane pane-take" aria-labelledby="h-take">
+        <div class="pane-head"><h2 class="pane-title" id="h-take">If you took it now</h2></div>
+        <p class="take-text" id="takeText"></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="below">
+    <section class="panel-box" id="wallets" aria-labelledby="h-wallets">
+      <div class="panel-box-head"><h2 id="h-wallets">Wallets and positions</h2></div>
+      <div class="scroll-x" tabindex="0" aria-label="Wallets and positions table">
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th>Asset</th><th class="num">Balance</th><th class="num">Reserved</th><th class="num">Available</th>
+              <th class="num">Average HKD</th><th class="num">Mark HKD</th><th class="num">Value HKD</th><th class="num">Unrealised P&amp;L HKD</th>
+            </tr>
+          </thead>
+          <tbody id="walletsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="bottom-tables">
+      <section class="panel-box" id="working-orders" aria-labelledby="h-working">
+        <div class="panel-box-head">
+          <h2 id="h-working">Working orders</h2>
+          <span class="pane-sub mono-sm" id="workingCount"></span>
+        </div>
+        <div class="scroll-x" tabindex="0" aria-label="Working orders table">
+          <table class="data-tbl" id="workingTbl">
+            <thead>
+              <tr>
+                <th>Time</th><th>Pair</th><th>Side</th><th class="num">Price</th><th class="num">Quantity</th>
+                <th class="num">Remaining</th><th class="num">Ahead</th><th>For</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="workingBody"></tbody>
+          </table>
+          <p class="empty-msg" id="workingEmpty" hidden>No working orders resting on the book.</p>
+        </div>
+      </section>
+
+      <section class="panel-box" id="fills" aria-labelledby="h-fills">
+        <div class="panel-box-head">
+          <h2 id="h-fills">Fills</h2>
+          <button type="button" id="showAllFillsBtn" hidden>Show all</button>
+        </div>
+        <div class="scroll-x" tabindex="0" aria-label="Fills table">
+          <table class="data-tbl">
+            <thead>
+              <tr><th>Time</th><th>Pair</th><th>Side</th><th class="num">Price</th><th class="num">Quantity</th><th class="num">Fee HKD</th><th>For</th></tr>
+            </thead>
+            <tbody id="fillsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <p>Shek O Desk, its trader and its client are invented for this theme. Prices, volumes, balances and the 0.10% fee are invented and dated 14 December 2026. No order leaves this page, and nothing here is advice.</p>
+</footer>
+
+<script id="model">
+/* Shek O Desk market model. One seeded tape per pair feeds the ladder, the candles and every
+   fill. All prices, sizes, balances and the fee are invented. Integers only for money:
+   prices in ticks, sizes in lots, HKD in cents. */
+function createDesk(seed) {
+  const HOUR = 3600000, MIN = 60000;
+  const OPEN = 7 * HOUR, START = 10 * HOUR, BUCKET = 5 * MIN, FEE_RATE = 0.001;
+
+  /* tickE4: tick size in HKD x 10000. sizeDp: decimals of one lot. unit: typical level, in lots */
+  const PAIRS = [
+    { id: 'BTC/HKD', base: 'BTC', tickE4: 500000, priceDp: 0, sizeDp: 4, open: 7292, unit: 1000, gap: 1100, round: 10, swing: 30 },
+    { id: 'ETH/HKD', base: 'ETH', tickE4: 5000, priceDp: 1, sizeDp: 3, open: 26838, unit: 4200, gap: 1600, round: 10, swing: 50 },
+    { id: 'SOL/HKD', base: 'SOL', tickE4: 500, priceDp: 2, sizeDp: 2, open: 12236, unit: 9000, gap: 2100, round: 10, swing: 45 },
+    { id: 'USDT/HKD', base: 'USDT', tickE4: 5, priceDp: 4, sizeDp: 2, open: 15562, unit: 900000, gap: 4200, round: 10, swing: 4 },
+  ];
+
+  function mulberry(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const markets = {};
+  PAIRS.forEach((p, i) => {
+    const rng = mulberry(seed * 31 + i * 1009 + 7);
+    const m = { p, rng, bids: new Map(), asks: new Map(), tape: [], candles: [], nextT: OPEN, volume: 0 };
+    for (let k = 0; k < 60; k++) {
+      m.bids.set(p.open - 1 - k, levelSize(m, p.open - 1 - k, k));
+      m.asks.set(p.open + 1 + k, levelSize(m, p.open + 1 + k, k));
+    }
+    markets[p.id] = m;
+  });
+
+  const orders = [], fills = [];
+  let now = OPEN, nextId = 1;
+
+  /* Two accounts, never mixed: the desk's own money and the client's. */
+  const accounts = {
+    desk: { label: 'Desk', assets: {
+      HKD: { open: 185000000 }, BTC: { open: 12000, avg: 358400 }, ETH: { open: 14500, avg: 13612.5 },
+      SOL: { open: 22000, avg: 588.2 }, USDT: { open: 6150000, avg: 7.79 } } },
+    client: { label: 'K-07', assets: { HKD: { open: 73200000 }, BTC: { open: 0, avg: 0 } } },
+  };
+  Object.keys(accounts).forEach((a) => Object.keys(accounts[a].assets).forEach((k) => {
+    const w = accounts[a].assets[k]; w.balance = w.open; w.avgNow = w.avg || 0;
+  }));
+
+  const client = { id: 'K-07', pair: 'BTC/HKD', side: 'B', qty: 20000, limit: 7310, receivedT: 9 * HOUR + 41 * MIN, arrival: null, deadline: '17:00' };
+
+  function gauss(rng) { return Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(6.283185307 * rng()); }
+  function levelSize(m, price, depth) {
+    let s = m.p.unit * Math.exp(gauss(m.rng) * 0.85 - 0.45) * (1 + Math.min(depth, 18) / 22);
+    if (price % m.p.round === 0) s *= 2.3;
+    return Math.max(1, Math.round(s));
+  }
+  function tradeSize(m) {
+    const r = m.rng(), u = m.p.unit;
+    if (r < 0.66) return Math.max(1, Math.round(u * (0.03 + m.rng() * 0.45)));
+    if (r < 0.95) return Math.round(u * (0.4 + m.rng() * 1.6));
+    return Math.round(u * (2.5 + m.rng() * 6));
+  }
+
+  function bestMarket(map, dir) {
+    let best = null;
+    for (const [price, size] of map) if (size > 0 && (best === null || (price - best) * dir > 0)) best = price;
+    return best;
+  }
+  const bestBidM = (m) => bestMarket(m.bids, 1);
+  const bestAskM = (m) => bestMarket(m.asks, -1);
+  const working = (pairId, side) => orders.filter((o) => o.pair === pairId && o.status === 'working' && (!side || o.side === side));
+
+  /* ---------- money ---------- */
+  function notionalCents(pair, price, qty) { return Math.round((price * pair.tickE4 * qty) / Math.pow(10, pair.sizeDp) / 100); }
+  const feeCents = (notional) => Math.round(notional * FEE_RATE);
+  const accountOf = (owner) => (owner === 'K-07' ? accounts.client : accounts.desk);
+
+  function reserved(accountKey, asset) {
+    const owner = accountKey === 'client' ? 'K-07' : 'Desk';
+    return orders.filter((o) => o.status === 'working' && o.owner === owner).reduce((sum, o) => {
+      const pair = markets[o.pair].p;
+      if (asset === 'HKD' && o.side === 'B') { const n = notionalCents(pair, o.price, o.rem); return sum + n + feeCents(n); }
+      if (asset === pair.base && o.side === 'S') return sum + o.rem;
+      return sum;
+    }, 0);
+  }
+  const available = (accountKey, asset) => accounts[accountKey].assets[asset].balance - reserved(accountKey, asset);
+
+  function book(o, qty, t) {
+    const m = markets[o.pair], pair = m.p;
+    const notional = notionalCents(pair, o.price, qty), fee = feeCents(notional);
+    const acct = accountOf(o.owner).assets, hkd = acct.HKD, base = acct[pair.base];
+    const price = (o.price * pair.tickE4) / 10000;
+    if (o.side === 'B') {
+      base.avgNow = (base.balance * base.avgNow + qty * price) / (base.balance + qty);
+      base.balance += qty; hkd.balance -= notional + fee;
+    } else { base.balance -= qty; hkd.balance += notional - fee; }
+    o.rem -= qty; if (o.rem === 0) o.status = 'filled';
+    fills.push({ t, orderId: o.id, pair: o.pair, side: o.side, price: o.price, qty, notional, fee, owner: o.owner });
+  }
+
+  /* ---------- matching: price then time, your order waits behind what was there first ---------- */
+  function aggress(m, aggressor, qty, limit, t) {
+    const hitsBids = aggressor === 'S', map = hitsBids ? m.bids : m.asks, dir = hitsBids ? 1 : -1;
+    const restingSide = hitsBids ? 'B' : 'S';
+    let remaining = qty;
+    while (remaining > 0) {
+      const mine = working(m.p.id, restingSide);
+      let price = bestMarket(map, dir);
+      mine.forEach((o) => { if (price === null || (o.price - price) * dir > 0) price = o.price; });
+      if (price === null || (limit !== null && (price - limit) * dir < 0)) break;
+      const size = map.get(price) || 0, queue = mine.filter((o) => o.price === price);
+      let eaten = 0;
+      const before = remaining;
+      for (const o of queue) {
+        const take = Math.min(remaining, Math.max(0, o.ahead - eaten));
+        remaining -= take; eaten += take;
+        if (remaining > 0 && o.ahead <= eaten) { const f = Math.min(remaining, o.rem); remaining -= f; book(o, f, t); }
+      }
+      const behind = Math.min(remaining, size - eaten);
+      remaining -= behind; eaten += behind;
+      queue.forEach((o) => { o.ahead = Math.max(0, o.ahead - eaten); });
+      if (size - eaten > 0) map.set(price, size - eaten); else map.delete(price);
+      const done = before - remaining;
+      if (done === 0) break;
+      print(m, t, price, done, aggressor);
+    }
+    return remaining;
+  }
+
+  function print(m, t, price, qty, side) {
+    m.tape.push({ t, price, qty, side });
+    const b = Math.floor(t / BUCKET) * BUCKET, last = m.candles[m.candles.length - 1];
+    if (!last || last.t !== b) m.candles.push({ t: b, o: price, h: price, l: price, c: price, v: qty });
+    else { last.h = Math.max(last.h, price); last.l = Math.min(last.l, price); last.c = price; last.v += qty; }
+    m.volume += qty;
+  }
+
+  /* a resting order added by the market; if it would cross your order it trades with you */
+  function marketAdd(m, side, price, size, t) {
+    const isBid = side === 'B', crosses = working(m.p.id, isBid ? 'S' : 'B').some((o) => (isBid ? price >= o.price : price <= o.price));
+    let left = size;
+    if (crosses) left = aggress(m, isBid ? 'B' : 'S', size, price, t);
+    if (left <= 0) return;
+    const opposite = isBid ? bestAskM(m) : bestBidM(m);
+    if (opposite !== null && (isBid ? price >= opposite : price <= opposite)) return;
+    const map = isBid ? m.bids : m.asks;
+    map.set(price, (map.get(price) || 0) + left);
+  }
+
+  function marketCancel(m, side, price, share) {
+    const map = side === 'B' ? m.bids : m.asks, size = map.get(price);
+    if (!size) return;
+    const left = Math.round(size * (1 - share));
+    if (left > 0) map.set(price, left); else map.delete(price);
+    working(m.p.id, side).forEach((o) => { if (o.price === price) o.ahead = Math.min(o.ahead, left); });
+  }
+
+  function anchor(m, t) {
+    const h = (t - OPEN) / HOUR, i = PAIRS.indexOf(m.p);
+    /* the replay after 10:00 includes one shallow dip, so resting orders get their turn */
+    const dip = t > START ? -0.45 * m.p.swing * Math.sin(Math.PI * Math.min(1, (t - START) / (5 * MIN))) : 0;
+    return dip + m.p.open + m.p.swing * (Math.sin(h * 2.1 + i) * 0.7 + Math.sin(h * 5.3 + i * 2) * 0.3);
+  }
+
+  function step(m, t) {
+    const r = m.rng(), bb = bestBidM(m), ba = bestAskM(m), mid = (bb + ba) / 2;
+    const lean = Math.max(-0.32, Math.min(0.32, (anchor(m, t) - mid) / (m.p.swing * 0.5)));
+    const depth = Math.floor(-Math.log(1 - m.rng()) * 5);
+    const side = m.rng() < 0.5 + lean ? 'B' : 'S';
+    if (r < 0.34) aggress(m, side, tradeSize(m), null, t);
+    else if (r < 0.76) {
+      const adds = m.rng() < 0.5 ? 'B' : 'S';
+      const inside = ba - bb > 1 && m.rng() < 0.4;
+      const price = adds === 'B' ? (inside ? bb + 1 : bb - depth) : (inside ? ba - 1 : ba + depth);
+      marketAdd(m, adds, price, levelSize(m, price, depth), t);
+    } else {
+      const from = m.rng() < 0.5 ? 'B' : 'S';
+      marketCancel(m, from, from === 'B' ? bb - depth : ba + depth, 0.25 + m.rng() * 0.75);
+    }
+    tidy(m, t);
+  }
+
+  /* keep the spread believable and the book deep enough to fill the ladder */
+  function tidy(m, t) {
+    for (let guard = 0; guard < 6; guard++) {
+      const bb = bestBidM(m), ba = bestAskM(m);
+      if (ba - bb <= 4) break;
+      const side = m.rng() < 0.5 ? 'B' : 'S', price = side === 'B' ? bb + 1 : ba - 1;
+      marketAdd(m, side, price, levelSize(m, price, 0), t);
+    }
+    const bb = bestBidM(m), ba = bestAskM(m);
+    for (let k = 1; k < 48; k++) {
+      if (!m.bids.has(bb - k) && m.rng() < 0.3) m.bids.set(bb - k, levelSize(m, bb - k, k));
+      if (!m.asks.has(ba + k) && m.rng() < 0.3) m.asks.set(ba + k, levelSize(m, ba + k, k));
+    }
+  }
+
+  /* ---------- desk actions ---------- */
+  function best(pairId) {
+    const m = markets[pairId];
+    let bid = bestBidM(m), ask = bestAskM(m);
+    working(pairId).forEach((o) => {
+      if (o.side === 'B' && (bid === null || o.price > bid)) bid = o.price;
+      if (o.side === 'S' && (ask === null || o.price < ask)) ask = o.price;
+    });
+    return { bid, ask };
+  }
+  const mid = (pairId) => { const b = best(pairId); return (b.bid + b.ask) / 2; };
+
+  function level(pairId, price) {
+    const m = markets[pairId], mine = working(pairId).filter((o) => o.price === price);
+    const own = (side) => mine.filter((o) => o.side === side).reduce((s, o) => s + o.rem, 0);
+    return { bid: (m.bids.get(price) || 0) + own('B'), ask: (m.asks.get(price) || 0) + own('S'),
+      myBid: own('B'), myAsk: own('S'), orders: mine };
+  }
+
+  function clientState() {
+    const mine = fills.filter((f) => f.owner === 'K-07');
+    const filled = mine.reduce((s, f) => s + f.qty, 0);
+    const open = orders.filter((o) => o.owner === 'K-07' && o.status === 'working').reduce((s, o) => s + o.rem, 0);
+    const pair = markets[client.pair].p;
+    const value = mine.reduce((s, f) => s + f.price * f.qty, 0);
+    return Object.assign({}, client, { filled, working: open, unplaced: client.qty - filled - open,
+      avg: filled ? (value / filled) * pair.tickE4 / 10000 : null,
+      arrivalPrice: client.arrival === null ? null : client.arrival * pair.tickE4 / 10000 });
+  }
+
+  /* why an order cannot rest, or null */
+  function refusal(o) {
+    const pair = markets[o.pair].p, b = best(o.pair);
+    if (!(o.qty > 0)) return { code: 'qty' };
+    if (o.owner === 'K-07' && o.pair === client.pair && o.side === 'B' && o.price > client.limit) return { code: 'client-limit' };
+    if (o.side === 'B' && o.price >= b.ask) return { code: 'cross' };
+    if (o.side === 'S' && o.price <= b.bid) return { code: 'cross' };
+    if (o.owner === 'K-07') {
+      if (o.pair !== client.pair || o.side !== 'B') return { code: 'client-pair' };
+      const left = clientState().unplaced;
+      if (o.qty > left) return { code: 'client-over', left };
+    }
+    const key = o.owner === 'K-07' ? 'client' : 'desk';
+    if (o.side === 'B') {
+      const n = notionalCents(pair, o.price, o.qty);
+      if (n + feeCents(n) > available(key, 'HKD')) return { code: 'funds' };
+    } else if (o.qty > available(key, pair.base)) return { code: 'funds' };
+    return null;
+  }
+
+  function place(o, t) {
+    const why = refusal(o);
+    if (why) return { ok: false, reason: why };
+    const lv = level(o.pair, o.price), m = markets[o.pair];
+    const ahead = ((o.side === 'B' ? m.bids : m.asks).get(o.price) || 0);
+    const order = { id: nextId++, pair: o.pair, side: o.side, price: o.price, qty: o.qty, rem: o.qty,
+      ahead, owner: o.owner, placedT: t === undefined ? now : t, status: 'working' };
+    orders.push(order);
+    return { ok: true, order, ownAhead: o.side === 'B' ? lv.myBid : lv.myAsk };
+  }
+
+  function cancel(id) {
+    const o = orders.find((x) => x.id === id);
+    if (!o || o.status !== 'working') return false;
+    o.status = 'cancelled';
+    return true;
+  }
+
+  /* market volume and your earlier orders standing in front of an order */
+  function aheadOf(order) {
+    return order.ahead + orders.filter((o) => o.status === 'working' && o.pair === order.pair && o.side === order.side
+      && o.price === order.price && o.id < order.id).reduce((s, o) => s + o.rem, 0);
+  }
+  function queueIfPlaced(pairId, side, price) {
+    const lv = level(pairId, price);
+    return side === 'B' ? lv.bid : lv.ask;
+  }
+
+  /* what taking `qty` immediately would cost: walk the other side of the book as it stands */
+  function takeCost(pairId, side, qty) {
+    const m = markets[pairId], pair = m.p, map = side === 'B' ? m.asks : m.bids;
+    const prices = [...map.keys()].filter((p) => map.get(p) > 0).sort((a, b) => (side === 'B' ? a - b : b - a));
+    let left = qty, levels = 0, weighted = 0, worst = null, notional = 0;
+    for (const price of prices) {
+      if (left <= 0) break;
+      const take = Math.min(left, map.get(price));
+      left -= take; levels++; worst = price; weighted += price * take; notional += notionalCents(pair, price, take);
+    }
+    const got = qty - left;
+    if (!got) return null;
+    const scale = pair.tickE4 / 10000, avg = (weighted / got) * scale;
+    const b = best(pairId), passive = side === 'B' ? b.bid : b.ask;
+    return { qty: got, short: left, levels, worst, avg, notional, fee: feeCents(notional),
+      overMid: (side === 'B' ? 1 : -1) * (avg - mid(pairId) * scale),
+      extra: Math.abs(notional - notionalCents(pair, passive, got)) };
+  }
+
+  /* ---------- time ---------- */
+  const script = [];
+  function runTo(target) {
+    for (;;) {
+      let m = null;
+      for (const id in markets) if (!m || markets[id].nextT < m.nextT) m = markets[id];
+      if (script.length && script[0].t <= Math.min(m.nextT, target)) { const s = script.shift(); now = s.t; s.run(); continue; }
+      if (m.nextT > target) break;
+      now = m.nextT;
+      step(m, now);
+      m.nextT += Math.max(60, Math.round(-Math.log(1 - m.rng()) * m.p.gap));
+    }
+    now = target;
+  }
+
+  /* what the desk had already done by 10:00, played through the same engine */
+  function at(h, min, sec, run) { script.push({ t: h * HOUR + min * MIN + sec * 1000, run }); }
+  function rest(pairId, side, offset, qty, owner) {
+    return () => {
+      const b = best(pairId), from = side === 'B' ? b.bid - offset : b.ask + offset;
+      const price = owner === 'K-07' ? Math.min(from, client.limit) : from;
+      place({ pair: pairId, side, price, qty, owner }, now);
+    };
+  }
+  at(9, 30, 5, rest('ETH/HKD', 'S', 9, 2000, 'Desk'));
+  at(9, 41, 0, () => { client.arrival = mid(client.pair); });
+  at(9, 41, 20, rest('BTC/HKD', 'B', 0, 3500, 'K-07'));
+  at(9, 47, 10, rest('BTC/HKD', 'B', 2, 2500, 'K-07'));
+  at(9, 58, 30, rest('BTC/HKD', 'B', 1, 3000, 'K-07'));
+  at(9, 59, 10, rest('BTC/HKD', 'B', 6, 4000, 'K-07'));
+  runTo(START);
+
+  /* ---------- invariants ---------- */
+  function checks() {
+    const out = [], check = (name, ok) => out.push({ name, ok: !!ok });
+    for (const key of Object.keys(accounts)) {
+      const owner = key === 'client' ? 'K-07' : 'Desk';
+      for (const asset of Object.keys(accounts[key].assets)) {
+        const w = accounts[key].assets[asset];
+        const delta = fills.filter((f) => f.owner === owner).reduce((s, f) => {
+          const base = markets[f.pair].p.base;
+          if (asset === 'HKD') return s + (f.side === 'B' ? -(f.notional + f.fee) : f.notional - f.fee);
+          return base === asset ? s + (f.side === 'B' ? f.qty : -f.qty) : s;
+        }, 0);
+        check(`${owner} ${asset}: balance = opening + fills`, w.open + delta === w.balance);
+        check(`${owner} ${asset}: available + reserved = balance, none negative`,
+          available(key, asset) + reserved(key, asset) === w.balance && available(key, asset) >= 0);
+      }
+    }
+    const c = clientState();
+    check('client: filled + working + unplaced = order', c.filled + c.working + c.unplaced === c.qty && c.unplaced >= 0);
+    check('orders: filled + remaining = quantity', orders.every((o) => o.rem + fills.filter((f) => f.orderId === o.id).reduce((s, f) => s + f.qty, 0) === o.qty));
+    check('fees are 0.10% of notional', fills.every((f) => f.fee === Math.round(f.notional * FEE_RATE)));
+    check('client fills never above the client limit', fills.filter((f) => f.owner === 'K-07').every((f) => f.price <= client.limit));
+    for (const id in markets) {
+      const m = markets[id], b = best(id);
+      check(`${id}: book not crossed`, b.bid < b.ask);
+      check(`${id}: candle volume = tape volume`, m.candles.reduce((s, k) => s + k.v, 0) === m.tape.reduce((s, k) => s + k.qty, 0));
+      check(`${id}: queue ahead never exceeds the level`, working(id).every((o) => o.ahead <= ((o.side === 'B' ? m.bids : m.asks).get(o.price) || 0)));
+    }
+    return out;
+  }
+
+  return {
+    pairs: PAIRS, FEE_RATE, START, OPEN, BUCKET,
+    now: () => now, runTo,
+    market: (id) => markets[id], best, mid, level,
+    orders: () => orders, fills: () => fills, accounts, reserved, available,
+    client: clientState, refusal, place, cancel, aheadOf, queueIfPlaced, takeCost,
+    notionalCents, feeCents, checks,
+  };
+}
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const ROWS = 25, END_MS = 17 * 3600000, MINUS = '\u2212';
+  const QUICK_LOTS = {
+    'BTC/HKD': [500, 1000, 2500], 'ETH/HKD': [500, 1000, 2500],
+    'SOL/HKD': [500, 1000, 2500], 'USDT/HKD': [100000, 250000, 500000],
+  };
+
+  const SEED = 130;
+  let desk = createDesk(SEED);
+  window.desk = desk;
+  let activePair = 'BTC/HKD', playing = true, speed = 1, showAllFills = false;
+  let seenFills = desk.fills().length, ladderHover = false, ladderTops = {};
+  let focusRow = 12, focusCol = 2;
+  const ticket = { side: 'B', priceTicks: 0, qtyLots: 2500, owner: 'K-07', pegged: true };
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    clockDesktop: $('clockDesktop'), clockMobile: $('clockMobile'),
+    playBtn: $('playBtn'), playLbl: $('playLbl'), iconPause: $('iconPause'), iconPlay: $('iconPlay'),
+    restartBtn: $('restartBtn'), menuBtn: $('menuBtn'), mainNav: $('mainNav'),
+    pairTabs: $('pairTabs'), statSpread: $('statSpread'), statVol: $('statVol'),
+    chartSub: $('chartSub'), chartLast: $('chartLast'), candleSvg: $('candleSvg'),
+    tradesBody: $('tradesBody'), ladderMid: $('ladderMid'), ladderStatus: $('ladderStatus'),
+    ladderGrid: $('ladderGrid'), visBidDepth: $('visBidDepth'), visAskDepth: $('visAskDepth'),
+    centreBtn: $('centreBtn'), cancelAllBtn: $('cancelAllBtn'),
+    clientMeta: $('clientMeta'), clientMeter: $('clientMeter'),
+    meterFilled: $('meterFilled'), meterWorking: $('meterWorking'),
+    cFilled: $('cFilled'), cWorking: $('cWorking'), cUnplaced: $('cUnplaced'), clientAvg: $('clientAvg'),
+    ticketPairLbl: $('ticketPairLbl'), sideBuyBtn: $('sideBuyBtn'), sideSellBtn: $('sideSellBtn'),
+    bestPxBtn: $('bestPxBtn'), tickDownBtn: $('tickDownBtn'), tickUpBtn: $('tickUpBtn'),
+    priceInput: $('priceInput'), qtyInput: $('qtyInput'), qtyAssetLbl: $('qtyAssetLbl'),
+    quickQtyRow: $('quickQtyRow'), ownerClientBtn: $('ownerClientBtn'), ownerDeskBtn: $('ownerDeskBtn'),
+    prevVal: $('prevVal'), prevFee: $('prevFee'), prevQueue: $('prevQueue'),
+    submitOrderBtn: $('submitOrderBtn'), ticketRefusal: $('ticketRefusal'),
+    takeText: $('takeText'), walletsBody: $('walletsBody'),
+    workingCount: $('workingCount'), workingTbl: $('workingTbl'), workingBody: $('workingBody'),
+    workingEmpty: $('workingEmpty'), fillsBody: $('fillsBody'), showAllFillsBtn: $('showAllFillsBtn'),
+  };
+
+  /* Formatting */
+  const pairOf = (id) => desk.pairs.find((p) => p.id === id);
+  const pairByBase = (base) => desk.pairs.find((p) => p.base === base);
+  const ticksToHkd = (p, ticks) => (ticks * p.tickE4) / 10000;
+  const hkdToTicks = (p, val) => Math.round((val * 10000) / p.tickE4);
+  const fmtNum = (n, dp) => n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const fmtPrice = (p, ticks) => fmtNum(ticksToHkd(p, ticks), p.priceDp);
+  const fmtSize = (p, lots) => fmtNum(lots / Math.pow(10, p.sizeDp), p.sizeDp);
+  const fmtAheadShort = (p, lots) => fmtNum(lots / Math.pow(10, p.sizeDp), Math.min(2, p.sizeDp));
+  const fmtCents = (c) => fmtNum(c / 100, 2);
+  const fmtSigned = (n) => (Math.abs(n) < 0.005 ? '0.00' : (n < 0 ? MINUS + fmtNum(Math.abs(n), 2) : '+' + fmtNum(n, 2)));
+  const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
+  const fmtTime = (ms) => { const s = Math.floor(ms / 1000); return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor((s % 3600) / 60))}:${pad2(s % 60)}`; };
+  const fmtHM = (ms) => { const m = Math.floor(ms / 60000); return `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`; };
+
+  function setStatus(msg) { el.ladderStatus.textContent = msg; el.ladderStatus.title = msg; }
+
+  function refusalSentence(reason, side) {
+    if (!reason) return '';
+    const btc = pairOf('BTC/HKD'), c = desk.client();
+    switch (reason.code) {
+      case 'cross': return side === 'B' ? 'Not placed: that price would take the ask at once. This desk only rests orders.' : 'Not placed: that price would hit the bid at once. This desk only rests orders.';
+      case 'client-limit': return `Not placed: above K-07's cap of HK$${fmtPrice(btc, c.limit)}.`;
+      case 'client-over': return `Not placed: K-07 only has ${fmtSize(btc, reason.left)} BTC left unplaced.`;
+      case 'client-pair': return 'Not placed: K-07 only buys BTC/HKD.';
+      case 'funds': return 'Not placed: not enough available balance for this order and 0.10% fee.';
+      case 'qty': return 'Not placed: enter a quantity above zero.';
+      default: return 'Not placed: order refused.';
+    }
+  }
+
+  /* Build static DOM once */
+  const tabRefs = {}, tradeRows = [], ladderRows = [];
+  const xSvg = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+  function buildTabs() {
+    el.pairTabs.innerHTML = '';
+    desk.pairs.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'pair-tab'; btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', p.id === activePair ? 'true' : 'false');
+      const idSpan = document.createElement('span'); idSpan.className = 'pair-tab-id'; idSpan.textContent = p.id;
+      const pxSpan = document.createElement('span'); pxSpan.className = 'pair-tab-px mono-sm';
+      btn.append(idSpan, pxSpan);
+      btn.addEventListener('click', () => selectPair(p.id));
+      btn.tabIndex = p.id === activePair ? 0 : -1;
+      el.pairTabs.appendChild(btn);
+      tabRefs[p.id] = { btn, pxSpan };
+    });
+  }
+
+  function buildTradesRows() {
+    el.tradesBody.innerHTML = '';
+    for (let i = 0; i < 12; i++) {
+      const tr = document.createElement('tr');
+      const tdT = document.createElement('td'); tdT.className = 'mono-sm';
+      const tdP = document.createElement('td'); tdP.className = 'mono-sm num';
+      const tdS = document.createElement('td'); tdS.className = 'mono-sm num';
+      const tdSide = document.createElement('td'); tdSide.className = 'mono-sm num';
+      tr.append(tdT, tdP, tdS, tdSide);
+      el.tradesBody.appendChild(tr);
+      tradeRows.push({ tdT, tdP, tdS, tdSide });
+    }
+  }
+
+  function buildLadder() {
+    el.ladderGrid.innerHTML = '';
+    const mkChip = (cls, r, side) => {
+      const chip = document.createElement('div'); chip.className = `chip ${cls} mono-sm`; chip.hidden = true;
+      const main = document.createElement('span'); main.className = 'chip-main';
+      const ahead = document.createElement('span'); ahead.className = 'chip-ahead';
+      const xBtn = document.createElement('button');
+      xBtn.type = 'button'; xBtn.className = 'chip-x'; xBtn.tabIndex = -1; xBtn.innerHTML = xSvg;
+      xBtn.addEventListener('click', (e) => { e.stopPropagation(); cancelAtRow(r, side); });
+      const short = document.createElement('span'); short.className = 'chip-short';
+      chip.append(main, ahead, short, xBtn);
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (window.matchMedia('(max-width: 759px)').matches) cancelAtRow(r, side);
+        else setStatus('Your order rests here. Press its cross, or Escape on the row, to cancel it.');
+      });
+      return { chip, main, ahead, short, xBtn };
+    };
+    for (let r = 0; r < ROWS; r++) {
+      const rowEl = document.createElement('div'); rowEl.className = 'ld-row'; rowEl.setAttribute('role', 'row');
+      const c0 = document.createElement('div'); c0.className = 'ld-cell ld-my ld-my-bid';
+      const buyChip = mkChip('chip-bid', r, 'B'); c0.appendChild(buyChip.chip);
+      const c1 = document.createElement('div'); c1.className = 'ld-cell ld-size ld-bid';
+      const bBar = document.createElement('span'); bBar.className = 'ld-bar ld-bar-bid';
+      const bVal = document.createElement('span'); bVal.className = 'ld-val mono-sm'; c1.append(bBar, bVal);
+      const c2 = document.createElement('div'); c2.className = 'ld-cell ld-price mono';
+      const c3 = document.createElement('div'); c3.className = 'ld-cell ld-size ld-ask';
+      const aBar = document.createElement('span'); aBar.className = 'ld-bar ld-bar-ask';
+      const aVal = document.createElement('span'); aVal.className = 'ld-val mono-sm'; c3.append(aBar, aVal);
+      const c4 = document.createElement('div'); c4.className = 'ld-cell ld-my ld-my-ask';
+      const sellChip = mkChip('chip-ask', r, 'S'); c4.appendChild(sellChip.chip);
+      const cells = [c0, c1, c2, c3, c4];
+      cells.forEach((cell, col) => {
+        cell.setAttribute('role', 'gridcell');
+        cell.tabIndex = (r === focusRow && col === focusCol) ? 0 : -1;
+        cell.addEventListener('click', () => { setGridFocus(r, col, false); activateCell(r, col); });
+        rowEl.appendChild(cell);
+      });
+      el.ladderGrid.appendChild(rowEl);
+      ladderRows.push({ cells, buyChip, sellChip, bBar, bVal, aBar, aVal, priceEl: c2 });
+    }
+  }
+
+  function setGridFocus(r, col, doFocus) {
+    ladderRows[focusRow].cells[focusCol].tabIndex = -1;
+    focusRow = r; focusCol = col;
+    const cell = ladderRows[focusRow].cells[focusCol];
+    cell.tabIndex = 0;
+    if (doFocus) cell.focus();
+  }
+
+  function initPairView(pairId) {
+    const b = desk.best(pairId), p = pairOf(pairId);
+    if (ladderTops[pairId] === undefined) ladderTops[pairId] = Math.round((b.bid + b.ask) / 2) + Math.floor(ROWS / 2);
+    ticket.pegged = true;
+    ticket.priceTicks = ticket.side === 'B' ? b.bid : b.ask;
+    ticket.qtyLots = QUICK_LOTS[pairId][2];
+    ticket.owner = (pairId === 'BTC/HKD' && ticket.side === 'B' && desk.client().unplaced > 0) ? 'K-07' : 'Desk';
+    el.priceInput.value = fmtPrice(p, ticket.priceTicks);
+    el.qtyInput.value = fmtSize(p, ticket.qtyLots);
+    buildQuickButtons(p);
+  }
+
+  function buildQuickButtons(p) {
+    el.quickQtyRow.innerHTML = '';
+    QUICK_LOTS[p.id].forEach((lots) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'mono-sm'; btn.textContent = fmtSize(p, lots);
+      btn.addEventListener('click', () => { ticket.qtyLots = lots; el.qtyInput.value = fmtSize(p, lots); renderTicket(); renderTakeCost(); });
+      el.quickQtyRow.appendChild(btn);
+    });
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button'; allBtn.id = 'allUnplacedBtn'; allBtn.textContent = 'All unplaced';
+    allBtn.addEventListener('click', () => {
+      const left = desk.client().unplaced;
+      if (activePair !== 'BTC/HKD' || left <= 0) return;
+      ticket.side = 'B'; ticket.owner = 'K-07'; ticket.qtyLots = left;
+      el.qtyInput.value = fmtSize(p, left);
+      renderTicket(); renderTakeCost();
+    });
+    el.quickQtyRow.appendChild(allBtn);
+  }
+
+  function selectPair(pairId) {
+    activePair = pairId;
+    if (pairId !== 'BTC/HKD') ticket.owner = 'Desk';
+    initPairView(pairId);
+    renderAll();
+  }
+
+  function placeOrder(side, priceTicks, qtyLots, owner) {
+    const p = pairOf(activePair);
+    const res = desk.place({ pair: activePair, side, price: priceTicks, qty: qtyLots, owner });
+    if (!res.ok) {
+      setStatus(refusalSentence(res.reason, side));
+    } else {
+      const ahead = desk.aheadOf(res.order), verb = side === 'B' ? 'buy' : 'sell';
+      setStatus(`Resting: ${verb} ${fmtSize(p, qtyLots)} ${p.base} at ${fmtPrice(p, priceTicks)} for ${owner}, ${fmtSize(p, ahead)} ahead of you.`);
+      if (activePair === 'BTC/HKD' && desk.client().unplaced === 0 && ticket.owner === 'K-07') ticket.owner = 'Desk';
+    }
+    renderAll();
+  }
+
+  /* Press a row: the buy columns bid there, the sell columns offer there, and the price itself
+     rests on whichever side would not cross (inside the spread, the ticket's side). */
+  function activateCell(r, col) {
+    const price = ladderTops[activePair] - r, b = desk.best(activePair);
+    let side = col < 2 ? 'B' : 'S';
+    if (col === 2) side = price <= b.bid ? 'B' : (price >= b.ask ? 'S' : ticket.side);
+    if (side === 'S') { placeOrder('S', price, ticket.qtyLots, 'Desk'); return; }
+    const left = desk.client().unplaced;
+    const forClient = activePair === 'BTC/HKD' && left > 0 && (ticket.side === 'S' || ticket.owner === 'K-07');
+    placeOrder('B', price, forClient ? Math.min(ticket.qtyLots, left) : ticket.qtyLots, forClient ? 'K-07' : 'Desk');
+  }
+
+  function cancelAtRow(r, sideFilter) {
+    const priceTicks = ladderTops[activePair] - r, p = pairOf(activePair);
+    const targets = desk.level(activePair, priceTicks).orders.filter((o) => !sideFilter || o.side === sideFilter);
+    if (!targets.length) return;
+    targets.forEach((o) => desk.cancel(o.id));
+    const qtySum = targets.reduce((s, o) => s + o.rem, 0);
+    setStatus(targets.length === 1
+      ? `Cancelled ${targets[0].side === 'B' ? 'buy' : 'sell'} ${fmtSize(p, qtySum)} ${p.base} at ${fmtPrice(p, priceTicks)}.`
+      : `Cancelled ${targets.length} orders at ${fmtPrice(p, priceTicks)}.`);
+    renderAll();
+  }
+
+  /* Renderers */
+  function renderHeaderAndStrip() {
+    const tStr = fmtTime(desk.now());
+    el.clockDesktop.textContent = `Mon 14 Dec 2026 · ${tStr} HKT`;
+    el.clockMobile.textContent = `14 Dec · ${tStr} HKT`;
+    el.iconPause.hidden = !playing; el.iconPlay.hidden = playing;
+    el.playLbl.textContent = playing ? 'Pause' : 'Play';
+    el.playBtn.setAttribute('aria-label', playing ? 'Pause replay' : 'Play replay');
+
+    desk.pairs.forEach((p) => {
+      const m = desk.market(p.id);
+      const last = m.tape.length ? m.tape[m.tape.length - 1].price : Math.round(desk.mid(p.id));
+      tabRefs[p.id].pxSpan.textContent = fmtPrice(p, last);
+      tabRefs[p.id].btn.setAttribute('aria-selected', p.id === activePair ? 'true' : 'false');
+      tabRefs[p.id].btn.tabIndex = p.id === activePair ? 0 : -1;
+    });
+
+    const p = pairOf(activePair), b = desk.best(activePair), m = desk.market(activePair);
+    const st = b.ask - b.bid;
+    el.statSpread.textContent = `HK$${fmtNum(ticksToHkd(p, st), p.priceDp)} (${st} ${st === 1 ? 'tick' : 'ticks'})`;
+    el.statVol.textContent = `${fmtSize(p, m.volume)} ${p.base}`;
+  }
+
+  function renderLadder() {
+    const b = desk.best(activePair);
+    const curTop = ladderTops[activePair];
+    const nearEdge = (curTop - b.ask) < 7 || (b.bid - (curTop - ROWS + 1)) < 7;
+    if (nearEdge && !ladderHover && !el.ladderGrid.querySelector(':focus-visible')) {
+      ladderTops[activePair] = Math.round((b.bid + b.ask) / 2) + Math.floor(ROWS / 2);
+    }
+
+    const p = pairOf(activePair), m = desk.market(activePair), top = ladderTops[activePair];
+    const last = m.tape.length ? m.tape[m.tape.length - 1].price : null;
+    el.ladderMid.textContent = `Mid HK$${fmtPrice(p, desk.mid(activePair))}`;
+
+    const levels = [];
+    let maxSize = 1, visBid = 0, visAsk = 0;
+    for (let r = 0; r < ROWS; r++) {
+      const price = top - r, lv = desk.level(activePair, price);
+      levels.push({ price, lv });
+      if (lv.bid > maxSize) maxSize = lv.bid;
+      if (lv.ask > maxSize) maxSize = lv.ask;
+      visBid += lv.bid; visAsk += lv.ask;
+    }
+
+    for (let r = 0; r < ROWS; r++) {
+      const { price, lv } = levels[r], row = ladderRows[r], pxStr = fmtPrice(p, price);
+      row.priceEl.textContent = pxStr;
+      row.priceEl.classList.toggle('is-last', price === last);
+      row.priceEl.setAttribute('aria-label', `Price ${pxStr} HKD${price === last ? ', last trade' : ''}`);
+
+      row.cells[1].classList.toggle('is-best', price === b.bid);
+      row.bBar.style.width = lv.bid ? `${Math.max(2, (lv.bid / maxSize) * 94)}%` : '0%';
+      row.bVal.textContent = lv.bid ? fmtSize(p, lv.bid) : '';
+      row.cells[1].setAttribute('aria-label', lv.bid ? `Bid ${fmtSize(p, lv.bid)} ${p.base} at ${pxStr}` : `Place buy at ${pxStr}`);
+
+      row.cells[3].classList.toggle('is-best', price === b.ask);
+      row.aBar.style.width = lv.ask ? `${Math.max(2, (lv.ask / maxSize) * 94)}%` : '0%';
+      row.aVal.textContent = lv.ask ? fmtSize(p, lv.ask) : '';
+      row.cells[3].setAttribute('aria-label', lv.ask ? `Ask ${fmtSize(p, lv.ask)} ${p.base} at ${pxStr}` : `Place sell at ${pxStr}`);
+
+      const updateChip = (chipObj, cell, side, qty, word) => {
+        const ords = lv.orders.filter((o) => o.side === side);
+        if (qty > 0 && ords.length) {
+          const minA = Math.min(...ords.map((o) => desk.aheadOf(o)));
+          chipObj.chip.hidden = false;
+          chipObj.main.textContent = fmtSize(p, qty);
+          const aheadText = ` · ${fmtAheadShort(p, minA)}`;
+          if (chipObj.ahead.textContent !== aheadText) chipObj.ahead.textContent = aheadText;
+          chipObj.short.textContent = fmtNum(qty / Math.pow(10, p.sizeDp), 2);
+          chipObj.chip.title = `${word} ${fmtSize(p, qty)} ${p.base} at ${pxStr}, ${fmtSize(p, minA)} ahead`;
+          chipObj.xBtn.setAttribute('aria-label', `Cancel ${word.toLowerCase()} at ${pxStr}`);
+          cell.setAttribute('aria-label', `Your ${word.toLowerCase()} ${fmtSize(p, qty)} ${p.base} at ${pxStr}, ${fmtSize(p, minA)} ahead`);
+        } else {
+          chipObj.chip.hidden = true;
+          cell.setAttribute('aria-label', `Place ${word.toLowerCase()} at ${pxStr}`);
+        }
+      };
+      updateChip(row.buyChip, row.cells[0], 'B', lv.myBid, 'Buy');
+      updateChip(row.sellChip, row.cells[4], 'S', lv.myAsk, 'Sell');
+    }
+    el.visBidDepth.textContent = `${fmtSize(p, visBid)} ${p.base}`;
+    el.visAskDepth.textContent = `${fmtSize(p, visAsk)} ${p.base}`;
+    el.cancelAllBtn.title = `Cancel every working order on ${activePair}`;
+  }
+
+  function niceStep(raw) {
+    const pow = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / pow;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * pow;
+  }
+
+  /* push gutter tags apart so two prices a few ticks from each other both stay readable */
+  function spreadTags(tags, min, max) {
+    tags.sort((a, b) => a.y - b.y);
+    tags.forEach((t, i) => { t.at = Math.max(t.y, i ? tags[i - 1].at + 17 : min); });
+    for (let i = tags.length - 1; i >= 0; i--) {
+      tags[i].at = Math.min(tags[i].at, i === tags.length - 1 ? max : tags[i + 1].at - 17);
+    }
+    return tags;
+  }
+
+  function renderCandles() {
+    const p = pairOf(activePair), candles = desk.market(activePair).candles, scale = p.tickE4 / 10000;
+    el.chartSub.textContent = `${p.id}, 5 minutes`;
+    const box = el.candleSvg.getBoundingClientRect();
+    if (!candles.length || !box.width) return;
+    const last = candles[candles.length - 1];
+    el.chartLast.textContent = `Last HK$${fmtPrice(p, last.c)}`;
+
+    const W = Math.round(box.width), H = Math.round(box.height);
+    const padL = 2, padR = 68, padT = 10, padB = 22, plotW = W - padL - padR, volH = Math.round(H * 0.14), plotH = H - padT - padB - volH - 6;
+    el.candleSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const mine = desk.orders().filter((o) => o.pair === activePair && o.status === 'working');
+    const fillsMine = desk.fills().filter((f) => f.pair === activePair);
+    const c = desk.client();
+    const arrival = activePair === 'BTC/HKD' && c.arrivalPrice !== null ? c.arrivalPrice / scale : null;
+
+    let lo = Math.min(...candles.map((k) => k.l)), hi = Math.max(...candles.map((k) => k.h));
+    mine.forEach((o) => { if (Math.abs(o.price - last.c) < (hi - lo)) { lo = Math.min(lo, o.price); hi = Math.max(hi, o.price); } });
+    const pad = Math.max(1, (hi - lo) * 0.06);
+    lo -= pad; hi += pad;
+
+    const yOf = (t) => padT + ((hi - t) / (hi - lo)) * plotH;
+    const stepX = plotW / Math.max(candles.length + 1, 37);
+    const xOf = (i) => padL + (i + 0.5) * stepX;
+    const bodyW = Math.max(1.5, Math.min(9, stepX * 0.64));
+    const num = (v) => v.toFixed(1);
+    const mono = 'font-family="Cascadia Mono, monospace" font-size="11.5"';
+    const sans = 'font-family="Mohave, sans-serif" font-size="14"';
+    const hline = (y, colour, dash, width) => `<line x1="${padL}" y1="${num(y)}" x2="${W - padR}" y2="${num(y)}" stroke="${colour}" stroke-width="${width || 1}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+
+    const tags = [{ y: yOf(last.c), text: fmtPrice(p, last.c), bg: '#16181B', fg: '#FFFFFF', font: mono }];
+    if (arrival !== null) tags.push({ y: yOf(arrival), text: 'arrival', bg: '#FFFFFF', fg: '#16181B', edge: '#84878D', font: sans });
+    const grouped = new Map();
+    mine.forEach((o) => {
+      const key = `${o.side}:${o.price}`, g = grouped.get(key) || { side: o.side, price: o.price, rem: 0 };
+      g.rem += o.rem; grouped.set(key, g);
+    });
+    let orderLines = '';
+    grouped.forEach((g) => {
+      if (g.price < lo || g.price > hi) return;
+      const colour = g.side === 'B' ? '#1757C2' : '#A44400';
+      orderLines += hline(yOf(g.price), colour, '4 3', 1.2);
+      tags.push({ y: yOf(g.price), text: `${g.side} ${fmtSize(p, g.rem)}`, bg: colour, fg: '#FFFFFF', font: mono });
+    });
+    spreadTags(tags, padT, padT + plotH);
+
+    let out = '';
+    const step = niceStep(((hi - lo) * scale) / 6);
+    for (let v = Math.ceil((lo * scale) / step) * step; v <= hi * scale; v += step) {
+      const y = yOf(v / scale);
+      out += hline(y, '#E4E3DD');
+      if (tags.every((t) => Math.abs(t.at - y) > 14)) out += `<text x="${W - padR + 6}" y="${num(y + 4)}" fill="#5B6068" ${mono}>${fmtPrice(p, v / scale)}</text>`;
+    }
+    const every = stepX * 6 < 46 ? 60 : 30;
+    candles.forEach((k, i) => {
+      if (k.t % (every * 60000) !== 0) return;
+      const x = Math.max(xOf(i), 17);
+      out += `<line x1="${num(xOf(i))}" y1="${padT}" x2="${num(xOf(i))}" y2="${H - padB}" stroke="#E4E3DD" stroke-width="0.6"/>`;
+      out += `<text x="${num(x)}" y="${H - 6}" text-anchor="middle" fill="#5B6068" ${mono}>${fmtHM(k.t)}</text>`;
+    });
+    if (arrival !== null) out += hline(yOf(arrival), '#5B6068', '2 3');
+    const volMax = Math.max(...candles.map((k) => k.v));
+    candles.forEach((k, i) => {
+      const height = Math.max(1, (k.v / volMax) * volH);
+      out += `<rect x="${num(xOf(i) - bodyW / 2)}" y="${num(H - padB - height)}" width="${num(bodyW)}" height="${num(height)}" style="fill:var(--volume)"/>`;
+    });
+    out += `<text x="${W - padR + 6}" y="${num(H - padB - volH + 12)}" fill="#5B6068" ${mono}>${fmtNum(volMax / Math.pow(10, p.sizeDp), 1)}</text>`;
+    out += `<text x="${W - padR + 6}" y="${num(H - padB - 2)}" fill="#5B6068" ${sans}>Volume</text>`;
+    candles.forEach((k, i) => {
+      const x = xOf(i), yO = yOf(k.o), yC = yOf(k.c);
+      out += `<line x1="${num(x)}" y1="${num(yOf(k.h))}" x2="${num(x)}" y2="${num(yOf(k.l))}" stroke="#16181B" stroke-width="1"/>`;
+      out += `<rect x="${num(x - bodyW / 2)}" y="${num(Math.min(yO, yC))}" width="${num(bodyW)}" height="${num(Math.max(1.2, Math.abs(yC - yO)))}" fill="${k.c >= k.o ? '#FFFFFF' : '#16181B'}" stroke="#16181B" stroke-width="1"/>`;
+    });
+    out += orderLines;
+    const index = new Map(candles.map((k, i) => [k.t, i]));
+    const marked = new Set();
+    fillsMine.forEach((f) => {
+      const i = index.get(Math.floor(f.t / desk.BUCKET) * desk.BUCKET), key = `${i}:${f.side}`;
+      if (i === undefined || marked.has(key) || f.price < lo || f.price > hi) return;
+      marked.add(key);
+      const x = xOf(i), y = yOf(f.price) + (f.side === 'B' ? 9 : -9);
+      out += `<circle cx="${num(x)}" cy="${num(y)}" r="7" fill="${f.side === 'B' ? '#1757C2' : '#A44400'}" stroke="#FFFFFF" stroke-width="1"/>`;
+      out += `<text x="${num(x)}" y="${num(y + 3.8)}" text-anchor="middle" fill="#FFFFFF" font-family="Cascadia Mono, monospace" font-size="10.5" font-weight="600">${f.side}</text>`;
+    });
+    tags.forEach((t) => {
+      out += `<rect x="${W - padR + 2}" y="${num(t.at - 8)}" width="${padR - 3}" height="16" rx="2" fill="${t.bg}"${t.edge ? ` stroke="${t.edge}"` : ''}/>`;
+      out += `<text x="${W - padR + 6}" y="${num(t.at + 4.3)}" fill="${t.fg}" ${t.font}>${t.text}</text>`;
+    });
+    el.candleSvg.innerHTML = out;
+  }
+
+  function renderTrades() {
+    const p = pairOf(activePair), tape = desk.market(activePair).tape, start = tape.length - 1;
+    for (let i = 0; i < 12; i++) {
+      const row = tradeRows[i], tr = tape[start - i];
+      if (!tr) { row.tdT.textContent = row.tdP.textContent = row.tdS.textContent = row.tdSide.textContent = ''; continue; }
+      row.tdT.textContent = fmtTime(tr.t);
+      row.tdP.textContent = fmtPrice(p, tr.price);
+      row.tdS.textContent = fmtSize(p, tr.qty);
+      row.tdSide.textContent = tr.side;
+      row.tdSide.className = `mono-sm num ${tr.side === 'B' ? 'side-b' : 'side-s'}`;
+    }
+  }
+
+  function renderClient() {
+    const btc = pairOf('BTC/HKD'), c = desk.client();
+    el.clientMeta.textContent = `Buy ${fmtSize(btc, c.qty)} BTC · cap HK$${fmtPrice(btc, c.limit)} · by ${c.deadline} HKT · asked ${fmtHM(c.receivedT)}`;
+    const wF = (c.filled / c.qty) * 299, wW = (c.working / c.qty) * 299;
+    el.meterFilled.setAttribute('width', wF.toFixed(1));
+    el.meterWorking.setAttribute('x', (0.5 + wF).toFixed(1));
+    el.meterWorking.setAttribute('width', wW.toFixed(1));
+    el.clientMeter.setAttribute('aria-label', `K-07 progress: ${fmtSize(btc, c.filled)} BTC filled, ${fmtSize(btc, c.working)} resting, ${fmtSize(btc, c.unplaced)} not placed.`);
+    el.cFilled.textContent = `${fmtSize(btc, c.filled)} BTC`;
+    el.cWorking.textContent = `${fmtSize(btc, c.working)} BTC`;
+    el.cUnplaced.textContent = `${fmtSize(btc, c.unplaced)} BTC`;
+
+    if (c.avg !== null && c.arrivalPrice !== null) {
+      const avgR = Math.round(c.avg), arrR = Math.round(c.arrivalPrice), diff = avgR - arrR;
+      const rel = diff === 0 ? '(at arrival)' : `(HK$${fmtNum(Math.abs(diff), 0)} ${diff > 0 ? 'above' : 'below'})`;
+      el.clientAvg.textContent = `Average HK$${fmtNum(avgR, 0)} against HK$${fmtNum(arrR, 0)} at arrival ${rel}`;
+    } else if (c.arrivalPrice !== null) {
+      el.clientAvg.textContent = `No fills yet; arrival mid HK$${fmtNum(Math.round(c.arrivalPrice), 0)}.`;
+    }
+  }
+
+  function renderTicket() {
+    const p = pairOf(activePair), isBuy = ticket.side === 'B', allowClient = activePair === 'BTC/HKD' && isBuy;
+    if (!allowClient) ticket.owner = 'Desk';
+    el.bestPxBtn.setAttribute('aria-pressed', ticket.pegged ? 'true' : 'false');
+    if (ticket.pegged) {
+      const b = desk.best(activePair);
+      ticket.priceTicks = isBuy ? b.bid : b.ask;
+      if (document.activeElement !== el.priceInput) el.priceInput.value = fmtPrice(p, ticket.priceTicks);
+    }
+    el.ticketPairLbl.textContent = p.id;
+    el.qtyAssetLbl.textContent = p.base;
+    el.sideBuyBtn.setAttribute('aria-pressed', isBuy ? 'true' : 'false');
+    el.sideSellBtn.setAttribute('aria-pressed', isBuy ? 'false' : 'true');
+    el.bestPxBtn.textContent = isBuy ? 'Best bid' : 'Best ask';
+    el.bestPxBtn.dataset.side = ticket.side;
+    el.ownerClientBtn.disabled = !allowClient;
+    el.ownerClientBtn.setAttribute('aria-pressed', ticket.owner === 'K-07' ? 'true' : 'false');
+    el.ownerDeskBtn.setAttribute('aria-pressed', ticket.owner === 'Desk' ? 'true' : 'false');
+
+    const allBtn = $('allUnplacedBtn');
+    if (allBtn) allBtn.disabled = !(allowClient && desk.client().unplaced > 0);
+
+    const okPx = Number.isFinite(ticket.priceTicks) && ticket.priceTicks > 0;
+    const okQty = Number.isFinite(ticket.qtyLots) && ticket.qtyLots > 0;
+    const notional = (okPx && okQty) ? desk.notionalCents(p, ticket.priceTicks, ticket.qtyLots) : 0;
+    el.prevVal.textContent = `HK$${fmtCents(notional)}`;
+    el.prevFee.textContent = `HK$${fmtCents(desk.feeCents(notional))}`;
+    el.prevQueue.textContent = `${fmtSize(p, okPx ? desk.queueIfPlaced(activePair, ticket.side, ticket.priceTicks) : 0)} ${p.base}`;
+
+    const why = okPx ? desk.refusal({ pair: activePair, side: ticket.side, price: ticket.priceTicks, qty: ticket.qtyLots, owner: ticket.owner }) : { code: 'qty' };
+    el.submitOrderBtn.textContent = isBuy ? 'Rest buy order' : 'Rest sell order';
+    el.submitOrderBtn.disabled = why !== null;
+    el.ticketRefusal.textContent = why ? refusalSentence(why, ticket.side) : 'Post-only: it waits in the queue and never takes the other side.';
+    el.ticketRefusal.classList.toggle('is-refused', why !== null);
+  }
+
+  function renderTakeCost() {
+    const p = pairOf(activePair);
+    if (activePair === 'BTC/HKD') {
+      const c = desk.client(), need = c.qty - c.filled;
+      if (need <= 0) { el.takeText.textContent = `K-07's ${fmtSize(p, c.qty)} BTC order is completely filled.`; return; }
+      const tc = desk.takeCost('BTC/HKD', 'B', need);
+      if (!tc) { el.takeText.textContent = 'No asks available on the book.'; return; }
+      let txt = `Buying the ${fmtSize(p, tc.qty)} BTC K-07 still lacks at once would walk ${tc.levels} ${tc.levels === 1 ? 'ask' : 'asks'} up to HK$${fmtPrice(p, tc.worst)}: average HK$${fmtNum(tc.avg, p.priceDp)}, HK$${fmtNum(tc.overMid, p.priceDp)} over mid, <strong>HK$${fmtCents(tc.extra)}</strong> more than resting at the bid.`;
+      if (tc.short > 0) txt += ` (${fmtSize(p, tc.short)} BTC short of visible depth.)`;
+      el.takeText.innerHTML = txt;
+      return;
+    }
+    if (!(ticket.qtyLots > 0)) { el.takeText.textContent = 'Enter a quantity in the order ticket to see immediate take cost.'; return; }
+    const tc = desk.takeCost(activePair, ticket.side, ticket.qtyLots);
+    if (!tc) { el.takeText.textContent = 'Not enough opposite-side depth on the book.'; return; }
+    const isBuy = ticket.side === 'B';
+    const sideWord = isBuy ? (tc.levels === 1 ? 'ask' : 'asks') : (tc.levels === 1 ? 'bid' : 'bids');
+    el.takeText.textContent = `${isBuy ? 'Buying' : 'Selling'} ${fmtSize(p, tc.qty)} ${p.base} at once would walk ${tc.levels} ${sideWord} ${isBuy ? 'up to' : 'down to'} HK$${fmtPrice(p, tc.worst)}: average HK$${fmtNum(tc.avg, p.priceDp)}, HK$${fmtNum(tc.overMid, p.priceDp)} ${isBuy ? 'over mid' : 'under mid'}, HK$${fmtCents(tc.extra)} ${isBuy ? 'more than resting at the bid' : 'less than resting at the ask'}.`;
+  }
+
+  let walletsDrawn = '';
+  function renderWallets() {
+    const groups = [
+      { key: 'desk', title: 'Desk', assets: ['HKD', 'BTC', 'ETH', 'SOL', 'USDT'] },
+      { key: 'client', title: 'K-07, client money held apart', assets: ['HKD', 'BTC'] },
+    ];
+    let html = '';
+    groups.forEach((g) => {
+      html += `<tr class="grp-row"><td colspan="8">${g.title}</td></tr>`;
+      let totVal = 0, totPnl = 0;
+      g.assets.forEach((asset) => {
+        const w = desk.accounts[g.key].assets[asset], res = desk.reserved(g.key, asset), av = desk.available(g.key, asset);
+        if (asset === 'HKD') {
+          const val = w.balance / 100; totVal += val;
+          html += `<tr><td>HKD</td><td class="mono-sm num">${fmtCents(w.balance)}</td><td class="mono-sm num">${fmtCents(res)}</td><td class="mono-sm num">${fmtCents(av)}</td><td class="mono-sm num">-</td><td class="mono-sm num">-</td><td class="mono-sm num">${fmtNum(val, 2)}</td><td class="mono-sm num">-</td></tr>`;
+        } else {
+          const p = pairByBase(asset), qtyF = w.balance / Math.pow(10, p.sizeDp), mark = ticksToHkd(p, desk.mid(p.id));
+          const val = qtyF * mark, pnl = w.balance > 0 ? (mark - w.avgNow) * qtyF : 0;
+          totVal += val; totPnl += pnl;
+          html += `<tr><td>${asset}</td><td class="mono-sm num">${fmtSize(p, w.balance)}</td><td class="mono-sm num">${fmtSize(p, res)}</td><td class="mono-sm num">${fmtSize(p, av)}</td><td class="mono-sm num">${w.balance > 0 ? fmtNum(w.avgNow, p.priceDp) : '-'}</td><td class="mono-sm num">${fmtNum(mark, p.priceDp)}</td><td class="mono-sm num">${fmtNum(val, 2)}</td><td class="mono-sm num">${w.balance > 0 ? fmtSigned(pnl) : '0.00'}</td></tr>`;
+        }
+      });
+      html += `<tr class="tot-row"><td colspan="6">Total</td><td class="mono-sm num">${fmtNum(totVal, 2)}</td><td class="mono-sm num">${fmtSigned(totPnl)}</td></tr>`;
+    });
+    if (html !== walletsDrawn) { walletsDrawn = html; el.walletsBody.innerHTML = html; }
+  }
+
+  const orderRows = new Map();
+  function orderRow(o) {
+    const tr = document.createElement('tr');
+    const classes = ['mono-sm', '', `mono-sm ${o.side === 'B' ? 'side-b' : 'side-s'}`, 'mono-sm num', 'mono-sm num', 'mono-sm num', 'mono-sm num', '', ''];
+    const cells = classes.map((cls) => { const td = document.createElement('td'); td.className = cls; tr.appendChild(td); return td; });
+    const p = pairOf(o.pair);
+    [fmtTime(o.placedT), o.pair, o.side, fmtPrice(p, o.price), fmtSize(p, o.qty)].forEach((text, i) => { cells[i].textContent = text; });
+    cells[7].textContent = o.owner;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'cancel-sm'; btn.textContent = 'Cancel'; btn.dataset.cancelId = o.id;
+    btn.setAttribute('aria-label', `Cancel ${o.side === 'B' ? 'buy' : 'sell'} ${fmtSize(p, o.rem)} ${p.base} at ${fmtPrice(p, o.price)}`);
+    cells[8].appendChild(btn);
+    return { tr, cells };
+  }
+
+  function renderWorkingOrders() {
+    const open = desk.orders().filter((o) => o.status === 'working');
+    el.workingCount.textContent = `${open.length} open`;
+    el.workingEmpty.hidden = open.length > 0;
+    el.workingTbl.hidden = open.length === 0;
+    const live = new Set(open.map((o) => o.id));
+    orderRows.forEach((row, id) => { if (!live.has(id)) { row.tr.remove(); orderRows.delete(id); } });
+    open.forEach((o) => {
+      let row = orderRows.get(o.id);
+      if (!row) { row = orderRow(o); orderRows.set(o.id, row); el.workingBody.appendChild(row.tr); }
+      const p = pairOf(o.pair);
+      row.cells[5].textContent = fmtSize(p, o.rem);
+      row.cells[6].textContent = fmtSize(p, desk.aheadOf(o));
+    });
+  }
+
+  let fillsDrawn = '';
+  function renderFills() {
+    const count = desk.fills().length, key = `${count}:${showAllFills}`;
+    if (key === fillsDrawn) return;
+    fillsDrawn = key;
+    const all = desk.fills().slice().reverse();
+    el.showAllFillsBtn.hidden = all.length <= 8;
+    el.showAllFillsBtn.textContent = showAllFills ? 'Show latest 8' : `Show all (${all.length})`;
+    const list = showAllFills ? all : all.slice(0, 8);
+    el.fillsBody.innerHTML = list.length ? list.map((f) => {
+      const p = pairOf(f.pair);
+      return `<tr><td class="mono-sm">${fmtTime(f.t)}</td><td>${f.pair}</td><td class="mono-sm ${f.side === 'B' ? 'side-b' : 'side-s'}">${f.side}</td><td class="mono-sm num">${fmtPrice(p, f.price)}</td><td class="mono-sm num">${fmtSize(p, f.qty)}</td><td class="mono-sm num">${fmtCents(f.fee)}</td><td>${f.owner}</td></tr>`;
+    }).join('') : '<tr><td colspan="7" class="empty-msg">No fills yet.</td></tr>';
+  }
+
+  function renderAll() {
+    renderHeaderAndStrip(); renderLadder(); renderCandles(); renderTrades();
+    renderClient(); renderTicket(); renderTakeCost(); renderWallets(); renderWorkingOrders(); renderFills();
+  }
+
+  /* Events */
+  el.pairTabs.addEventListener('keydown', (e) => {
+    const by = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
+    if (!by) return;
+    e.preventDefault();
+    const ids = desk.pairs.map((p) => p.id), next = ids[(ids.indexOf(activePair) + by + ids.length) % ids.length];
+    selectPair(next);
+    tabRefs[next].btn.focus();
+  });
+  el.ladderGrid.addEventListener('pointerenter', () => { ladderHover = true; });
+  el.ladderGrid.addEventListener('pointerleave', () => { ladderHover = false; });
+  el.ladderGrid.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') { e.preventDefault(); if (focusRow > 0) setGridFocus(focusRow - 1, focusCol, true); else { ladderTops[activePair]++; renderLadder(); setGridFocus(0, focusCol, true); } }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (focusRow < ROWS - 1) setGridFocus(focusRow + 1, focusCol, true); else { ladderTops[activePair]--; renderLadder(); setGridFocus(ROWS - 1, focusCol, true); } }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (focusCol > 0) setGridFocus(focusRow, focusCol - 1, true); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); if (focusCol < 4) setGridFocus(focusRow, focusCol + 1, true); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateCell(focusRow, focusCol); }
+    else if (e.key === 'Escape' || e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); cancelAtRow(focusRow, null); }
+  });
+
+  el.centreBtn.addEventListener('click', () => {
+    const b = desk.best(activePair);
+    ladderTops[activePair] = Math.round((b.bid + b.ask) / 2) + Math.floor(ROWS / 2);
+    renderLadder();
+  });
+  el.cancelAllBtn.addEventListener('click', () => {
+    const open = desk.orders().filter((o) => o.pair === activePair && o.status === 'working');
+    if (!open.length) { setStatus(`No working orders to cancel on ${activePair}.`); return; }
+    open.forEach((o) => desk.cancel(o.id));
+    setStatus(`Cancelled ${open.length} working ${open.length === 1 ? 'order' : 'orders'} on ${activePair}.`);
+    renderAll();
+  });
+
+  function setSide(side) {
+    ticket.side = side; ticket.pegged = true;
+    ticket.owner = (side === 'B' && activePair === 'BTC/HKD' && desk.client().unplaced > 0) ? 'K-07' : 'Desk';
+    renderTicket(); renderTakeCost();
+  }
+  function stepPrice(by) {
+    ticket.pegged = false;
+    ticket.priceTicks = Math.max(1, ticket.priceTicks + by);
+    el.priceInput.value = fmtPrice(pairOf(activePair), ticket.priceTicks);
+    renderTicket();
+  }
+  el.sideBuyBtn.addEventListener('click', () => setSide('B'));
+  el.sideSellBtn.addEventListener('click', () => setSide('S'));
+  el.bestPxBtn.addEventListener('click', () => { ticket.pegged = true; renderTicket(); });
+  el.tickDownBtn.addEventListener('click', () => stepPrice(-1));
+  el.tickUpBtn.addEventListener('click', () => stepPrice(1));
+  el.priceInput.addEventListener('input', () => { ticket.pegged = false; const v = parseFloat(el.priceInput.value.replace(/,/g, '')); ticket.priceTicks = Number.isFinite(v) && v > 0 ? hkdToTicks(pairOf(activePair), v) : 0; renderTicket(); });
+  el.priceInput.addEventListener('blur', () => { if (ticket.priceTicks > 0) el.priceInput.value = fmtPrice(pairOf(activePair), ticket.priceTicks); });
+  el.qtyInput.addEventListener('input', () => { const p = pairOf(activePair), v = parseFloat(el.qtyInput.value.replace(/,/g, '')); ticket.qtyLots = Number.isFinite(v) && v > 0 ? Math.round(v * Math.pow(10, p.sizeDp)) : 0; renderTicket(); renderTakeCost(); });
+  el.qtyInput.addEventListener('blur', () => { if (ticket.qtyLots > 0) el.qtyInput.value = fmtSize(pairOf(activePair), ticket.qtyLots); });
+  el.ownerClientBtn.addEventListener('click', () => { if (activePair === 'BTC/HKD' && ticket.side === 'B') { ticket.owner = 'K-07'; renderTicket(); } });
+  el.ownerDeskBtn.addEventListener('click', () => { ticket.owner = 'Desk'; renderTicket(); });
+  el.submitOrderBtn.addEventListener('click', () => placeOrder(ticket.side, ticket.priceTicks, ticket.qtyLots, ticket.owner));
+
+  el.workingBody.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cancel-id]');
+    if (!btn) return;
+    const id = Number(btn.dataset.cancelId), ord = desk.orders().find((o) => o.id === id);
+    if (ord && desk.cancel(id)) {
+      const p = pairOf(ord.pair);
+      setStatus(`Cancelled ${ord.side === 'B' ? 'buy' : 'sell'} ${fmtSize(p, ord.rem)} ${p.base} at ${fmtPrice(p, ord.price)}.`);
+      renderAll();
+    }
+  });
+  el.showAllFillsBtn.addEventListener('click', () => { showAllFills = !showAllFills; renderFills(); });
+  el.playBtn.addEventListener('click', () => { if (desk.now() < END_MS) { playing = !playing; renderHeaderAndStrip(); } });
+  document.querySelectorAll('.speed-btn').forEach((btn) => btn.addEventListener('click', () => {
+    speed = Number(btn.dataset.speed);
+    document.querySelectorAll('.speed-btn').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+  }));
+  el.restartBtn.addEventListener('click', () => {
+    desk = createDesk(SEED); window.desk = desk; fillsDrawn = ''; orderRows.clear(); el.workingBody.innerHTML = ''; seenFills = desk.fills().length; ladderTops = {}; showAllFills = false; playing = true; ticket.side = 'B';
+    initPairView(activePair); setStatus('Replay restarted at 10:00:00 HKT.'); renderAll();
+  });
+  el.menuBtn.addEventListener('click', () => { const open = el.mainNav.classList.toggle('is-open'); el.menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+  el.mainNav.addEventListener('click', (e) => { if (e.target.tagName === 'A') { el.mainNav.classList.remove('is-open'); el.menuBtn.setAttribute('aria-expanded', 'false'); } });
+
+  window.addEventListener('resize', () => renderCandles());
+  document.fonts.ready.then(() => renderCandles());
+
+  /* Replay loop */
+  setInterval(() => {
+    if (!playing) return;
+    desk.runTo(Math.min(END_MS, desk.now() + 250 * speed));
+    const fills = desk.fills();
+    if (fills.length > seenFills) {
+      const f = fills[fills.length - 1], p = pairOf(f.pair);
+      setStatus(`Filled: ${f.side === 'B' ? 'bought' : 'sold'} ${fmtSize(p, f.qty)} ${p.base} at ${fmtPrice(p, f.price)} for ${f.owner}.`);
+      seenFills = fills.length;
+    }
+    if (desk.now() >= END_MS) { playing = false; setStatus('Replay finished at 17:00:00 HKT.'); }
+    renderAll();
+  }, 250);
+
+  /* Boot */
+  buildTabs(); buildTradesRows(); buildLadder(); initPairView(activePair); renderAll();
+})();
+</script>
+</body>
+</html>
