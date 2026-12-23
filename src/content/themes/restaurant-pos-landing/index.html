@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passline: restaurant point of sale where the kitchen's count is the menu</title>
+<meta name="description" content="Passline is a restaurant point of sale for grill houses. The kitchen's count drives the handheld, the table QR menu and the delivery listing, so a sold out dish cannot be sold twice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=PT+Mono&family=Special+Gothic:wdth,wght@75..125,400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#FAFBF8;
+  --card:#FFFFFF;
+  --panel:#EFF3EC;
+  --ink:#151A16;
+  --muted:#545E56;
+  --accent:#1E5B3C;
+  --accent-hover:#16452D;
+  --on-accent:#FFFFFF;
+  --on-ink-muted:#C9D3C7;
+  --line:#DDE4D9;
+  --line-strong:#7E887F;
+  --out:#A3261B;
+  --out-bg:#FBE9E6;
+  --low:#7A4B00;
+  --low-bg:#FBF0D6;
+  --sans:"Special Gothic",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"PT Mono",ui-monospace,Menlo,monospace;
+  --r-s:8px;
+  --r-m:12px;
+  --r-l:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums lining-nums}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit;font-variant-numeric:tabular-nums lining-nums}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.skip{position:absolute;left:12px;top:-80px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:var(--r-s);z-index:30}
+.skip:focus{top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1296px;margin:0 auto;padding:0 40px}
+@media (min-width:1440px){.wrap{padding:0;max-width:1296px}}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;background:var(--ground);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:36px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.01em;text-decoration:none}
+.brand svg{display:block}
+.nav{display:flex;gap:28px;font-size:15px}
+.nav a{text-decoration:none;padding:6px 0}
+.nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.actions{margin-left:auto;display:flex;align-items:center;gap:20px;font-size:15px}
+.actions>a:first-child{text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r-s);border:1px solid transparent;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--accent-hover)}
+.btn.quiet{background:var(--card);color:var(--ink);border-color:var(--line-strong)}
+.btn.quiet:hover{background:var(--panel)}
+.btn:disabled{background:var(--panel);color:var(--muted);border-color:var(--line)}
+.burger{display:none;width:44px;height:44px;border-radius:var(--r-s);border:1px solid var(--line-strong);background:var(--card);align-items:center;justify-content:center}
+
+/* hero */
+.hero{padding:34px 0 0}
+h1{font-size:clamp(36px,4.3vw,58px);line-height:1.04;font-weight:600;letter-spacing:-.022em;text-wrap:balance}
+.lede{margin-top:10px;font-size:18px;color:var(--muted);max-width:880px}
+.board{margin-top:24px;background:var(--panel);border-radius:var(--r-l);padding:14px;display:grid;grid-template-columns:minmax(0,2.06fr) minmax(0,3fr);gap:14px;align-items:stretch}
+.col{display:flex;flex-direction:column;min-width:0}
+.col>h2{font-size:13px;font-weight:600;color:var(--muted);padding:0 4px 8px;display:flex;justify-content:space-between;gap:8px}
+.col>h2 span{font-weight:400}
+.channels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
+.tabs{display:none}
+.screen{background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);flex:1;display:flex;flex-direction:column;min-width:0}
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+.shead b{font-size:16px;font-weight:600}
+.shead span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.shead.dark{background:var(--ink);border-bottom-color:var(--ink);color:#fff;border-radius:11px 11px 0 0}
+.shead.dark span{color:var(--on-ink-muted)}
+
+/* the strike: one line, drawn on every screen at once */
+.dn{background-image:linear-gradient(var(--out),var(--out));background-repeat:no-repeat;background-position:0 56%;background-size:0% 1.5px;transition:background-size .45s ease;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.is-off .dn{background-size:100% 1.5px;color:var(--muted)}
+
+/* kitchen board */
+.pass{width:100%;border-collapse:collapse;font-size:14.5px}
+.pass th,.pass td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:right}
+.pass thead th{font-size:12px;font-weight:400;color:var(--muted);padding-top:8px;padding-bottom:6px}
+.pass th:first-child{text-align:left;padding-left:14px}
+.pass th:last-child,.pass td:last-child{padding-right:12px}
+.pass tbody th{font-weight:600;line-height:1.3;height:54px}
+.pass .sub{display:block;font-size:12.5px;font-weight:400;color:var(--muted)}
+.pass .station:not([hidden])+.note:not(:empty)::before{content:" · "}
+.pass .sub.low{color:var(--low)}
+.pass .sub.out{color:var(--out)}
+.pass .mob{display:none}
+.pass td.left{font-size:20px;font-weight:600;width:44px}
+.pass tr.is-low td.left{color:var(--low)}
+.pass tr.is-off td.left{color:var(--out)}
+.pass tr.is-off{background:var(--out-bg)}
+.b86{min-width:50px;height:32px;border-radius:var(--r-s);border:1px solid var(--line-strong);background:var(--card);font-weight:600;font-size:13px;padding:0 8px}
+.b86:hover{border-color:var(--out);color:var(--out)}
+.b86[aria-pressed="true"]{background:var(--out);border-color:var(--out);color:#fff}
+.b86:disabled{opacity:1}
+.uncounted{padding:11px 14px;font-size:13px;color:var(--muted)}
+.sum{margin-top:auto;border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.sum p{font-size:13.5px;line-height:1.4}
+.sum small{display:block;font-size:12.5px;color:var(--muted)}
+
+/* handheld */
+.lines{padding:2px 14px}
+.lines li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;column-gap:6px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.3}
+.lines .q{font-weight:600}
+.lines .st{grid-column:2;font-size:12.5px;color:var(--muted)}
+.lines .st.low{color:var(--low)}
+.lines .st.out{color:var(--out);font-weight:600}
+.lines .pr{font-size:13.5px}
+.swap{margin:10px 14px 0;padding:10px;border-radius:var(--r-s);background:var(--out-bg)}
+.swap p{font-size:13px;color:var(--out);font-weight:600;margin-bottom:6px}
+.swap button{display:flex;justify-content:space-between;gap:6px;width:100%;min-height:34px;align-items:center;margin-top:6px;border:1px solid var(--line-strong);background:var(--card);border-radius:var(--r-s);font-size:13px;padding:4px 10px;text-align:left}
+.swap button:hover{border-color:var(--accent)}
+.total{display:flex;justify-content:space-between;padding:10px 14px 0;font-weight:600;font-size:14.5px}
+.fire{margin:10px 14px 0;height:44px}
+.next{margin:14px 14px 0;font-size:12.5px;color:var(--muted)}
+.next h3{font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.next li{display:flex;justify-content:space-between}
+.sent{margin:auto 14px 0;padding:12px 0 12px;font-size:12.5px;color:var(--muted)}
+.sent h3{font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:2px}
+.sent li{display:flex;justify-content:space-between}
+.done{padding:18px 14px;font-size:14px}
+.done .btn{margin-top:12px}
+
+/* guest screens */
+.menu{padding:0 14px 10px}
+.menu h3{font-size:12px;font-weight:600;color:var(--accent);padding:10px 0 2px}
+.menu li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.3}
+.menu li:last-child{border-bottom:0}
+.menu .st{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.menu .st:empty{display:none}
+.menu .st.low{color:var(--low)}
+.menu .st.out{color:var(--out);font-weight:600}
+.menu .pr{font-size:13.5px}
+.menu .dn{justify-self:start}
+.listing li{grid-template-columns:minmax(0,1fr) auto 24px;align-items:center;padding:9px 0}
+.listing .plus{width:24px;height:24px;border-radius:50%;border:1px solid var(--line-strong);display:grid;place-items:center}
+.listing .is-off .plus{visibility:hidden}
+.listing .st{grid-row:2}
+.listing .pr{grid-column:2;grid-row:1}
+.listing .plus{grid-column:3;grid-row:1}
+.foot-note{margin-top:auto;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* sections */
+.kinds{margin-top:30px;text-align:left;font-size:15px;color:var(--muted)}
+.kinds b{color:var(--ink);font-weight:600}
+section.block{padding:112px 0 0}
+h2.big{font-size:clamp(28px,3vw,40px);line-height:1.1;font-weight:600;letter-spacing:-.018em}
+.intro{margin-top:12px;color:var(--muted);font-size:17px;max-width:620px}
+.head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:end;margin-bottom:36px}
+.head .intro{margin-top:0}
+
+.stations{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:15px}
+.stations th,.stations td{text-align:left;padding:16px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+.stations thead th{font-size:12.5px;font-weight:400;color:var(--muted);padding-top:12px;padding-bottom:12px}
+.stations tbody th{font-weight:600;white-space:nowrap}
+.stations .dishes{color:var(--ink)}
+.stations td.gets{font-family:var(--mono);font-size:13px}
+.table-card{border-radius:var(--r-m);overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.table-card .stations{border:0}
+.table-card .stations tbody tr:last-child>*{border-bottom:0}
+
+.slips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:start}
+.slips li{display:flex;flex-direction:column;gap:14px}
+.slip{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(21,26,22,.06),0 8px 24px -16px rgba(21,26,22,.18);padding:18px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.65;white-space:pre;overflow-x:auto;min-height:292px;margin:0}
+.slip b{font-weight:400;font-size:15px;display:inline-block}
+.slips p{font-size:15px;color:var(--muted)}
+.slips p strong{display:block;color:var(--ink);font-weight:600}
+
+.off-table{width:100%;border-collapse:collapse;font-size:15px}
+.off-table th,.off-table td{text-align:left;padding:18px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+.off-table thead th{font-size:13px;color:var(--muted);font-weight:400;padding-top:14px;padding-bottom:14px}
+.off-table tbody th{font-weight:600;width:23%}
+.off-table tbody tr:last-child>*{border-bottom:0}
+.state{display:inline-flex;align-items:center;gap:7px;font-weight:600;margin-bottom:2px}
+.state::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.state.hold{color:var(--low)}
+.state.hold::before{border-radius:1px;background:var(--low)}
+.off-table td span.why{display:block;color:var(--muted)}
+.after{margin-top:18px;color:var(--muted);font-size:15px;max-width:700px}
+
+.price{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:start}
+.price-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);padding:28px}
+.stepper{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.stepper label{font-weight:600}
+.stepper .ctl{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:var(--r-s);border:1px solid var(--line-strong);background:var(--card);display:grid;place-items:center}
+.stepper input{width:64px;height:44px;text-align:center;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--card);-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{display:none}
+.monthly{margin-top:22px;padding-top:22px;border-top:1px solid var(--line);font-size:44px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.monthly small{font-size:16px;font-weight:400;color:var(--muted);letter-spacing:0}
+.working{margin-top:8px;color:var(--muted);font-size:15px}
+.included{margin-top:24px;columns:2;column-gap:32px;font-size:15px}
+.included li{break-inside:avoid;padding:9px 0 9px 26px;border-bottom:1px solid var(--line);position:relative}
+.included li svg{position:absolute;left:0;top:13px;color:var(--accent)}
+
+.demo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;background:var(--panel);border-radius:var(--r-l);padding:40px}
+.demo .intro{margin-top:12px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-content:start}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.wide{grid-column:1/-1}
+.field label{font-size:14px;font-weight:600}
+.field input,.field select{height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:var(--card);width:100%}
+.field [aria-invalid="true"]{border-color:var(--out);border-width:2px}
+.err{font-size:13px;color:var(--out);min-height:0}
+form .btn{grid-column:1/-1;justify-self:start;height:44px;padding:0 22px}
+.thanks{background:var(--card);border:1px solid var(--line);border-radius:var(--r-m);padding:28px;align-self:start}
+.thanks h3{font-size:22px;font-weight:600}
+.thanks p{margin:8px 0 18px;color:var(--muted)}
+
+footer{margin-top:112px;border-top:1px solid var(--line);padding:40px 0 48px;font-size:14px}
+.fgrid{display:grid;grid-template-columns:minmax(0,5fr) repeat(3,minmax(0,2fr));gap:24px}
+.fgrid h3{font-size:13px;color:var(--muted);font-weight:400;margin-bottom:8px}
+.fgrid a{text-decoration:none;display:inline-block;padding:3px 0}
+.fgrid a:hover{text-decoration:underline}
+.invented{margin-top:32px;color:var(--muted);max-width:640px}
+
+@media (max-width:1179px){
+  .board{grid-template-columns:minmax(0,1fr)}
+  .head,.price,.demo{grid-template-columns:minmax(0,1fr);gap:24px}
+  .slips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .slip{min-height:0}
+  .pass th:first-child{width:44%}
+}
+@media (max-width:1000px){
+  .nav,.actions>a:first-child{display:none}
+  .burger{display:inline-flex}
+  .actions{gap:10px}
+  .nav.open{display:flex;position:absolute;left:0;right:0;top:64px;flex-direction:column;gap:0;background:var(--ground);border-bottom:1px solid var(--line);padding:8px 40px 14px}
+  .nav.open a{padding:12px 0}
+}
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  .nav.open{padding:8px 16px 14px}
+  .hero{padding-top:24px}
+  .lede{font-size:16.5px}
+  .board{margin-left:-8px;margin-right:-8px;padding:8px;gap:8px;border-radius:var(--r-m)}
+  .channels{display:block}
+  .tabs{display:flex;gap:4px;padding:8px 0}
+  .tabs button{flex:1;height:44px;border:1px solid var(--line-strong);background:var(--card);border-radius:var(--r-s);font-size:14px;font-weight:600;padding:0 4px}
+  .tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .channels>.col{display:none}
+  .channels>.col.on{display:flex}
+  .channels>.col>h2{display:none}
+  .pass .wide-col{display:none}
+  .pass .mob{display:block}
+  .pass .station{display:none}
+  .pass .station+.note::before{content:none!important}
+  .pass th:first-child{padding-left:12px}
+  .b86{height:44px;min-width:48px}
+  .sum{flex-wrap:wrap}
+  .sum .btn{height:44px}
+  section.block{padding-top:72px}
+  .kinds{margin-top:24px}
+  .stations,.stations tbody,.stations tr,.stations th,.stations td,.off-table,.off-table tbody,.off-table tr,.off-table th,.off-table td{display:block;width:auto}
+  .stations thead,.off-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .stations tr,.off-table tr{padding:14px 16px;border-bottom:1px solid var(--line)}
+  .stations tbody tr:last-child,.off-table tbody tr:last-child{border-bottom:0}
+  .stations th,.stations td,.off-table th,.off-table td{padding:3px 0;border:0}
+  .stations td::before,.off-table td::before{content:attr(data-label);display:block;font-family:var(--sans);font-size:12px;color:var(--muted);margin-top:6px}
+  .off-table tbody th{width:auto;font-size:17px}
+  .stations td{padding:2px 0}
+  .stations td[data-label="Shows on"]{color:var(--muted)}
+  .stations td[data-label="Shows on"]::before,.stations td[data-label="Dishes at Dar Nawal"]::before{content:none}
+  .slips{grid-template-columns:minmax(0,1fr)}
+  .price-card,.demo{padding:22px 16px}
+  .demo{margin:0 -4px}
+  .monthly{font-size:36px}
+  .included{columns:1}
+  form{grid-template-columns:minmax(0,1fr)}
+  .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fgrid>div:first-child{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .dn{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#main">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1E5B3C"/><rect x="4" y="15" width="16" height="2.5" rx="1" fill="#fff"/><path d="M7 13.5a5 5 0 0 1 10 0z" fill="#fff"/></svg>
+      Passline
+    </a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#stations">Stations</a>
+      <a href="#shift">A shift</a>
+      <a href="#offline">Offline</a>
+      <a href="#price">Price</a>
+    </nav>
+    <div class="actions">
+      <a href="#main">Sign in</a>
+      <a class="btn" href="#demo">Book a demo</a>
+      <button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="nav">
+        <span class="sr">Menu</span>
+        <!-- Lucide menu, ISC -->
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero" aria-labelledby="h1">
+      <h1 id="h1">Sell the last sea bass once.</h1>
+      <p class="lede">A restaurant point of sale where the kitchen's count is the menu. Press Fire to kitchen and every screen follows.</p>
+
+      <div class="board">
+        <div class="col col-pass">
+          <h2>Kitchen board <span>86 a dish here</span></h2>
+          <div class="screen">
+            <div class="shead dark"><b>The pass, Dar Nawal</b><span>Sat 19 Dec, <time id="clock">20:14</time></span></div>
+            <table class="pass">
+              <caption class="sr">Tonight's counted dishes at Dar Nawal. 86 means sold out.</caption>
+              <thead>
+                <tr><th scope="col">Dish</th><th scope="col" class="wide-col">Prepped</th><th scope="col" class="wide-col">Sold</th><th scope="col" class="wide-col">Waste</th><th scope="col">Left</th><th scope="col"><span class="sr">Mark sold out</span></th></tr>
+              </thead>
+              <tbody id="pass-rows"></tbody>
+            </table>
+            <p class="uncounted" id="uncounted"></p>
+            <div class="sum">
+              <p><span id="sum"></span><small>86 is kitchen shorthand for sold out.</small></p>
+              <button class="btn quiet" type="button" id="undo" disabled>
+                <!-- Lucide undo-2, ISC -->
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                Undo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="channels">
+          <div class="tabs" role="tablist" aria-label="Screens reading the kitchen's count">
+            <button type="button" role="tab" id="t-hand" aria-controls="p-hand" aria-selected="true">Handheld</button>
+            <button type="button" role="tab" id="t-qr" aria-controls="p-qr" aria-selected="false">Table menu</button>
+            <button type="button" role="tab" id="t-del" aria-controls="p-del" aria-selected="false">Delivery</button>
+          </div>
+          <div class="col on" id="p-hand">
+            <h2>Rami's handheld</h2>
+            <div class="screen" id="hand"></div>
+          </div>
+          <div class="col" id="p-qr">
+            <h2>Table 7's phone</h2>
+            <div class="screen">
+              <div class="shead"><b>Dar Nawal</b><span>Table 7 menu</span></div>
+              <div class="menu" id="qr"></div>
+            </div>
+          </div>
+          <div class="col" id="p-del">
+            <h2>Delivery listing</h2>
+            <div class="screen">
+              <div class="shead"><b>Dar Nawal</b><span>35 to 45 min</span></div>
+              <ul class="menu listing" id="delivery"></ul>
+              <p class="foot-note">Prices in USD. Open until 23:30.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="sr" role="status" aria-live="polite" id="live"></p>
+      <p class="kinds">Made for <b>grill houses, fish restaurants, mezze kitchens, shawarma counters, bakeries and cafés</b> with a few dishes that run out every night.</p>
+    </section>
+
+    <section class="block" id="stations" aria-labelledby="h-stations">
+      <div class="head">
+        <h2 class="big" id="h-stations">Stations and printers</h2>
+        <p class="intro">Every dish has one station. A table that orders fish and kebabs sends each grill only its own dishes, with the table number on both.</p>
+      </div>
+      <div class="table-card">
+        <table class="stations">
+          <thead><tr><th scope="col">Station</th><th scope="col">Shows on</th><th scope="col">Dishes at Dar Nawal</th><th scope="col">From table 12 it gets</th><th scope="col">If it stops answering</th></tr></thead>
+          <tbody id="station-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block" id="shift" aria-labelledby="h-shift">
+      <div class="head">
+        <h2 class="big" id="h-shift">A shift in four tickets</h2>
+        <p class="intro">One Saturday at Dar Nawal, as the printers saw it: the prep count, a dish running out, a table being fired and the close.</p>
+      </div>
+      <ol class="slips">
+        <li><pre class="slip" id="slip-prep" aria-label="Prep count slip"></pre><p><strong>17:05, before the doors open</strong>Karim keys in what was prepped. Those figures are the night's ceiling.</p></li>
+        <li><pre class="slip" id="slip-out" aria-label="Sold out slip"></pre><p><strong>19:52, the last lamb chop</strong>The slip prints at the pass and the dish is off all three screens.</p></li>
+        <li><pre class="slip" id="slip-fire" aria-label="Fish grill slip for table 12"></pre><p><strong>20:14, table 12 is fired</strong>The fish grill gets only the fish. The mixed grill shows on the screen above the charcoal.</p></li>
+        <li><pre class="slip" id="slip-close" aria-label="Closing slip"></pre><p><strong>23:40, close</strong>Prepped, sold, thrown away and left, dish by dish, for tomorrow's prep.</p></li>
+      </ol>
+    </section>
+
+    <section class="block" id="offline" aria-labelledby="h-offline">
+      <div class="head">
+        <h2 class="big" id="h-offline">When the internet drops</h2>
+        <p class="intro">The count lives on the counter till, on your own Wi-Fi, so service carries on. The one screen that leaves your building stops selling what it can no longer check.</p>
+      </div>
+      <div class="table-card">
+        <table class="off-table">
+          <thead><tr><th scope="col">Screen</th><th scope="col">The internet line goes</th><th scope="col">The power blinks as the generator takes over</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Handhelds</th>
+              <td data-label="The internet line goes"><span class="state">Keeps working</span><span class="why">Orders and counts stay on your Wi-Fi.</span></td>
+              <td data-label="The power blinks"><span class="state">Keeps working</span><span class="why">Runs on battery and rejoins when the router is back.</span></td></tr>
+            <tr><th scope="row">Kitchen screens and printers</th>
+              <td data-label="The internet line goes"><span class="state">Keeps working</span><span class="why">Slips print as usual.</span></td>
+              <td data-label="The power blinks"><span class="state hold">Holds the slips</span><span class="why">They print in order when the printer is back.</span></td></tr>
+            <tr><th scope="row">Table QR menu</th>
+              <td data-label="The internet line goes"><span class="state">Works on your Wi-Fi</span><span class="why">Guests on mobile data are asked to order with their waiter.</span></td>
+              <td data-label="The power blinks"><span class="state hold">Waits for Wi-Fi</span><span class="why">It reloads with the current counts.</span></td></tr>
+            <tr><th scope="row">Delivery listing</th>
+              <td data-label="The internet line goes"><span class="state hold">Pauses counted dishes</span><span class="why">After 2 minutes without word from your site.</span></td>
+              <td data-label="The power blinks"><span class="state">Carries on</span><span class="why">A short cut is under the 2 minutes.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="after">When the line is back, the sales made offline go up and the counts are compared dish by dish. Anything that does not match is shown to the manager, not silently corrected.</p>
+    </section>
+
+    <section class="block" id="price" aria-labelledby="h-price">
+      <div class="price">
+        <div>
+          <h2 class="big" id="h-price">Price per site</h2>
+          <p class="intro">USD 59 a month covers one site and two tills. A handheld or a counter screen counts as a till. Each extra one is USD 15.</p>
+          <ul class="included" id="included"></ul>
+        </div>
+        <div class="price-card">
+          <div class="stepper">
+            <label for="tills">Tills on your floor</label>
+            <div class="ctl">
+              <button type="button" id="less" aria-label="One till fewer"><!-- Lucide minus, ISC --><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+              <input id="tills" type="number" min="1" max="30" value="4" inputmode="numeric">
+              <button type="button" id="more" aria-label="One till more"><!-- Lucide plus, ISC --><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+            </div>
+          </div>
+          <p class="monthly" aria-live="polite"><span id="monthly">USD 89</span> <small>a month for this site</small></p>
+          <p class="working" id="working"></p>
+          <p class="working">Month to month. Card payments stay on your bank's own terminal.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="demo" aria-labelledby="h-demo">
+      <div class="demo">
+        <div>
+          <h2 class="big" id="h-demo">Book a demo</h2>
+          <p class="intro">Send us your menu and we load your dishes, stations and prep counts before we meet, so you try it with your own Saturday.</p>
+        </div>
+        <div>
+          <form id="form" novalidate>
+            <div class="field wide"><label for="f-rest">Restaurant name</label><input id="f-rest" name="restaurant" autocomplete="organization" required><p class="err" id="e-rest"></p></div>
+            <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required><p class="err" id="e-name"></p></div>
+            <div class="field"><label for="f-contact">Email or mobile</label><input id="f-contact" name="contact" autocomplete="email" required><p class="err" id="e-contact"></p></div>
+            <div class="field"><label for="f-city">City</label><select id="f-city" name="city"><option>Beirut</option><option>Jounieh</option><option>Byblos</option><option>Tripoli</option><option>Saida</option><option>Zahle</option></select></div>
+            <div class="field"><label for="f-night">Busiest night</label><select id="f-night" name="night"><option>Thursday</option><option>Friday</option><option selected>Saturday</option><option>Sunday</option></select></div>
+            <button class="btn" type="submit">Request a demo</button>
+          </form>
+          <div class="thanks" id="thanks" hidden tabindex="-1">
+            <h3>Request noted.</h3>
+            <p id="thanks-text"></p>
+            <button class="btn quiet" type="button" id="again">Change the details</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div>
+        <a class="brand" href="#main">Passline</a>
+        <p style="color:var(--muted);margin-top:8px">hello@passline.example</p>
+      </div>
+      <div><h3>Product</h3><ul><li><a href="#stations">Stations and printers</a></li><li><a href="#offline">Offline</a></li><li><a href="#price">Price per site</a></li></ul></div>
+      <div><h3>Help</h3><ul><li><a href="#main">Set up guide</a></li><li><a href="#main">Status</a></li><li><a href="#demo">Contact</a></li></ul></div>
+      <div><h3>Company</h3><ul><li><a href="#main">About</a></li><li><a href="#main">Privacy</a></li><li><a href="#main">Terms</a></li></ul></div>
+    </div>
+    <p class="invented">Passline, Dar Nawal, the people named on these screens and all their figures are invented for this theme.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* One array drives the board, the three screens, the stations table and the four slips.
+   left = prepped - sold - waste. close holds the figures at 23:40. */
+var MENU = [
+  {id:"seabass", name:"Sea bass, grilled",  price:24, station:"fish",     group:"From the sea",      prepped:18, sold:15, waste:0, close:{sold:18, waste:0}},
+  {id:"seabream",name:"Sea bream, grilled", price:22, station:"fish",     group:"From the sea",      prepped:14, sold:9,  waste:1, close:{sold:12, waste:1}},
+  {id:"mixed",   name:"Mixed grill",        price:18, station:"charcoal", group:"From the charcoal", prepped:40, sold:31, waste:0, close:{sold:37, waste:1}},
+  {id:"taouk",   name:"Shish taouk",        price:13, station:"charcoal", group:"From the charcoal", prepped:36, sold:22, waste:1, close:{sold:30, waste:1}},
+  {id:"kafta",   name:"Kafta skewers",      price:12, station:"charcoal", group:"From the charcoal", prepped:30, sold:24, waste:0, close:{sold:28, waste:0}},
+  {id:"lamb",    name:"Lamb chops",         price:26, station:"charcoal", group:"From the charcoal", prepped:16, sold:16, waste:0, close:{sold:16, waste:0}, outAt:"19:52"},
+  {id:"hummus",  name:"Hummus",             price:6,  station:"cold",     group:"Mezze"},
+  {id:"fattoush",name:"Fattoush",           price:8,  station:"cold",     group:"Mezze"},
+  {id:"tabbouleh",name:"Tabbouleh",         price:8,  station:"cold",     group:"Mezze"},
+  {id:"knafeh",  name:"Knafeh",             price:7,  station:"pastry",   group:"Sweet",             prepped:24, sold:11, waste:0, close:{sold:19, waste:0}}
+];
+var ORDERS = [
+  {table:12, covers:4, lines:[["seabass",1,"lemon on the side"],["mixed",1],["fattoush",1]]},
+  {table:4,  covers:2, lines:[["seabass",1],["hummus",1]]},
+  {table:9,  covers:3, lines:[["seabass",1],["taouk",2]]},
+  {table:15, covers:2, lines:[["seabass",1],["tabbouleh",1]]}
+];
+var LOW_AT = 4;
+
+var START = JSON.stringify({menu:MENU, orders:ORDERS, next:0, clock:14, sent:[], focus:"seabass"});
+var state = JSON.parse(START);
+var history = [];
+
+function $(id){ return document.getElementById(id); }
+function byId(id){ return state.menu.filter(function(d){ return d.id===id; })[0]; }
+function counted(d){ return d.prepped !== undefined; }
+function left(d){ return d.prepped - d.sold - d.waste; }
+function off(d){ return counted(d) && (d.held || left(d) <= 0); }
+function low(d){ return counted(d) && !off(d) && left(d) <= LOW_AT; }
+function hhmm(m){ return "20:" + (m < 10 ? "0" : "") + m; }
+function short(d){ return d.name.split(",")[0]; }
+function usd(n){ return "USD " + n; }
+function total(lines){ return lines.reduce(function(s,l){ return s + byId(l[0]).price * l[1]; }, 0); }
+function stockText(d){
+  if(off(d)) return "Sold out";
+  if(counted(d) && left(d) <= LOW_AT) return left(d) + " left";
+  return "";
+}
+function say(t){ $("live").textContent = t; }
+
+/* ---------- build once, update in place, so the strike can draw ---------- */
+var STATION = {fish:"Fish grill", charcoal:"Charcoal grill", cold:"Cold section", pastry:"Pastry"};
+var BOARD_ORDER = ["seabass","seabream","lamb","mixed","taouk","kafta","knafeh"];
+
+$("pass-rows").innerHTML = BOARD_ORDER.map(function(id){
+  var d = byId(id);
+  return '<tr data-row="'+id+'"><th scope="row"><span class="dn">'+d.name+'</span>' +
+    '<span class="sub"><span class="station">'+STATION[d.station]+'</span><span class="note"></span></span>' +
+    '<span class="sub mob"></span></th>' +
+    '<td class="wide-col" data-f="prepped"></td><td class="wide-col" data-f="sold"></td><td class="wide-col" data-f="waste"></td>' +
+    '<td class="left" data-f="left"></td><td><button type="button" class="b86" data-86="'+id+'" aria-pressed="false"></button></td></tr>';
+}).join("");
+
+(function buildGuest(){
+  var groups = [];
+  state.menu.forEach(function(d){ if(groups.indexOf(d.group)<0) groups.push(d.group); });
+  $("qr").innerHTML = groups.map(function(g){
+    return "<h3>"+g+"</h3><ul>" + state.menu.filter(function(d){ return d.group===g; }).map(function(d){
+      return '<li data-item="'+d.id+'"><span class="dn">'+d.name+'</span><span class="pr">'+d.price+'</span><span class="st"></span></li>';
+    }).join("") + "</ul>";
+  }).join("");
+  $("delivery").innerHTML = ["seabass","seabream","mixed","taouk","kafta","lamb","hummus","fattoush","knafeh"].map(function(id){
+    var d = byId(id);
+    return '<li data-item="'+id+'"><span class="dn">'+d.name+'</span><span class="pr">'+d.price+'</span><span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></span><span class="st"></span></li>';
+  }).join("");
+})();
+
+function renderBoard(){
+  BOARD_ORDER.forEach(function(id){
+    var d = byId(id), tr = document.querySelector('[data-row="'+id+'"]');
+    var isOff = off(d), isLow = low(d);
+    tr.classList.toggle("is-off", isOff);
+    tr.classList.toggle("is-low", isLow);
+    ["prepped","sold","waste"].forEach(function(f){ tr.querySelector('[data-f="'+f+'"]').textContent = d[f]; });
+    tr.querySelector('[data-f="left"]').textContent = left(d);
+    var note = tr.querySelector(".note"), station = tr.querySelector(".station"), sub = note.parentNode;
+    sub.className = "sub" + (isOff ? " out" : isLow ? " low" : "");
+    station.hidden = isOff;
+    note.textContent = isOff ? (d.held && left(d) > 0 ? "Held by kitchen since " + d.outAt : "Sold out since " + d.outAt) : (isLow ? "running low" : "");
+    tr.querySelector(".mob").textContent = d.prepped + " prepped, " + d.sold + " sold" + (d.waste ? ", " + d.waste + " waste" : "");
+    var b = tr.querySelector(".b86");
+    b.textContent = isOff ? "86'd" : "86";
+    b.setAttribute("aria-pressed", isOff ? "true" : "false");
+    b.disabled = left(d) <= 0;
+    b.setAttribute("aria-label", left(d) <= 0 ? d.name + " is sold out" : (d.held ? "Put " + d.name + " back on" : "86 " + d.name + ", mark it sold out"));
+  });
+  var f = byId(state.focus);
+  $("sum").textContent = short(f) + ": " + f.prepped + " prepped \u2212 " + f.sold + " sold \u2212 " + f.waste + " waste = " + left(f) + " left" + (f.held && left(f) > 0 ? ", held" : "");
+}
+
+function renderGuests(){
+  document.querySelectorAll("[data-item]").forEach(function(li){
+    var d = byId(li.getAttribute("data-item"));
+    li.classList.toggle("is-off", off(d));
+    var st = li.querySelector(".st");
+    st.textContent = stockText(d);
+    st.className = "st" + (off(d) ? " out" : low(d) ? " low" : "");
+  });
+}
+
+function swapChoices(order){
+  var taken = order.lines.map(function(l){ return l[0]; });
+  return state.menu.filter(function(d){ return counted(d) && !off(d) && taken.indexOf(d.id) < 0 && d.station !== "pastry"; })
+    .sort(function(a,b){ return (b.station==="fish") - (a.station==="fish") || left(b) - left(a); })
+    .slice(0,2);
+}
+
+var shownTable = null;
+function renderHand(){
+  var el = $("hand"), o = state.orders[state.next];
+  var sentHtml = '<div class="sent"><h3>Fired tonight</h3><ul>' +
+    (state.sent.length ? state.sent.slice(-3).reverse().map(function(s){ return "<li><span>"+s.time+", table "+s.table+"</span><span>"+usd(s.total)+"</span></li>"; }).join("")
+      : "<li><span>20:09, table 6</span><span>"+usd(42)+"</span></li>") + "</ul></div>";
+  var waiting = state.orders.slice(state.next + 1);
+  var nextHtml = waiting.length ? '<div class="next"><h3>Still to fire</h3><ul>' + waiting.map(function(w){
+      return "<li><span>Table " + w.table + "</span><span>" + w.covers + " covers</span></li>";
+    }).join("") + "</ul></div>" : "";
+  if(!o){
+    el.innerHTML = '<div class="shead"><b>All fired</b><span>Rami</span></div><div class="done"><p>The four open tables are in the kitchen. Undo takes the last one back.</p><button type="button" class="btn quiet" data-restart>Start the evening again</button></div>' + sentHtml;
+    shownTable = null;
+    return;
+  }
+  var blocked = o.lines.filter(function(l){ return off(byId(l[0])); });
+  var lines = o.lines.map(function(l){
+    var d = byId(l[0]), isOff = off(d);
+    var st = isOff ? "Sold out" : counted(d) ? left(d) + " left" : "";
+    return '<li data-line="'+d.id+'" class="'+(isOff?"is-off":"")+'"><span class="q">'+l[1]+'</span><span><span class="dn">'+d.name+'</span></span><span class="pr">'+(d.price*l[1])+'</span>' +
+      (l[2] ? '<span class="st">'+l[2]+'</span>' : "") +
+      (st ? '<span class="st'+(isOff?" out":low(d)?" low":"")+'">'+st+'</span>' : "") + "</li>";
+  }).join("");
+  var swap = "";
+  if(blocked.length){
+    var bad = byId(blocked[0][0]);
+    swap = '<div class="swap"><p>'+short(bad)+' is sold out. Offer the table:</p>' + swapChoices(o).map(function(d){
+      return '<button type="button" data-swap="'+bad.id+'" data-to="'+d.id+'"><span>'+short(d)+'</span><span>'+left(d)+' left</span></button>';
+    }).join("") + "</div>";
+  }
+  var newTable = shownTable !== o.table;
+  var before = {};
+  el.querySelectorAll("[data-line]").forEach(function(li){ before[li.getAttribute("data-line")] = li.classList.contains("is-off"); });
+  el.innerHTML = '<div class="shead"><b>Table '+o.table+'</b><span>'+o.covers+' covers, Rami</span></div><ul class="lines">'+lines+'</ul>' + swap +
+    '<div class="total"><span>Total</span><span>'+usd(total(o.lines))+'</span></div>' +
+    '<button type="button" class="btn fire" data-fire'+(blocked.length?" disabled":"")+'>Fire to kitchen</button>' + nextHtml + sentHtml;
+  /* a line that has just sold out draws its strike here too, in step with the other screens */
+  if(!newTable){
+    el.querySelectorAll("[data-line].is-off").forEach(function(li){
+      if(before[li.getAttribute("data-line")] === false){
+        li.classList.remove("is-off"); void li.offsetWidth; li.classList.add("is-off");
+      }
+    });
+  }
+  shownTable = o.table;
+}
+
+function render(){
+  $("clock").textContent = hhmm(state.clock);
+  renderBoard(); renderGuests(); renderHand();
+  $("undo").disabled = history.length === 0;
+}
+
+function remember(){ history.push(JSON.stringify(state)); }
+
+function fire(){
+  var o = state.orders[state.next];
+  if(!o || o.lines.some(function(l){ return off(byId(l[0])); })) return;
+  remember();
+  var time = hhmm(state.clock), gone = [];
+  o.lines.forEach(function(l){
+    var d = byId(l[0]);
+    if(!counted(d)) return;
+    d.sold += l[1];
+    if(left(d) <= 0){ d.outAt = time; gone.push(short(d)); }
+  });
+  state.focus = o.lines[0][0];
+  state.sent.push({table:o.table, time:time, total:total(o.lines)});
+  state.next += 1;
+  state.clock += 1;
+  render();
+  var f = byId(state.focus);
+  say(gone.length ? gone.join(" and ") + " sold out. Removed from the handheld, table menus and delivery listing." : "Table " + o.table + " fired. " + short(f) + ", " + left(f) + " left.");
+  focusFire();
+}
+
+function focusFire(){
+  var next = $("hand").querySelector("[data-fire]:not([disabled])") || $("hand").querySelector("[data-swap]") || $("hand").querySelector("[data-restart]");
+  if(next) next.focus({preventScroll:true});
+}
+
+function undo(){
+  if(!history.length) return;
+  state = JSON.parse(history.pop());
+  render();
+  var f = byId(state.focus);
+  say("Undone. " + short(f) + ", " + left(f) + " left.");
+  if($("undo").disabled) focusFire();
+}
+
+$("pass-rows").addEventListener("click", function(e){
+  var b = e.target.closest("[data-86]");
+  if(!b) return;
+  var d = byId(b.getAttribute("data-86"));
+  if(left(d) <= 0) return;
+  remember();
+  d.held = !d.held;
+  d.outAt = d.held ? hhmm(state.clock) : undefined;
+  state.focus = d.id;
+  render();
+  say(d.held ? short(d) + " marked sold out on every screen." : short(d) + " is back on, " + left(d) + " left.");
+});
+
+$("hand").addEventListener("click", function(e){
+  if(e.target.closest("[data-fire]")) return fire();
+  if(e.target.closest("[data-restart]")){ state = JSON.parse(START); history = []; render(); say("The evening is back at 20:14."); return; }
+  var s = e.target.closest("[data-swap]");
+  if(s){
+    remember();
+    var o = state.orders[state.next], from = s.getAttribute("data-swap"), to = s.getAttribute("data-to");
+    o.lines = o.lines.map(function(l){ return l[0]===from ? [to, l[1]] : l; });
+    state.focus = to;
+    render();
+    say("Table " + o.table + " now has " + short(byId(to)) + ".");
+    focusFire();
+  }
+});
+$("undo").addEventListener("click", undo);
+
+/* ---------- screens as tabs on a phone ---------- */
+var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+var narrow = window.matchMedia("(max-width:760px)");
+function panelRoles(){
+  tabs.forEach(function(t){
+    var p = $(t.getAttribute("aria-controls"));
+    if(narrow.matches){ p.setAttribute("role","tabpanel"); p.setAttribute("aria-labelledby", t.id); }
+    else { p.removeAttribute("role"); p.removeAttribute("aria-labelledby"); }
+  });
+}
+function choose(tab){
+  tabs.forEach(function(t){
+    var on = t === tab;
+    t.setAttribute("aria-selected", on ? "true" : "false");
+    t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute("aria-controls")).classList.toggle("on", on);
+  });
+}
+tabs.forEach(function(t, i){
+  t.addEventListener("click", function(){ choose(t); });
+  t.addEventListener("keydown", function(e){
+    var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if(!d) return;
+    var n = tabs[(i + d + tabs.length) % tabs.length];
+    choose(n); n.focus(); e.preventDefault();
+  });
+});
+narrow.addEventListener("change", panelRoles);
+panelRoles(); choose(tabs[0]);
+
+/* ---------- menu on narrow screens ---------- */
+function setNav(open){
+  $("nav").classList.toggle("open", open);
+  $("burger").setAttribute("aria-expanded", open ? "true" : "false");
+}
+$("burger").addEventListener("click", function(){ setNav(!$("nav").classList.contains("open")); });
+$("nav").addEventListener("click", function(e){ if(e.target.tagName === "A") setNav(false); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape" && $("nav").classList.contains("open")){ setNav(false); $("burger").focus(); } });
+
+/* ---------- stations ---------- */
+var STATIONS = [
+  ["fish",     "Fish grill",     "Slip printer at the grill", "Its slips print at the pass."],
+  ["charcoal", "Charcoal grill", "Screen above the grill",    "Its orders print at the pass."],
+  ["cold",     "Cold section",   "Screen by the cold table",  "Its orders show on the pass screen."],
+  ["pastry",   "Pastry",         "Slip printer in pastry",    "Its slips print at the pass."]
+];
+var TABLE_12 = JSON.parse(START).orders[0].lines;
+$("station-rows").innerHTML = STATIONS.map(function(s){
+  var dishes = state.menu.filter(function(d){ return d.station===s[0]; });
+  var gets = TABLE_12.filter(function(l){ return byId(l[0]).station===s[0]; }).map(function(l){
+    return l[1] + " " + short(byId(l[0])).toLowerCase() + (l[2] ? ", " + l[2] : "");
+  }).join("; ");
+  return '<tr><th scope="row">'+s[1]+'</th><td data-label="Shows on">'+s[2]+'</td><td class="dishes" data-label="Dishes at Dar Nawal">'+dishes.map(short).join(", ")+'</td><td class="gets" data-label="From table 12 it gets">'+(gets || "Nothing")+'</td><td data-label="If it stops answering">'+s[3]+'</td></tr>';
+}).join("") + '<tr><th scope="row">The pass</th><td data-label="Shows on">Kitchen board on the counter till</td><td class="dishes" data-label="Dishes at Dar Nawal">Every table, every station</td><td class="gets" data-label="From table 12 it gets">The whole order</td><td data-label="If it stops answering">A handheld can open the board.</td></tr>';
+
+/* ---------- the four slips, from the untouched data ---------- */
+(function slips(){
+  var first = JSON.parse(START).menu;
+  var list = BOARD_ORDER.map(function(id){ return first.filter(function(d){ return d.id===id; })[0]; });
+  var W = 26;
+  function row(a, b){ return a + " ".repeat(Math.max(1, W - a.length - String(b).length)) + b; }
+  function sum(f){ return list.reduce(function(s,d){ return s + f(d); }, 0); }
+  function pad(v, n){ v = String(v); return " ".repeat(Math.max(0, n - v.length)) + v; }
+  var rule = "-".repeat(W);
+  $("slip-prep").textContent = ["DAR NAWAL", "PREP COUNT", row("Sat 19 Dec 17:05", "Karim"), rule]
+    .concat(list.map(function(d){ return row(short(d), d.prepped); }))
+    .concat([rule, row("Portions", sum(function(d){ return d.prepped; }))]).join("\n");
+
+  var lamb = list.filter(function(d){ return d.id==="lamb"; })[0];
+  $("slip-out").textContent = ["*** SOLD OUT ***", "", short(lamb).toUpperCase(), "", row("Time", lamb.outAt), row("Sold", lamb.sold + " of " + lamb.prepped), rule, "Off now:", " handhelds", " table menus", " delivery listing", rule, "Floor: offer mixed grill"].join("\n");
+
+  var bass = list[0];
+  $("slip-fire").textContent = ["FISH GRILL", rule, row("Table 12", "4 covers"), row("20:14", "Rami"), rule, "", "1  SEA BASS, GRILLED", "   lemon on the side", "", rule, (left(bass) - 1) + " sea bass left after", "this one"].join("\n");
+
+  var head = "Dish       prep sold left";
+  $("slip-close").textContent = ["CLOSE", "Sat 19 Dec 23:40", rule, head].concat(list.map(function(d){
+    var l = d.prepped - d.close.sold - d.close.waste;
+    var nm = {seabass:"Sea bass", seabream:"Sea bream", lamb:"Lamb chop", mixed:"Mixed gr.", taouk:"Taouk", kafta:"Kafta", knafeh:"Knafeh"}[d.id];
+    return nm + " ".repeat(10 - nm.length) + pad(d.prepped,5) + pad(d.close.sold,5) + pad(l,5);
+  })).concat([rule,
+    "Total     " + pad(sum(function(d){ return d.prepped; }),5) + pad(sum(function(d){ return d.close.sold; }),5) + pad(sum(function(d){ return d.prepped - d.close.sold - d.close.waste; }),5),
+    "Thrown away" + pad(sum(function(d){ return d.close.waste; }), 14)]).join("\n");
+})();
+
+/* ---------- price ---------- */
+var BASE = 59, INCLUDED_TILLS = 2, EXTRA = 15;
+var INCLUDED = ["Kitchen board and the 86 button","Handhelds and counter tills","Kitchen screens and slip printers","QR menus for every table","One delivery listing kept in step","Menus in Arabic, French and English","Prep counts and the closing slip","Offline service on your own Wi-Fi"];
+$("included").innerHTML = INCLUDED.map(function(t){
+  return '<li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'+t+"</li>"; /* Lucide check, ISC */
+}).join("");
+function price(){
+  var n = parseInt($("tills").value, 10);
+  if(!n || n < 1) n = 1;
+  if(n > 30) n = 30;
+  var extra = Math.max(0, n - INCLUDED_TILLS);
+  $("monthly").textContent = usd(BASE + extra * EXTRA);
+  $("working").textContent = extra ? "USD " + BASE + " for the site with two tills, plus " + extra + " more at USD " + EXTRA + "." : "Two tills are in the site price, so one or two cost the same.";
+  $("less").disabled = n <= 1;
+  $("more").disabled = n >= 30;
+  return n;
+}
+function step(by){ $("tills").value = price() + by; price(); }
+$("less").addEventListener("click", function(){ step(-1); });
+$("more").addEventListener("click", function(){ step(1); });
+$("tills").addEventListener("input", price);
+$("tills").addEventListener("blur", function(){ $("tills").value = price(); });
+price();
+
+/* ---------- demo request (nothing is sent) ---------- */
+var REQUIRED = [["f-rest","e-rest","Add the restaurant's name."],["f-name","e-name","Add your name."],["f-contact","e-contact","Add an email address or a mobile number."]];
+$("form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var bad = null;
+  REQUIRED.forEach(function(r){
+    var input = $(r[0]), ok = input.value.trim() !== "";
+    if(ok && r[0]==="f-contact") ok = /@.+\..+/.test(input.value) || input.value.replace(/\D/g,"").length >= 7;
+    input.setAttribute("aria-invalid", ok ? "false" : "true");
+    if(ok) input.removeAttribute("aria-describedby"); else input.setAttribute("aria-describedby", r[1]);
+    $(r[1]).textContent = ok ? "" : r[2];
+    if(!ok && !bad) bad = input;
+  });
+  if(bad){ bad.focus(); return; }
+  $("thanks-text").textContent = "We would write to " + $("f-name").value.trim() + " about " + $("f-rest").value.trim() + " in " + $("f-city").value + " within two working days, and avoid " + $("f-night").value + " evening. This demo page sends nothing.";
+  $("form").hidden = true;
+  $("thanks").hidden = false;
+  $("thanks").focus();
+});
+$("again").addEventListener("click", function(){ $("thanks").hidden = true; $("form").hidden = false; $("f-rest").focus(); });
+
+$("uncounted").textContent = "Made to order, not counted: " + state.menu.filter(function(d){ return !counted(d); }).map(function(d){ return d.name.toLowerCase(); }).join(", ") + ".";
+
+render();
+})();
+</script>
+</body>
+</html>
