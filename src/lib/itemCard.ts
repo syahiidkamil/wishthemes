@@ -121,7 +121,11 @@ ${photos.length} ${photos.length === 1 ? "photograph" : "photographs"}, ${cardSi
           : "their credits file is missing, so do not redistribute them"
       }, or replace them with the user's own images.
 
-${photos.map((p) => `- [${p.name}](${base}${p.url}) ${cardSize(p.bytes)}`).join("\n")}
+${
+        credits && photos.length > MAX_ROWS_PER_FORMAT
+          ? `Too many to list here: PHOTOS.md names each one. Each is at \`${base}/theme-files/${t.slug}/<name>\`, and bundle.zip holds them all.`
+          : photos.map((p) => `- [${p.name}](${base}${p.url}) ${cardSize(p.bytes)}`).join("\n")
+      }
 
 `
     : "";

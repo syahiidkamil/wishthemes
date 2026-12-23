@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ralla: load planning that checks the floor and the axles</title>
+<meta name="description" content="Ralla plans a 13.6 m trailer by the floor and the axles at once: move a pallet and steer, drive, trailer and gross recompute, leg by leg, then print the loading sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;600;700&family=Sofia+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: #16191B;
+  --surface: #1C2023;
+  --raised: #24292D;
+  --line: #31383D;
+  --edge: #6E797F;
+  --ink: #ECF0F1;
+  --ink-2: #BBC4C9;
+  --ink-3: #929DA4;
+  --accent: #86D4A0;
+  --accent-hi: #9BE0B2;
+  --on-accent: #0E1C13;
+  --over: #FF8B73;
+  --over-deep: #6B2E23;
+  --over-tint: #2A2020;
+  --slot-line: #646F76;
+  --d1: #CBB687;
+  --d2: #8AAACB;
+  --d3: #AFA0CD;
+  --on-drop: #14181A;
+  --paper: #FBFBF8;
+  --paper-ink: #16191B;
+  --paper-ink-2: #4A5257;
+  --paper-line: #D6D9D5;
+  --paper-hold: #A62F18;
+  --font: "Sofia Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --cond: "Sofia Sans Condensed", "Sofia Sans", "Arial Narrow", Arial, sans-serif;
+  --r-s: 6px;
+  --r-m: 12px;
+  --cab: 148px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--font);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; font-variant-numeric: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -60px; background: var(--accent); color: var(--on-accent); padding: 10px 16px; border-radius: var(--r-s); font-weight: 600; z-index: 30; }
+.skip:focus { top: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
+
+/* header */
+.top { border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: 32px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 21px; letter-spacing: -0.01em; text-decoration: none; }
+.brand svg { display: block; }
+.nav { display: flex; gap: 28px; margin-left: 12px; flex: 1; }
+.nav a { color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 500; }
+.nav a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 20px; border-radius: 999px; border: 1px solid transparent; font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; }
+.btn-sm { min-height: 36px; padding: 0 16px; font-size: 14px; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hi); }
+.btn-quiet { background: transparent; border-color: var(--edge); color: var(--ink); }
+.btn-quiet:hover { background: var(--raised); }
+.menu-btn { display: none; margin-left: auto; background: transparent; border: 1px solid var(--edge); border-radius: 999px; min-height: 40px; padding: 0 16px; font-weight: 600; font-size: 14px; }
+
+/* intro */
+.intro { padding-top: 42px; padding-bottom: 24px; }
+h1 { font-size: clamp(34px, 3.75vw, 50px); line-height: 1.08; letter-spacing: -0.022em; font-weight: 600; text-wrap: balance; }
+.intro-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-top: 14px; }
+.lead { max-width: 590px; color: var(--ink-2); font-size: 18px; line-height: 1.5; }
+.drops { display: flex; gap: 28px; }
+.drops li { display: grid; grid-template-columns: 26px auto; column-gap: 10px; align-items: center; }
+.drops strong { font-weight: 600; font-size: 15px; line-height: 1.2; }
+.drops small { grid-column: 2; color: var(--ink-3); font-size: 13px; line-height: 1.3; }
+.chip { grid-row: span 2; width: 26px; height: 26px; border-radius: 5px; display: grid; place-items: center; font: 700 16px/1 var(--cond); color: var(--on-drop); }
+.c1 { background: var(--d1); }
+.c2 { background: var(--d2); }
+.c3 { background: var(--d3); }
+
+/* planner panel */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.panel-head h2 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.panel-head p { color: var(--ink-3); font-size: 14px; line-height: 1.35; }
+.tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.seg-label { font-size: 14px; color: var(--ink-2); }
+.seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 999px; padding: 2px; }
+.seg button { border: 0; background: transparent; border-radius: 999px; min-height: 30px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+.link-btn { background: none; border: 0; padding: 6px 4px; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+
+.verdict { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 20px; min-height: 54px; border-bottom: 1px solid var(--line); }
+.verdict-text { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.4; }
+.verdict-text b { font-weight: 700; font-size: 16px; }
+.verdict-text span span { color: var(--ink-2); }
+.verdict svg { flex: none; }
+.verdict[data-state="over"] { background: var(--over-tint); }
+.verdict[data-state="over"] b { color: var(--over); }
+.verdict[data-state="ok"] b { color: var(--accent); }
+
+.rig { padding: 12px 20px 16px; }
+.ruler { position: relative; margin-left: var(--cab); height: 46px; }
+.ruler .base { position: absolute; left: 0; right: 0; bottom: 4px; border-bottom: 1px solid var(--line); }
+.tick { position: absolute; bottom: 4px; height: 6px; border-left: 1px solid var(--edge); }
+.tick i { position: absolute; bottom: 8px; left: 0; transform: translateX(-50%); font: 500 13px/1 var(--cond); font-style: normal; color: var(--ink-3); white-space: nowrap; }
+.tick.end i { transform: translateX(-100%); }
+.win { position: absolute; bottom: 0; height: 14px; background: rgba(134, 212, 160, 0.3); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+.centre { position: absolute; bottom: -7px; width: 0; z-index: 2; }
+.centre::before { content: ""; position: absolute; left: -7px; bottom: 9px; border: 7px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+.centre::after { content: ""; position: absolute; left: -1px; bottom: 0; height: 12px; border-left: 2px solid var(--ink); }
+.ruler-note { position: absolute; top: 0; font: 600 14px/1 var(--cond); white-space: nowrap; }
+.ruler-note.before { transform: translateX(calc(-100% - 10px)); }
+.ruler-note.after { transform: translateX(10px); }
+#win-note { color: var(--accent); }
+
+.rig-row { display: grid; grid-template-columns: var(--cab) 1fr; margin-top: 4px; }
+.cab { position: relative; margin: 8px 16px 8px 0; border: 1px solid var(--edge); border-radius: 22px 6px 6px 22px; display: flex; flex-direction: column; justify-content: center; padding-left: 44px; }
+.cab::before { content: ""; position: absolute; left: 12px; top: 12px; bottom: 12px; width: 18px; background: var(--raised); border-radius: 14px 3px 3px 14px / 40px 3px 3px 40px; }
+.cab::after { content: ""; position: absolute; left: 26px; top: -8px; bottom: -8px; width: 7px; border-top: 7px solid var(--edge); border-bottom: 7px solid var(--edge); }
+.cab b { font-size: 14px; font-weight: 600; }
+.cab small { font-size: 12.5px; color: var(--ink-3); line-height: 1.4; }
+.deck { position: relative; height: 204px; background: var(--ground); border: 1px solid var(--edge); border-left: 6px solid var(--ink-2); border-radius: 3px; }
+.deck::after { content: ""; position: absolute; top: -1px; bottom: -1px; right: -6px; width: 3px; border-top: 1px solid var(--edge); background: repeating-linear-gradient(var(--edge) 0 46%, transparent 46% 54%); }
+.gap-block { position: absolute; top: 0; bottom: 0; left: 0; background: repeating-linear-gradient(135deg, transparent 0 4px, var(--edge) 4px 5px); width: 0; transition: width 0.25s ease; }
+.slots { position: absolute; top: 5px; bottom: 5px; left: 0; width: 97.0588%; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); transition: left 0.25s ease; }
+.slot { grid-column: var(--row); grid-row: var(--lane); margin: 2px; min-width: 0; padding: 0; border-radius: 4px; border: 1px dashed var(--slot-line); background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink-3); position: relative; }
+.slot:hover { border-color: var(--ink-2); }
+.slot.full { border: 1px solid transparent; color: var(--on-drop); }
+.slot.full[data-drop="1"] { background: var(--d1); }
+.slot.full[data-drop="2"] { background: var(--d2); }
+.slot.full[data-drop="3"] { background: var(--d3); }
+.slot .n { font: 700 23px/1 var(--cond); }
+.slot .w { font: 600 13px/1 var(--cond); }
+.slot[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; z-index: 1; }
+.deck.picking .slot:not(.full) { border-color: var(--ink-2); background: rgba(236, 240, 241, 0.06); }
+
+.wheels { position: relative; height: 34px; margin-top: 4px; }
+.wheel { position: absolute; top: 0; width: 26px; height: 10px; border-radius: 3px; background: var(--edge); transform: translateX(-50%); left: calc(var(--cab) + (100% - var(--cab)) * var(--f)); }
+.axle-tag { position: absolute; top: 15px; transform: translateX(-50%); left: calc(var(--cab) + (100% - var(--cab)) * var(--f)); font: 600 13px/1.2 var(--cond); color: var(--ink-3); white-space: nowrap; }
+.axle-tag.first { transform: none; left: 8px; }
+
+.axles { display: grid; grid-template-columns: 20% 22% 15% 29% 1fr; column-gap: 0; margin-top: 2px; }
+.axle { min-width: 0; padding-right: 20px; }
+.axle[data-axle="steer"] { grid-column: 1; }
+.axle[data-axle="drive"] { grid-column: 2; }
+.axle[data-axle="trailer"] { grid-column: 4; }
+.axle h3 { font-size: 13.5px; font-weight: 600; color: var(--ink-2); line-height: 1.3; }
+.figure { display: flex; align-items: baseline; gap: 6px; margin-top: 1px; white-space: nowrap; }
+.figure b { font: 600 30px/1.1 var(--cond); }
+.figure span { font-size: 13.5px; color: var(--ink-3); }
+.meter { position: relative; height: 10px; margin: 5px 0 6px; background: var(--raised); border-radius: 2px; }
+.meter i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+.meter em { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--ink); }
+.state { font-size: 13.5px; line-height: 1.35; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.over .meter i { background: repeating-linear-gradient(135deg, var(--over) 0 5px, var(--over-deep) 5px 9px); }
+.over .figure b, .over .state { color: var(--over); }
+.over .state { font-weight: 700; }
+
+.gross { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+.gross h3 { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.gross h3 b { font: 600 22px/1 var(--cond); color: var(--ink); margin-left: 8px; }
+.gross .meter { margin: 0; }
+.gross .state { justify-content: flex-end; }
+
+.fine { color: var(--ink-3); font-size: 13.5px; line-height: 1.5; }
+.panel > .fine { padding: 11px 20px 13px; border-top: 1px solid var(--line); }
+.fine a { text-underline-offset: 3px; }
+
+/* sections */
+.sec { padding-top: 112px; }
+.sec-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: end; margin-bottom: 36px; }
+h2.title { font-size: clamp(28px, 2.9vw, 38px); line-height: 1.12; letter-spacing: -0.018em; font-weight: 600; text-wrap: balance; }
+.eyebrow { font-size: 14px; font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+.sec-head > p { color: var(--ink-2); font-size: 17px; max-width: 560px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; font-size: 13px; color: var(--ink-3); padding: 0 14px 10px 0; border-bottom: 1px solid var(--edge); }
+td { padding: 14px 14px 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; vertical-align: top; }
+td.num, th.num { text-align: right; }
+th:last-child, td:last-child { padding-right: 0; }
+.orders .who { font-weight: 600; }
+.orders .sub { display: block; color: var(--ink-3); font-size: 13.5px; font-weight: 400; }
+.orders .chip { display: inline-grid; vertical-align: -7px; margin-right: 10px; }
+.orders tfoot td { border-bottom: 0; font-weight: 700; }
+.orders tr.left td { color: var(--ink-2); border-top: 1px dashed var(--edge); }
+.orders tr.left .note { display: flex; gap: 10px; align-items: flex-start; }
+.orders tr.left .chip { flex: none; margin: 0; background: transparent; border: 1px dashed var(--edge); color: var(--ink-2); }
+
+.legs { border-top: 1px solid var(--edge); }
+.leg { display: grid; grid-template-columns: 210px minmax(0, 1fr) 176px 176px; gap: 32px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.leg h3 { font-size: 18px; font-weight: 600; line-height: 1.25; }
+.leg h3 + p { color: var(--ink-3); font-size: 14px; }
+.leg .verd { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--accent); }
+.leg .verd.bad { color: var(--over); }
+.mini { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); grid-template-rows: repeat(3, 17px); gap: 3px; padding: 5px; border: 1px solid var(--line); border-left: 4px solid var(--ink-3); border-radius: 3px; position: relative; }
+.mini span { grid-column: var(--row); grid-row: var(--lane); border-radius: 2px; border: 1px dashed #454E54; display: grid; place-items: center; font: 700 12px/1 var(--cond); color: var(--on-drop); }
+.mini span.on { border: 0; }
+.mini span.d1.on { background: var(--d1); }
+.mini span.d2.on { background: var(--d2); }
+.mini span.d3.on { background: var(--d3); }
+.mini span.off { border: 1px solid var(--edge); color: var(--ink-3); }
+.leg dl { display: grid; }
+.leg dt { font-size: 13px; color: var(--ink-3); }
+.leg dd { font: 600 24px/1.15 var(--cond); }
+.leg dd small { font: 400 13px var(--font); color: var(--ink-3); margin-left: 5px; }
+.leg .meter { margin: 5px 0 4px; height: 6px; }
+.leg dd.state { font: 400 13px/1.35 var(--font); color: var(--ink-2); }
+.leg .over dd.state { font-weight: 700; color: var(--over); }
+.aside { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 28px; }
+.aside p { color: var(--ink-2); font-size: 15px; }
+.aside b { color: var(--ink); }
+
+/* sheet */
+.sheet-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; align-items: start; }
+.sheet-copy > p:not(.eyebrow) { color: var(--ink-2); font-size: 17px; margin-top: 16px; }
+.sheet-copy .btn { margin-top: 24px; }
+.paper { background: var(--paper); color: var(--paper-ink); border-radius: 6px; padding: 36px 40px; font-size: 14px; }
+.paper-head { display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid var(--paper-ink); padding-bottom: 14px; }
+.paper-head h3 { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.paper-head p { color: var(--paper-ink-2); font-size: 14px; }
+.stamp { align-self: flex-start; font-weight: 700; font-size: 14px; border: 2px solid var(--paper-ink); border-radius: 4px; padding: 5px 10px; white-space: nowrap; }
+.stamp.hold { border-color: var(--paper-hold); color: var(--paper-hold); }
+.gap-line { margin: 16px 0 14px; font-size: 15px; }
+.paper th { color: var(--paper-ink-2); border-color: var(--paper-ink); }
+.paper td { border-color: var(--paper-line); padding: 9px 12px 9px 0; font-size: 14px; }
+.paper td:last-child { padding-right: 0; }
+.paper h4 { margin: 22px 0 8px; font-size: 14px; font-weight: 700; }
+.paper .mini { border-color: var(--paper-line); border-left-color: var(--paper-ink); }
+.paper .mini span { border-color: #B8BDB8; }
+.paper .mini span.on { border: 1.5px solid var(--paper-ink); background: #E7E9E5; color: var(--paper-ink); }
+.sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 30px; }
+.sign span { border-top: 1px solid var(--paper-ink); padding-top: 6px; font-size: 13px; color: var(--paper-ink-2); }
+.paper .key { margin-top: 8px; font-size: 12.5px; color: var(--paper-ink-2); }
+.paper .foot { margin-top: 18px; font-size: 12.5px; color: var(--paper-ink-2); line-height: 1.5; }
+.table-scroll { overflow-x: auto; }
+
+/* price */
+.price-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; border-top: 1px solid var(--edge); padding-top: 32px; }
+.amount { display: flex; align-items: baseline; gap: 10px; }
+.amount b { font: 600 64px/1 var(--cond); }
+.amount span { color: var(--ink-2); font-size: 16px; }
+.price-sub { color: var(--ink-3); margin-top: 8px; font-size: 14.5px; }
+.seats { display: flex; align-items: center; gap: 14px; margin-top: 28px; flex-wrap: wrap; }
+.seats label { font-size: 15px; font-weight: 600; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--edge); border-radius: 999px; }
+.stepper button { width: 40px; height: 40px; border: 0; background: transparent; border-radius: 999px; font-size: 20px; line-height: 1; }
+.stepper button:hover:not(:disabled) { background: var(--raised); }
+.stepper button:disabled { opacity: 0.4; cursor: default; }
+.stepper output { min-width: 34px; text-align: center; font-weight: 700; }
+.total { margin-top: 12px; font-size: 16px; color: var(--ink-2); }
+.total b { color: var(--ink); }
+.gets { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 32px; }
+.gets li { border-top: 1px solid var(--line); padding-top: 14px; }
+.gets b { display: block; font-weight: 600; }
+.gets span { color: var(--ink-2); font-size: 14.5px; }
+
+/* demo */
+.demo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); padding: 44px; }
+.demo p.body { color: var(--ink-2); margin-top: 14px; font-size: 17px; }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label { font-size: 14px; font-weight: 600; }
+.field input, .field select { height: 44px; width: 100%; background: var(--ground); border: 1px solid var(--edge); border-radius: var(--r-s); padding: 0 12px; font-size: 16px; }
+.field select { appearance: none; -webkit-appearance: none; padding-right: 36px; background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23BBC4C9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.field input::placeholder { color: var(--ink-3); }
+.field input[aria-invalid="true"] { border-color: var(--over); }
+.err { color: var(--over); font-size: 13.5px; }
+.form .full-row { grid-column: 1 / -1; }
+.form .actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.sent { font-weight: 600; color: var(--accent); }
+
+footer { margin-top: 96px; border-top: 1px solid var(--line); padding: 36px 0 48px; }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; }
+.foot-grid .brand { margin-bottom: 12px; font-size: 18px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: flex-end; align-content: flex-start; font-size: 14px; color: var(--ink-2); }
+.foot-links a { text-decoration: none; }
+.foot-links a:hover { text-decoration: underline; }
+
+@media (max-width: 1100px) {
+  :root { --cab: 96px; }
+  .cab { padding-left: 34px; }
+  .cab small { display: none; }
+  .cab::before { left: 8px; width: 14px; }
+  .cab::after { left: 18px; }
+  .slot .n { font-size: 19px; }
+  .slot .w { font-size: 12.5px; }
+  .axles { grid-template-columns: repeat(3, 1fr); }
+  .axle[data-axle="steer"], .axle[data-axle="drive"], .axle[data-axle="trailer"] { grid-column: auto; }
+  .intro-row { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .drops { flex-wrap: wrap; gap: 12px 24px; }
+  .leg { grid-template-columns: 170px minmax(0, 1fr) 130px 130px; gap: 20px; }
+}
+@media (max-width: 900px) {
+  .nav, .top-in > .btn { display: none; }
+  .menu-btn { display: inline-block; }
+  .top.open .nav { display: grid; gap: 0; position: absolute; left: 0; right: 0; top: 64px; margin: 0; background: var(--surface); border-bottom: 1px solid var(--edge); padding: 8px 24px 16px; z-index: 20; }
+  .top.open .nav a { padding: 12px 0; font-size: 17px; border-bottom: 1px solid var(--line); }
+  .top { position: relative; }
+  .sec-head, .sheet-grid, .price-grid, .demo, .foot-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .foot-links { justify-content: flex-start; }
+  .leg { grid-template-columns: 1fr 1fr; }
+  .leg > div:first-child, .leg .mini { grid-column: 1 / -1; }
+  .aside { grid-template-columns: 1fr; gap: 14px; }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 0 16px; }
+  .intro { padding-top: 28px; padding-bottom: 18px; }
+  .lead { font-size: 17px; }
+  .panel-head { flex-direction: column; align-items: flex-start; padding: 14px 16px; }
+  .tools { justify-content: flex-start; }
+  .verdict { flex-direction: column; align-items: flex-start; padding: 12px 16px; }
+  .rig { padding: 14px 16px 16px; }
+  .ruler { display: none; }
+  .rig-row { grid-template-columns: 1fr; gap: 8px; }
+  .cab { margin: 0 8px; height: 62px; border-radius: 20px 20px 6px 6px; align-items: center; padding: 14px 0 0; }
+  .cab::before { left: 10px; right: 10px; top: 8px; bottom: auto; width: auto; height: 12px; border-radius: 40px 40px 3px 3px / 10px 10px 3px 3px; }
+  .cab::after { left: -8px; right: -8px; top: 24px; bottom: auto; width: auto; height: 7px; border: 0; border-left: 7px solid var(--edge); border-right: 7px solid var(--edge); }
+  .cab small { display: none; }
+  .deck { height: 556px; border-left-width: 1px; border-top: 6px solid var(--ink-2); }
+  .deck::after { top: auto; right: -1px; left: -1px; bottom: -6px; width: auto; height: 3px; border: 0; background: repeating-linear-gradient(90deg, var(--edge) 0 46%, transparent 46% 54%); }
+  .gap-block { right: 0; width: auto; bottom: auto; height: 0; transition: height 0.25s ease; }
+  .slots { left: 5px !important; right: 5px; width: auto; top: 0; bottom: auto; height: 97.0588%; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(11, minmax(0, 1fr)); transition: top 0.25s ease; }
+  .slot { grid-column: var(--col); grid-row: var(--row); flex-direction: row; gap: 9px; }
+  .slot .kg { display: none; }
+  .wheels { display: none; }
+  .axles { grid-template-columns: 1fr; gap: 14px; margin-top: 16px; }
+  .axle { padding: 0; }
+  .gross { grid-template-columns: 1fr; gap: 6px; }
+  .gross .state { justify-content: flex-start; }
+  .sec { padding-top: 72px; }
+  .orders thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .orders, .orders tbody, .orders tfoot, .orders tr, .orders td { display: block; width: 100%; }
+  .orders tr { display: grid; grid-template-columns: 1fr 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .orders td { border: 0; padding: 3px 0; text-align: left; }
+  .orders td:first-child, .orders td:nth-child(2) { grid-column: 1 / -1; }
+  .orders td[data-l]::before { content: attr(data-l); display: block; font-size: 12.5px; color: var(--ink-3); font-weight: 400; }
+  .orders tr.left { border-top: 1px dashed var(--edge); }
+  .orders tr.left td { border: 0; grid-column: 1 / -1; }
+  .paper { padding: 22px 16px; }
+  .paper-head { flex-direction: column; gap: 10px; }
+  .paper .mini { grid-template-rows: repeat(3, 14px); gap: 2px; padding: 4px; }
+  .sign { grid-template-columns: 1fr; gap: 30px; }
+  .gets, .form { grid-template-columns: 1fr; }
+  .demo { padding: 24px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}
+@media print {
+  :root { --ground: #FFFFFF; }
+  body { background: #FFFFFF; color: #000000; }
+  .top, footer, .skip, .intro, #plan, #orders, #unloading, #price, #demo, .sheet-copy { display: none !important; }
+  .sec { padding: 0; }
+  .wrap { max-width: none; padding: 0; }
+  .sheet-grid { display: block; }
+  .paper { border-radius: 0; padding: 0; background: #FFFFFF; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .paper-head { flex-direction: row; }
+  .sign { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .paper-head h3 { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#main" aria-label="Ralla, top of page">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path fill="#86D4A0" d="M14 2a12 12 0 0 1 12 12c0 5.3-3.4 9.800-8.200 11.400L15.6 15.200a1.700 1.700 0 1 0-3.200 0L10.200 25.400C5.400 23.800 2 19.300 2 14A12 12 0 0 1 14 2z"/></svg>
+      Ralla
+    </a>
+    <nav class="nav" id="menu" aria-label="Page">
+      <a href="#plan">Load plan</a>
+      <a href="#orders">Orders</a>
+      <a href="#unloading">Unloading</a>
+      <a href="#sheet">Loading sheet</a>
+      <a href="#price">Price</a>
+      <a href="#demo">Request a demo</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="#demo">Request a demo</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap intro" aria-labelledby="h1">
+    <h1 id="h1">The floor takes 33 pallets. The weight takes 22.</h1>
+    <div class="intro-row">
+      <p class="lead">At 1,150&nbsp;kg a pallet, 40 tonnes gross stops this rig at 22. Where those 22 sit decides the drive axle. Ralla checks both before the forklift moves.</p>
+      <ul class="drops" aria-label="Drops on this load" id="legend">
+        <li><span class="chip c1" aria-hidden="true">1</span><strong>Innsbruck</strong><small>6 pallets, off first</small></li>
+        <li><span class="chip c2" aria-hidden="true">2</span><strong>Rosenheim</strong><small>8 pallets</small></li>
+        <li><span class="chip c3" aria-hidden="true">3</span><strong>Augsburg</strong><small>8 pallets, off last</small></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap" id="plan" aria-labelledby="plan-h">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="plan-h">Load plan</h2>
+          <p>Sassuolo, bay 3. Wednesday 16 December, 14:40. The truck is due at 15:30.</p>
+        </div>
+        <div class="tools">
+          <span class="seg-label" id="gap-label">Gap at the headboard</span>
+          <span class="seg" role="group" aria-labelledby="gap-label">
+            <button type="button" data-gap="0" aria-pressed="true">0 cm</button>
+            <button type="button" data-gap="0.4" aria-pressed="false">40 cm</button>
+          </span>
+          <button type="button" class="link-btn" id="reset">Reset plan</button>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdict" data-state="over">
+        <p class="verdict-text" id="verdict-text"></p>
+        <button type="button" class="btn btn-primary btn-sm" id="fix">Push the block back 40 cm</button>
+      </div>
+
+      <div class="rig">
+        <div class="ruler" id="ruler" role="img" aria-label="Load centre along the trailer">
+          <div class="base"></div>
+          <div class="win" id="win"></div>
+          <div class="centre" id="centre"></div>
+          <span class="ruler-note" id="centre-note"></span>
+          <span class="ruler-note" id="win-note"></span>
+        </div>
+        <div class="rig-row">
+          <div class="cab"><b>Tractor</b><small>7,600 kg empty</small></div>
+          <div class="deck" id="deck">
+            <div class="gap-block" id="gap-block" title="40 cm gap: block it"></div>
+            <div class="slots" id="slots" role="group" aria-label="Trailer floor seen from above, 33 pallet places, headboard first" aria-describedby="deck-help"></div>
+          </div>
+        </div>
+        <p class="sr" id="deck-help">Press a pallet to pick it up, then press an empty place, or use the arrow keys. Press Escape to put it down. With nothing picked up, the arrow keys move between places.</p>
+        <p class="sr" id="live" role="status"></p>
+        <div class="wheels" aria-hidden="true">
+          <span class="wheel" style="--f:-0.1176"></span>
+          <span class="wheel" style="--f:0.147"></span>
+          <span class="wheel" style="--f:0.595"></span>
+          <span class="wheel" style="--f:0.691"></span>
+          <span class="wheel" style="--f:0.787"></span>
+          <span class="axle-tag first">Steer</span>
+          <span class="axle-tag" style="--f:0.147">Drive</span>
+          <span class="axle-tag" style="--f:0.691">Trailer, three axles, 6,900 kg empty</span>
+        </div>
+        <div class="axles">
+          <div class="axle" data-axle="steer">
+            <h3>Steer axle</h3>
+            <p class="figure"><b>6,188</b><span>of 7,500 kg</span></p>
+            <div class="meter"><i></i><em></em></div>
+            <p class="state">1,312 kg to spare</p>
+          </div>
+          <div class="axle over" data-axle="drive">
+            <h3>Drive axle</h3>
+            <p class="figure"><b>12,512</b><span>of 11,500 kg</span></p>
+            <div class="meter"><i></i><em></em></div>
+            <p class="state">Over by 1,012 kg</p>
+          </div>
+          <div class="axle" data-axle="trailer">
+            <h3>Trailer axles</h3>
+            <p class="figure"><b>21,100</b><span>of 24,000 kg</span></p>
+            <div class="meter"><i></i><em></em></div>
+            <p class="state">2,900 kg to spare</p>
+          </div>
+        </div>
+        <div class="gross" data-axle="gross">
+          <h3>Gross<b>39,800 kg</b></h3>
+          <div class="meter"><i></i><em></em></div>
+          <p class="state">200 kg to spare of 40,000</p>
+        </div>
+      </div>
+      <p class="fine">Limits for international traffic, Directive 96/53/EC, Annex I, text of 14 August 2019: drive 11.5&nbsp;t and at least 25% of gross, three axles 1.3 to 1.4&nbsp;m apart 24&nbsp;t, gross 40&nbsp;t. A revision was proposed in 2023, so check for a newer text. Steer 7.5&nbsp;t is an example plate: check yours. A beam model along the length, not a weighing; side balance and load securing are not calculated.</p>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="orders" aria-labelledby="orders-h">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Orders on this load</p>
+        <h2 class="title" id="orders-h">The order list becomes the plan</h2>
+      </div>
+      <p>Each pallet keeps its order, drop and weight. Move one on the floor and the list still says whose it is and where it now stands.</p>
+    </div>
+    <table class="orders">
+      <thead><tr><th scope="col">Drop and customer</th><th scope="col">Goods</th><th scope="col" class="num">Pallets</th><th scope="col" class="num">Weight</th><th scope="col">Rows on the floor</th></tr></thead>
+      <tbody id="order-rows"></tbody>
+      <tfoot id="order-foot"></tfoot>
+    </table>
+  </section>
+
+  <section class="wrap sec" id="unloading" aria-labelledby="unloading-h">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Unloading order</p>
+        <h2 class="title" id="unloading-h">Inside the limits at the gate is not enough</h2>
+      </div>
+      <p>Every drop takes weight off and moves the load centre. Ralla recomputes each leg from the same plan, so the drive axle is not found out at a weighbridge past Innsbruck.</p>
+    </div>
+    <ol class="legs" id="legs"></ol>
+    <div class="aside">
+      <p id="rear-note"></p>
+      <p><b>Side unloading at all three stops.</b> Augsburg stays in the middle of the floor while both ends come off through the curtain. A dock that only opens the rear doors needs another plan.</p>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="sheet" aria-labelledby="sheet-h">
+    <div class="sheet-grid">
+      <div class="sheet-copy">
+        <p class="eyebrow">Loading sheet</p>
+        <h2 class="title" id="sheet-h">One page for the forklift and the driver</h2>
+        <p>Written from the plan as it stands: the last drop is loaded first, each step names its rows, and the axle figures for every leg travel with the driver.</p>
+        <button type="button" class="btn btn-quiet" id="print">
+          <!-- Lucide "printer" icon, ISC licence, lucide.dev -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+          Print loading sheet
+        </button>
+      </div>
+      <div class="paper" id="paper">
+        <div class="paper-head">
+          <div>
+            <h3>Loading sheet 1612-3</h3>
+            <p>Ralla. Wed 16 Dec 2026, Sassuolo bay 3. Tractor with 3-axle curtain-sider, 13.6 m.</p>
+          </div>
+          <span class="stamp" id="stamp"></span>
+        </div>
+        <p class="gap-line" id="gap-line"></p>
+        <table>
+          <thead><tr><th scope="col">Load</th><th scope="col">Drop</th><th scope="col">Rows</th><th scope="col" class="num">Pallets</th><th scope="col" class="num">kg</th></tr></thead>
+          <tbody id="sheet-steps"></tbody>
+        </table>
+        <p class="key">A row number on its own means one pallet against each side.</p>
+        <h4>Floor from above, headboard on the left, numbers are drops</h4>
+        <div class="mini" id="sheet-mini" role="img" aria-label="Floor plan with drop numbers"></div>
+        <h4>Axle figures by leg, kg</h4>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Leg to</th><th scope="col" class="num">Steer</th><th scope="col" class="num">Drive</th><th scope="col" class="num">Trailer</th><th scope="col" class="num">Gross</th></tr></thead>
+            <tbody id="sheet-legs"></tbody>
+          </table>
+        </div>
+        <div class="sign"><span>Loaded by</span><span>Checked by the driver</span><span>Weighbridge slip</span></div>
+        <p class="foot">Modelled figures, not a weighing. Limits from Directive 96/53/EC Annex I (text of 14 August 2019, check for a newer one) except steer, an example plate figure to check. National rules, vehicle plates and load securing are for the carrier to check.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="price" aria-labelledby="price-h">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Price per planner seat</p>
+        <h2 class="title" id="price-h">You pay for the people who plan</h2>
+      </div>
+      <p>Warehouse staff, carriers and drivers open a plan or a sheet from a read-only link and are not counted.</p>
+    </div>
+    <div class="price-grid">
+      <div>
+        <p class="amount"><b>€79</b><span>a seat a month, billed yearly</span></p>
+        <p class="price-sub">€95 a seat month to month. Prices exclude IVA.</p>
+        <div class="seats">
+          <label for="seat-out">Planner seats</label>
+          <span class="stepper">
+            <button type="button" id="less" aria-label="One seat fewer">−</button>
+            <output id="seat-out">2</output>
+            <button type="button" id="more" aria-label="One seat more">+</button>
+          </span>
+        </div>
+        <p class="total" id="total" role="status"></p>
+      </div>
+      <ul class="gets">
+        <li><b>Any number of loads</b><span>Plans, legs and loading sheets are not metered.</span></li>
+        <li><b>Your vehicles, your plates</b><span>Save tare and axle ratings per tractor and trailer, and use the lower of plate and law.</span></li>
+        <li><b>Multi-drop checks</b><span>Every leg is recomputed as pallets come off.</span></li>
+        <li><b>Read-only links</b><span>Warehouse and carrier see the sheet on a phone, with no account.</span></li>
+        <li><b>Not in the price</b><span>Securing calculations, route and toll planning, and freight booking. Ralla does not do them.</span></li>
+        <li><b>Trial on your own orders</b><span>14 days, no card, with your pallet weights.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="demo" aria-labelledby="demo-h">
+    <div class="demo">
+      <div>
+        <p class="eyebrow">Request a demo</p>
+        <h2 class="title" id="demo-h">Bring one real load</h2>
+        <p class="body">Send pallet counts, weights and your tractor and trailer plates. In 30 minutes we plan it together and you keep the sheet.</p>
+      </div>
+      <form class="form" id="form" novalidate>
+        <div class="field">
+          <label for="f-name">Your name</label>
+          <input id="f-name" name="name" autocomplete="name" required>
+          <span class="err" id="e-name" hidden>Add your name.</span>
+        </div>
+        <div class="field">
+          <label for="f-email">Work email</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@company.example" required>
+          <span class="err" id="e-email" hidden>Add an email address we can answer.</span>
+        </div>
+        <div class="field">
+          <label for="f-company">Company</label>
+          <input id="f-company" name="company" autocomplete="organization">
+        </div>
+        <div class="field">
+          <label for="f-loads">Trailers loaded a week</label>
+          <select id="f-loads" name="loads">
+            <option>Under 10</option>
+            <option selected>10 to 40</option>
+            <option>Over 40</option>
+          </select>
+        </div>
+        <div class="actions full-row">
+          <button type="submit" class="btn btn-primary">Request a demo</button>
+          <p class="sent" id="sent" role="status"></p>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-grid">
+    <div>
+      <p class="brand"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path fill="#86D4A0" d="M14 2a12 12 0 0 1 12 12c0 5.3-3.4 9.800-8.200 11.400L15.6 15.200a1.700 1.700 0 1 0-3.200 0L10.200 25.400C5.400 23.800 2 19.300 2 14A12 12 0 0 1 14 2z"/></svg> Ralla</p>
+      <p class="fine">Ralla is the Italian haulier's word for the fifth wheel, the coupling a trailer rests on. The company, its prices, the tile maker's orders and the three customers are invented for this theme.</p>
+    </div>
+    <ul class="foot-links">
+      <li><a href="#plan">Load plan</a></li>
+      <li><a href="#unloading">Unloading order</a></li>
+      <li><a href="#sheet">Loading sheet</a></li>
+      <li><a href="#price">Price</a></li>
+      <li><a href="#demo">Request a demo</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  // Example rig. Positions in metres from the headboard, weights in kg.
+  const RIG = { kingpin: 1.7, group: 9.4, steer: 5300, drive: 2300, pinTare: 1900, trailerTare: 5000, toDrive: 0.92, deck: 13.6, row: 1.2 };
+  // Drive, trailer and gross: Directive 96/53/EC Annex I. Steer: example plate, to be checked.
+  const LIMIT = { steer: 7500, drive: 11500, trailer: 24000, gross: 40000, driveShare: 0.25 };
+  const PALLET_KG = 1150;
+  const DROPS = [
+    { n: 1, town: "Innsbruck", customer: "Plattenhof Sill", order: "OR-3318", goods: "Porcelain 60 × 60, R10" },
+    { n: 2, town: "Rosenheim", customer: "Fliesenhof Innleiten", order: "OR-3325", goods: "Porcelain 30 × 60" },
+    { n: 3, town: "Augsburg", customer: "Fliesenlager Lechrain", order: "OR-3331", goods: "Porcelain 60 × 120, 20 mm" }
+  ];
+  const START = [1, 2, 2, 3, 3, 3, 3, 2, 2, 1, 1]; // drop of the pair in rows 1 to 11
+  const REAR_FIRST = [3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1];
+  const SIDE = ["right", "centre", "left"]; // lane 1 to 3, as the truck drives
+
+  const makePlan = (rows) => rows.flatMap((drop, i) => [1, 3].map((lane, j) => ({ id: i * 2 + j + 1, drop, row: i + 1, lane, kg: PALLET_KG })));
+  const state = { gap: 0, pallets: makePlan(START), picked: null, cursor: { row: 1, lane: 1 }, seats: 2 };
+
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+  const kg = (n) => Math.round(n).toLocaleString("en-GB");
+  const metres = (n) => n.toFixed(2) + " m";
+  const sum = (list) => list.reduce((s, p) => s + p.kg, 0);
+  const position = (p, gap) => gap + RIG.row * p.row - RIG.row / 2;
+
+  /** Beam model: the semi-trailer rests on kingpin and axle group; the kingpin load splits drive and steer. */
+  function loads(pallets, gap) {
+    const span = RIG.group - RIG.kingpin;
+    const weight = sum(pallets);
+    const moment = pallets.reduce((s, p) => s + p.kg * position(p, gap), 0);
+    const onPin = pallets.reduce((s, p) => s + p.kg * (RIG.group - position(p, gap)) / span, 0);
+    const pin = RIG.pinTare + onPin;
+    const steer = RIG.steer + (1 - RIG.toDrive) * pin;
+    const drive = RIG.drive + RIG.toDrive * pin;
+    const trailer = RIG.trailerTare + weight - onPin;
+    return { weight, centre: weight ? moment / weight : 0, steer, drive, trailer, gross: steer + drive + trailer };
+  }
+
+  /** Where the load centre may sit for a given payload, from the same limits. */
+  function centreWindow(weight) {
+    const span = RIG.group - RIG.kingpin;
+    const gross = RIG.steer + RIG.drive + RIG.pinTare + RIG.trailerTare + weight;
+    const pinMax = (LIMIT.drive - RIG.drive) / RIG.toDrive - RIG.pinTare;
+    const pinMin = Math.max((LIMIT.driveShare * gross - RIG.drive) / RIG.toDrive - RIG.pinTare, weight - (LIMIT.trailer - RIG.trailerTare));
+    return [Math.ceil((RIG.group - span * pinMax / weight) * 100) / 100, Math.floor((RIG.group - span * pinMin / weight) * 100) / 100];
+  }
+
+  const AXLE_NAME = { steer: "steer axle", drive: "drive axle", trailer: "trailer axles", gross: "gross weight" };
+  function faults(r) {
+    const out = Object.keys(AXLE_NAME).filter((k) => r[k] > LIMIT[k] + 0.5).map((k) => ({ key: k, by: r[k] - LIMIT[k] }));
+    if (r.drive < LIMIT.driveShare * r.gross - 0.5) out.push({ key: "share", by: LIMIT.driveShare * r.gross - r.drive });
+    return out;
+  }
+  const faultText = (f) => f.key === "share" ? `Drive axle carries under 25% of gross, short by ${kg(f.by)} kg` : `${AXLE_NAME[f.key][0].toUpperCase() + AXLE_NAME[f.key].slice(1)} over by ${kg(f.by)} kg`;
+
+  const legs = (gap = state.gap) => [
+    { title: "Leaving Sassuolo", short: "Innsbruck", done: 0 },
+    { title: "After Innsbruck", short: "Rosenheim", done: 1 },
+    { title: "After Rosenheim", short: "Augsburg", done: 2 }
+  ].map((leg) => {
+    const on = state.pallets.filter((p) => p.drop > leg.done);
+    const r = loads(on, gap);
+    return { ...leg, on, r, faults: faults(r) };
+  });
+
+  /** "1, 4 to 7, 9 left": rows with a pair are bare numbers, single pallets name their side. */
+  function rowsText(pallets) {
+    const byRow = new Map();
+    pallets.forEach((p) => byRow.set(p.row, [...(byRow.get(p.row) || []), p.lane]));
+    const rows = [...byRow.keys()].sort((a, b) => a - b);
+    const parts = [];
+    let run = [];
+    const flush = () => {
+      if (run.length > 2) parts.push(`${run[0]} to ${run[run.length - 1]}`);
+      else parts.push(...run.map(String));
+      run = [];
+    };
+    rows.forEach((row) => {
+      const lanes = byRow.get(row).sort();
+      if (lanes.length === 2 && lanes[0] === 1 && lanes[1] === 3) {
+        if (run.length && row !== run[run.length - 1] + 1) flush();
+        run.push(row);
+      } else {
+        flush();
+        parts.push(lanes.length === 3 ? `${row} all three` : `${row} ${lanes.map((l) => SIDE[l - 1]).join(" and ")}`);
+      }
+    });
+    flush();
+    return parts.join(", ");
+  }
+
+  /* ---------- floor ---------- */
+  const slotsEl = $("#slots");
+  const deck = $("#deck");
+  const narrow = window.matchMedia("(max-width: 760px)");
+  const slotEls = [];
+  for (let row = 1; row <= 11; row++) {
+    for (let lane = 1; lane <= 3; lane++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "slot";
+      b.dataset.row = row;
+      b.dataset.lane = lane;
+      b.style.setProperty("--row", row);
+      b.style.setProperty("--lane", lane);
+      b.style.setProperty("--col", 4 - lane);
+      slotsEl.appendChild(b);
+      slotEls.push(b);
+    }
+  }
+  const palletAt = (row, lane) => state.pallets.find((p) => p.row === row && p.lane === lane);
+  const slotFor = (row, lane) => slotEls[(row - 1) * 3 + lane - 1];
+
+  function renderFloor() {
+    slotEls.forEach((b) => {
+      const row = +b.dataset.row, lane = +b.dataset.lane;
+      const p = palletAt(row, lane);
+      const where = `row ${row}, ${SIDE[lane - 1]}`;
+      b.classList.toggle("full", !!p);
+      b.tabIndex = row === state.cursor.row && lane === state.cursor.lane ? 0 : -1;
+      if (p) {
+        const d = DROPS[p.drop - 1];
+        b.dataset.drop = p.drop;
+        b.innerHTML = `<span class="n" aria-hidden="true">${p.drop}</span><span class="w" aria-hidden="true">${kg(p.kg)}<span class="kg"> kg</span></span>`;
+        b.setAttribute("aria-label", `Pallet for ${d.town}, drop ${p.drop}, ${kg(p.kg)} kg, ${where}`);
+        b.setAttribute("aria-pressed", String(state.picked === p.id));
+      } else {
+        delete b.dataset.drop;
+        b.innerHTML = "";
+        b.setAttribute("aria-label", `Empty place, ${where}`);
+        b.removeAttribute("aria-pressed");
+      }
+    });
+    deck.classList.toggle("picking", state.picked !== null);
+    const offset = state.gap / RIG.deck * 100;
+    const block = $("#gap-block");
+    if (narrow.matches) {
+      slotsEl.style.top = offset + "%";
+      block.style.height = offset + "%";
+      block.style.width = "";
+    } else {
+      slotsEl.style.top = "";
+      slotsEl.style.left = offset + "%";
+      block.style.width = offset + "%";
+      block.style.height = "";
+    }
+  }
+
+  function renderRuler(r) {
+    const ruler = $("#ruler");
+    const pct = (m) => (m / RIG.deck * 100) + "%";
+    if (!$(".tick", ruler)) {
+      [0, 2, 4, 6, 8, 10, 12, RIG.deck].forEach((m) => {
+        const t = document.createElement("span");
+        t.className = "tick" + (m === RIG.deck ? " end" : "");
+        t.style.left = pct(m);
+        t.innerHTML = `<i>${m === 0 ? "Headboard" : m + " m"}</i>`;
+        ruler.appendChild(t);
+      });
+    }
+    const [lo, hi] = centreWindow(r.weight);
+    $("#win").style.left = pct(lo);
+    $("#win").style.width = pct(hi - lo);
+    $("#centre").style.left = pct(r.centre);
+    // each label sits on its own side: the window on the right, unless the centre is already past it
+    const past = r.centre > hi;
+    const note = (id, at, side, text) => {
+      const el = $(id);
+      el.className = "ruler-note " + side;
+      el.style.left = pct(at);
+      el.textContent = text;
+    };
+    note("#centre-note", past ? r.centre : Math.min(r.centre, lo), past ? "after" : "before", `Load centre ${metres(r.centre)}`);
+    note("#win-note", past ? lo : Math.max(r.centre, hi), past ? "before" : "after", `Allowed ${lo.toFixed(2)} to ${metres(hi)}`);
+    ruler.setAttribute("aria-label", `Load centre ${metres(r.centre)} from the headboard. Allowed ${lo.toFixed(2)} to ${metres(hi)}.`);
+  }
+
+  function setMeter(box, value, limit) {
+    const scale = limit / 0.84; // the limit sits at 84% of the track
+    $(".meter i", box).style.width = Math.min(100, value / scale * 100) + "%";
+    $(".meter em", box).style.left = "84%";
+  }
+
+  function renderAxles(r) {
+    ["steer", "drive", "trailer"].forEach((key) => {
+      const box = $(`.axle[data-axle="${key}"]`);
+      const over = r[key] > LIMIT[key] + 0.5;
+      const lowShare = key === "drive" && r.drive < LIMIT.driveShare * r.gross - 0.5;
+      box.classList.toggle("over", over || lowShare);
+      $(".figure b", box).textContent = kg(r[key]);
+      setMeter(box, r[key], LIMIT[key]);
+      $(".state", box).textContent = over ? `Over by ${kg(r[key] - LIMIT[key])} kg`
+        : lowShare ? "Under 25% of gross"
+        : key === "drive" ? `${kg(LIMIT.drive - r.drive)} kg to spare, ${(r.drive / r.gross * 100).toFixed(1)}% of gross`
+        : `${kg(LIMIT[key] - r[key])} kg to spare`;
+    });
+    const g = $(".gross");
+    const over = r.gross > LIMIT.gross + 0.5;
+    g.classList.toggle("over", over);
+    $("h3 b", g).textContent = kg(r.gross) + " kg";
+    setMeter(g, r.gross, LIMIT.gross);
+    $(".state", g).textContent = over ? `Over 40,000 by ${kg(r.gross - LIMIT.gross)} kg` : `${kg(LIMIT.gross - r.gross)} kg to spare of 40,000`;
+  }
+
+  const ICON = {
+    // Lucide "triangle-alert" and "circle-check", ISC licence, lucide.dev
+    over: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8B73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    ok: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#86D4A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'
+  };
+
+  /** Which way the pallets have to go, for faults the 40 cm push cannot clear on every leg. */
+  function moveAdvice(bad) {
+    const keys = new Set(bad.flatMap((l) => l.faults.map((f) => f.key)));
+    const toDoors = keys.has("drive") || keys.has("steer");
+    const toHeadboard = keys.has("trailer") || keys.has("share");
+    if (keys.has("gross")) return "Take a pallet off this load.";
+    if (toDoors && toHeadboard) return "One leg is heavy at the front and another at the back, so change which rows each drop takes.";
+    return `Move pallets towards the ${toDoors ? "doors" : "headboard"}.`;
+  }
+
+  function renderVerdict(all) {
+    const bad = all.filter((l) => l.faults.length);
+    const box = $("#verdict");
+    box.dataset.state = bad.length ? "over" : "ok";
+    const fix = $("#fix");
+    const pushClears = bad.length > 0 && state.gap === 0 && legs(0.4).every((l) => !l.faults.length);
+    let head, rest;
+    if (bad.length) {
+      const [first, ...later] = bad;
+      head = first.done === 0 ? `Do not load yet. ${faultText(first.faults[0])}.` : `Do not load yet. ${first.title.replace("After", "After the drop at")}: ${faultText(first.faults[0]).toLowerCase()}.`;
+      const too = later.length ? `${later[0].title}: ${faultText(later[0].faults[0]).toLowerCase()} too.` : "";
+      rest = [too, pushClears ? "" : moveAdvice(bad)].filter(Boolean).join(" ");
+    } else {
+      head = "Inside all four limits on every leg.";
+      rest = `${kg(LIMIT.gross - all[0].r.gross)} kg of gross to spare.`;
+    }
+    $("#verdict-text").innerHTML = `${bad.length ? ICON.over : ICON.ok}<span><b>${head}</b> <span>${rest}</span></span>`;
+    fix.hidden = !pushClears;
+  }
+
+  function renderOrders() {
+    $("#order-rows").innerHTML = DROPS.map((d) => {
+      const mine = state.pallets.filter((p) => p.drop === d.n);
+      return `<tr><td><span class="chip c${d.n}" aria-hidden="true">${d.n}</span><span class="who">${d.town}, ${d.customer}</span></td>
+        <td>${d.goods}<span class="sub">Order ${d.order}</span></td>
+        <td class="num" data-l="Pallets">${mine.length}</td>
+        <td class="num" data-l="Weight">${kg(sum(mine))} kg</td>
+        <td data-l="Rows on the floor">${rowsText(mine)}</td></tr>`;
+    }).join("");
+    const r = loads(state.pallets, state.gap);
+    const one = r.gross + PALLET_KG;
+    $("#order-foot").innerHTML = `<tr><td>On this load</td><td>Tiles on pallets, ${kg(PALLET_KG)} kg each</td><td class="num" data-l="Pallets">${state.pallets.length}</td><td class="num" data-l="Weight">${kg(r.weight)} kg</td><td data-l="Gross">${kg(r.gross)} kg gross</td></tr>
+      <tr class="left"><td colspan="5"><div class="note"><span class="chip" aria-hidden="true">+</span><span>Left for Friday: one more pallet for Innsbruck. ${state.pallets.length + 1} pallets would make ${kg(one)} kg gross, ${kg(one - LIMIT.gross)} kg over 40,000, although ${33 - state.pallets.length} places are free.</span></div></td></tr>`;
+  }
+
+  function miniFloor(el, visible, mode) {
+    el.innerHTML = state.pallets.map((p) => {
+      const on = visible(p);
+      return `<span class="d${p.drop} ${on ? "on" : mode}" style="--row:${p.row};--lane:${p.lane}">${p.drop}</span>`;
+    }).join("");
+  }
+
+  function renderLegs(all) {
+    $("#legs").innerHTML = all.map((leg) => {
+      const off = leg.done ? DROPS[leg.done - 1] : null;
+      const offCount = off ? state.pallets.filter((p) => p.drop === off.n).length : 0;
+      const sub = off ? `${leg.on.length} on board, ${offCount} left at ${off.town}` : `${leg.on.length} on board, centre at ${metres(leg.r.centre)}`;
+      const fig = (key, label) => {
+        const over = leg.r[key] > LIMIT[key] + 0.5;
+        const scale = LIMIT[key] / 0.84;
+        return `<dl class="${over ? "over" : ""}"><dt>${label}</dt><dd>${kg(leg.r[key])}<small>kg</small></dd><dd class="meter"><i style="width:${Math.min(100, leg.r[key] / scale * 100)}%"></i><em style="left:84%"></em></dd><dd class="state">${over ? "Over by " + kg(leg.r[key] - LIMIT[key]) : kg(LIMIT[key] - leg.r[key]) + " to spare"}</dd></dl>`;
+      };
+      return `<li class="leg">
+        <div><h3>${leg.title}</h3><p>${sub}</p><p class="verd ${leg.faults.length ? "bad" : ""}">${leg.faults.length ? faultText(leg.faults[0]) : "Inside the limits"}</p></div>
+        <div class="mini" role="img" aria-label="${leg.on.length} pallets on the floor"></div>
+        ${fig("drive", "Drive axle")}${fig("trailer", "Trailer axles")}
+      </li>`;
+    }).join("");
+    $$("#legs .mini").forEach((el, i) => {
+      const done = all[i].done;
+      // pallets still on board are filled, the ones just dropped are outlined, earlier ones are gone
+      el.innerHTML = state.pallets.filter((p) => p.drop >= Math.max(done, 1)).map((p) => `<span class="d${p.drop} ${p.drop > done ? "on" : "off"}" style="--row:${p.row};--lane:${p.lane}">${p.drop}</span>`).join("");
+    });
+    const rear = loads(makePlan(REAR_FIRST).filter((p) => p.drop > 1), 0.4);
+    $("#rear-note").innerHTML = `<b>The obvious order fails here.</b> With Innsbruck at the doors and the same 40 cm gap, the drive axle reads ${kg(rear.drive)} kg after the first drop, ${kg(rear.drive - LIMIT.drive)} over.`;
+  }
+
+  function renderSheet(all) {
+    const hold = all.find((l) => l.faults.length);
+    const stamp = $("#stamp");
+    stamp.textContent = hold ? "Hold: do not load" : "Inside the four limits";
+    stamp.classList.toggle("hold", !!hold);
+    $("#gap-line").innerHTML = hold
+      ? `<b>Not ready.</b> ${hold.title}: ${faultText(hold.faults[0]).toLowerCase()}. Change the plan before loading.`
+      : state.gap ? "<b>Leave 40 cm at the headboard and block it,</b> then load from the side." : "<b>Start at the headboard</b> and load from the side.";
+    $("#sheet-steps").innerHTML = [...DROPS].reverse().map((d, i) => {
+      const mine = state.pallets.filter((p) => p.drop === d.n);
+      return `<tr><td>${i + 1}</td><td>${d.n}, ${d.town}</td><td>${rowsText(mine)}</td><td class="num">${mine.length}</td><td class="num">${kg(sum(mine))}</td></tr>`;
+    }).join("");
+    miniFloor($("#sheet-mini"), () => true, "off");
+    $("#sheet-legs").innerHTML = all.map((l) => `<tr><td>${l.short}</td><td class="num">${kg(l.r.steer)}</td><td class="num">${kg(l.r.drive)}${l.r.drive > LIMIT.drive + 0.5 ? " over" : ""}</td><td class="num">${kg(l.r.trailer)}${l.r.trailer > LIMIT.trailer + 0.5 ? " over" : ""}</td><td class="num">${kg(l.r.gross)}</td></tr>`).join("");
+  }
+
+  function render() {
+    const r = loads(state.pallets, state.gap);
+    const all = legs();
+    renderFloor();
+    renderRuler(r);
+    renderAxles(r);
+    renderVerdict(all);
+    renderOrders();
+    renderLegs(all);
+    renderSheet(all);
+    $$("[data-gap]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.gap === state.gap)));
+  }
+
+  const say = (text) => { $("#live").textContent = text; };
+  function sayLoads(prefix) {
+    const r = loads(state.pallets, state.gap);
+    const f = faults(r);
+    say(`${prefix} Drive axle ${kg(r.drive)} kg, trailer axles ${kg(r.trailer)} kg.${f.length ? " " + faultText(f[0]) + "." : ""}`);
+  }
+  function setGap(gap) {
+    state.gap = gap;
+    render();
+    sayLoads(gap ? "Block pushed back 40 cm." : "Block against the headboard.");
+  }
+  function movePallet(id, row, lane) {
+    const p = state.pallets.find((q) => q.id === id);
+    p.row = row;
+    p.lane = lane;
+    state.cursor = { row, lane };
+    render();
+    slotFor(row, lane).focus();
+    sayLoads(`Moved to row ${row}, ${SIDE[lane - 1]}.`);
+  }
+
+  slotsEl.addEventListener("click", (e) => {
+    const b = e.target.closest(".slot");
+    if (!b) return;
+    const row = +b.dataset.row, lane = +b.dataset.lane;
+    const p = palletAt(row, lane);
+    state.cursor = { row, lane };
+    if (p) {
+      state.picked = state.picked === p.id ? null : p.id;
+      render();
+      say(state.picked ? "Picked up. Press an empty place or use the arrow keys." : "Put down.");
+    } else if (state.picked !== null) {
+      const id = state.picked;
+      state.picked = null;
+      movePallet(id, row, lane);
+    } else {
+      render();
+      say("Press a pallet first, then an empty place.");
+    }
+  });
+
+  slotsEl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.picked !== null) {
+      state.picked = null;
+      render();
+      say("Put down.");
+      return;
+    }
+    const dirs = narrow.matches
+      ? { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, 1], ArrowRight: [0, -1] }
+      : { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const d = dirs[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const b = e.target.closest(".slot");
+    let row = +b.dataset.row + d[0], lane = +b.dataset.lane + d[1];
+    const inside = () => row >= 1 && row <= 11 && lane >= 1 && lane <= 3;
+    const held = palletAt(+b.dataset.row, +b.dataset.lane);
+    if (held && held.id === state.picked) {
+      while (inside() && palletAt(row, lane)) { row += d[0]; lane += d[1]; }
+      if (inside()) movePallet(held.id, row, lane);
+      else say("No empty place that way.");
+    } else if (inside()) {
+      state.cursor = { row, lane };
+      renderFloor();
+      slotFor(row, lane).focus();
+    }
+  });
+
+  $$("[data-gap]").forEach((b) => b.addEventListener("click", () => setGap(+b.dataset.gap)));
+  $("#fix").addEventListener("click", () => {
+    setGap(0.4);
+    $('[data-gap="0.4"]').focus({ preventScroll: true });
+  });
+  $("#reset").addEventListener("click", () => {
+    state.pallets = makePlan(START);
+    state.picked = null;
+    state.cursor = { row: 1, lane: 1 };
+    setGap(0);
+  });
+  $("#print").addEventListener("click", () => window.print());
+  narrow.addEventListener("change", render);
+
+  /* ---------- price ---------- */
+  function renderPrice() {
+    $("#seat-out").textContent = state.seats;
+    $("#less").disabled = state.seats <= 1;
+    $("#more").disabled = state.seats >= 20;
+    $("#total").innerHTML = `<b>€${kg(state.seats * 79)} a month</b>, €${kg(state.seats * 79 * 12)} billed once a year for ${state.seats} ${state.seats === 1 ? "seat" : "seats"}.`;
+  }
+  $("#less").addEventListener("click", () => { state.seats = Math.max(1, state.seats - 1); renderPrice(); });
+  $("#more").addEventListener("click", () => { state.seats = Math.min(20, state.seats + 1); renderPrice(); });
+
+  /* ---------- demo form ---------- */
+  $("#form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("#f-name"), email = $("#f-email");
+    const checks = [[name, $("#e-name"), name.value.trim() !== ""], [email, $("#e-email"), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())]];
+    checks.forEach(([input, err, ok]) => {
+      err.hidden = ok;
+      input.setAttribute("aria-invalid", String(!ok));
+      if (ok) input.removeAttribute("aria-describedby"); else input.setAttribute("aria-describedby", err.id);
+    });
+    const failed = checks.find((c) => !c[2]);
+    if (failed) { $("#sent").textContent = ""; failed[0].focus(); return; }
+    $("#sent").textContent = `Thanks, ${name.value.trim()}. This is a demo page, so nothing was sent.`;
+  });
+
+  /* ---------- menu ---------- */
+  const top = $(".top"), menuBtn = $(".menu-btn");
+  const closeMenu = () => { top.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); menuBtn.textContent = "Menu"; };
+  menuBtn.addEventListener("click", () => {
+    const open = top.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", String(open));
+    menuBtn.textContent = open ? "Close" : "Menu";
+  });
+  $("#menu").addEventListener("click", (e) => { if (e.target.closest("a")) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && top.classList.contains("open")) { closeMenu(); menuBtn.focus(); } });
+
+  render();
+  renderPrice();
+})();
+</script>
+</body>
+</html>
