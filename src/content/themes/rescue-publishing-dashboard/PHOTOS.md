@@ -1,0 +1,21 @@
+# Photographs: Soft Release (rescue-publishing-dashboard)
+
+These photographs carry their own licences and are not covered by the project's MIT licence. All are from Wikimedia Commons, taken on 23 December 2026 at the licence shown on each file page. No photograph was generated.
+
+| File | What it shows | Creator | Licence | Source page | Change |
+|---|---|---|---|---|---|
+| photo-mother.webp | A two-toed sloth and her young asleep on a branch | Sebastian Serna Muñoz | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Hoffmann%27s_Two-toed_Sloth_imported_from_iNaturalist_photo_233127657_on_15_March_2024.jpg | Resized to 1100 x 825, converted to WebP |
+| photo-porcupine.webp | A porcupine in the bed of a pickup truck | Víctor Galván Noriega | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Coendou_mexicanus_552755.jpg | Resized to 1100 x 825, converted to WebP |
+| photo-climb.webp | A two-toed sloth climbing a thin branch | Anthony Batista | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Choloepus_hoffmanni_406708940.jpg | Resized to 900 x 900, converted to WebP |
+| photo-held.webp | A three-toed sloth held against a grey shirt | Carol Schaffer | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | https://commons.wikimedia.org/wiki/File:Sloth_in_the_Amazon_-_Flickr_-_Praziquantel.jpg | Resized to 1100 x 825, converted to WebP |
+| photo-kinkajou.webp | A kinkajou reaching for flowers at night | josebarrientos | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Potos_flavus_629867311.jpg | Resized to 1100 x 733, converted to WebP |
+| photo-leaf.webp | A three-toed sloth eating cecropia leaves | Anthony Batista | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Bradypus_variegatus_423905618.jpg | Resized to 1100 x 733, converted to WebP |
+| photo-ground.webp | A two-toed sloth on dry leaves | Ansil B.R. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Choloepus_hoffmanni_625706253.jpg | Resized to 1000 x 750, converted to WebP |
+| photo-road.webp | A sloth crossing a gravel road | Ian D. Keating | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | https://commons.wikimedia.org/wiki/File:Three-toed_sloth_crossing_road_in_Costa_Rica.jpg | Resized to 1000 x 563, converted to WebP |
+| photo-panama.webp | A two-toed sloth between branches | Brian Gratwicke | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | https://commons.wikimedia.org/wiki/File:2012-05-04_Sloth_at_Panama.jpg | Resized to 1100 x 733, converted to WebP |
+| photo-upside.webp | A two-toed sloth upside down among palm leaves | Jan Sarapak | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Choloepus_hoffmanni_270453111.jpg | Resized to 619 x 1100, converted to WebP |
+| photo-cecropia.webp | A sloth high in a cecropia tree | gailhampshire | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | https://commons.wikimedia.org/wiki/File:Hoffman%27s_Two-toed_Sloth._Choloepus_hoffmanni_in_Cecropia_tree_-_Flickr_-_gailhampshire.jpg | Resized to 1100 x 942, converted to WebP |
+| photo-algae.webp | A three-toed sloth with green algae in its fur | amantedarmanin | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Bradypus_variegatus_-_amantedarmanin_-_41347109.jpeg | Resized to 1100 x 825, converted to WebP |
+| photo-tamandua.webp | A tamandua on leaf litter | Daniel S. Katz | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://commons.wikimedia.org/wiki/File:Tamandua_mexicana_296789947.jpg | Resized to 1100 x 1100, converted to WebP |
+
+The animals' names, the keepers' notes, the dates and the captions in the theme are invented and say nothing true about the animals photographed or where they were. No photographer endorses the theme. The page crops with CSS `object-fit`; the files themselves are not cropped or graded. The two photographs marked held in the demo are dimmed by a CSS filter.

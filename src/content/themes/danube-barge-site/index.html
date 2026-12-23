@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vodostaj: pushed barge convoys on the Danube, by river kilometre</title>
+<meta name="description" content="Today's Danube gauges, how much a barge can load, where each convoy is and a quote for grain, ore and fertiliser from Budapest to Galați.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Trirong:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#EDF3F5;
+  --panel:#FFFFFF;
+  --ink:#0F1C26;
+  --muted:#4C5D69;
+  --river:#1D5C85;
+  --water:#D5E5EC;
+  --red:#B1261B;
+  --red-deep:#8C1D14;
+  --on-red:#FFFFFF;
+  --line:#CBD8DE;
+  --line-strong:#6E808B;
+  --radius:4px;
+  --radius-lg:8px;
+  --font:"Trirong",Georgia,"Times New Roman",serif;
+  --page:1296px;
+  --gutter:clamp(16px,5vw,72px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.65 var(--font);font-variant-numeric:lining-nums tabular-nums}
+img{display:block;max-width:100%;height:auto}
+a{color:var(--river)}
+h1,h2,h3{font-weight:500;line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:calc(var(--page) + 2 * var(--gutter));margin:0 auto;padding:0 var(--gutter)}
+.skip{position:absolute;left:8px;top:-60px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:var(--radius);z-index:20}
+.skip:focus{top:8px}
+:focus-visible{outline:2px solid var(--river);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border:1px solid transparent;border-radius:var(--radius);font:500 15px/1 var(--font);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn-red{background:var(--red);color:var(--on-red)}
+.btn-red:hover{background:var(--red-deep)}
+.btn-line{background:var(--panel);color:var(--ink);border-color:var(--line-strong)}
+.btn-line:hover{background:var(--ground)}
+input,select{font:400 16px/1.2 var(--font);color:var(--ink);background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius);min-height:42px;padding:6px 12px;width:100%;font-variant-numeric:lining-nums tabular-nums}
+input[aria-invalid="true"],select[aria-invalid="true"]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+
+/* header */
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:22px;letter-spacing:-.01em}
+.brand small{font-weight:400;font-size:13px;color:var(--muted);border-left:1px solid var(--line);padding-left:10px;letter-spacing:0}
+.nav{margin-left:auto;display:flex;gap:26px;list-style:none;padding:0}
+.nav a{color:var(--ink);text-decoration:none;font-size:15px;padding:8px 0;display:inline-block}
+.nav a:hover{color:var(--river);text-decoration:underline;text-underline-offset:5px}
+.menu-btn{display:none;margin-left:auto}
+
+/* photo band */
+.band{position:relative;height:clamp(250px,26vw,340px);background:#8fa3ae}
+.band img{width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+.plate-row{position:absolute;left:0;right:0;bottom:0}
+.plate{display:inline-block;background:var(--ground);padding:20px 34px 2px 24px;margin-left:-24px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;max-width:780px}
+.plate h1{font-size:clamp(26px,2.7vw,38px);letter-spacing:-.015em}
+.plate p{color:var(--muted);font-size:15px;margin-top:4px}
+
+/* river strip */
+.river-sec{padding:8px 0 36px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(24px,2.2vw,30px)}
+.sec-head .note{color:var(--muted);font-size:14px}
+.waybill{display:grid;grid-template-columns:200px auto;gap:0 8px;align-items:end}
+.waybill label{grid-column:1/-1}
+.waybill-msg{grid-column:1/-1;font-size:13px;color:var(--red);min-height:20px;line-height:20px}
+
+.river-box{position:relative;margin-top:2px}
+.river{list-style:none;margin:0;padding:0;position:relative;height:308px}
+.river li{position:absolute;left:calc(58px + var(--x) * (100% - 116px));transform:translateX(-50%);margin:0;white-space:nowrap}
+.water-line{position:absolute;left:0;right:0;top:112px;height:12px;background:var(--river);border-radius:6px}
+.post{position:absolute;top:124px;left:calc(58px + var(--x) * (100% - 116px));transform:translateX(-50%);font-size:11px;line-height:1.3;color:var(--muted);text-align:center}
+.post::before{content:"";display:block;width:1px;height:4px;background:var(--line-strong);margin:0 auto}
+.gauge{top:6px;width:108px;text-align:center}
+.gauge .g-name{display:block;font-size:14px;font-weight:500;line-height:1.35}
+.gauge .g-read{display:block;font-size:22px;line-height:1.25;color:var(--river)}
+.gauge .g-read i{font-style:normal;font-size:13px;color:var(--muted);margin-left:2px}
+.gauge .g-draught{display:block;font-size:12.5px;color:var(--muted);line-height:1.4}
+.gauge::after{content:"";position:absolute;left:50%;top:76px;height:30px;width:1px;background:var(--line-strong)}
+.gauge.sets{background:var(--panel);border-radius:var(--radius);box-shadow:0 0 0 2px var(--red)}
+.gauge.sets .g-read,.gauge.sets .g-draught{color:var(--red)}
+.gauge.sets::after{background:var(--red);width:2px;top:80px;height:26px}
+.port{top:146px;font-size:13px;line-height:1.3;text-align:center;color:var(--ink);background:var(--ground);padding:0 3px;z-index:2}
+.port::before{content:"";position:absolute;left:50%;top:-33px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--panel);border:2px solid var(--river)}
+.lock{top:105px}
+.lock .gate{display:block;width:8px;height:26px;background:var(--ink);border:2px solid var(--ground);border-radius:2px}
+.lock .l-name{position:absolute;top:41px;left:50%;transform:translateX(-50%);font-size:13px;line-height:1.3;background:var(--ground);padding:0 3px}
+.lock{z-index:2}
+.l-phone{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.convoy{top:176px;z-index:2}
+.convoy.low{top:244px}
+.convoy button{display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:0;border-radius:var(--radius);padding:4px 8px;font:400 13px/1.35 var(--font);color:var(--ink);cursor:pointer;font-variant-numeric:lining-nums tabular-nums}
+.convoy button:hover{background:var(--panel)}
+.convoy svg{display:block;fill:var(--ink);height:17px;width:auto}
+.convoy b{font-weight:500}
+.convoy span{color:var(--muted);font-size:12px}
+.convoy.lit button{background:var(--panel);box-shadow:0 0 0 2px var(--red)}
+.convoy.lit svg{fill:var(--red)}
+.convoy.lit b{color:var(--red)}
+.marker{position:absolute;top:118px;width:2px;background:var(--red);left:calc(58px + var(--x) * (100% - 116px) - 1px);height:var(--h,60px);z-index:1}
+.convoy.low button{position:relative}
+
+.readout{display:grid;grid-template-columns:1.25fr 1fr 1.1fr 1.1fr;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg)}
+.readout div{padding:10px 18px;border-left:1px solid var(--line)}
+.readout div:first-child{border-left:0}
+.readout dt{font-size:12.5px;color:var(--muted)}
+.readout dd{margin:0;font-size:16px;line-height:1.5}
+
+/* generic section */
+.sec{padding:80px 0;border-top:1px solid var(--line)}
+.sec > .wrap > .lede{color:var(--muted);max-width:720px;margin-top:10px}
+
+/* gauges */
+.gauge-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;margin-top:32px;align-items:start}
+.table-box{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:right;padding:11px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th{font-weight:400;font-size:13px;color:var(--muted);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tbody th{font-weight:500}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+tr.sets{background:#FBEDEB}
+tr.sets th,tr.sets td{color:var(--red)}
+.tag{display:inline-block;font-size:12px;line-height:1.5;border:1px solid currentColor;border-radius:999px;padding:0 8px;margin-left:8px;font-weight:400}
+.rule-note{font-size:14px;color:var(--muted);margin-top:14px;max-width:680px}
+
+.try{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:22px}
+.try h3{font-size:19px}
+.try input[type="range"]{border:0;padding:0;min-height:36px;accent-color:var(--red);background:transparent}
+.try svg{display:block;width:100%;height:auto;margin-top:6px}
+.try svg text{font-family:var(--font);font-size:13px;fill:var(--ink)}
+.try-out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.try-out dt{font-size:12.5px;color:var(--muted)}
+.try-out dd{margin:0;font-size:21px;line-height:1.35}
+.bands{margin-top:24px}
+.bands h3{font-size:17px;margin-bottom:6px}
+.bands ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.bands li{background:var(--panel);padding:8px 10px;font-size:13px;line-height:1.4}
+.bands li strong{display:block;font-weight:500;font-size:16px}
+.bands li.now{background:var(--red);color:var(--on-red)}
+
+/* cargo */
+.cargo-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:40px;margin-top:32px;align-items:stretch}
+.cargo-top figure{margin:0;display:flex;flex-direction:column}
+.cargo-top figure img{width:100%;flex:1;min-height:260px;height:0;object-fit:cover;object-position:44% 50%;border-radius:var(--radius-lg);background:#9aa8ae}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+tfoot th,tfoot td{border-top:1px solid var(--line-strong);border-bottom:0;font-weight:400}
+.fleet{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:40px;margin-top:56px;align-items:center}
+.fleet figure{margin:0}
+.fleet img{width:100%;aspect-ratio:1600/828;object-fit:cover;border-radius:var(--radius-lg);background:#9aa8ae}
+.fleet h3{font-size:22px;margin-bottom:10px}
+.fleet p{color:var(--muted)}
+.fleet dl{display:grid;grid-template-columns:auto 1fr;gap:6px 20px;margin:18px 0 0;font-size:15px}
+.fleet dt{color:var(--muted)}
+.fleet dd{margin:0}
+
+/* quote */
+.quote-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;margin-top:32px;align-items:start}
+.quote-form{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:26px;display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
+.quote-form .wide{grid-column:1/-1}
+.err{font-size:13px;color:var(--red);margin-top:4px;min-height:0}
+.est{border-top:2px solid var(--ink);padding-top:16px}
+.est h3{font-size:19px;margin-bottom:8px}
+.est dl{margin:0}
+.est dl div{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:9px 0}
+.est dt{color:var(--muted);font-size:15px}
+.est dd{margin:0;text-align:right}
+.est .total dt{color:var(--ink)}
+.est .total dd{font-size:26px;line-height:1.2}
+.est p{font-size:13px;color:var(--muted);margin-top:12px}
+.done{grid-column:1/-1;background:var(--water);border-radius:var(--radius);padding:14px 16px;font-size:15px}
+.done[hidden]{display:none}
+
+/* offices */
+.offices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:32px;margin-top:32px}
+.office{border-top:2px solid var(--river);padding-top:14px}
+.office h3{font-size:20px}
+.office .km{font-size:13px;color:var(--muted);display:block;margin-bottom:8px}
+.office p{font-size:15px}
+.office a{display:inline-block;margin-top:8px;font-size:15px;overflow-wrap:anywhere}
+.offices figure{margin:0}
+.offices img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius-lg);background:#9aa8ae}
+
+footer{background:var(--panel);border-top:1px solid var(--line);padding:40px 0;font-size:14px;color:var(--muted)}
+footer .wrap{display:grid;grid-template-columns:1fr 2fr;gap:32px}
+footer .brand{font-size:19px}
+footer p + p{margin-top:8px}
+
+@media (max-width:1180px){
+  .gauge-grid,.cargo-top,.quote-grid{grid-template-columns:minmax(0,1fr)}
+  .offices{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Smederevo is 138 km below Novi Sad: its label steps aside, its tick stays on the kilometre */
+@media (min-width:1041px){
+  .gauge.lake{transform:translateX(calc(-50% + 16px))}
+  .gauge.lake::after{left:calc(50% - 16px)}
+}
+
+@media (max-width:1399px){
+  .gauge{width:88px}
+  .g-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+
+/* The strip turns through ninety degrees: same list, downstream is downwards. */
+@media (max-width:1040px){
+  .water-line,.post,.marker{display:none}
+  .river{height:auto;margin-top:12px;padding:4px 0}
+  .river::before{content:"";position:absolute;left:61px;top:0;bottom:0;width:8px;border-radius:4px;background:var(--river)}
+  .river li{position:relative;left:auto;top:auto;transform:none;white-space:normal;margin-top:var(--gap,8px);padding-left:88px;min-height:26px;text-align:left}
+  .river li::before,.river li.convoy::before{content:attr(data-km);position:absolute;left:0;top:2px;width:50px;text-align:right;font-size:12.5px;color:var(--muted);height:auto;margin:0;border:0;background:none;border-radius:0}
+  .river li.port::after,.river li.gauge::after{content:"";position:absolute;left:58px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--river)}
+  .gauge{width:auto}
+  .g-word{position:static;width:auto;height:auto;clip:auto}
+  .river,.readout{max-width:640px}
+  .river li.port,.river li.lock .l-name{background:transparent;padding-right:0}
+  .river li.port{padding-left:88px}
+  .river li.gauge{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .gauge .g-draught{grid-column:1/-1}
+  .river li.gauge::after{left:58px;top:6px;height:10px;width:10px}
+  .river li.gauge.sets{background:transparent;box-shadow:none;border-bottom:2px solid var(--red)}
+  .river li.gauge.sets::after{background:var(--red);border-color:var(--red)}
+  .lock .gate{position:absolute;left:54px;top:6px;width:22px;height:8px}
+  .lock .l-name{position:static;transform:none;display:block}
+  .l-phone{position:static;width:auto;height:auto;clip:auto}
+  .l-wide{display:none}
+  .river-sec .wrap{display:flex;flex-direction:column}
+  .river-sec .readout{order:2;margin-top:4px}
+  .river-sec .river-box{order:3}
+  .convoy button{flex-direction:row;flex-wrap:wrap;gap:4px 10px;justify-content:flex-start;text-align:left;border:1px solid var(--line);background:var(--panel);padding:8px 12px;width:100%;min-height:44px;align-items:center}
+  .convoy svg{transform:rotate(90deg);width:36px;height:auto}
+  .convoy.lit button{border-color:var(--red)}
+  .convoy.low{top:auto}
+  .readout{grid-template-columns:1fr 1fr}
+  .readout div:nth-child(3){border-left:0}
+  .readout div:nth-child(n+3){border-top:1px solid var(--line)}
+}
+
+@media (max-width:860px){
+  .top .wrap{gap:12px}
+  .brand small{display:none}
+  .menu-btn{display:inline-flex}
+  .top .btn-red{display:none}
+  .navwrap{position:absolute;left:0;right:0;top:64px;background:var(--panel);border-bottom:1px solid var(--line);padding:8px var(--gutter) 16px;display:none;z-index:10}
+  .navwrap.open{display:block}
+  .nav{flex-direction:column;gap:0;margin:0}
+  .nav a{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+  .top{position:relative}
+  .fleet,footer .wrap{grid-template-columns:minmax(0,1fr)}
+  .sec{padding:56px 0}
+}
+@media (min-width:861px){.navwrap{margin-left:auto}.nav{margin:0}.nav .m-only{display:none}}
+
+@media (max-width:640px){
+  .band{height:auto;background:transparent}
+  .band img{height:220px;object-position:30% 55%;background:#8fa3ae}
+  .plate-row{position:static}
+  .plate{display:block;margin:0;padding:18px 0 0;border-radius:0;background:transparent}
+  .quote-form,.offices{grid-template-columns:minmax(0,1fr)}
+  .quote-form{padding:18px}
+  .bands ul{grid-template-columns:1fr}
+  .bands li strong{display:inline;margin-right:8px}
+  .try{padding:16px}
+  .try-out dd{font-size:18px}
+  .try svg text{font-size:19px}
+  .river-sec{padding-top:36px}
+  .waybill{grid-template-columns:minmax(0,1fr) auto;width:100%}
+  /* each cargo row becomes a small card so the figures stay on screen */
+  .cargo-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .cargo-table table,.cargo-table tbody,.cargo-table tfoot,.cargo-table tr{display:block}
+  .cargo-table tr{padding:12px 16px;border-bottom:1px solid var(--line)}
+  .cargo-table th,.cargo-table td{display:flex;justify-content:space-between;gap:16px;border:0;padding:2px 0;white-space:normal;text-align:right}
+  .cargo-table th{font-size:17px}
+  .cargo-table td::before{content:attr(data-label);color:var(--muted);text-align:left}
+  .cargo-table tfoot tr{border:0}
+  .cargo-table tfoot td:empty{display:none}
+  .gauges-table th,.gauges-table td{padding:10px 6px;font-size:13.5px}
+  .gauges-table th:first-child,.gauges-table td:first-child{padding-left:12px}
+  .gauges-table th:last-child,.gauges-table td:last-child{padding-right:12px}
+  .gauges-table .col-km,.gauges-table .col-chg{display:none}
+  .gauges-table .tag{display:block;margin:2px 0 0;width:max-content}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#main">
+      <svg width="18" height="30" viewBox="0 0 18 30" aria-hidden="true"><rect width="18" height="30" rx="2" fill="#B1261B"/><path fill="#fff" d="M4 4h10v2H4zM4 9h6v2H4zM4 14h10v2H4zM4 19h6v2H4zM4 24h10v2H4z"/></svg>
+      Vodostaj <small>River transport, Novi Sad</small>
+    </a>
+    <button class="btn btn-line menu-btn" type="button" aria-expanded="false" aria-controls="navwrap">Menu</button>
+    <nav class="navwrap" id="navwrap" aria-label="Main">
+      <ul class="nav">
+        <li><a href="#river-today">River today</a></li>
+        <li><a href="#gauges">Gauges</a></li>
+        <li><a href="#cargo">Cargo</a></li>
+        <li><a href="#offices">Offices</a></li>
+        <li class="m-only"><a href="#quote">Request a quote</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn-red" href="#quote">Request a quote</a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="band">
+    <img src="photo-convoy.webp" width="2000" height="648" alt="A pushboat behind a pair of long covered barges on the Danube, a wooded bank beyond">
+    <div class="plate-row"><div class="wrap">
+      <div class="plate">
+        <h1>Barges load to <span data-live="draught">1.80 m</span> on the lower Danube today</h1>
+        <p>Wednesday 16 December 2026, 08:00. <span data-live="sets">Svishtov</span> sets the depth; one barge takes <span data-live="load">1,042</span> t.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <section class="river-sec" id="river-today" aria-labelledby="river-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 id="river-h">River today</h2>
+          <p class="note">Budapest to Galați by river kilometre, with our gauges and convoys where they are.</p>
+        </div>
+        <form class="waybill" id="waybill-form" novalidate>
+          <label for="waybill">Waybill number</label>
+          <input id="waybill" name="waybill" autocomplete="off" placeholder="VS 0418">
+          <button class="btn btn-red" type="submit">Find barge</button>
+          <p class="waybill-msg" id="waybill-msg" role="alert"></p>
+        </form>
+      </div>
+      <div class="river-box" id="river-box">
+        <div class="water-line" aria-hidden="true"></div>
+        <ol class="river" id="river" aria-label="The Danube from Budapest to Galați, upstream first"></ol>
+      </div>
+      <dl class="readout" id="readout" aria-live="polite"></dl>
+    </div>
+  </section>
+
+  <section class="sec" id="gauges" aria-labelledby="gauges-h">
+    <div class="wrap">
+      <h2 id="gauges-h">Gauges</h2>
+      <p class="lede">A gauge reading is not the depth of the river. It tells us how deep the worst crossing near that post is today, and that decides what goes into a barge.</p>
+      <div class="gauge-grid">
+        <div>
+          <div class="table-box">
+            <table class="gauges-table">
+              <caption class="sr">Gauge readings on Wednesday 16 December at 06:00 and the load each allows</caption>
+              <thead><tr><th scope="col">Gauge</th><th scope="col" class="col-km">River km</th><th scope="col">Reading</th><th scope="col" class="col-chg">Since Tuesday</th><th scope="col">Draught</th><th scope="col">Tonnes<span class="sr"> per barge</span></th></tr></thead>
+              <tbody id="gauge-rows"></tbody>
+            </table>
+          </div>
+          <p class="rule-note">Draught = reading + the crossing figure our captains use for that post − 30 cm under the keel, never more than 2.50 m. Load per barge = 1,650 t × (draught − 0.60) ÷ (2.50 − 0.60). Readings, crossing figures and the formula are invented for this theme; do not load a real barge with them.</p>
+          <div class="bands">
+            <h3>Low-water surcharge on freight</h3>
+            <ul id="bands"></ul>
+          </div>
+        </div>
+        <div class="try">
+          <h3>If the Svishtov gauge moved</h3>
+          <label for="slider">Reading at Svishtov, <output id="slider-out" for="slider">84 cm</output></label>
+          <input type="range" id="slider" min="20" max="200" step="1" value="84">
+          <svg id="section-svg" viewBox="0 0 440 318" role="img" aria-label="Cross-section of a loaded barge over the shallowest crossing near Svishtov"></svg>
+          <p class="rule-note">A barge seen end on, 11 m wide, over the shallowest crossing. Heights are stretched against widths.</p>
+          <dl class="try-out" aria-live="polite">
+            <div><dt>Draught</dt><dd id="try-draught">1.80 m</dd></div>
+            <div><dt>One barge</dt><dd id="try-load">1,042 t</dd></div>
+            <div><dt>Six barges</dt><dd id="try-six">6,252 t</dd></div>
+          </dl>
+          <p class="rule-note"><button class="btn btn-line" type="button" id="slider-reset">Back to today</button></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="cargo" aria-labelledby="cargo-h">
+    <div class="wrap">
+      <h2 id="cargo-h">Cargo</h2>
+      <p class="lede">Dry bulk and steel, in hopper barges with or without hatch covers. On the Vukovar to Galați run, today's draught caps every line at the same tonnage.</p>
+      <div class="cargo-top">
+        <figure>
+          <img src="photo-loading.webp" width="1100" height="825" loading="lazy" alt="A yellow handling crane working over a pushboat moored at a Danube quay">
+          <figcaption>A crane at work beside a moored pushboat on the Danube.</figcaption>
+        </figure>
+        <div class="table-box cargo-table">
+          <table>
+            <caption class="sr">Cargo carried from January to November 2026</caption>
+            <thead><tr><th scope="col">Cargo</th><th scope="col">Usual way</th><th scope="col">Hold</th><th scope="col">t per barge today</th><th scope="col">Jan to Nov 2026, t</th></tr></thead>
+            <tbody id="cargo-rows"></tbody>
+            <tfoot id="cargo-total"></tfoot>
+          </table>
+        </div>
+      </div>
+      <div class="fleet">
+        <figure><img src="photo-lock.webp" width="1600" height="828" loading="lazy" alt="Inside a lock chamber at the Iron Gates: high concrete walls, two gantry towers and the closed gate ahead"><figcaption>Inside a lock chamber at the Iron Gates, looking at the gate.</figcaption></figure>
+        <div>
+          <h3>Nine barges in one lockage</h3>
+          <p>Every parcel between the middle and the lower Danube passes both Iron Gate locks. Three barges wide and three long, with the pushboat behind, is about 265 × 33 m in a chamber of 310 × 34 m.</p>
+          <dl>
+            <dt>Pushboats</dt><dd>Vodostaj 1 to 4</dd>
+            <dt>Barges</dt><dd>42, each 76.5 × 11 m</dd>
+            <dt>Full load</dt><dd>1,650 t at 2.50 m</dd>
+            <dt>Speed</dt><dd>14 km/h down, 8 km/h up</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="quote" aria-labelledby="quote-h">
+    <div class="wrap">
+      <h2 id="quote-h">Request a quote</h2>
+      <p class="lede">Tonnes, two ports and a loading week. The figure beside the form uses today's gauges, so you can see which crossing is costing you barges.</p>
+      <div class="quote-grid">
+        <form class="quote-form" id="quote-form" novalidate>
+          <div><label for="q-cargo">Cargo</label><select id="q-cargo"></select></div>
+          <div><label for="q-tonnes">Tonnes</label><input id="q-tonnes" type="number" inputmode="numeric" min="500" max="30000" step="1" value="3000" aria-describedby="e-tonnes"><p class="err" id="e-tonnes"></p></div>
+          <div><label for="q-from">From</label><select id="q-from"></select></div>
+          <div><label for="q-to">To</label><select id="q-to" aria-describedby="e-to"></select><p class="err" id="e-to"></p></div>
+          <div><label for="q-week">Loading week</label><select id="q-week"></select></div>
+          <div><label for="q-mail">Your email</label><input id="q-mail" type="email" autocomplete="email" placeholder="you@company.example" aria-describedby="e-mail"><p class="err" id="e-mail"></p></div>
+          <div class="wide"><button class="btn btn-red" type="submit">Send to the dispatch desk</button></div>
+          <p class="done" id="done" role="status" hidden></p>
+        </form>
+        <div class="est" aria-live="polite">
+          <h3>Estimate at today's water</h3>
+          <dl id="estimate"></dl>
+          <p>Not an offer. Rates, surcharge, speeds and the two hours allowed per lock are invented. Port dues and transshipment are not included.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="offices" aria-labelledby="offices-h">
+    <div class="wrap">
+      <h2 id="offices-h">Offices</h2>
+      <div class="offices">
+        <div class="office"><h3>Novi Sad</h3><span class="km">km 1254, head office</span><p>Quotes, waybills and the dispatch desk, every day 06:00 to 22:00.</p><a href="mailto:dispatch@vodostaj.example">dispatch@vodostaj.example</a></div>
+        <div class="office"><h3>Vukovar</h3><span class="km">km 1335, loading agent</span><p>Barge hold inspection, loading slots and Croatian export papers, Monday to Saturday.</p><a href="mailto:vukovar@vodostaj.example">vukovar@vodostaj.example</a></div>
+        <div class="office"><h3>Galați</h3><span class="km">about km 150, seaward end</span><p>Transshipment to sea-going ships and the return cargo upstream.</p><a href="mailto:galati@vodostaj.example">galati@vodostaj.example</a></div>
+        <figure>
+          <img src="photo-port.webp" width="1200" height="663" loading="lazy" alt="A pushboat and barge moored at a quay below a grass bank, the far side of the Danube beyond">
+          <figcaption>A pushboat and barge at the quay in Ruse, km 495.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><span class="brand">Vodostaj</span><p>River transport on the Danube.</p></div>
+    <div>
+      <p>Vodostaj is a company invented for this theme. Its convoys, waybills, gauge readings, loads, tonnages and rates are not real.</p>
+      <p>Port kilometres follow the Danube Commission's port lists and lock kilometres the DoRIS lock list. Galați (about km 150) and the positions of gauges away from Budapest are approximate. Photograph credits are in PHOTOS.md.</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* One data model. Every figure on the page is computed from these arrays. */
+var KM_TOP = 1646.5, KM_END = 150;
+var NOW = Date.UTC(2026, 11, 16, 8, 0); // times are Novi Sad time, kept as UTC to stay deterministic
+var SPEED = { down: 14, up: 8 }, LOCK_HOURS = 2;
+var FULL_T = 1650, EMPTY_CM = 60, FULL_CM = 250, KEEL_CM = 30;
+
+var PORTS = [
+  { id: "budapest", name: "Budapest", km: 1640 },
+  { id: "mohacs", name: "Mohács", km: 1450 },
+  { id: "vukovar", name: "Vukovar", km: 1335, show: true },
+  { id: "novisad", name: "Novi Sad", km: 1254 },
+  { id: "belgrade", name: "Belgrade", km: 1168, show: true },
+  { id: "smederevo", name: "Smederevo", km: 1116 },
+  { id: "lom", name: "Lom", km: 743 },
+  { id: "svishtov", name: "Svishtov", km: 554 },
+  { id: "ruse", name: "Ruse", km: 495, show: true },
+  { id: "silistra", name: "Silistra", km: 380 },
+  { id: "cernavoda", name: "Cernavodă", km: 299 },
+  { id: "galati", name: "Galați", km: 150, show: true, approx: true }
+];
+var LOCKS = [
+  { name: "Iron Gate I", short: "Iron Gate I", km: 942.95 },
+  { name: "Iron Gate II", short: "II", km: 863.7 }
+];
+// reading and yesterday in cm; crossing = cm added for the shallowest crossing near the post
+var GAUGES = [
+  { name: "Budapest", km: 1646.5, reading: 96, yesterday: 91, crossing: 170 },
+  { name: "Mohács", km: 1450, reading: 142, yesterday: 139, crossing: 110 },
+  { name: "Novi Sad", km: 1254, reading: 104, yesterday: 108, crossing: 128 },
+  { name: "Smederevo", km: 1116, reading: 451, yesterday: 451, crossing: 0, reservoir: true },
+  { name: "Lom", km: 743, reading: 171, yesterday: 176, crossing: 50 },
+  { name: "Svishtov", km: 554, reading: 84, yesterday: 89, crossing: 126 },
+  { name: "Silistra", km: 380, reading: 118, yesterday: 121, crossing: 96 }
+];
+var WAYBILLS = [
+  { no: "VS 0421", cargo: "soybean meal", barges: 3, from: 1335, to: 150, boat: 4, leaves: Date.UTC(2026, 11, 17, 6, 0), lane: 0 },
+  { no: "VS 0412", cargo: "iron ore", barges: 4, from: 150, to: 1116, boat: 3, leaves: Date.UTC(2026, 11, 12, 12, 0), lane: 1 },
+  { no: "VS 0418", cargo: "wheat", barges: 6, from: 1335, to: 150, boat: 2, leaves: Date.UTC(2026, 11, 14, 10, 0), lane: 0 },
+  { no: "VS 0419", cargo: "maize", barges: 9, from: 1254, to: 150, boat: 1, leaves: Date.UTC(2026, 11, 13, 6, 0), lane: 1 }
+];
+// tonnes carried January to November 2026
+var CARGO = [
+  { name: "Wheat", way: "Down", hold: "Covered", t: 312400 },
+  { name: "Maize", way: "Down", hold: "Covered", t: 268900 },
+  { name: "Soybeans and meal", way: "Down", hold: "Covered", t: 94300 },
+  { name: "Fertiliser", way: "Both", hold: "Covered", t: 141200 },
+  { name: "Iron ore", way: "Up", hold: "Open", t: 388600 },
+  { name: "Steel coil", way: "Down", hold: "Covered", t: 71800 },
+  { name: "Sand and gravel", way: "Local", hold: "Open", t: 204700 }
+];
+var BANDS = [
+  { min: 220, label: "2.20 m or more", add: 0 },
+  { min: 200, label: "2.00 to 2.19 m", add: 8 },
+  { min: 180, label: "1.80 to 1.99 m", add: 18 },
+  { min: 160, label: "1.60 to 1.79 m", add: 30 },
+  { min: 0, label: "Under 1.60 m", add: 45 }
+];
+
+/* model */
+function draughtOf(g, reading){ return Math.min(FULL_CM, (reading === undefined ? g.reading : reading) + g.crossing - KEEL_CM); }
+function loadOf(cm){ return Math.max(0, Math.floor(FULL_T * (cm - EMPTY_CM) / (FULL_CM - EMPTY_CM))); }
+function between(km, a, b){ return km >= Math.min(a, b) && km <= Math.max(a, b); }
+function routeLimit(a, b){
+  var lo = Math.min(a, b) - 1, hi = Math.max(a, b) + 7; // Budapest port sits a few km below its gauge
+  var on = GAUGES.filter(function(g){ return between(g.km, lo, hi); });
+  var best = { gauge: null, cm: FULL_CM };
+  on.forEach(function(g){ var d = draughtOf(g); if (d < best.cm) best = { gauge: g, cm: d }; });
+  return best;
+}
+function locksOn(a, b){ return LOCKS.filter(function(l){ return between(l.km, a, b); }); }
+function speedOf(a, b){ return a > b ? SPEED.down : SPEED.up; }
+function hoursFor(a, b){ return Math.abs(a - b) / speedOf(a, b) + locksOn(a, b).length * LOCK_HOURS; }
+function positionAfter(w, hours){
+  if (hours <= 0) return w.from;
+  var dir = w.to < w.from ? -1 : 1, speed = speedOf(w.from, w.to), at = w.from, left = hours;
+  var stops = locksOn(w.from, w.to).map(function(l){ return l.km; }).sort(function(x, y){ return dir * (x - y); });
+  for (var i = 0; i < stops.length; i++) {
+    var t = Math.abs(stops[i] - at) / speed;
+    if (left < t) return at + dir * speed * left;
+    left -= t; at = stops[i];
+    if (left < LOCK_HOURS) return at;
+    left -= LOCK_HOURS;
+  }
+  var rest = Math.abs(w.to - at);
+  return speed * left >= rest ? w.to : at + dir * speed * left;
+}
+function bandFor(cm){ return BANDS.find(function(b){ return cm >= b.min; }); }
+function ratePerTonne(a, b){ return (4 + 0.0113 * Math.abs(a - b)) * (a > b ? 1 : 1.25); }
+
+/* formatting */
+var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function num(n){ return Math.round(n).toLocaleString("en-US"); }
+function metres(cm){ return (cm / 100).toFixed(2) + " m"; }
+function day(ms){ var d = new Date(ms); return DAYS[d.getUTCDay()] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()]; }
+function clock(ms){ var d = new Date(Math.round(ms / 300000) * 300000); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
+function when(ms){ return day(ms) + ", " + clock(ms); }
+function nameAt(km){ var p = PORTS.find(function(p){ return Math.abs(p.km - km) < 0.5; }); return p ? p.name : "km " + num(km); }
+function placeOf(km){
+  var near = PORTS.concat(LOCKS).reduce(function(a, b){ return Math.abs(b.km - km) < Math.abs(a.km - km) ? b : a; });
+  var gap = Math.round(km - near.km);
+  if (gap === 0) return "at " + near.name;
+  return Math.abs(gap) + " km " + (gap > 0 ? "above " : "below ") + near.name;
+}
+function x(km){ return (KM_TOP - km) / (KM_TOP - KM_END); }
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+
+var TODAY = routeLimit(1335, 150);
+document.querySelectorAll('[data-live="draught"]').forEach(function(n){ n.textContent = metres(TODAY.cm); });
+document.querySelectorAll('[data-live="load"]').forEach(function(n){ n.textContent = num(loadOf(TODAY.cm)); });
+document.querySelectorAll('[data-live="sets"]').forEach(function(n){ n.textContent = TODAY.gauge.name; });
+
+/* the strip */
+WAYBILLS.forEach(function(w){
+  w.km = positionAfter(w, (NOW - w.leaves) / 3600000);
+  w.arrives = w.leaves + hoursFor(w.from, w.to) * 3600000;
+  w.load = w.barges * loadOf(TODAY.cm);
+});
+
+function glyph(n, down){
+  var abreast = n === 4 ? 2 : 3; // barges side by side: a tow of four goes two by two
+  var cols = Math.ceil(n / abreast), s = "", w = cols * 11 + 10;
+  for (var i = 0; i < n; i++) {
+    var c = Math.floor(i / abreast), r = i % abreast, px = down ? 9 + c * 11 : c * 11;
+    s += '<rect x="' + px + '" y="' + (r * 5 + (3 - Math.min(n, abreast)) * 2.5) + '" width="10" height="4" rx="1"/>';
+  }
+  s += '<rect x="' + (down ? 0 : cols * 11) + '" y="4" width="8" height="6" rx="1.5"/>';
+  return '<svg width="' + w + '" height="14" viewBox="0 0 ' + w + ' 14" aria-hidden="true">' + s + "</svg>";
+}
+
+var items = [];
+GAUGES.forEach(function(g){
+  var sets = g === TODAY.gauge, delta = g.reading - g.yesterday;
+  var li = el("li", "gauge" + (g.reservoir ? " lake" : "") + (sets ? " sets" : ""),
+    '<span class="g-name">' + g.name + '<span class="sr"> gauge</span></span>' +
+    '<span class="g-read">' + g.reading + '<i>cm ' + (delta > 0 ? "▲" : delta < 0 ? "▼" : "=") + "</i></span>" +
+    '<span class="g-draught">' + (g.reservoir ? '<span class="g-word">lake, </span>full ' : sets ? "sets " : '<span class="g-word">draught </span>') + metres(draughtOf(g)) + "</span>");
+  items.push({ km: g.km, el: li });
+});
+PORTS.filter(function(p){ return p.show; }).forEach(function(p){
+  items.push({ km: p.km, el: el("li", "port", p.name) });
+});
+LOCKS.forEach(function(l, i){
+  var label = '<span class="l-phone">' + l.name + " lock</span>" + (i === 0 ? '<span class="l-wide" aria-hidden="true">Iron Gates</span>' : "");
+  items.push({ km: l.km, el: el("li", "lock", '<span class="gate" aria-hidden="true"></span><span class="l-name">' + label + "</span>") });
+});
+WAYBILLS.forEach(function(w){
+  var down = w.to < w.from, waiting = w.leaves > NOW;
+  var sub = w.cargo + (waiting ? ", loading" : " to " + nameAt(w.to));
+  var li = el("li", "convoy" + (w.lane ? " low" : ""),
+    '<button type="button" aria-pressed="false">' + glyph(w.barges, down) + "<b>" + w.no + '</b><span>' + sub + "</span></button>");
+  li.querySelector("button").addEventListener("click", function(){ light(w); });
+  w.el = li;
+  items.push({ km: w.km, el: li });
+});
+items.sort(function(a, b){ return b.km - a.km; });
+
+var river = $("river");
+items.forEach(function(it, i){
+  it.el.style.setProperty("--x", x(it.km).toFixed(4));
+  var gapKm = i ? items[i - 1].km - it.km : 0;
+  it.el.style.setProperty("--gap", Math.min(44, Math.max(8, Math.round(gapKm * 0.14))) + "px");
+  it.el.dataset.km = Math.round(it.km);
+  river.appendChild(it.el);
+});
+[1600, 1500, 1400, 1300, 1200, 1100, 1000, 800, 700, 600, 500, 400, 300, 200].forEach(function(km){
+  var p = el("span", "post", String(km));
+  p.setAttribute("aria-hidden", "true");
+  p.style.setProperty("--x", x(km).toFixed(4));
+  $("river-box").appendChild(p);
+});
+var marker = el("span", "marker");
+marker.setAttribute("aria-hidden", "true");
+$("river-box").appendChild(marker);
+
+function light(w){
+  WAYBILLS.forEach(function(o){
+    o.el.classList.toggle("lit", o === w);
+    o.el.querySelector("button").setAttribute("aria-pressed", String(o === w));
+  });
+  marker.style.setProperty("--x", x(w.km).toFixed(4));
+  marker.style.setProperty("--h", (w.lane ? 128 : 60) + "px");
+  var waiting = w.leaves > NOW;
+  $("readout").innerHTML =
+    "<div><dt>Waybill " + w.no + "</dt><dd>" + num(w.load) + " t of " + w.cargo + " in " + w.barges + " barges</dd></div>" +
+    "<div><dt>Now, pushboat Vodostaj " + w.boat + "</dt><dd>km " + num(w.km) + ", " + (waiting ? "loading at " + nameAt(w.from) : placeOf(w.km)) + "</dd></div>" +
+    "<div><dt>" + (waiting ? "Leaves " : "Left ") + nameAt(w.from) + "</dt><dd>" + when(w.leaves) + "</dd></div>" +
+    "<div><dt>Arrives " + nameAt(w.to) + "</dt><dd>" + when(w.arrives) + "</dd></div>";
+  $("waybill-msg").textContent = "";
+  $("waybill").removeAttribute("aria-invalid");
+}
+light(WAYBILLS[2]);
+
+$("waybill-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var q = $("waybill").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (/^\d{4}$/.test(q)) q = "VS" + q;
+  var hit = WAYBILLS.find(function(w){ return w.no.replace(" ", "") === q; });
+  if (hit) { light(hit); return; }
+  $("waybill").setAttribute("aria-invalid", "true");
+  $("waybill-msg").textContent = q ? "No barge under that number. Try VS 0418." : "Type a waybill number, such as VS 0418.";
+});
+
+/* gauge table and surcharge bands */
+GAUGES.forEach(function(g){
+  var sets = g === TODAY.gauge, delta = g.reading - g.yesterday, tr = el("tr", sets ? "sets" : "");
+  tr.innerHTML = '<th scope="row">' + g.name + (sets ? '<span class="tag">sets the draught</span>' : "") + "</th>" +
+    '<td class="col-km">' + num(g.km) + "</td><td>" + g.reading + " cm</td>" +
+    '<td class="col-chg">' + (delta > 0 ? "+" + delta : delta < 0 ? "−" + -delta : "0") + " cm</td>" +
+    "<td>" + metres(draughtOf(g)) + "</td><td>" + num(loadOf(draughtOf(g))) + "</td>";
+  $("gauge-rows").appendChild(tr);
+});
+function paintBands(cm){
+  var now = bandFor(cm);
+  $("bands").innerHTML = BANDS.map(function(b){
+    return "<li" + (b === now ? ' class="now" aria-current="true"' : "") + "><strong>" + (b.add ? "+" + b.add + " %" : "None") + "</strong>" + b.label + "</li>";
+  }).join("");
+}
+paintBands(TODAY.cm);
+
+/* barge over the crossing */
+var SV = GAUGES.find(function(g){ return g.name === "Svishtov"; });
+function drawSection(reading){
+  var depth = reading + SV.crossing, d = draughtOf(SV, reading), k = 0.45; // px per cm, upright only
+  var water = 116, bed = water + depth * k, keel = water + d * k, deck = keel - 320 * k;
+  var t = loadOf(d), fill = t / FULL_T;
+  var holdFloor = keel - 14, holdTop = holdFloor - (holdFloor - deck - 6) * fill;
+  function label(px, y, a, b, colour){ return '<text x="' + px + '" y="' + y + '" style="fill:' + colour + '"><tspan x="' + px + '">' + a + '</tspan><tspan x="' + px + '" dy="1.25em">' + b + "</tspan></text>"; }
+  function dim(y1, y2, colour, w){ return '<path d="M329 ' + y1 + " h10 M334 " + y1 + " V" + y2 + " M329 " + y2 + ' h10" stroke="' + colour + '" stroke-width="' + w + '" fill="none"/>'; }
+  var s = '<rect x="0" y="' + water + '" width="440" height="' + (bed - water + 12) + '" fill="#D5E5EC"/>' + // runs under the bed curve
+    '<path d="M0 ' + (bed + 7) + " C 50 " + (bed + 9) + " 90 " + bed + " 165 " + bed + " S 290 " + (bed + 8) + " 340 " + (bed + 3) + " S 410 " + (bed + 10) + " 440 " + (bed + 8) + ' V 318 H 0 Z" fill="#B9B2A4"/>' +
+    /* hull, hopper hold, cargo, hatch cover */
+    '<path d="M24 ' + deck + " H 310 V " + (keel - 10) + " Q 310 " + keel + " 298 " + keel + " H 36 Q 24 " + keel + " 24 " + (keel - 10) + ' Z" fill="#FFFFFF" stroke="#0F1C26" stroke-width="1.5"/>' +
+    '<path d="M48 ' + deck + " V " + holdFloor + " H 286 V " + deck + '" fill="#EDF3F5" stroke="#0F1C26"/>' +
+    '<path d="M49 ' + holdFloor + " V " + (holdTop + 8) + " Q 167 " + (holdTop - 10) + " 285 " + (holdTop + 8) + " V " + holdFloor + ' Z" fill="#C99B3F"/>' +
+    '<path d="M40 ' + deck + " Q 167 " + (deck - 34) + ' 294 ' + deck + ' Z" fill="#C3D7E2" stroke="#1D5C85" stroke-width="1.5"/>' +
+    '<path d="M24 ' + deck + " H 310 M48 " + (deck - 4) + ' v 8 M286 ' + (deck - 4) + ' v 8" stroke="#0F1C26" stroke-width="3" fill="none"/>' +
+    '<line x1="0" x2="440" y1="' + water + '" y2="' + water + '" stroke="#1D5C85" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+    dim(water, keel, "#0F1C26", 1.2) + label(346, (water + keel) / 2 - 4, "draught", (d / 100).toFixed(2) + " m", "#0F1C26") +
+    dim(keel, bed, "#B1261B", 2.5) + label(346, bed + 22, ((depth - d) / 100).toFixed(2) + " m", "to spare", "#0F1C26") +
+    '<text x="24" y="' + (bed + 26) + '">crossing depth ' + (depth / 100).toFixed(2) + " m</text>";
+  $("section-svg").innerHTML = s;
+  $("slider-out").textContent = reading + " cm";
+  $("try-draught").textContent = metres(d);
+  $("try-load").textContent = num(t) + " t";
+  $("try-six").textContent = num(t * 6) + " t";
+  paintBands(d);
+}
+$("slider").addEventListener("input", function(){ drawSection(Number(this.value)); });
+$("slider-reset").addEventListener("click", function(){ $("slider").value = SV.reading; drawSection(SV.reading); });
+drawSection(SV.reading);
+
+/* cargo */
+var perBarge = num(loadOf(TODAY.cm));
+$("cargo-rows").innerHTML = CARGO.map(function(c){
+  return '<tr><th scope="row">' + c.name + '</th><td data-label="Usual way">' + c.way + '</td><td data-label="Hold">' + c.hold +
+    '</td><td data-label="t per barge today">' + perBarge + '</td><td data-label="Jan to Nov 2026, t">' + num(c.t) + "</td></tr>";
+}).join("");
+var total = CARGO.reduce(function(s, c){ return s + c.t; }, 0);
+$("cargo-total").innerHTML = '<tr><th scope="row">All cargo</th><td></td><td></td><td></td><td data-label="Jan to Nov 2026, t">' + num(total) + "</td></tr>";
+
+/* quote */
+var QUOTE_PORTS = PORTS.filter(function(p){ return p.id !== "cernavoda" && p.id !== "svishtov"; });
+var cargoSel = $("q-cargo"), from = $("q-from"), to = $("q-to"), week = $("q-week");
+CARGO.forEach(function(c){ cargoSel.add(new Option(c.name, c.name)); });
+cargoSel.value = "Soybeans and meal";
+QUOTE_PORTS.forEach(function(p){ from.add(new Option(p.name + ", km " + p.km, p.id)); to.add(new Option(p.name + ", km " + p.km, p.id)); });
+from.value = "vukovar"; to.value = "galati";
+var WEEKS = [[52, Date.UTC(2026, 11, 21)], [53, Date.UTC(2026, 11, 28)], [1, Date.UTC(2027, 0, 4)], [2, Date.UTC(2027, 0, 11)]];
+WEEKS.forEach(function(w){
+  var a = new Date(w[1]), b = new Date(w[1] + 5 * 86400000);
+  week.add(new Option("Week " + w[0] + ", " + a.getUTCDate() + " " + MONTHS[a.getUTCMonth()] + " to " + b.getUTCDate() + " " + MONTHS[b.getUTCMonth()], w[0]));
+});
+function port(id){ return PORTS.find(function(p){ return p.id === id; }); }
+function row(k, v, cls){ return '<div class="' + (cls || "") + '"><dt>' + k + "</dt><dd>" + v + "</dd></div>"; }
+function estimate(){
+  var a = port(from.value), b = port(to.value), t = Number($("q-tonnes").value);
+  if (a === b || !(t >= 500 && t <= 30000)) {
+    $("estimate").innerHTML = row("Waiting for", a === b ? "two different ports" : "500 to 30,000 tonnes");
+    return null;
+  }
+  var lim = routeLimit(a.km, b.km), per = loadOf(lim.cm), barges = Math.ceil(t / per), convoys = Math.ceil(barges / 9);
+  var hours = hoursFor(a.km, b.km), rate = ratePerTonne(a.km, b.km), add = bandFor(lim.cm).add;
+  var all = rate * (1 + add / 100);
+  var e = { barges: barges, total: t * all };
+  $("estimate").innerHTML =
+    row("Draught, set by " + (lim.gauge ? lim.gauge.name : "the barge"), metres(lim.cm)) +
+    row("Barges at " + num(per) + " t each", barges + (convoys > 1 ? " in " + convoys + " convoys" : "")) +
+    row("Under way, " + num(Math.abs(a.km - b.km)) + " km" + (locksOn(a.km, b.km).length ? " and " + locksOn(a.km, b.km).length + " locks" : ""), Math.round(hours) + " h") +
+    row("Freight per tonne", "EUR " + rate.toFixed(2)) +
+    row("Low-water surcharge", add ? "+" + add + " %" : "none") +
+    row("Freight for " + num(t) + " t", "EUR " + num(e.total), "total");
+  return e;
+}
+[from, to, $("q-tonnes")].forEach(function(n){ n.addEventListener("input", function(){ estimate(); $("done").hidden = true; }); });
+function flag(id, errId, msg){ var f = $(id); if (msg) f.setAttribute("aria-invalid", "true"); else f.removeAttribute("aria-invalid"); $(errId).textContent = msg; return !msg; }
+$("quote-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var t = Number($("q-tonnes").value);
+  var okT = flag("q-tonnes", "e-tonnes", t >= 500 && t <= 30000 ? "" : "Enter between 500 and 30,000 tonnes.");
+  var okTo = flag("q-to", "e-to", from.value === to.value ? "Choose a different port from the loading port." : "");
+  var okM = flag("q-mail", "e-mail", /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("q-mail").value) ? "" : "Enter an email address we can answer.");
+  if (!okT) { $("q-tonnes").focus(); return; }
+  if (!okTo) { to.focus(); return; }
+  if (!okM) { $("q-mail").focus(); return; }
+  var e = estimate();
+  $("done").hidden = false;
+  $("done").textContent = "Noted: " + num(t) + " t of " + cargoSel.value.toLowerCase() + ", " + port(from.value).name + " to " + port(to.value).name +
+    ", week " + week.value + ", about " + e.barges + " barges. This demo sends nothing.";
+});
+estimate();
+
+/* menu */
+var menu = document.querySelector(".menu-btn"), navwrap = $("navwrap");
+function setMenu(open){ navwrap.classList.toggle("open", open); menu.setAttribute("aria-expanded", String(open)); }
+menu.addEventListener("click", function(){ setMenu(menu.getAttribute("aria-expanded") !== "true"); });
+navwrap.addEventListener("click", function(e){ if (e.target.closest("a")) setMenu(false); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && navwrap.classList.contains("open")) { setMenu(false); menu.focus(); } });
+})();
+</script>
+</body>
+</html>

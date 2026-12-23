@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf Slip: your library already has it</title>
+<meta name="description" content="A free browser extension that shows, on a bookshop's page, how many copies your library branches have on the shelf. Shelf Slip and everything on this page are invented.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFFFFF;
+  --panel: #EFF6EF;
+  --ink: #121A1C;
+  --muted: #50606A;
+  --accent: #256627;
+  --accent-deep: #1A4C1D;
+  --on-accent: #FFFFFF;
+  --line: #DCE5E7;
+  --edge: #74858C;
+  --warn: #8A4B00;
+  --chrome: #E4EAEC;
+  --chrome-bar: #F5F7F8;
+  --shop-bg: #FBF8F3;
+  --shop-ink: #2A2421;
+  --shop-muted: #6A5F57;
+  --shop-line: #E8DFD3;
+  --cover-tide: #243352;
+  --cover-tide-ink: #F2EBDD;
+  --cover-monsoon: #7C3A2C;
+  --cover-monsoon-ink: #F8EADD;
+  --cover-market: #D9A441;
+  --cover-market-ink: #1F1A12;
+  --font: "Merriweather Sans", "Segoe UI", system-ui, sans-serif;
+  --shop-font: Georgia, "Times New Roman", serif;
+  --r-control: 8px;
+  --r-card: 12px;
+  --pad: clamp(20px, 6.6vw, 96px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent-deep); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1440px; margin: 0 auto; padding-inline: var(--pad); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: var(--r-control); z-index: 20; }
+.skip:focus { top: 12px; color: #fff; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Header */
+.top { display: flex; align-items: center; gap: 36px; height: 68px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; }
+.brand svg { color: var(--accent); }
+.nav { display: flex; gap: 28px; font-size: 14px; }
+.nav a { color: var(--muted); text-decoration: none; }
+.nav a:hover { color: var(--ink); }
+.top .btn { margin-left: auto; }
+.menu-btn { display: none; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--r-control); border: 1px solid transparent; font-size: 15px; font-weight: 600; text-decoration: none; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-deep); color: var(--on-accent); }
+.btn-quiet { min-height: 36px; padding: 0 14px; font-size: 13.5px; border-color: var(--edge); color: var(--ink); background: var(--bg); }
+.btn-quiet:hover { border-color: var(--ink); color: var(--ink); }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 20px; padding-bottom: 96px; }
+.intro { padding-top: 26px; }
+h1 { font-size: 46px; line-height: 1.14; letter-spacing: -0.025em; font-weight: 600; text-wrap: balance; }
+.lede { margin-top: 20px; font-size: 17px; line-height: 1.65; color: var(--muted); }
+.get { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.get .btn-primary { min-width: 180px; }
+.others { font-size: 14px; color: var(--muted); }
+.store-note { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+.store-note:empty { display: none; }
+.facts { margin-top: 24px; border-top: 1px solid var(--line); }
+.facts li { padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.try { margin-top: 28px; }
+.try h2 { font-size: 14px; font-weight: 700; }
+.try p { margin-top: 4px; font-size: 13.5px; color: var(--muted); }
+.try button { margin-top: 12px; }
+
+/* Demo browser window */
+.win { border: 1px solid #C3CED2; border-radius: var(--r-card); overflow: hidden; background: var(--shop-bg); box-shadow: 0 30px 60px -40px rgba(18, 26, 28, .45), 0 2px 8px -4px rgba(18, 26, 28, .12); min-width: 0; }
+.tabs { display: flex; align-items: flex-end; gap: 14px; height: 38px; padding: 0 12px; background: var(--chrome); }
+.dots { display: flex; gap: 7px; align-self: center; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: #B3C0C5; }
+.tab { height: 30px; max-width: 320px; padding: 0 14px; display: flex; align-items: center; background: var(--chrome-bar); border-radius: 8px 8px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 12px; background: var(--chrome-bar); border-bottom: 1px solid #CFD8DB; color: var(--muted); }
+.url { flex: 1; min-width: 0; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; }
+.url svg { color: var(--muted); flex: none; }
+.url span { overflow: hidden; text-overflow: ellipsis; }
+.ext { position: relative; width: 36px; height: 34px; flex: none; display: grid; place-items: center; background: transparent; border: 0; border-radius: var(--r-control); color: var(--accent); }
+.ext:hover { background: var(--chrome); }
+.ext[aria-pressed="false"] { color: #7D8B91; }
+.badge { position: absolute; right: -1px; bottom: 0; min-width: 16px; height: 15px; padding: 0 3px; border-radius: 4px; background: var(--ink); color: #fff; font-size: 10px; line-height: 15px; font-weight: 600; text-align: center; }
+.badge:empty { display: none; }
+.page { container: page / inline-size; position: relative; min-height: 690px; color: var(--shop-ink); background: var(--shop-bg); }
+
+.page:has(.opts[open]) { min-height: 836px; }
+
+/* The invented shop */
+.shop-top { display: flex; align-items: center; gap: 28px; height: 58px; padding: 0 28px; border-bottom: 1px solid var(--shop-line); }
+.shop-name { font: italic 400 20px/1 var(--shop-font); }
+.shop-nav { display: flex; gap: 18px; font: 400 13.5px/1 var(--shop-font); color: var(--shop-muted); }
+.basket { margin-left: auto; font: 400 13.5px/1 var(--shop-font); }
+.crumbs { padding: 14px 28px 0; font: 400 12.5px/1.4 var(--shop-font); color: var(--shop-muted); }
+.product { display: grid; grid-template-columns: 210px minmax(0, 270px); gap: 26px; padding: 16px 28px 0; align-items: start; }
+.cover { position: relative; aspect-ratio: 210 / 316; width: 100%; display: flex; flex-direction: column; padding: 22px 20px; border-radius: 2px 5px 5px 2px; box-shadow: inset 7px 0 10px -8px rgba(0,0,0,.55), inset 9px 0 0 -8px rgba(255,255,255,.35), 0 14px 24px -16px rgba(42,36,33,.6); container-type: inline-size; overflow: hidden; }
+.cover b { display: block; font-weight: 400; font-family: var(--shop-font); }
+.cover i { display: block; font: italic 400 7.2cqi/1.3 var(--shop-font); }
+.cover span { font: 400 6.4cqi/1.35 var(--shop-font); letter-spacing: .1em; text-transform: uppercase; }
+.cover[data-book="tide"] { background: var(--cover-tide); color: var(--cover-tide-ink); }
+.cover[data-book="tide"]::before { content: ""; position: absolute; inset: 9px 9px 9px 14px; border: 1px solid rgba(242,235,221,.45); }
+.cover[data-book="tide"] b { font-size: 25cqi; line-height: .98; margin-top: 4cqi; }
+.cover[data-book="tide"] i { margin-top: 6cqi; }
+.cover[data-book="tide"] span { margin-top: auto; }
+.cover[data-book="monsoon"] { background: var(--cover-monsoon); color: var(--cover-monsoon-ink); text-align: center; }
+.cover[data-book="monsoon"] span { order: -1; }
+.cover[data-book="monsoon"] b { margin-block: auto; padding-block: 8cqi; border-block: 1px solid currentColor; font-size: 15.5cqi; line-height: 1.2; }
+.cover[data-book="monsoon"] i { display: none; }
+.cover[data-book="market"] { background: var(--cover-market); color: var(--cover-market-ink); }
+.cover[data-book="market"] b { font-size: 17.5cqi; line-height: 1.08; padding-bottom: 7cqi; border-bottom: 3px double currentColor; }
+.cover[data-book="market"] i { margin-top: 5cqi; }
+.cover[data-book="market"] span { margin-top: auto; }
+.info h3 { font: 400 29px/1.18 var(--shop-font); text-wrap: balance; }
+.info .by { margin-top: 6px; font: italic 400 15px/1.4 var(--shop-font); }
+.price { margin-top: 18px; font: 400 23px/1.2 var(--shop-font); }
+.stock { font: 400 13px/1.5 var(--shop-font); color: var(--shop-muted); }
+.add { margin-top: 12px; height: 40px; width: 100%; border: 0; border-radius: 2px; background: var(--shop-ink); color: #FFFFFF; font: 400 14px/1 var(--shop-font); }
+.add:hover { background: #000000; }
+.blurb { margin-top: 16px; font: 400 14px/1.6 var(--shop-font); }
+.details { display: flex; flex-wrap: wrap; gap: 10px 30px; margin: 24px 28px 0; max-width: 506px; padding-top: 14px; border-top: 1px solid var(--shop-line); font: 400 13px/1.4 var(--shop-font); }
+.details dt { font-size: 12px; color: var(--shop-muted); }
+.details dd { margin-top: 2px; }
+.page.reading .isbn { text-decoration: underline dotted var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.read-tag { display: none; font: 500 11px/1.3 var(--font); color: var(--accent); margin-top: 6px; }
+.page.reading .read-tag { display: block; }
+.also { margin: 20px 28px 0; max-width: 506px; padding: 14px 0 26px; border-top: 1px solid var(--shop-line); }
+.also > p { font: 400 13px/1.4 var(--shop-font); color: var(--shop-muted); }
+.also ul { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-top: 12px; }
+.also button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; }
+.also .cover[data-book] { width: 56px; flex: none; padding: 7px 6px; box-shadow: 0 6px 10px -8px rgba(42,36,33,.7); }
+.also .cover span, .also .cover i { display: none; }
+.also .cover[data-book="tide"]::before { inset: 3px 3px 3px 5px; }
+.also .cover[data-book="monsoon"] b { padding-block: 4px; }
+.also .cover[data-book="market"] b { border-bottom-width: 3px; }
+.also em { display: block; max-width: 150px; font: 400 14px/1.3 var(--shop-font); font-style: normal; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #B9AC9C; }
+.also small { display: block; margin-top: 2px; font: 400 12px/1.4 var(--shop-font); color: var(--shop-muted); }
+
+/* The slip: what the extension adds to the page */
+.slip { position: absolute; top: 74px; right: 16px; width: 292px; max-height: calc(100% - 90px); overflow: auto; background: var(--bg); color: var(--ink); font-family: var(--font); border: 1px solid #BFCDD1; border-top: 3px solid var(--accent); border-radius: var(--r-card); box-shadow: 0 22px 44px -18px rgba(18, 26, 28, .4), 0 2px 6px rgba(18, 26, 28, .08); animation: slip-in .28s ease-out both; }
+.slip[hidden] { display: none; }
+@keyframes slip-in { from { opacity: 0; transform: translateY(-8px); } }
+.slip-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px 9px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; }
+.slip-head svg { color: var(--accent); }
+.text-btn { padding: 2px 0; border: 0; background: none; color: var(--accent); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; }
+.slip-head .text-btn { margin-left: auto; font-weight: 400; }
+.slip-sec { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.slip-sec h4 { margin: 0; font-size: 12px; font-weight: 400; color: var(--muted); line-height: 1.4; }
+.total { margin-top: 2px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.rows { margin-top: 8px; }
+.rows li { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; font-size: 12.5px; line-height: 1.3; }
+.rows .count { text-align: right; white-space: nowrap; }
+.spines { display: flex; flex-wrap: wrap; gap: 2px; }
+.spines i { width: 6px; height: 17px; border-radius: 1px; border: 1px solid var(--edge); }
+.spines i.on { background: var(--accent); border-color: var(--accent); }
+.queue { margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.ebook { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+.slip-acts { display: grid; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.slip-acts .btn { min-height: 36px; font-size: 13px; width: 100%; }
+.slip-acts .text-btn { justify-self: center; }
+.slip-note { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.slip-note:empty { display: none; }
+.opts > summary { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font-size: 12.5px; cursor: pointer; list-style: none; }
+.opts > summary::-webkit-details-marker { display: none; }
+.opts[open] > summary svg { transform: rotate(180deg); }
+.opts fieldset { margin: 0; padding: 4px 14px 10px; border: 0; }
+.opts legend { padding: 0; font-size: 12px; color: var(--muted); }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin-top: 4px; }
+.checks label { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 12.5px; cursor: pointer; }
+.checks input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+.opts .keep { padding: 0 14px 12px; font-size: 12px; color: var(--muted); }
+
+/* Sections */
+.sec { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 48px; padding-block: 80px; border-top: 1px solid var(--line); align-items: start; }
+h2.title { font-size: 28px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 600; }
+.sec-side p { margin-top: 12px; font-size: 14.5px; color: var(--muted); }
+.code { margin: 24px 0 0; padding: 14px 16px 16px; background: var(--panel); border-radius: var(--r-card); }
+.code figcaption { font-size: 12.5px; color: var(--muted); }
+.code pre { margin: 10px 0 0; overflow-x: auto; font: 400 12px/1.7 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.55; }
+th { text-align: left; font-size: 12.5px; font-weight: 400; color: var(--muted); padding: 0 16px 10px 0; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td:first-child, tbody th { font-weight: 600; }
+tbody th { font-size: 14.5px; color: var(--ink); padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ask { margin-top: 40px; padding: 26px 28px; background: var(--panel); border-radius: var(--r-card); }
+.ask h3 { font-size: 17px; font-weight: 600; line-height: 1.45; }
+.hosts { margin-top: 14px; }
+.hosts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 9px 0; border-bottom: 1px solid #C9D9DC; font-size: 14px; }
+.hosts li span:last-child { color: var(--muted); }
+.ask p { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.state { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.state.off { color: var(--warn); }
+.state.off::before { background: var(--warn); }
+.why { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.lib { margin-top: 32px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; font-size: 14.5px; }
+.lib dt { font-weight: 600; }
+.lib dd { color: var(--muted); }
+.log li { display: grid; grid-template-columns: 150px 60px minmax(0, 1fr); gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; }
+.log li:first-child { padding-top: 0; }
+.log time { color: var(--muted); }
+.log .ver { font-weight: 600; }
+.facts2 > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.facts2 > div:first-child { padding-top: 0; }
+.facts2 dt { font-weight: 600; }
+.facts2 dd { overflow-wrap: anywhere; }
+footer { border-top: 1px solid var(--line); padding-block: 32px 48px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; }
+footer p { max-width: 640px; }
+
+@container page (min-width: 700px) and (max-width: 849px) {
+  .product { grid-template-columns: 160px minmax(0, 200px); gap: 20px; }
+  .info h3 { font-size: 25px; }
+  .cover { padding: 17px 15px; }
+  .details, .also { max-width: calc(100% - 344px); }
+  .details { gap: 10px 22px; }
+  .slip { width: 276px; }
+}
+@container page (max-width: 699px) {
+  .slip { position: static; width: auto; max-height: none; margin: 22px 28px 0; max-width: 440px; }
+  .also { margin-top: 24px; }
+}
+@container page (max-width: 480px) {
+  .shop-top { gap: 12px; padding: 0 16px; }
+  .shop-nav { display: none; }
+  .shop-name { font-size: 18px; }
+  .crumbs { padding-inline: 16px; }
+  .product { grid-template-columns: 108px minmax(0, 1fr); gap: 16px; padding-inline: 16px; }
+  .details { margin-inline: 16px; gap: 10px 22px; }
+  .info h3 { font-size: 22px; }
+  .cover { padding: 12px 11px; }
+  .blurb { display: none; }
+  .slip { margin: 20px 12px 0; }
+  .also { margin-inline: 16px; }
+}
+@media (max-width: 1200px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-bottom: 72px; }
+  .intro { max-width: 620px; padding-top: 12px; }
+  .try { margin-top: 20px; }
+}
+@media (min-width: 760px) and (max-width: 1200px) {
+  .hero { gap: 28px; }
+  .intro { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; align-content: start; align-items: start; }
+  .intro > h1, .intro > .lede, .intro > .get { grid-column: 1; }
+  .intro > .facts { grid-column: 2; grid-row: 1 / span 2; margin-top: 4px; }
+  .intro > .try { grid-column: 2; grid-row: 3; margin-top: 16px; }
+}
+@media (max-width: 900px) {
+  .sec { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 56px; }
+  .nav { display: none; position: absolute; left: 0; right: 0; top: 68px; z-index: 10; flex-direction: column; gap: 0; padding: 4px var(--pad) 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .nav.open { display: flex; }
+  .nav a { padding: 11px 0; color: var(--ink); font-size: 15px; }
+  .top { position: relative; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); gap: 10px; }
+  .menu-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; background: none; border-radius: var(--r-control); }
+}
+@media (max-width: 640px) {
+  h1 { font-size: 36px; }
+  .tabs { display: none; }
+  .bar { gap: 8px; }
+  .bar .navs { display: none; }
+  table, tbody, tr, td, tbody th { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  td, tbody th { padding: 3px 0; border: 0; }
+  td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 400; }
+  .ask { padding: 20px 18px; }
+  .lib, .facts2 > div { grid-template-columns: minmax(0, 1fr); }
+  .log li { grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; }
+  .log li > span:last-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .slip { animation: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 20 24"><rect x="1" y="1" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M1 4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4H1z" fill="currentColor"/><path d="M5.5 13.5h9M5.5 18h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="wrap" id="top">
+  <header class="top">
+    <a class="brand" href="#top"><svg width="17" height="21" aria-hidden="true"><use href="#mark"/></svg>Shelf Slip</a>
+    <nav class="nav" id="nav" aria-label="Page">
+      <a href="#reads">What it reads</a>
+      <a href="#shops">Shops and libraries</a>
+      <a href="#changes">Changes</a>
+      <a href="#source">Source and contact</a>
+    </nav>
+    <a class="btn btn-quiet" href="#top" data-install data-note="note-hero">Add to Chrome</a>
+    <!-- Lucide icons, ISC License: menu, arrow-left, arrow-right, rotate-cw, lock, chevron-down -->
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+
+  <main id="main">
+    <div class="hero">
+      <div class="intro">
+        <h1>Your library already has it.</h1>
+        <p class="lede">Shelf Slip adds a small slip to a bookshop's page: how many copies your Pulai Libraries branches have on the shelf, and how long the e&#8209;book queue is.</p>
+        <div class="get">
+          <a class="btn btn-primary" href="#top" data-install data-note="note-hero">Add to Chrome</a>
+          <p class="others" data-others>Also for <a href="#top" data-store="Firefox" data-note="note-hero">Firefox</a> and <a href="#top" data-store="Edge" data-note="note-hero">Edge</a></p>
+          <p class="store-note" id="note-hero" role="status"></p>
+        </div>
+        <ul class="facts">
+          <li>Free. No account, no adverts, no affiliate links.</li>
+          <li id="version-line"></li>
+          <li><span id="ask-line">Chrome will ask to read and change your data on the shops it works on.</span> <a href="#reads">See which</a></li>
+        </ul>
+        <div class="try">
+          <h2>Try it on this page</h2>
+          <p>Change your branches on the slip, pick a book under &ldquo;Also on this table&rdquo;, or see the shop without it.</p>
+          <button type="button" class="btn btn-quiet" data-power>Turn it off</button>
+        </div>
+      </div>
+
+      <section class="win" aria-label="Demo: a book page at an invented bookshop, with Shelf Slip on it">
+        <div class="tabs" aria-hidden="true">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="tab" data-tab></span>
+        </div>
+        <div class="bar">
+          <span class="navs" aria-hidden="true" style="display:flex;gap:12px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".45"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/></svg>
+          </span>
+          <span class="url"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-url></span></span>
+          <button type="button" class="ext" data-ext aria-pressed="true"><svg width="17" height="21" aria-hidden="true"><use href="#mark"/></svg><span class="badge num" data-badge aria-hidden="true"></span></button>
+        </div>
+        <div class="page">
+          <noscript><style>.slip { display: none; }</style><p style="margin:0;padding:12px 28px;font-size:13px">This demo needs JavaScript to fill the shop page and the slip.</p></noscript>
+          <div class="shop-top">
+            <span class="shop-name">Five Foot Way Books</span>
+            <span class="shop-nav" aria-hidden="true"><span>Fiction</span><span>Non-fiction</span><span>Singapore writers</span></span>
+            <span class="basket" data-basket role="status">Basket (0)</span>
+          </div>
+          <p class="crumbs" data-crumbs></p>
+          <div class="product">
+            <div class="cover" data-cover aria-hidden="true"><b></b><i></i><span></span></div>
+            <div class="info" data-info></div>
+          </div>
+          <aside class="slip" aria-label="Shelf Slip">
+            <div class="slip-head"><svg width="13" height="16" aria-hidden="true"><use href="#mark"/></svg>Shelf Slip<button type="button" class="text-btn" data-power>Turn it off</button></div>
+            <div data-holdings aria-live="polite"></div>
+            <details class="opts">
+              <summary>Branches and format <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+              <fieldset><legend>Your branches</legend><div class="checks" data-branch-checks></div></fieldset>
+              <fieldset><legend>Formats</legend><div class="checks" data-format-checks></div></fieldset>
+              <p class="keep" data-keep role="status">Saved on this computer only.</p>
+            </details>
+          </aside>
+          <dl class="details" itemscope data-details></dl>
+          <div class="also">
+            <p>Also on this table</p>
+            <ul data-also></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="sec" id="reads" aria-labelledby="h-reads">
+      <div class="sec-side">
+        <h2 class="title" id="h-reads">What it reads and keeps</h2>
+        <p>It takes one number from a shop's page, the book's ISBN, and asks the library about that book.</p>
+        <p>The catalogue sees your internet address, as it would if you searched it yourself. Which branches you use is sorted out on your computer and is not sent.</p>
+        <figure class="code">
+          <figcaption>content.js, where it reads the page</figcaption>
+<pre><code>const isbn = document
+  .querySelector('[itemprop="isbn"]')
+  ?.textContent.replace(/\D/g, "");
+
+if (isbn?.length === 13) {
+  chrome.runtime
+    .sendMessage({ isbn })
+    .then(showSlip);
+}</code></pre>
+        </figure>
+        <p>Each shop marks up its page its own way. When a shop changes it, this is where the slip stops appearing.</p>
+      </div>
+      <div>
+        <table>
+          <thead><tr><th scope="col">What</th><th scope="col">Does it read it?</th><th scope="col">Where it goes</th><th scope="col">Kept?</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">The ISBN on a book page</th><td data-label="Read">Yes, on listed shops</td><td data-label="Goes to">The Pulai Libraries catalogue</td><td data-label="Kept">No</td></tr>
+            <tr><th scope="row">Copies, holds and e&#8209;book licences</th><td data-label="Read">Yes, from the catalogue</td><td data-label="Goes to">Your slip</td><td data-label="Kept">No</td></tr>
+            <tr><th scope="row">Your branches and formats</th><td data-label="Read">You choose them</td><td data-label="Goes to">Nowhere</td><td data-label="Kept">On this computer, until you remove it</td></tr>
+            <tr><th scope="row">Your name, basket and card details</th><td data-label="Read">No. The permission would allow it; the code does not</td><td data-label="Goes to">Nowhere</td><td data-label="Kept">No</td></tr>
+            <tr><th scope="row">Your library card and PIN</th><td data-label="Read">Never. You sign in on the library's own site</td><td data-label="Goes to">Nowhere</td><td data-label="Kept">No</td></tr>
+            <tr><th scope="row">Every other website</th><td data-label="Read">No access</td><td data-label="Goes to">Nowhere</td><td data-label="Kept">No</td></tr>
+          </tbody>
+        </table>
+        <div class="ask">
+          <h3 id="ask-head">When you add it, Chrome will ask to read and change your data on these sites</h3>
+          <ul class="hosts" data-hosts></ul>
+          <p>On the bookshops it reads the ISBN and adds the slip; on the catalogue it asks for copies and holds. "Change" is how the browser describes adding the slip to a page. Your branches are saved with the storage permission, which shows no warning. You can narrow site access later in your browser's extension settings.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="shops" aria-labelledby="h-shops">
+      <div class="sec-side">
+        <h2 class="title" id="h-shops">Shops and libraries</h2>
+        <p>The slip appears on single book pages, not on search results. A shop that redesigns its page can break it, and this table says so until it is fixed.</p>
+      </div>
+      <div>
+        <table>
+          <thead><tr><th scope="col">Bookshop</th><th scope="col">Address</th><th scope="col">Listed since</th><th scope="col">Today</th></tr></thead>
+          <tbody data-shops></tbody>
+        </table>
+        <dl class="lib">
+          <dt>Pulai Libraries</dt>
+          <dd data-lib></dd>
+          <dt>Another library</dt>
+          <dd>Send the address of its online catalogue. It can be added if anyone can search it without signing in.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="sec" id="changes" aria-labelledby="h-changes">
+      <div class="sec-side">
+        <h2 class="title" id="h-changes">Changes</h2>
+        <p>Your browser installs new versions by itself. A version that needs a new site will ask you first.</p>
+      </div>
+      <ol class="log" data-log></ol>
+    </section>
+
+    <section class="sec" id="source" aria-labelledby="h-source">
+      <div class="sec-side">
+        <h2 class="title" id="h-source">Source and contact</h2>
+        <p>Check it before you trust it.</p>
+        <div class="get">
+          <a class="btn btn-primary" href="#source" data-install data-note="note-end">Add to Chrome</a>
+          <p class="others" data-others>Also for <a href="#source" data-store="Firefox" data-note="note-end">Firefox</a> and <a href="#source" data-store="Edge" data-note="note-end">Edge</a></p>
+          <p class="store-note" id="note-end" role="status"></p>
+        </div>
+      </div>
+      <dl class="facts2">
+        <div><dt>Source code</dt><dd>Mozilla Public License 2.0, at source.shelfslip.example. One file, content.js, is the only part that touches a shop's page.</dd></div>
+        <div><dt>Slip missing?</dt><dd>Send the page address to hello@shelfslip.example. Do not send your card number; nobody needs it.</dd></div>
+        <div><dt>Money</dt><dd>There is nothing to buy. The Reserve button goes straight to the library, with no tracking code.</dd></div>
+        <div><dt>Removing it</dt><dd>Remove it from your browser's extensions page. Your saved branches go with it.</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    <p>Shelf Slip, Pulai Libraries, the bookshops, the books and their authors are all invented for this theme. Branch names are places; the copy counts are made up. Not connected with Singapore's public libraries.</p>
+    <p><a href="#reads">What it reads</a> &nbsp; <a href="#changes">Changes</a> &nbsp; <a href="#source">Source and contact</a></p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // One source for every figure and list on the page.
+  const LOAN_WEEKS = 3;
+  const TRANSFER_DAYS = 3;
+  const BRANCHES = [["bishan", "Bishan"], ["toapayoh", "Toa Payoh"], ["angmokio", "Ang Mo Kio"], ["serangoon", "Serangoon"], ["bedok", "Bedok"]];
+  const FORMATS = [["print", "Print"], ["ebook", "E\u2011book"]];
+  const LIBRARY = { name: "Pulai Libraries", host: "catalogue.pulailibraries.example" };
+  // print: [copies on the shelf, copies owned] per branch. holds: one queue per title, all branches.
+  const BOOKS = [
+    { id: "tide", title: "The Tide Clerk", author: "Nisha Perumal-Hart", shelf: "Fiction", kind: "Novel", pages: 312, published: "March 2026", price: 22.9, shopStock: 4, sub: "a novel", isbn: "9799944170313",
+      blurb: "A harbour office, a ledger with a week torn out, and the one clerk who still writes the tides by hand.",
+      print: { bishan: [3, 8], toapayoh: [1, 4], angmokio: [0, 3], serangoon: [2, 3], bedok: [0, 2] }, holds: 0, ebook: { licences: 4, free: 0, holds: 6 } },
+    { id: "monsoon", title: "How to Read a Monsoon", author: "Daniel Lindqvist", shelf: "Non-fiction", kind: "Weather", pages: 240, published: "October 2026", price: 34, shopStock: 7, sub: "", isbn: "9799952086644",
+      blurb: "Cloud, wind and smell: what to look for in the hour before rain, from someone who has logged it for years.",
+      print: { bishan: [0, 2], toapayoh: [0, 3], angmokio: [0, 2], serangoon: [0, 1], bedok: [0, 2] }, holds: 7, ebook: { licences: 2, free: 0, holds: 3 } },
+    { id: "market", title: "Small Hours at the Wet Market", author: "Yvette Seah-Morrow", shelf: "Fiction", kind: "Stories", pages: 188, published: "June 2025", price: 19.5, shopStock: 2, sub: "eleven stories", isbn: "9799933620478",
+      blurb: "Eleven stories set before seven in the morning, while the stalls are still being laid out.",
+      print: { bishan: [2, 3], toapayoh: [3, 5], angmokio: [1, 4], serangoon: [0, 2], bedok: [1, 2] }, holds: 0, ebook: { licences: 3, free: 2, holds: 0 } }
+  ];
+  const SHOPS = [
+    { name: "Five Foot Way Books", host: "fivefootway.example", since: "1.0.0" },
+    { name: "Lorong Nine Books", host: "lorongnine.example", since: "1.1.0" },
+    { name: "Mynah Books", host: "mynahbooks.example", since: "1.3.0" },
+    { name: "Tin Roof Books", host: "tinroof.example", since: "1.4.0", broken: "2026-12-09", why: "The shop changed its book page. A fix is due in 1.4.3." }
+  ];
+  const CHANGES = [
+    ["1.4.2", "2026-12-10", "Lorong Nine Books: the slip no longer covers \u201cAdd to basket\u201d in a narrow window."],
+    ["1.4.1", "2026-11-30", "A free e\u2011book licence no longer shows a waiting time."],
+    ["1.4.0", "2026-11-16", "E\u2011book licences are listed apart from print copies. Tin Roof Books added."],
+    ["1.3.0", "2026-10-05", "You can choose more than one branch. Mynah Books added."],
+    ["1.2.0", "2026-09-14", "Firefox and Edge."],
+    ["1.1.0", "2026-08-24", "Lorong Nine Books added."],
+    ["1.0.0", "2026-08-03", "First release: Five Foot Way Books, with Pulai Libraries."]
+  ];
+
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => document.querySelectorAll(s);
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const LONG_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const parts = (iso) => { const d = new Date(iso + "T00:00:00Z"); return { day: d.getUTCDay(), date: d.getUTCDate(), month: MONTHS[d.getUTCMonth()], year: d.getUTCFullYear() }; };
+  const shortDate = (iso) => { const p = parts(iso); return `${DAYS[p.day]} ${p.date} ${p.month.slice(0, 3)} ${p.year}`; };
+
+  const state = { book: "tide", on: true, basket: 0, branches: ["bishan", "toapayoh"], formats: ["print", "ebook"] };
+  const STORE = "shelfslip.choices";
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE));
+    const known = (list, table) => Array.isArray(list) ? table.map((t) => t[0]).filter((id) => list.includes(id)) : [];
+    if (known(saved?.branches, BRANCHES).length) state.branches = known(saved.branches, BRANCHES);
+    if (known(saved?.formats, FORMATS).length) state.formats = known(saved.formats, FORMATS);
+  } catch { /* storage blocked: the defaults stand */ }
+
+  const branchName = (id) => BRANCHES.find((b) => b[0] === id)[1];
+  const current = () => BOOKS.find((b) => b.id === state.book);
+
+  /** What the library holds of one title, seen from the chosen branches. */
+  function holdings(book, branches) {
+    const rows = branches.map((id) => ({ id, name: branchName(id), on: book.print[id][0], of: book.print[id][1] }));
+    const all = Object.entries(book.print).map(([id, [on, of]]) => ({ id, on, of }));
+    return {
+      rows,
+      on: sum(rows.map((r) => r.on)),
+      of: sum(rows.map((r) => r.of)),
+      systemOn: sum(all.map((r) => r.on)),
+      systemOf: sum(all.map((r) => r.of)),
+      fullest: all.slice().sort((a, b) => b.on - a.on)[0]
+    };
+  }
+
+  /** The sentence under the print rows: the queue, a transfer or a wait. */
+  function printLine(book, h) {
+    const queue = book.holds ? plural(book.holds, "hold") + " ahead" : "No holds ahead";
+    if (h.on) return `${queue} if you reserve one.`;
+    if (h.systemOn > book.holds) return `A copy can come from ${branchName(h.fullest.id)} in about ${TRANSFER_DAYS} days.`;
+    const weeks = Math.ceil((book.holds - h.systemOn + 1) / h.systemOf) * LOAN_WEEKS;
+    return `${queue}, about ${plural(weeks, "week")}.`;
+  }
+
+  function ebookLine(e) {
+    if (e.free) return { head: `${e.free} of ${e.licences} free now`, tail: "Borrow it tonight, no queue." };
+    const weeks = Math.ceil((e.holds + 1) / e.licences) * LOAN_WEEKS;
+    return { head: `0 of ${e.licences} free`, tail: `${plural(e.holds, "hold")} ahead, about ${plural(weeks, "week")}.` };
+  }
+
+  const spines = (on, of) => `<span class="spines" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i${i < on ? ' class="on"' : ""}></i>`).join("")}</span>`;
+
+  function slipHTML(book) {
+    let html = "";
+    const print = state.formats.includes("print");
+    const ebook = state.formats.includes("ebook");
+    const h = holdings(book, state.branches);
+    if (print) {
+      html += `<div class="slip-sec"><h4>${LIBRARY.name}, print, at your ${state.branches.length === 1 ? "branch" : "branches"}</h4>
+        <p class="total num">${h.on ? `${h.on} of ${h.of} on the shelf` : "None on the shelf"}</p>
+        <ul class="rows num">${h.rows.map((r) => `<li><span>${r.name}</span>${spines(r.on, r.of)}<span class="count">${r.on} of ${r.of}</span></li>`).join("")}</ul>
+        <p class="queue num">${printLine(book, h)}</p></div>`;
+    }
+    if (ebook) {
+      const e = ebookLine(book.ebook);
+      html += `<div class="slip-sec"><h4>E\u2011book, shared by every branch</h4>
+        <div class="ebook"><p class="total num">${e.head}</p>${spines(book.ebook.free, book.ebook.licences)}</div>
+        <p class="queue num">${e.tail}</p></div>`;
+    }
+    const shelf = h.rows.find((r) => r.on);
+    const printLabel = shelf ? `Reserve at ${shelf.name}` : "Place a hold";
+    const ebookLabel = book.ebook.free ? "Borrow the e\u2011book" : "Join the e\u2011book queue";
+    const main = print ? printLabel : ebookLabel;
+    html += `<div class="slip-acts"><button type="button" class="btn btn-primary" data-go>${main}</button>
+      ${print && ebook ? `<button type="button" class="text-btn" data-go>${ebookLabel}</button>` : ""}
+      <p class="slip-note" data-go-note role="status"></p></div>`;
+    return html;
+  }
+
+  function renderBadge() {
+    const book = current();
+    const h = holdings(book, state.branches);
+    const print = state.formats.includes("print");
+    const n = print ? h.on : book.ebook.free;
+    const what = print ? `${plural(n, "copy", "copies")} on your shelves` : `${plural(n, "e\u2011book")} free`;
+    $("[data-badge]").textContent = state.on ? String(n) : "";
+    const ext = $("[data-ext]");
+    ext.setAttribute("aria-pressed", String(state.on));
+    ext.setAttribute("aria-label", state.on ? `Shelf Slip is on: ${what}. Press to turn it off` : "Shelf Slip is off. Press to turn it on");
+  }
+
+  function renderSlip() {
+    $(".slip").hidden = !state.on;
+    $(".page").classList.toggle("reading", state.on);
+    $("[data-holdings]").innerHTML = slipHTML(current());
+    $$("[data-power]").forEach((b) => { b.textContent = state.on ? "Turn it off" : "Turn it on"; });
+    renderBadge();
+  }
+
+  function renderShop() {
+    const b = current();
+    $("[data-tab]").textContent = `${b.title} \u00b7 Five Foot Way Books`;
+    $("[data-url]").textContent = `fivefootway.example/books/${b.title.toLowerCase().replace(/ /g, "-")}`;
+    $("[data-crumbs]").textContent = `${b.shelf} / ${b.kind}`;
+    const cover = $("[data-cover]");
+    cover.dataset.book = b.id;
+    cover.querySelector("b").textContent = b.title;
+    cover.querySelector("i").textContent = b.sub;
+    cover.querySelector("span").textContent = b.author;
+    $("[data-info]").innerHTML = `<h3>${b.title}</h3><p class="by">${b.author}</p>
+      <p class="price">S$${b.price.toFixed(2)}</p><p class="stock">${b.shopStock} in the shop today</p>
+      <button type="button" class="add" data-add>Add to basket</button><p class="blurb">${b.blurb}</p>`;
+    $("[data-details]").innerHTML = `<div><dt>ISBN</dt><dd class="num"><span class="isbn" itemprop="isbn">${b.isbn}</span><span class="read-tag">Shelf Slip reads this</span></dd></div>
+      <div><dt>Format</dt><dd>Paperback</dd></div><div><dt>Pages</dt><dd class="num">${b.pages}</dd></div><div><dt>Published</dt><dd>${b.published}</dd></div>`;
+    $("[data-also]").innerHTML = BOOKS.filter((o) => o.id !== b.id).map((o) => `<li><button type="button" data-book-id="${o.id}">
+      <span class="cover" data-book="${o.id}" aria-hidden="true"><b>${o.title}</b></span>
+      <span><em>${o.title}</em><small>${o.author}</small></span></button></li>`).join("");
+  }
+
+  function renderChecks() {
+    const box = (group, [id, label]) => `<label><input type="checkbox" data-group="${group}" value="${id}"${state[group].includes(id) ? " checked" : ""}>${label}</label>`;
+    $("[data-branch-checks]").innerHTML = BRANCHES.map((b) => box("branches", b)).join("");
+    $("[data-format-checks]").innerHTML = FORMATS.map((f) => box("formats", f)).join("");
+  }
+
+  function renderStatic() {
+    const [version, date] = CHANGES[0];
+    const p = parts(date);
+    $("#version-line").textContent = `Version ${version}, released ${LONG_DAYS[p.day]} ${p.date} ${p.month}.`;
+    const hosts = SHOPS.map((s) => [s.host, s.name]).concat([[LIBRARY.host, `${LIBRARY.name} catalogue`]]);
+    $("[data-hosts]").innerHTML = hosts.map(([h, why]) => `<li><span>${h}</span><span>${why}</span></li>`).join("");
+    const released = Object.fromEntries(CHANGES.map(([v, d]) => [v, d]));
+    $("[data-shops]").innerHTML = SHOPS.map((s) => {
+      let now = '<span class="state">Working</span>';
+      if (s.broken) { const d = parts(s.broken); now = `<span class="state off">Not showing since ${d.date} ${d.month.slice(0, 3)}</span><span class="why">${s.why}</span>`; }
+      return `<tr><th scope="row">${s.name}</th><td data-label="Address">${s.host}</td><td data-label="Since" class="num">${shortDate(released[s.since]).slice(4)}</td><td data-label="Today">${now}</td></tr>`;
+    }).join("");
+    $("[data-lib]").textContent = `${plural(BRANCHES.length, "branch", "branches")}: ${BRANCHES.map((b) => b[1]).join(", ")}. Print copies per branch, e\u2011book licences for the whole system.`;
+    $("[data-log]").innerHTML = CHANGES.map(([v, d, text]) => `<li><time datetime="${d}" class="num">${shortDate(d)}</time><span class="ver num">${v}</span><span>${text}</span></li>`).join("");
+  }
+
+  /** Words the install controls for the browser the visitor is using. */
+  function forBrowser() {
+    const ua = navigator.userAgent;
+    const name = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Chrome";
+    const own = name === "Safari" ? "Chrome" : name;
+    const rest = ["Chrome", "Firefox", "Edge"].filter((b) => b !== own);
+    $$("[data-install]").forEach((a) => { a.textContent = `Add to ${own}`; a.dataset.store = own; });
+    $$("[data-others]").forEach((p) => {
+      const note = p.parentElement.querySelector(".store-note").id;
+      const href = note === "note-end" ? "#source" : "#top";
+      const link = (b) => `<a href="${href}" data-store="${b}" data-note="${note}">${b}</a>`;
+      const limit = /Android|iPhone|iPad|Mobile/.test(ua) ? ". It runs in desktop browsers only." : name === "Safari" ? ". Safari is not supported yet." : "";
+      p.innerHTML = `Also for ${link(rest[0])} and ${link(rest[1])}${limit}`;
+    });
+    const n = plural(SHOPS.length, "bookshop");
+    const verb = own === "Firefox" ? "will ask for access to your data on" : "will ask to read and change your data on";
+    $("#ask-line").textContent = `${own} ${verb} ${n} and one library catalogue.`;
+    $("#ask-head").textContent = `When you add it, ${own} ${verb} these sites`;
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ branches: state.branches, formats: state.formats })); } catch { /* nothing to keep */ }
+  }
+
+  function toggle() { state.on = !state.on; renderSlip(); }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("button, a");
+    if (!t) return;
+    if (t.matches("[data-power], [data-ext]")) toggle();
+    else if (t.matches("[data-add]")) { state.basket += 1; $("[data-basket]").textContent = `Basket (${state.basket})`; }
+    else if (t.matches("[data-book-id]")) { state.book = t.dataset.bookId; renderShop(); renderSlip(); $("[data-also] button").focus(); }
+    else if (t.matches("[data-go]")) $("[data-go-note]").textContent = `In the extension this opens ${LIBRARY.name}, where you sign in with your card. Shelf Slip never sees it.`;
+    else if (t.dataset.store) { e.preventDefault(); document.getElementById(t.dataset.note).textContent = `This theme has no store listing. Link your ${t.dataset.store} listing here.`; }
+    else if (t.matches(".menu-btn")) { const open = $("#nav").classList.toggle("open"); t.setAttribute("aria-expanded", String(open)); }
+    else if (t.closest("#nav")) { $("#nav").classList.remove("open"); $(".menu-btn").setAttribute("aria-expanded", "false"); }
+  });
+
+  document.addEventListener("change", (e) => {
+    const input = e.target.closest("input[data-group]");
+    if (!input) return;
+    const group = input.dataset.group;
+    const table = group === "branches" ? BRANCHES : FORMATS;
+    const picked = table.map((r) => r[0]).filter((id) => document.querySelector(`input[data-group="${group}"][value="${id}"]`).checked);
+    if (!picked.length) {
+      input.checked = true;
+      $("[data-keep]").textContent = `Keep at least one ${group === "branches" ? "branch" : "format"}.`;
+      return;
+    }
+    state[group] = picked;
+    $("[data-keep]").textContent = "Saved on this computer only.";
+    save();
+    renderSlip();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if ($("#nav").classList.contains("open")) { $("#nav").classList.remove("open"); $(".menu-btn").setAttribute("aria-expanded", "false"); $(".menu-btn").focus(); }
+    else if ($(".opts").open) { $(".opts").open = false; $(".opts summary").focus(); }
+  });
+
+  // A free e-book licence and a queue for it cannot both exist.
+  BOOKS.forEach((b) => console.assert(!(b.ebook.free && b.ebook.holds) && Object.values(b.print).every(([on, of]) => on <= of && !(on && b.holds)), "holdings", b.id));
+
+  renderStatic();
+  forBrowser();
+  renderChecks();
+  renderShop();
+  renderSlip();
+})();
+</script>
+</body>
+</html>

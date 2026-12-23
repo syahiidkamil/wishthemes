@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soft Release: the holiday week, Refugio Quebrada Honda</title>
+<meta name="description" content="A publishing dashboard for an animal rescue: a photo library with clearance flags, a week of posts, and a vet who approves each one before it goes out.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Farro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#F5F8EF; --surface:#FFFFFF; --sunk:#ECF1E2;
+  --ink:#151A12; --muted:#525C48; --line:#DCE4D0; --line-input:#7E8A70;
+  --accent:#C7EB4B; --on-accent:#151A12; --accent-text:#456100;
+  --ok-bg:#E6F5B8; --ok:#35490A;
+  --wait-bg:#FCEFC7; --wait:#6E4A00;
+  --hold-bg:#FBE9E5; --hold:#8A2415;
+  --radius:10px; --radius-s:6px; --side:340px;
+  --font:"Farro", "Avenir Next", "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 14px/1.45 var(--font);font-variant-numeric:tabular-nums lining-nums}
+h1,h2,h3,p{margin:0}
+ul,ol{list-style:none;margin:0;padding:0}
+img{display:block;max-width:100%}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:#fff;padding:8px 12px;border-radius:var(--radius-s);z-index:50}
+.skip:focus{top:8px}
+svg.i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
+.mark{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--on-accent)}
+.mark svg.i{width:17px;height:17px}
+.centre{color:var(--muted);font-size:13px;border-left:1px solid var(--line);padding-left:14px;white-space:nowrap}
+.top nav{display:flex;gap:2px;margin-left:8px;align-self:stretch}
+.top nav a{display:flex;align-items:center;gap:7px;padding:0 12px;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap}
+.top nav a[aria-current="page"]{color:var(--ink);font-weight:500;border-bottom-color:var(--accent)}
+.n{min-width:19px;padding:0 5px;border-radius:10px;background:var(--wait-bg);color:var(--wait);font-size:11.5px;font-weight:500;text-align:center}
+.now{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.seg{display:inline-flex;background:var(--sunk);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:4px 10px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 0 0 1px var(--line)}
+
+/* library strip */
+.strip{padding:12px 20px 14px}
+.strip-head{display:flex;align-items:center;gap:14px;margin-bottom:10px;min-height:30px}
+.strip-head h2{font-size:15px;font-weight:700;white-space:nowrap}
+.hint{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.arrows{margin-left:auto;display:flex;gap:4px}
+.iconbtn{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0}
+.iconbtn:hover{border-color:var(--line-input)}
+.tiles{display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px}
+.tiles::-webkit-scrollbar{display:none}
+.tiles li{flex:0 0 126px}
+.tile{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+.tile .ph{position:relative;height:96px;border-radius:8px;overflow:hidden;background:#C9D2BA}
+.tile .ph img{width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.tile:hover .ph img{transform:scale(1.05)}
+.tile[draggable="true"]{cursor:grab}
+.tile .flag{position:absolute;left:5px;bottom:5px}
+/* cleared is the normal case: a quiet tick, so that the exceptions are what carry words */
+.tile .flag.f-cleared{left:auto;right:5px;padding:0;width:18px;height:18px;border-radius:50%;justify-content:center;background:var(--accent);color:var(--on-accent);font-size:0;gap:0}
+.tile.held .ph img{filter:saturate(.55) brightness(.9)}
+.tile .cap{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:12px;line-height:1.3}
+.tile .cap b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .cap span{color:var(--muted);white-space:nowrap}
+.flag,.pill{display:inline-flex;align-items:center;gap:4px;border-radius:5px;padding:1px 6px 2px;font-size:11px;font-weight:500;white-space:nowrap}
+.flag svg.i,.pill svg.i{width:11px;height:11px;stroke-width:2.4}
+.f-cleared{background:var(--ok-bg);color:var(--ok)}
+.f-check{background:var(--wait-bg);color:var(--wait)}
+.f-held{background:var(--hold);color:#fff}
+.p-sent{background:var(--sunk);color:var(--muted)}
+.p-scheduled{background:var(--ok-bg);color:var(--ok)}
+.p-waiting{background:var(--wait-bg);color:var(--wait)}
+.p-draft,.p-returned{background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-input)}
+.p-returned{color:var(--wait);box-shadow:inset 0 0 0 1px var(--wait)}
+.p-stopped{background:var(--hold-bg);color:var(--hold)}
+
+/* week and side */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) var(--side);gap:16px;padding:0 20px 28px;align-items:start}
+.weekhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px;min-height:34px}
+.weekhead h1{font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.summary{color:var(--muted);font-size:12.5px}
+.weekhead .seg{margin-left:auto}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.day{display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--line);min-height:590px}
+.day:first-child{border-left:0}
+.day.past{background:var(--sunk)}
+.day-head{padding:8px 8px 7px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.day-head b{font-size:14px;font-weight:700}
+.day-head span{color:var(--muted);font-size:12px}
+.day.today .day-head{box-shadow:inset 0 -3px 0 var(--accent)}
+.day-head em{margin-left:auto;font-style:normal;font-size:11px;color:var(--accent-text);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.cards{display:flex;flex-direction:column;gap:8px;padding:6px;flex:1}
+.day.over .cards{background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--accent-text)}
+.card{display:block;width:100%;padding:0;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.card:hover{border-color:var(--line-input)}
+.card[draggable="true"]{cursor:grab}
+.card[aria-current="true"]{border-color:var(--accent-text);box-shadow:0 0 0 2px var(--accent)}
+.card img{width:100%;height:88px;object-fit:cover;background:#C9D2BA}
+.card .body{display:block;padding:6px 7px 7px}
+.meta{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden}
+.meta b{color:var(--ink);font-weight:500}
+.words{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.35;margin:3px 0 6px;overflow-wrap:anywhere}
+.card.stopped{border-color:var(--hold)}
+.gap{margin:0;padding:12px 8px;border:1px dashed var(--line-input);border-radius:8px;font-size:12px;color:var(--muted);text-align:center;line-height:1.4}
+.gap b{display:block;color:var(--ink);font-weight:500;margin-bottom:2px}
+
+.side{display:flex;flex-direction:column;gap:12px;min-width:0;margin-top:44px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.panel-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:15px;font-weight:700}
+.panel-head .sub{margin-left:auto;color:var(--muted);font-size:12px}
+.panel-head .iconbtn{margin-left:auto}
+.role-note{padding:8px 12px;background:var(--sunk);font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.q li{padding:10px 12px;border-bottom:1px solid var(--line)}
+.q li:last-child{border-bottom:0}
+.q-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;width:100%;border:0;background:none;padding:0;text-align:left}
+.q-row img{width:58px;height:58px;object-fit:cover;border-radius:6px;background:#C9D2BA}
+.q-row .words{margin:2px 0 3px}
+.due{font-size:11.5px;color:var(--wait);font-weight:500}
+.q-actions{display:flex;gap:6px;margin:8px 0 0 68px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid var(--line-input);border-radius:8px;background:var(--surface);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover:not(:disabled){background:#BBE03A}
+.btn:disabled{background:var(--sunk);border-color:var(--line);color:var(--muted)}
+.btn.link{border:0;background:none;padding:0;min-height:0;color:var(--accent-text);text-decoration:underline;font-size:inherit}
+.back{margin:8px 0 0 68px;display:grid;gap:6px}
+textarea,select{width:100%;border:1px solid var(--line-input);border-radius:8px;background:var(--surface);padding:7px 9px}
+textarea{resize:vertical;line-height:1.4;font-size:13px}
+.empty{padding:16px 12px;color:var(--muted);font-size:13px}
+.sites{padding:10px 12px;font-size:12px;color:var(--muted)}
+.sites b{display:block;color:var(--ink);font-weight:500;font-size:13px;margin-bottom:3px}
+
+/* editor */
+.ed{display:grid;gap:12px;padding:12px}
+.preview{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.preview-who{display:flex;align-items:center;gap:8px;padding:7px 9px;font-size:12px}
+.preview-who b{font-weight:500}
+.preview-who span:last-child{margin-left:auto;color:var(--muted);white-space:nowrap}
+.av{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:var(--sunk);font-size:10px;font-weight:700;color:var(--ink)}
+.preview img{width:100%;height:210px;object-fit:cover;background:#C9D2BA}
+.preview p{padding:8px 9px 10px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:20px}
+.field{display:grid;gap:4px}
+.field label,.field .lbl{font-size:12px;font-weight:500}
+.count{font-size:11.5px;color:var(--muted);text-align:right}
+.count.bad{color:var(--hold);font-weight:500}
+.stop{display:flex;gap:8px;background:var(--hold-bg);color:var(--hold);border-radius:8px;padding:9px 10px;font-size:12.5px;line-height:1.4}
+.stop svg.i{width:16px;height:16px;margin-top:1px}
+.vetnote{background:var(--wait-bg);color:var(--wait);border-radius:8px;padding:9px 10px;font-size:12.5px}
+.three{display:grid;grid-template-columns:1.2fr .9fr 1.3fr;gap:6px}
+.three select{padding:6px 4px;font-size:12.5px}
+.photo-line{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;font-size:12px;color:var(--muted);align-items:start}
+.photo-line img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#C9D2BA}
+.photo-line b{color:var(--ink);font-weight:500;font-size:13px;margin-right:4px}
+.ed-actions{display:flex;flex-wrap:wrap;gap:6px}
+.status-line{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+
+/* full views */
+.view{padding:18px 20px 32px;max-width:1280px;margin:0 auto}
+#view-queue{max-width:940px}
+#view-rules{max-width:1000px}
+.view-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.view-head h2{font-size:22px;font-weight:700}
+.view-head .seg{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.item img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#C9D2BA}
+.item.held img{filter:saturate(.55) brightness(.9)}
+.item .body{display:grid;gap:6px;padding:11px 12px 12px;flex:1;align-content:start}
+.item h3{font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.item p{font-size:12.5px}
+.item .muted{color:var(--muted)}
+.item .btn{justify-self:start;margin-top:4px}
+.qfull{display:grid;gap:12px;max-width:900px}
+.qfull li{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.qfull img{width:240px;height:180px;object-fit:cover;border-radius:8px;background:#C9D2BA}
+.qfull .body{display:grid;gap:8px;align-content:start}
+.qfull .caption{font-size:15px;line-height:1.5}
+.qfull .note{font-size:12px;color:var(--muted)}
+.qfull .q-actions,.qfull .back{margin:0}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:960px}
+.rules section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.rules h3{font-size:14px;font-weight:700;margin-bottom:8px}
+.rules dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 12px;margin:0;font-size:13px}
+.rules dt{font-weight:500}
+.rules dd{margin:0;color:var(--muted)}
+.rules p{font-size:13px;color:var(--muted)}
+.rules p + p{margin-top:8px}
+
+footer{padding:14px 20px 26px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+
+dialog{border:0;padding:0;border-radius:14px;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(21,26,18,.55)}
+.dlg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.dlg > img{width:100%;height:100%;min-height:360px;max-height:560px;object-fit:cover;background:#C9D2BA}
+.dlg .body{display:grid;gap:12px;padding:16px;align-content:start}
+.dlg h2{font-size:18px;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;z-index:40}
+.toast:empty{display:none}
+.undo{margin-left:12px;border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline}
+.toast .undo:focus-visible{outline-color:var(--accent)}
+.scrim{display:none}
+
+/* laptops: seven columns get narrow, so cards keep the channel's icon and drop its words */
+@media (min-width:1181px) and (max-width:1399px){
+  :root{--side:290px}
+  .day .chl,.card .more{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .card{position:relative}
+  .day:not(.today) .day-head em{display:none}
+}
+@media (max-width:1280px){
+  .now,.centre{display:none}
+  .top .seg{margin-left:auto}
+}
+@media (max-width:1180px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .side{margin-top:0}
+  .days{grid-template-columns:minmax(0,1fr)}
+  .day{min-height:0;border-left:0;border-top:1px solid var(--line)}
+  .day:first-child{border-top:0}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .card{display:grid;grid-template-columns:104px minmax(0,1fr);align-content:stretch}
+  .card img{height:100%;min-height:96px;contain:size}
+  .day.quiet .cards{display:block}
+  .gap{width:100%}
+  #editor{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);overflow:auto;border-radius:0;z-index:30}
+  #editor .panel-head{position:sticky;top:0;background:var(--surface);z-index:1}
+  .scrim.on{display:block;position:fixed;inset:0;background:rgba(21,26,18,.5);z-index:29}
+}
+@media (max-width:900px){
+  .strip-head .hint{display:none}
+  .top{flex-wrap:wrap;height:auto;padding:10px 12px 0;gap:8px 10px}
+  .top nav{order:3;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}
+}
+@media (max-width:760px){
+  .top nav a{padding:6px 6px;font-size:12.5px;gap:5px}
+  .strip{padding:10px 12px}
+  .strip-head{flex-wrap:wrap;gap:8px}
+  .strip-head .seg{order:3;width:100%;justify-content:space-between}
+  .strip-head .seg button{padding:5px 6px;font-size:12px}
+  .workspace{padding:0 12px 24px}
+  .weekhead .seg{margin-left:0;width:100%;justify-content:space-between}
+  .weekhead .seg button{padding:5px 5px;font-size:12px}
+  .view{padding:14px 12px 28px}
+  .qfull li{grid-template-columns:minmax(0,1fr)}
+  .qfull img{width:100%;height:220px}
+  .rules{grid-template-columns:minmax(0,1fr)}
+  .dlg{grid-template-columns:minmax(0,1fr)}
+  .dlg > img{min-height:0;height:220px}
+  footer{padding:14px 12px 24px}
+}
+@media (max-width:400px){
+  .brand{font-size:15px}
+  .top .seg button{padding:4px 7px;font-size:12px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the week</a>
+
+<header class="top">
+  <a class="brand" href="#week">
+    <span class="mark" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></svg></span>
+    Soft Release
+  </a>
+  <span class="centre">Refugio Quebrada Honda</span>
+  <nav aria-label="Views">
+    <a href="#week" data-view="week">Week</a>
+    <a href="#library" data-view="library">Photo library</a>
+    <a href="#queue" data-view="queue">Vet queue <span class="n" id="nav-count">4</span></a>
+    <a href="#rules" data-view="rules">House rules</a>
+  </nav>
+  <span class="now"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Tue 22 Dec, 09:40 in Panama</span>
+  <div class="seg" role="group" aria-label="Signed in as" id="role">
+    <button type="button" data-role="channels" aria-pressed="true">Yaritza</button>
+    <button type="button" data-role="vet" aria-pressed="false">Dr. Cedeño, vet</button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<div id="view-week">
+  <section class="strip" aria-labelledby="lib-h">
+    <div class="strip-head">
+      <h2 id="lib-h">Photo library</h2>
+      <div class="seg" role="group" aria-label="Show photographs" data-filter></div>
+      <span class="hint">Newest first. Drag a photograph onto a day, or open it to add it.</span>
+      <div class="arrows">
+        <button class="iconbtn" type="button" data-scroll="-1" aria-label="Scroll photographs left"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="iconbtn" type="button" data-scroll="1" aria-label="Scroll photographs right"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </div>
+    <ul class="tiles" id="tiles"></ul>
+  </section>
+
+  <div class="workspace">
+    <section aria-labelledby="week-h">
+      <div class="weekhead">
+        <h1 id="week-h">Week of 21 December</h1>
+        <p class="summary" id="summary"></p>
+        <div class="seg" role="group" aria-label="Show channel" id="channel-filter">
+          <button type="button" data-ch="all" aria-pressed="true">All channels</button>
+          <button type="button" data-ch="feed" aria-pressed="false">Photo feed</button>
+          <button type="button" data-ch="video" aria-pressed="false">Short video</button>
+          <button type="button" data-ch="news" aria-pressed="false">Newsletter</button>
+        </div>
+      </div>
+      <div class="days" id="days"></div>
+    </section>
+
+    <aside class="side" aria-label="Vet queue and post editor">
+      <section class="panel" id="queue-panel" aria-labelledby="q-h">
+        <div class="panel-head"><h2 id="q-h">Vet queue</h2><span class="sub" id="q-sub"></span></div>
+        <p class="role-note" id="role-note"></p>
+        <ul class="q" id="queue"></ul>
+      </section>
+      <section class="panel sites" id="sites-panel">
+        <b>Release sites stay unnamed</b>
+        A caption that names Loma Tres Higuerones or Quebrada Sombría, or gives map coordinates, is stopped before it reaches the vet.
+      </section>
+      <section class="panel" id="editor" aria-labelledby="ed-h" hidden>
+        <div class="panel-head"><h2 id="ed-h" tabindex="-1">Post editor</h2><button class="iconbtn" type="button" id="ed-close" aria-label="Close the editor"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+        <div class="ed" id="ed-body"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="view" id="view-library" hidden>
+  <div class="view-head"><h2>Photo library</h2><p class="summary">Uploaded by the keepers, with their notes.</p><div class="seg" role="group" aria-label="Show photographs" data-filter></div></div>
+  <ul class="grid" id="grid"></ul>
+</div>
+
+<div class="view" id="view-queue" hidden>
+  <div class="view-head"><h2>Vet queue</h2><p class="summary" id="qfull-sub"></p></div>
+  <ul class="qfull" id="qfull"></ul>
+</div>
+
+<div class="view" id="view-rules" hidden>
+  <div class="view-head"><h2>House rules</h2><p class="summary">What the dashboard enforces, and who decides.</p></div>
+  <div class="rules">
+    <section>
+      <h3>Release sites</h3>
+      <p>Chispa and the others spend weeks in an enclosure where they will be let go, fed while they learn the trees. Then the door is left open. That is soft release.</p>
+      <p>Saying where can bring visitors and collectors. A caption naming Loma Tres Higuerones or Quebrada Sombría, or giving map coordinates, cannot be sent to the vet.</p>
+    </section>
+    <section>
+      <h3>Photograph flags</h3>
+      <dl>
+        <dt><span class="flag f-cleared">Cleared</span></dt><dd>The vet has seen it. It can be scheduled.</dd>
+        <dt><span class="flag f-check">Vet to see</span></dt><dd>A new arrival or a new upload. Approving its post clears it.</dd>
+        <dt><span class="flag f-held">Held</span></dt><dd>Never published: an animal being handled, or a place that can be recognised.</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Channels</h3>
+      <dl>
+        <dt>Photo feed</dt><dd>One photograph and up to 600 characters.</dd>
+        <dt>Short video</dt><dd>A cover photograph and up to 150 characters.</dd>
+        <dt>Newsletter</dt><dd>One story of up to 900 characters.</dd>
+        <dt>Times</dt><dd>Always Panama time.</dd>
+      </dl>
+    </section>
+    <section>
+      <h3>Who does what</h3>
+      <dl>
+        <dt>Keepers</dt><dd>Upload photographs and say what happened.</dd>
+        <dt>Yaritza Barría</dt><dd>Writes and schedules the photo feed.</dd>
+        <dt>Abdiel Córdoba</dt><dd>Short video and the newsletter.</dd>
+        <dt>Dr. Itzel Cedeño</dt><dd>Approves each post, or sends it back with a reason. Changed words go back to the vet.</dd>
+      </dl>
+    </section>
+  </div>
+</div>
+</main>
+
+<footer>Refugio Quebrada Honda, its people, its animals' names and their stories are invented for this theme. Photographs are openly licensed and credited in PHOTOS.md.</footer>
+
+<div class="scrim" id="scrim"></div>
+<dialog id="dlg" aria-labelledby="dlg-h"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Icons from Lucide (ISC License), https://lucide.dev
+const ICONS = {
+  feed: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  video: '<path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.41V7.87a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  news: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  stop: '<path d="M12 16h.01M12 8v4M15.31 2a2 2 0 0 1 1.42.59l4.68 4.68A2 2 0 0 1 22 8.69v6.62a2 2 0 0 1-.59 1.42l-4.68 4.68a2 2 0 0 1-1.42.59H8.69a2 2 0 0 1-1.42-.59l-4.68-4.68A2 2 0 0 1 2 15.31V8.69a2 2 0 0 1 .59-1.42l4.68-4.68A2 2 0 0 1 8.69 2z"/>'
+};
+const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------- data ---------- */
+const NOW = { day: 22, time: "09:40" };
+const DAYS = [21, 22, 23, 24, 25, 26, 27];
+const WEEKDAY = d => new Date(Date.UTC(2026, 11, d)).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+const WEEKDAY_LONG = d => new Date(Date.UTC(2026, 11, d)).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+const HOLIDAYS = { 24: "Nochebuena", 25: "Christmas" };
+const TIMES = ["08:00", "10:00", "12:00", "16:00", "17:00", "18:00", "19:00"];
+const CHANNELS = { feed: { label: "Photo feed", limit: 600, by: "yb" }, video: { label: "Short video", limit: 150, by: "ac" }, news: { label: "Newsletter", limit: 900, by: "ac" } };
+const PEOPLE = { yb: "Yaritza Barría", ac: "Abdiel Córdoba" };
+const FLAGS = { cleared: ["Cleared", "check"], check: ["Vet to see", "clock"], held: ["Held", "lock"] };
+const RELEASE_SITES = ["Loma Tres Higuerones", "Tres Higuerones", "Quebrada Sombría"];
+
+const PHOTOS = [
+  { id: "mother", name: "Mireya", kind: "Two-toed sloth with young", flag: "cleared", keeper: "Dayana", on: 21, note: "Both asleep on one branch from eleven until dusk.", alt: "A two-toed sloth and her young asleep along a branch" },
+  { id: "porcupine", name: "Pico", kind: "Porcupine", flag: "check", keeper: "Eliécer", on: 21, note: "Arrived in a neighbour's pickup. Eating.", alt: "A porcupine with pale quills in the ribbed bed of a pickup truck" },
+  { id: "climb", focus: "20% 80%", name: "Nube", kind: "Two-toed sloth", flag: "cleared", keeper: "Dayana", on: 21, note: "Three branches without stopping. Last week it was one.", alt: "A pale two-toed sloth climbing a thin branch, head down" },
+  { id: "held", name: "Lucho", kind: "Three-toed sloth", flag: "held", keeper: "Eliécer", on: 21, note: "Weighed on Monday.", reason: "A person is holding him. Pictures of handling invite selfies, so we do not publish them.", alt: "A close view of a three-toed sloth held against someone's grey shirt" },
+  { id: "kinkajou", name: "Luna", kind: "Kinkajou", flag: "check", keeper: "Eliécer", on: 21, note: "Up at nine at night, eating flowers.", alt: "A kinkajou reaching down among leaves for small flowers at night" },
+  { id: "leaf", name: "Canela", kind: "Three-toed sloth", flag: "cleared", keeper: "Dayana", on: 20, note: "Took the new guarumo leaves first and left the old ones.", alt: "A three-toed sloth eating young cecropia leaves" },
+  { id: "ground", name: "Chepa", kind: "Two-toed sloth", flag: "check", keeper: "Dayana", on: 20, note: "Found on the grass at dusk, moving very little.", alt: "A two-toed sloth lying on dry leaves and looking at the camera" },
+  { id: "road", name: "Roadside", kind: "Three-toed sloth", flag: "held", keeper: "Dayana", on: 20, note: "Phone picture from the person who rang us.", reason: "The road sign in the frame shows where this was.", alt: "A sloth crawling on a gravel road beside a green arrow sign" },
+  { id: "panama", focus: "50% 68%", name: "Chispa", kind: "Two-toed sloth", flag: "cleared", keeper: "Dayana", on: 20, note: "Out on the long branches in the rain.", alt: "A wet two-toed sloth stretched between two branches" },
+  { id: "upside", focus: "50% 82%", name: "Tito", kind: "Two-toed sloth", flag: "cleared", keeper: "Eliécer", on: 19, note: "Stayed upside down for the whole feeding round.", alt: "A two-toed sloth hanging upside down among palm leaves" },
+  { id: "cecropia", focus: "55% 30%", name: "Beto", kind: "Sloth", flag: "cleared", keeper: "Dayana", on: 19, note: "Sitting high in the guarumo in the morning sun.", alt: "A dark sloth sitting high in a cecropia tree against blue sky" },
+  { id: "algae", name: "Mango", kind: "Three-toed sloth", flag: "cleared", keeper: "Eliécer", on: 18, note: "Thick green algae on his back this month.", alt: "A three-toed sloth with greenish fur hanging by both arms" },
+  { id: "tamandua", focus: "25% 55%", name: "Pancho", kind: "Tamandua", flag: "cleared", keeper: "Eliécer", on: 18, note: "Turned over every leaf on the night round, looking for ants.", alt: "A tamandua with a black vest walking over leaf litter" }
+];
+const photo = id => PHOTOS.find(p => p.id === id);
+const src = id => `photo-${id}.webp`;
+const at = id => `style="object-position:${photo(id).focus || "50% 50%"}"`;
+
+let nextId = 13;
+let posts = [
+  { id: 1, day: 21, time: "08:00", ch: "feed", photo: "leaf", status: "scheduled", text: "Canela found the new guarumo leaves before we had finished tying them up." },
+  { id: 2, day: 21, time: "17:00", ch: "video", photo: "tamandua", status: "scheduled", text: "Pancho the tamandua on his night round, checking every leaf for ants." },
+  { id: 3, day: 22, time: "08:00", ch: "feed", photo: "climb", status: "scheduled", text: "Nube's morning practice: three branches without stopping. Last week it was one." },
+  { id: 4, day: 22, time: "12:00", ch: "video", photo: "upside", status: "scheduled", text: "Tito has stayed upside down for the whole feeding round. He is fine. He likes it." },
+  { id: 5, day: 22, time: "18:00", ch: "feed", photo: "mother", status: "waiting", text: "Mireya and her young one spent most of Monday asleep on one branch. Look, but quietly." },
+  { id: 6, day: 23, time: "10:00", ch: "feed", photo: "algae", status: "scheduled", text: "Yes, Mango is a little green. Algae grow in a three-toed sloth's fur and help it vanish into the leaves." },
+  { id: 7, day: 23, time: "16:00", ch: "video", photo: "kinkajou", status: "waiting", text: "Night shift: Luna is wide awake when everyone else has gone to bed." },
+  { id: 8, day: 24, time: "08:00", ch: "feed", photo: "cecropia", status: "scheduled", text: "Christmas Eve breakfast is guarumo, the same as every other day. Beto does not mind." },
+  { id: 9, day: 24, time: "16:00", ch: "news", photo: "panama", status: "draft", text: "Chispa is practising on the long branches before she moves to Loma Tres Higuerones in January." },
+  { id: 10, day: 26, time: "10:00", ch: "feed", photo: "porcupine", status: "waiting", text: "Pico arrived on Monday in the back of a neighbour's pickup. He is eating, and not happy about the truck." },
+  { id: 11, day: 26, time: "17:00", ch: "video", photo: "ground", status: "draft", text: "Chepa was found flat on the grass at dusk, a long way from any tree.", back: "Wait until I have examined her before we say how she was found." },
+  { id: 12, day: 27, time: "10:00", ch: "news", photo: "mother", status: "waiting", text: "Since Sunday at the refuge: two new arrivals, one climbing record and a kinkajou who would not sleep." }
+];
+
+/* ---------- rules ---------- */
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ");
+/* Degrees and minutes, a pair with N S E W, or a decimal pair. With only two decimals the second
+   number must be 60 to 179, so weights, times and dates in a caption are left alone. */
+const HEMI = axis => String.raw`(?:\b[${axis}]\s*\d{1,3}\.\d+\s*°?|(?<![\d.])\d{1,3}(?:\.\d+\s*°?|\s*°)\s*[${axis}]\b)`;
+const GAP = String.raw`(?:[\s,;/]|and)*`;
+const COORDS = new RegExp([
+  String.raw`\d{1,3}\s*[°º]\s*\d{1,2}(?:[.,]\d+)?\s*['’′]`,
+  HEMI("NS") + GAP + HEMI("EWO"),
+  HEMI("EWO") + GAP + HEMI("NS"),
+  String.raw`(?<![\d.])\d{1,2}\.\d{3,}\s*°?\s*[,;/]?\s*[-−]?\d{2,3}\.\d{3,}`,
+  String.raw`(?<![\d.])\d{1,2}\.\d{2,}\s*°?(?:\s*[,;/]\s*|\s+)[-−]?(?:[6-9]\d|1[0-7]\d)\.\d{2,}`
+].join("|"), "i");
+function siteIn(text) {
+  const t = plain(text);
+  const hit = RELEASE_SITES.find(s => t.includes(plain(s)));
+  if (hit) return hit;
+  return COORDS.test(text) ? "map coordinates" : null;
+}
+function blockers(p) {
+  const out = [];
+  const site = siteIn(p.text);
+  if (site) out.push(site === "map coordinates"
+    ? "The caption gives map coordinates. Posting where sloths go free can bring people looking for them. Take them out to send it to the vet."
+    : `The caption names ${site}, a release site. Posting where sloths go free can bring people looking for them. Take the name out to send it to the vet.`);
+  if (!p.text.trim()) out.push("The caption is empty.");
+  if (p.text.length > CHANNELS[p.ch].limit) out.push(`${CHANNELS[p.ch].label} takes ${CHANNELS[p.ch].limit} characters.`);
+  return out;
+}
+const stamp = (day, time) => `${day} ${time}`;
+const isPast = (day, time) => stamp(day, time) <= stamp(NOW.day, NOW.time);
+const state = p => {
+  if (p.status === "scheduled") return isPast(p.day, p.time) ? "sent" : "scheduled";
+  if (p.status !== "draft") return p.status;
+  return siteIn(p.text) ? "stopped" : p.back ? "returned" : "draft";
+};
+const byTime = (a, b) => stamp(a.day, a.time).localeCompare(stamp(b.day, b.time));
+const waiting = () => posts.filter(p => p.status === "waiting").sort(byTime);
+const PILL = { sent: ["Sent", "check"], scheduled: ["Scheduled", "clock"], waiting: ["Waiting for vet", null], draft: ["Draft", null], returned: ["Sent back by vet", null], stopped: [`<span>Stopped<span class="more">: names a site</span></span>`, null] };
+const pill = s => `<span class="pill p-${s}">${PILL[s][1] ? icon(PILL[s][1]) : ""}${PILL[s][0]}</span>`;
+const flag = f => `<span class="flag f-${f}">${icon(FLAGS[f][1])}${FLAGS[f][0]}</span>`;
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function due(p) {
+  if (p.day === NOW.day) {
+    const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
+    const left = mins(p.time) - mins(NOW.time);
+    if (left <= 0) return "Its time has passed";
+    const h = Math.floor(left / 60);
+    return `Due in ${h ? h + " h " : ""}${left % 60} min`;
+  }
+  if (p.day === NOW.day + 1) return "Due tomorrow";
+  return `Due in ${p.day - NOW.day} days`;
+}
+const when = p => p.day === NOW.day ? `Today ${p.time}` : `${WEEKDAY(p.day)} ${p.day}, ${p.time}`;
+function freeSlot(day) {
+  const taken = new Set(posts.filter(p => p.day === day).map(p => p.time));
+  const open = TIMES.filter(t => !isPast(day, t));
+  return open.find(t => !taken.has(t)) || open[open.length - 1];
+}
+
+/* ---------- ui state ---------- */
+const ui = { role: "channels", channel: "all", filter: "all", selected: null, sendingBack: null, opener: null };
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let toastTimer;
+function toast(msg, undo) {
+  const t = $("#toast");
+  t.textContent = msg;
+  if (undo) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "undo";
+    b.textContent = "Undo";
+    b.onclick = () => { undo(); t.textContent = ""; };
+    t.append(b);
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.textContent = ""), undo ? 7000 : 4200);
+}
+
+/* ---------- render ---------- */
+function renderFilters() {
+  const count = f => f === "all" ? PHOTOS.length : PHOTOS.filter(p => p.flag === f).length;
+  const html = ["all", "cleared", "check", "held"].map(f =>
+    `<button type="button" data-f="${f}" aria-pressed="${ui.filter === f}">${f === "all" ? "All" : FLAGS[f][0]} ${count(f)}</button>`).join("");
+  $$("[data-filter]").forEach(el => (el.innerHTML = html));
+}
+const shownPhotos = () => PHOTOS.filter(p => ui.filter === "all" || p.flag === ui.filter);
+function renderTiles() {
+  $("#tiles").innerHTML = shownPhotos().map((p, i) => `<li>
+    <button type="button" class="tile ${p.flag === "held" ? "held" : ""}" data-photo="${p.id}" draggable="${p.flag !== "held"}" aria-label="${p.name}, ${p.kind}, ${FLAGS[p.flag][0]}. Open photograph">
+      <span class="ph" style="display:block"><img src="${src(p.id)}" alt="" draggable="false" ${at(p.id)} ${i > 10 ? 'loading="lazy"' : ""}>${flag(p.flag)}</span>
+      <span class="cap"><b>${p.name}</b><span>${p.on} Dec</span></span>
+    </button></li>`).join("") || `<li style="flex:1" class="empty">No photographs with this flag.</li>`;
+}
+function renderGrid() {
+  $("#grid").innerHTML = shownPhotos().map(p => {
+    const uses = posts.filter(x => x.photo === p.id).sort(byTime);
+    return `<li class="item ${p.flag === "held" ? "held" : ""}">
+      <img src="${src(p.id)}" alt="${p.alt}" ${at(p.id)} loading="lazy">
+      <div class="body">
+        <h3>${p.name}${flag(p.flag)}</h3>
+        <p class="muted">${p.kind}, added ${p.on} December by ${p.keeper}</p>
+        <p>${p.reason || p.note}</p>
+        <p class="muted">${uses.length ? "In " + uses.map(x => `${WEEKDAY(x.day)} ${x.day} ${CHANNELS[x.ch].label.toLowerCase()}`).join(", ") : "Not in this week"}</p>
+        <button type="button" class="btn" data-photo="${p.id}">${p.flag === "held" ? "See why it is held" : "Add to a day"}</button>
+      </div></li>`;
+  }).join("");
+}
+function card(p) {
+  const s = state(p), ph = photo(p.photo);
+  return `<button type="button" class="card ${s === "stopped" ? "stopped" : ""}" data-post="${p.id}" draggable="${s !== "sent"}" ${ui.selected === p.id ? 'aria-current="true"' : ""}>
+    <img src="${src(p.photo)}" alt="${ph.alt}" draggable="false" ${at(p.photo)}>
+    <span class="body">
+      <span class="meta"><b>${p.time}</b>${icon(p.ch)}<span class="chl">${CHANNELS[p.ch].label}</span></span>
+      <span class="words">${esc(p.text) || "No words yet"}</span>
+      ${pill(s)}
+    </span></button>`;
+}
+function renderDays() {
+  $("#days").innerHTML = DAYS.map(d => {
+    const all = posts.filter(p => p.day === d);
+    const list = all.filter(p => ui.channel === "all" || p.ch === ui.channel).sort(byTime);
+    let body = list.map(card).join("");
+    if (!list.length) {
+      if (d < NOW.day) body = `<p class="gap">Nothing went out.</p>`;
+      else if (ui.channel !== "all" && all.length) body = `<p class="gap">Nothing for ${CHANNELS[ui.channel].label.toLowerCase()}.</p>`;
+      else body = `<p class="gap"><b>${d === 25 ? "Nothing for Christmas Day yet" : "Nothing yet"}</b>Drag a photograph here, or open one in the library.</p>`;
+    }
+    const tag = d === NOW.day ? "Today" : HOLIDAYS[d] || "";
+    return `<section class="day ${d < NOW.day ? "past" : ""} ${d === NOW.day ? "today" : ""} ${list.length ? "" : "quiet"}" data-day="${d}" aria-label="${WEEKDAY_LONG(d)} ${d} December">
+      <div class="day-head"><b>${d}</b><span>${WEEKDAY(d)}</span>${tag ? `<em>${tag}</em>` : ""}</div>
+      <div class="cards">${body}</div></section>`;
+  }).join("");
+  const n = s => posts.filter(p => p.status === s).length;
+  const sent = posts.filter(p => state(p) === "sent").length;
+  $("#summary").textContent = `${posts.length} posts: ${n("scheduled")} scheduled (${sent} sent), ${n("waiting")} for the vet, ${n("draft")} draft${n("draft") === 1 ? "" : "s"}`;
+}
+function actions(p) {
+  if (ui.role !== "vet") return "";
+  if (ui.sendingBack === p.id) return `<form class="back" data-back="${p.id}">
+      <label class="sr" for="back-${p.id}">What should change?</label>
+      <textarea id="back-${p.id}" rows="2" required placeholder="What should change?"></textarea>
+      <div class="ed-actions"><button class="btn primary" type="submit">Send back</button><button class="btn" type="button" data-cancel>Cancel</button></div></form>`;
+  return `<div class="q-actions"><button type="button" class="btn primary" data-approve="${p.id}">${icon("check")}Approve</button><button type="button" class="btn" data-return="${p.id}">Send back</button></div>`;
+}
+function renderQueue() {
+  const q = waiting();
+  $("#nav-count").textContent = q.length;
+  $("#q-sub").textContent = q.length ? `${q.length} waiting, soonest first` : "";
+  $("#role-note").innerHTML = ui.role === "vet"
+    ? "Signed in as Dr. Itzel Cedeño. Approving schedules the post and clears its photograph."
+    : `Only the vet can approve. <button type="button" class="btn link" data-role="vet">Sign in as Dr. Cedeño</button>`;
+  $("#queue").innerHTML = q.map(p => `<li>
+    <button type="button" class="q-row" data-post="${p.id}">
+      <img src="${src(p.photo)}" alt="" ${at(p.photo)}>
+      <span><span class="meta"><b>${when(p)}</b>${icon(p.ch)}${CHANNELS[p.ch].label}</span><span class="words">${esc(p.text)}</span><span class="due">${due(p)}</span></span>
+    </button>${actions(p)}</li>`).join("") || `<li class="empty">Nothing is waiting. The vet is up to date.</li>`;
+  $("#qfull-sub").textContent = q.length ? `${q.length} post${q.length === 1 ? "" : "s"}, soonest first` : "";
+  $("#qfull").innerHTML = q.map(p => {
+    const ph = photo(p.photo);
+    return `<li><img src="${src(p.photo)}" alt="${ph.alt}" ${at(p.photo)}>
+      <div class="body">
+        <div class="status-line">${flag(ph.flag)}<span>${ph.name}, ${ph.kind.toLowerCase()}</span></div>
+        <p class="meta"><b>${when(p)}</b>${icon(p.ch)}${CHANNELS[p.ch].label}, written by ${PEOPLE[CHANNELS[p.ch].by]}</p>
+        <p class="caption">${esc(p.text)}</p>
+        <p class="note">${ph.keeper}'s note: ${ph.note}</p>
+        <p class="due">${due(p)}</p>
+        ${ui.role === "vet" ? actions(p) : `<div class="q-actions"><button type="button" class="btn" data-post="${p.id}">Open in the editor</button></div>`}
+      </div></li>`;
+  }).join("") || `<li style="display:block">Nothing is waiting. The vet is up to date.</li>`;
+}
+const drawer = matchMedia("(max-width:1180px)");
+function renderEditor() {
+  const p = posts.find(x => x.id === ui.selected);
+  const open = !!p;
+  $("#editor").hidden = !open;
+  $("#queue-panel").hidden = open;
+  $("#sites-panel").hidden = open;
+  $("#scrim").classList.toggle("on", open);
+  [".top", ".strip", ".workspace > section", "footer"].forEach(sel => ($(sel).inert = open && drawer.matches));
+  if (!open) return;
+  const ph = photo(p.photo), s = state(p), sent = s === "sent";
+  const opt = (v, label, on, off) => `<option value="${v}" ${on ? "selected" : ""} ${off ? "disabled" : ""}>${label}</option>`;
+  $("#ed-body").innerHTML = `
+    <div class="status-line">${pill(s)}<span>Written by ${PEOPLE[CHANNELS[p.ch].by]}</span></div>
+    ${p.back && p.status === "draft" ? `<p class="vetnote"><b>Dr. Cedeño sent it back:</b> ${esc(p.back)}</p>` : ""}
+    <div class="photo-line">
+      <img src="${src(p.photo)}" alt="" ${at(p.photo)}>
+      <p><b>${ph.name}</b> ${flag(ph.flag)}<br>${ph.keeper}'s note: ${ph.note}</p>
+    </div>
+    <div class="field">
+      <label for="ed-text">Caption</label>
+      <textarea id="ed-text" rows="4" ${sent ? "readonly" : ""}>${esc(p.text)}</textarea>
+      <span class="count" id="ed-count"></span>
+    </div>
+    <div id="ed-stop" role="alert"></div>
+    <div class="field">
+      <span class="lbl">When and where (Panama time)</span>
+      <div class="three">
+        <select id="ed-day" aria-label="Day" ${sent ? "disabled" : ""}>${DAYS.map(d => opt(d, `${WEEKDAY(d)} ${d}`, d === p.day, !sent && d < NOW.day)).join("")}</select>
+        <select id="ed-time" aria-label="Time" ${sent ? "disabled" : ""}>${TIMES.map(t => opt(t, t, t === p.time, !sent && isPast(p.day, t))).join("")}</select>
+        <select id="ed-ch" aria-label="Channel" ${sent ? "disabled" : ""}>${Object.entries(CHANNELS).map(([k, c]) => opt(k, c.label, k === p.ch)).join("")}</select>
+      </div>
+    </div>
+    <div class="ed-actions" id="ed-actions"></div>
+    <div class="field"><span class="lbl">As it will appear</span>
+      <div class="preview">
+      <div class="preview-who"><span class="av">RQ</span><b>Refugio Quebrada Honda</b><span id="pv-when"></span></div>
+      <img src="${src(p.photo)}" alt="${ph.alt}" ${at(p.photo)}>
+      <p id="pv-text"></p>
+    </div>
+    </div>`;
+  refreshEditor(p);
+}
+/* Parts of the editor that follow typing, so the textarea keeps its caret. */
+function refreshEditor(p) {
+  const s = state(p), bad = blockers(p), limit = CHANNELS[p.ch].limit;
+  $("#pv-text").textContent = p.text;
+  $("#pv-when").textContent = `${WEEKDAY(p.day)} ${p.day}, ${p.time}`;
+  const c = $("#ed-count");
+  c.textContent = `${p.text.length} of ${limit} characters`;
+  c.className = "count" + (p.text.length > limit ? " bad" : "");
+  const stop = bad.length ? `<p class="stop">${icon("stop")}<span><b>Stopped.</b> ${bad.join(" ")}</span></p>` : "";
+  if ($("#ed-stop").innerHTML !== stop) $("#ed-stop").innerHTML = stop;
+  $("#ed-body .status-line .pill").outerHTML = pill(s);
+  let a = "";
+  if (p.status === "draft") a = `<button type="button" class="btn primary" data-send="${p.id}" ${bad.length ? "disabled" : ""}>Send to the vet</button><button type="button" class="btn" data-delete="${p.id}">Delete draft</button>`;
+  else if (p.status === "waiting") a = ui.role === "vet"
+    ? `<button type="button" class="btn primary" data-approve="${p.id}">${icon("check")}Approve</button><button type="button" class="btn" data-delete="${p.id}">Delete</button>`
+    : `<span class="hint">Waiting for Dr. Cedeño.</span><button type="button" class="btn" data-delete="${p.id}">Delete</button>`;
+  else a = s === "sent" ? `<span class="hint">Sent on ${WEEKDAY(p.day)} at ${p.time}. It can no longer be changed here.</span>`
+    : `<span class="hint">Approved. Changing the words sends it back to the vet.</span><button type="button" class="btn" data-delete="${p.id}">Delete</button>`;
+  $("#ed-actions").innerHTML = a;
+}
+function renderAll() { renderFilters(); renderTiles(); renderGrid(); renderDays(); renderQueue(); renderEditor(); }
+
+/* ---------- actions ---------- */
+function setRole(role) {
+  ui.role = role;
+  ui.sendingBack = null;
+  $$("#role button").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === role));
+  renderQueue(); renderEditor();
+}
+function openPost(id, opener) {
+  ui.selected = id;
+  ui.opener = opener || null;
+  if (location.hash && location.hash !== "#week") location.hash = "#week";
+  renderDays(); renderEditor();
+  const h = $("#ed-h");
+  h.focus({ preventScroll: true });
+  const r = $("#editor").getBoundingClientRect();
+  if (r.top < 0 || r.top > innerHeight - 200) $("#editor").scrollIntoView({ block: "start" });
+}
+function closeEditor() {
+  const id = ui.selected;
+  ui.selected = null;
+  renderDays(); renderEditor();
+  const back = $(`#days [data-post="${id}"]`);
+  if (back) back.focus({ preventScroll: true });
+}
+function addPost(photoId, day, time, ch) {
+  const ph = photo(photoId);
+  if (ph.flag === "held") return toast(`This photograph is held. ${ph.reason}`);
+  if (day < NOW.day) return toast(`${WEEKDAY_LONG(day)} has passed. Pick today or later.`);
+  const p = { id: nextId++, day, time: time || freeSlot(day), ch: ch || "feed", photo: photoId, status: "waiting", text: ph.note };
+  if (blockers(p).length) p.status = "draft";
+  posts.push(p);
+  if ($("#dlg").open) $("#dlg").close();
+  ui.channel = "all";
+  $$("#channel-filter button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ch === "all"));
+  if (location.hash && location.hash !== "#week") location.hash = "#week";
+  renderGrid(); renderQueue();
+  openPost(p.id);
+  toast(`Added to ${WEEKDAY_LONG(day)} at ${p.time}, waiting for the vet.`);
+}
+function movePost(id, day) {
+  const p = posts.find(x => x.id === id);
+  if (day === p.day) return;
+  if (day < NOW.day) return toast(`${WEEKDAY_LONG(day)} has passed. Pick today or later.`);
+  p.day = day;
+  if (isPast(day, p.time)) p.time = freeSlot(day);
+  renderAll();
+  toast(`Moved to ${WEEKDAY_LONG(day)} at ${p.time}.`);
+}
+function approve(id) {
+  const p = posts.find(x => x.id === id);
+  if (ui.role !== "vet" || p.status !== "waiting" || blockers(p).length) return;
+  if (isPast(p.day, p.time)) return toast("Its time has passed. Move it to a later time first.");
+  p.status = "scheduled";
+  delete p.back;
+  const ph = photo(p.photo);
+  if (ph.flag === "check") ph.flag = "cleared";
+  renderAll();
+  toast(`Approved. It goes out ${WEEKDAY_LONG(p.day)} at ${p.time}.`);
+}
+function openPhoto(id) {
+  const ph = photo(id), held = ph.flag === "held";
+  const first = NOW.day;
+  $("#dlg").innerHTML = `<div class="dlg">
+    <img src="${src(id)}" alt="${ph.alt}" ${at(id)}>
+    <div class="body">
+      <h2 id="dlg-h"><span>${ph.name}<br><small style="font-size:12.5px;font-weight:400;color:var(--muted)">${ph.kind}, added ${ph.on} December</small></span>
+        <button type="button" class="iconbtn" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></h2>
+      <div>${flag(ph.flag)}</div>
+      <p>${ph.keeper}'s note: ${ph.note}</p>
+      ${held ? `<p class="stop">${icon("lock")}<span><b>Held.</b> ${ph.reason}</span></p>` : `
+      <form id="add-form" data-photo-id="${id}" class="ed" style="padding:0">
+        <div class="field"><span class="lbl">When and where (Panama time)</span>
+          <div class="three">
+            <select name="day" aria-label="Day">${DAYS.filter(d => d >= first).map(d => `<option value="${d}">${WEEKDAY(d)} ${d}</option>`).join("")}</select>
+            <select name="time" aria-label="Time">${TIMES.filter(t => !isPast(first, t)).map(t => `<option ${t === freeSlot(first) ? "selected" : ""}>${t}</option>`).join("")}</select>
+            <select name="ch" aria-label="Channel">${Object.entries(CHANNELS).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join("")}</select>
+          </div></div>
+        <button class="btn primary" type="submit">Add to the week</button>
+        <span class="hint" style="white-space:normal">It starts from the keeper's note and waits for the vet.</span>
+      </form>`}
+    </div></div>`;
+  $("#dlg").showModal();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, a");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.role) return setRole(d.role);
+  if (d.ch) { ui.channel = d.ch; $$("#channel-filter button").forEach(b => b.setAttribute("aria-pressed", b === t)); return renderDays(); }
+  if (d.f) { ui.filter = d.f; renderFilters(); renderTiles(); renderGrid(); return $$("[data-filter]").find(el => el.offsetParent)?.querySelector(`[data-f="${d.f}"]`).focus(); }
+  if (d.scroll) return $("#tiles").scrollBy({ left: +d.scroll * 402 });
+  if (d.photo) return openPhoto(d.photo);
+  if (d.post) return openPost(+d.post, t);
+  if (d.approve) return approve(+d.approve);
+  if (d.return) { ui.sendingBack = +d.return; renderQueue(); return $$(`#back-${d.return}`).find(x => x.offsetParent)?.focus(); }
+  if ("cancel" in d) { ui.sendingBack = null; return renderQueue(); }
+  if (d.send) { const p = posts.find(x => x.id === +d.send); if (!blockers(p).length) { p.status = "waiting"; renderAll(); toast("Sent to Dr. Cedeño."); } return; }
+  if (d.delete) {
+    const i = posts.findIndex(x => x.id === +d.delete);
+    const [gone] = posts.splice(i, 1);
+    ui.selected = null;
+    renderAll();
+    return toast(`Removed the ${WEEKDAY_LONG(gone.day)} ${CHANNELS[gone.ch].label.toLowerCase()} post.`, () => { posts.push(gone); renderAll(); });
+  }
+  if ("close" in d) return $("#dlg").close();
+  if (t.id === "ed-close") return closeEditor();
+});
+$("#scrim").addEventListener("click", closeEditor);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ui.selected && !$("#dlg").open) closeEditor(); });
+document.addEventListener("input", e => {
+  if (e.target.id !== "ed-text") return;
+  const p = posts.find(x => x.id === ui.selected);
+  p.text = e.target.value;
+  if (p.status === "scheduled") { p.status = "waiting"; toast("Changed words go back to the vet."); }
+  if (p.status === "waiting" && blockers(p).length) p.status = "draft";
+  refreshEditor(p);
+  renderDays(); renderQueue();
+});
+document.addEventListener("change", e => {
+  const id = e.target.id;
+  if (!["ed-day", "ed-time", "ed-ch"].includes(id)) return;
+  const p = posts.find(x => x.id === ui.selected);
+  if (id === "ed-day") { p.day = +e.target.value; if (isPast(p.day, p.time)) p.time = freeSlot(p.day); }
+  if (id === "ed-time") p.time = e.target.value;
+  if (id === "ed-ch") { p.ch = e.target.value; if (p.status !== "draft") p.status = blockers(p).length ? "draft" : "waiting"; }
+  renderAll();
+  $("#" + id).focus();
+});
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === "add-form") return addPost(f.dataset.photoId, +f.elements.day.value, f.elements.time.value, f.elements.ch.value);
+  if (f.dataset.back) {
+    const p = posts.find(x => x.id === +f.dataset.back);
+    p.back = f.querySelector("textarea").value.trim();
+    if (!p.back) return;
+    p.status = "draft";
+    ui.sendingBack = null;
+    renderAll();
+    toast("Sent back with your note.");
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.name !== "day" || !e.target.closest("#add-form")) return;
+  const day = +e.target.value, time = e.target.form.elements.time;
+  time.innerHTML = TIMES.filter(t => !isPast(day, t)).map(t => `<option ${t === freeSlot(day) ? "selected" : ""}>${t}</option>`).join("");
+});
+
+let drag = null;
+document.addEventListener("dragstart", e => {
+  const el = e.target.closest?.("[data-photo], [data-post]");
+  if (!el) return;
+  drag = el.dataset.photo ? { photo: el.dataset.photo } : { post: +el.dataset.post };
+  e.dataTransfer.setData("text/plain", el.dataset.photo || el.dataset.post);
+  e.dataTransfer.effectAllowed = "copyMove";
+});
+document.addEventListener("dragover", e => {
+  const day = e.target.closest?.(".day");
+  $$(".day.over").forEach(d => d !== day && d.classList.remove("over"));
+  if (!day || !drag) return;
+  e.preventDefault();
+  if (+day.dataset.day >= NOW.day) day.classList.add("over");
+});
+document.addEventListener("drop", e => {
+  const day = e.target.closest?.(".day");
+  if (!day || !drag) return;
+  e.preventDefault();
+  const d = +day.dataset.day;
+  drag.photo ? addPost(drag.photo, d) : movePost(drag.post, d);
+  drag = null;
+});
+document.addEventListener("dragend", () => { drag = null; $$(".day.over").forEach(d => d.classList.remove("over")); });
+
+function route() {
+  const hash = location.hash.slice(1);
+  const view = ["library", "queue", "rules"].includes(hash) ? hash : "week";
+  ["week", "library", "queue", "rules"].forEach(v => ($(`#view-${v}`).hidden = v !== view));
+  $$(".top nav a").forEach(a => a.dataset.view === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (view !== "week" && ui.selected) { ui.selected = null; renderDays(); renderEditor(); }
+}
+drawer.addEventListener("change", renderEditor);
+addEventListener("hashchange", () => { route(); if (location.hash !== "#main") scrollTo(0, 0); });
+
+renderAll();
+route();
+</script>
+</body>
+</html>

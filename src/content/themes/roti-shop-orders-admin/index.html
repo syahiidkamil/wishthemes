@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en-TT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Counter rail: Sookdeo's Roti Shop</title>
+<meta name="description" content="Counter screen for an invented roti shop in Chaguanas: tickets on a rail by age, sold-out switches, riders and today's takings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Biryani:wght@400;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#FBFAF6;
+  --panel:#F2EFE6;
+  --paper:#FFFFFF;
+  --ink:#18160F;
+  --ink-2:#3B372C;
+  --muted:#575347;
+  --line:#E2DDCF;
+  --edge:#8A8472;
+  --rail:#B9B29F;
+  --clip:#8A8472;
+  --turmeric:#F0B323;
+  --amber:#755200;
+  --brick:#9E2F1B;
+  --brick-tint:#FBEBE6;
+  --mono:"Courier Prime","Courier New",ui-monospace,monospace;
+  --ui:"Biryani",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:8px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 14px/1.55 var(--ui);font-variant-numeric:tabular-nums lining-nums}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+ol,ul{list-style:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 6px var(--turmeric)}
+.lb{display:block;text-box:trim-both cap alphabetic}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-80px;background:var(--ink);color:#fff;padding:10px 14px;border-radius:var(--r);z-index:20}
+.skip:focus{top:8px}
+.wrap{padding:0 24px}
+
+/* Top bar */
+.top{display:flex;align-items:center;gap:32px;min-height:62px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font:700 21px/1.2 var(--mono);letter-spacing:-.01em}
+.brand span{color:var(--muted);font-size:13px}
+.top nav{display:flex;gap:4px;margin-left:8px}
+.top nav a{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:var(--r);text-decoration:none;font-weight:600;font-size:13px}
+.top nav a:hover{background:var(--panel)}
+.clock{margin-left:auto;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.clock .day{color:var(--muted);font-size:13.5px}
+.clock time{font:700 26px/1 var(--mono)}
+
+/* Section heads */
+.head{display:flex;align-items:baseline;gap:6px 20px;flex-wrap:wrap}
+h2{font:700 19px/1.3 var(--mono);letter-spacing:-.01em}
+.sum{color:var(--muted);font-size:13px}
+.sum b{color:var(--ink);font-weight:700}
+.sum .alert{color:var(--brick)}
+.keys{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-height:32px}
+.keys input{width:16px;height:16px;margin:0;accent-color:var(--muted)}
+kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--edge);border-radius:4px;background:var(--paper);color:var(--ink);font:700 12px/17px var(--mono);text-align:center}
+
+/* The rail */
+.rail-sec{padding-top:16px;scroll-margin-top:8px}
+.scroller{position:relative;overflow-x:auto;overflow-y:hidden;margin:0 -24px;padding:0 24px;scrollbar-width:thin;scroll-padding-inline:24px}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(164px,1fr);gap:9px;align-items:start;padding:14px 0 20px;position:relative;min-width:100%;width:max-content}
+@supports (width:-webkit-fill-available){.rail{width:auto}}
+.rail{width:auto}
+.rail::before{content:"";position:absolute;left:-6px;right:-6px;top:6px;height:9px;border-radius:5px;background:var(--rail);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 1px 2px rgba(24,22,15,.18)}
+.tk{position:relative;padding-top:4px;filter:drop-shadow(0 1px 1px rgba(24,22,15,.16)) drop-shadow(0 5px 9px rgba(24,22,15,.08));min-width:0}
+.tk::before{content:"";position:absolute;left:50%;top:-3px;width:38px;height:13px;margin-left:-19px;border-radius:3px;background:var(--clip);z-index:1}
+.tk-in{background:var(--paper);font-family:var(--mono);font-size:14px;line-height:1.3}
+.tk::after{content:"";display:block;height:5px;background:linear-gradient(135deg,var(--paper) 50%,transparent 50.5%) 0 0/8px 8px repeat-x,linear-gradient(225deg,var(--paper) 50%,transparent 50.5%) 0 0/8px 8px repeat-x}
+.tk-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:11px 10px 7px}
+.tk-no{font-weight:700;font-size:24px;line-height:1.1}
+.tk-age{font-weight:700;font-size:15px;white-space:nowrap}
+.tk[data-age="wait"] .tk-head{background:var(--turmeric)}
+.tk[data-age="late"] .tk-head{background:var(--brick);color:#fff}
+.tk-who{padding:6px 10px 8px;border-bottom:1px dashed var(--edge)}
+.tk-name{display:block;font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.tk-src{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
+.ico{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lines{padding:8px 10px}
+.ln{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:3px}
+.ln+.ln{margin-top:7px}
+.ln-q{font-weight:700;font-size:16.5px}
+.ln-n{font-weight:700;font-size:16.5px;text-transform:uppercase}
+.ln-d{grid-column:2;color:var(--ink-2);font-size:14.5px}
+.ln-d strong{text-decoration:underline;text-underline-offset:2px}
+.ln[data-out] .ln-n{color:var(--brick);text-decoration:line-through;text-decoration-thickness:2px}
+.ln-out{grid-column:2;color:var(--brick);font-weight:700}
+.tk-to{margin:0 10px;padding:7px 0;border-top:1px dashed var(--edge);font-size:13px}
+.tk-pay{margin:0 10px;padding:7px 0 9px;border-top:1px dashed var(--edge);display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.tk-pay b{font-weight:700}
+.tk-pay .due{color:var(--amber);font-weight:700}
+.note{margin:0 10px 8px;color:var(--brick);font-weight:700;font-size:12.5px}
+.call{background:var(--brick-tint);border-block:1px solid var(--brick);padding:8px 10px;color:var(--brick);font-family:var(--ui);font-size:12.5px;line-height:1.45}
+.call p{font-weight:700}
+.call div{display:grid;gap:5px;margin-top:6px}
+.call button{min-height:30px;border:1px solid var(--brick);border-radius:6px;background:var(--paper);color:var(--brick);font-weight:600;font-size:12px;padding:2px 6px}
+.call button:hover{background:var(--brick);color:#fff}
+.bump{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 16px);margin:0 8px;min-height:38px;border:1.5px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font:700 13px/1 var(--ui)}
+.bump:hover{background:var(--ink);color:#fff}
+.bump kbd{background:var(--panel);border-color:var(--edge)}
+.bump:hover kbd{background:transparent;color:#fff}
+.bump[aria-disabled="true"]{background:var(--panel);border-color:var(--panel);color:var(--muted);cursor:not-allowed}
+.bump[aria-disabled="true"] kbd{background:transparent;color:var(--muted);border-color:var(--edge)}
+.tk-foot{padding-bottom:5px}
+.empty{grid-column:1/-1;padding:40px 16px;text-align:center;color:var(--muted);background:var(--paper);border:1px dashed var(--edge);border-radius:var(--r);margin-top:10px}
+.more{display:none;color:var(--muted);font-size:12.5px;margin-top:-10px;padding-bottom:6px}
+.more.on{display:block}
+
+/* Ready shelf */
+.ready-sec{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:12px 16px;background:var(--panel);border-radius:var(--r);scroll-margin-top:8px}
+.ready-sec h2{margin-right:4px}
+.shelf{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
+.rd{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:6px 6px 6px 12px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r)}
+.rd .n{font:700 16px/1.2 var(--mono)}
+.rd .w{font-size:13px}
+.rd .w small{color:var(--muted);font-size:12px;margin-left:6px}
+.btn{min-height:32px;padding:4px 12px;border-radius:6px;border:1px solid var(--edge);background:var(--paper);font-weight:600;font-size:12.5px}
+.btn:hover{border-color:var(--ink)}
+.btn.solid{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn[aria-disabled="true"]{color:var(--muted);background:var(--panel);border-color:var(--line);cursor:not-allowed}
+.shelf .none{color:var(--muted);font-size:13px;padding:6px 0}
+
+/* Lower section */
+.lower{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.9fr);gap:0 40px;padding:28px 0 56px}
+.lower section{min-width:0;scroll-margin-top:12px}
+.lower .head{padding-bottom:10px;border-bottom:2px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-weight:600;text-align:left;color:var(--muted);font-size:12px;padding:8px 8px 6px 0;border-bottom:1px solid var(--line)}
+td,tbody th,tfoot th{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody th,tfoot th{color:var(--ink);font-size:13.5px}
+.num{text-align:right;font-family:var(--mono);font-size:15px;white-space:nowrap}
+th.num{font-family:var(--ui);font-size:12px}
+td:last-child,th:last-child{padding-right:0}
+.menu tr[data-out] th{color:var(--brick);text-decoration:line-through}
+.switch{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 0;min-height:32px;font-size:12px;font-weight:600;color:var(--muted)}
+.switch i{width:36px;height:20px;border-radius:10px;background:var(--paper);border:1.5px solid var(--edge);position:relative;flex:none}
+.switch i::after{content:"";position:absolute;top:2.5px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--edge);transition:transform .15s}
+.switch[aria-checked="true"]{color:var(--brick)}
+.switch[aria-checked="true"] i{background:var(--brick);border-color:var(--brick)}
+.switch[aria-checked="true"] i::after{transform:translateX(15px);background:#fff}
+.switch span{min-width:58px;text-align:left}
+.cust{margin-top:14px;padding:12px 14px;background:var(--panel);border-radius:var(--r);font-size:13px}
+.cust h3{font:600 13px/1.5 var(--ui)}
+.cust ul{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px}
+.cust li span{font-family:var(--mono);font-weight:700;font-size:13.5px}
+.cust p{color:var(--brick);margin-top:6px;font-weight:600}
+
+.rider{padding:12px 0;border-bottom:1px solid var(--line)}
+.rider-h{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.rider-h .btn{min-height:28px;padding:2px 10px}
+.rider-h b{font-weight:700;font-size:14px;margin-right:auto}
+.rider-h span{color:var(--muted);font-size:12.5px}
+.drop{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;margin-top:4px;font-size:13.5px}
+.drop .n{font-family:var(--mono);font-weight:700;font-size:14.5px}
+.drop .d{font-family:var(--mono);font-size:14px;text-align:right;white-space:nowrap}
+.drop small{display:block;color:var(--muted);font:400 12px/1.6 var(--ui)}
+.drop .late{color:var(--brick);font-weight:700}
+.assign{margin-top:6px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.assign select{min-height:32px;border:1px solid var(--edge);border-radius:6px;background:var(--paper);padding:2px 8px}
+
+.total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px 0 4px}
+.total b{font:700 32px/1.15 var(--mono);letter-spacing:-.02em}
+.total span{color:var(--muted);font-size:13px}
+.takings table{margin-top:6px}
+.takings table+table{margin-top:18px}
+.takings td,.takings tbody th,.takings tfoot th{padding-block:5px}
+tfoot th,tfoot td{border-bottom:0;border-top:1px solid var(--ink);font-weight:700}
+tfoot .num{font-weight:400}
+.owed{margin-top:14px;font-size:13px}
+.owed div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.owed dd{font-family:var(--mono);font-size:14.5px;white-space:nowrap}
+.owed .back dt,.owed .back dd{color:var(--brick);font-weight:700}
+
+footer{border-top:1px solid var(--line);padding:18px 24px 28px;color:var(--muted);font-size:12.5px}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));width:max-content;background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:13px;z-index:10;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+
+@media (max-width:1180px){
+  .rail{grid-auto-columns:176px}
+  .lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:36px}
+  .takings{grid-column:1/-1}
+}
+@media (max-width:860px){
+  .top{flex-wrap:wrap;gap:4px 16px;padding-block:10px 6px}
+  .top nav{order:3;width:100%;margin-left:-10px;flex-wrap:wrap;gap:0}
+  .top nav a{min-height:44px;padding:0 10px}
+  .brand span{display:none}
+  .keys{margin-left:0;width:100%}
+}
+@media (max-width:680px){
+  .wrap{padding:0 16px}
+  .brand h1{font-size:17px}
+  .clock .day{display:none}
+  .clock time{font-size:22px}
+  .scroller{margin:0 -16px;padding:0 16px;scroll-snap-type:x mandatory;scroll-padding-inline:16px}
+  .rail{grid-auto-columns:250px;gap:10px}
+  .tk{scroll-snap-align:start}
+  .tk-in{font-size:15px}
+  .bump,.call button{min-height:44px}
+  .bump kbd{display:none}
+  .lower{grid-template-columns:minmax(0,1fr)}
+  .keys{display:none}
+  .ready-sec{flex-direction:column;align-items:stretch;padding:12px}
+  .shelf{flex-direction:column;flex:none}
+  .rd{padding:10px}
+  .rd .w{flex:1;min-width:0}
+  .rd .acts{width:100%;display:flex;justify-content:flex-end;gap:8px}
+  .btn,.rider-h .btn,.switch,.assign select{min-height:44px}
+  .switch span{min-width:0}
+  .menu .rail-col{display:none}
+  footer{padding-inline:16px}
+}
+@media (pointer:coarse){
+  .bump,.call button,.btn,.rider-h .btn,.switch,.assign select,.top nav a,.keys{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#rail">Skip to the tickets</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Icons: Lucide, ISC licence, https://lucide.dev -->
+  <symbol id="i-counter" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-app" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+</svg>
+
+<header class="wrap">
+  <div class="top">
+    <div class="brand">
+      <h1>Sookdeo's Roti Shop</h1>
+      <span>Chaguanas counter</span>
+    </div>
+    <nav aria-label="Sections">
+      <a href="#rail"><span class="lb">Rail</span></a>
+      <a href="#ready"><span class="lb">Ready</span></a>
+      <a href="#menu"><span class="lb">Sold out</span></a>
+      <a href="#riders"><span class="lb">Riders</span></a>
+      <a href="#takings"><span class="lb">Takings</span></a>
+    </nav>
+    <div class="clock"><span class="day" id="day">Friday 11 December</span><time datetime="2026-12-11T12:07">12:07</time></div>
+  </div>
+</header>
+
+<main>
+  <section class="rail-sec wrap" id="rail" aria-labelledby="h-rail">
+    <div class="head">
+      <h2 id="h-rail">On the rail</h2>
+      <p class="sum" id="rail-sum"></p>
+      <label class="keys"><input type="checkbox" id="keys-on" checked><span><kbd>1</kbd> to <kbd>9</kbd> mark ready, <kbd>U</kbd> brings the last one back</span></label>
+    </div>
+    <div class="scroller" id="scroller" tabindex="-1">
+      <ol class="rail" id="tickets" aria-label="Open tickets, oldest first"></ol>
+    </div>
+    <p class="more" id="more">Newer tickets are further right.</p>
+  </section>
+
+  <div class="wrap">
+    <section class="ready-sec" id="ready" aria-labelledby="h-ready">
+      <h2 id="h-ready" tabindex="-1">Ready to go</h2>
+      <ul class="shelf" id="shelf"></ul>
+    </section>
+
+    <div class="lower">
+      <section class="menu" id="menu" aria-labelledby="h-menu">
+        <div class="head"><h2 id="h-menu">Sold out</h2><p class="sum">Switching one off takes it off every menu</p></div>
+        <table>
+          <thead><tr><th scope="col">Item</th><th scope="col" class="num">Price</th><th scope="col" class="num rail-col">On the rail</th><th scope="col"><span class="vh">Sold out switch</span></th></tr></thead>
+          <tbody id="menu-rows"></tbody>
+        </table>
+        <div class="cust">
+          <h3>What phone and app customers see now</h3>
+          <ul id="cust-list"></ul>
+          <p id="cust-off" hidden></p>
+        </div>
+      </section>
+
+      <section class="riders" id="riders" aria-labelledby="h-riders">
+        <div class="head"><h2 id="h-riders" tabindex="-1">Riders</h2><p class="sum" id="rider-sum"></p></div>
+        <ul id="rider-list"></ul>
+      </section>
+
+      <section class="takings" id="takings" aria-labelledby="h-takings">
+        <div class="head"><h2 id="h-takings">Today's takings</h2></div>
+        <p class="total"><b id="tk-total"></b><span id="tk-count"></span></p>
+        <table>
+          <thead><tr><th scope="col">Paid by</th><th scope="col" class="num">Tickets</th><th scope="col" class="num">TT$</th></tr></thead>
+          <tbody id="by-pay"></tbody>
+          <tfoot id="by-pay-total"></tfoot>
+        </table>
+        <table>
+          <thead><tr><th scope="col">Sold</th><th scope="col" class="num">Count</th><th scope="col" class="num">TT$</th></tr></thead>
+          <tbody id="by-item"></tbody>
+          <tfoot id="by-item-total"></tfoot>
+        </table>
+        <dl class="owed" id="owed"></dl>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>Sookdeo's Roti Shop, its customers, riders, prices and takings are invented for this theme. It is a demonstration screen with no orders behind it.</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var mins = function(t){ var p = t.split(":"); return +p[0]*60 + +p[1]; };
+  var clock = function(m){ return String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0"); };
+  var NOW = mins("12:07"), WAIT = 10, LATE = 15;
+  var money = function(n){ return "TT$" + n.toLocaleString("en-US"); };
+
+  /* Menu: the only place a price is written. */
+  var MENU = [
+    {id:"chicken", name:"Curry chicken",    tk:"Chicken",     price:38, kind:"filling"},
+    {id:"goat",    name:"Curry goat",       tk:"Goat",        price:48, kind:"filling"},
+    {id:"shrimp",  name:"Curry shrimp",     tk:"Shrimp",      price:55, kind:"filling"},
+    {id:"channa",  name:"Channa and aloo",  tk:"Channa aloo", price:22, kind:"filling"},
+    {id:"pumpkin", name:"Pumpkin, side",    tk:"Pumpkin",     price:8,  kind:"side"},
+    {id:"bodi",    name:"Bodi, side",       tk:"Bodi",        price:8,  kind:"side"},
+    {id:"sorrel",  name:"Sorrel",           tk:"Sorrel",      price:12, kind:"drink"},
+    {id:"mauby",   name:"Mauby",            tk:"Mauby",       price:10, kind:"drink"}
+  ];
+  var ITEM = {}; MENU.forEach(function(m){ ITEM[m.id] = m; });
+  var RIDERS = ["Kadeem","Jelani","Shanice"];
+  var BREAD = {dhalpuri:"dhalpuri", buss:"buss up shut"};
+  var PAY = {cash:"Cash", card:"Card", app:"In the app"};
+  var PAID = {cash:"Paid, cash", card:"Paid, card", app:"Paid, app"};
+  var SRC = {counter:"Counter", phone:"Phone", app:"App"};
+
+  function L(item, qty, bread, pepper){ return {item:item, qty:qty, bread:bread||null, pepper:pepper||null}; }
+
+  /* Orders: tickets 1 to 33 are the morning, already handed over, made by a
+     seeded generator so the page is the same every time. */
+  var ORDERS = [];
+  (function(){
+    var s = 1153;
+    function rnd(){ s = (s * 48271) % 2147483647; return s / 2147483647; }
+    function pick(list){ var r = rnd(), sum = 0; for (var i=0;i<list.length;i++){ sum += list[i][1]; if (r < sum) return list[i][0]; } return list[list.length-1][0]; }
+    var at = mins("09:36");
+    for (var n=1;n<=33;n++){
+      at += 2 + Math.floor(rnd()*4);
+      var lines = [], count = pick([[1,.55],[2,.33],[3,.12]]);
+      for (var i=0;i<count;i++){
+        var f = pick([["chicken",.42],["channa",.24],["goat",.22],["shrimp",.12]]);
+        lines.push(L(f, pick([[1,.7],[2,.24],[3,.06]]), rnd()<.62?"dhalpuri":"buss", pick([[ "none",.3],["slight",.5],["plenty",.2]])));
+      }
+      if (rnd()<.34) lines.push(L(pick([["sorrel",.5],["mauby",.24],["pumpkin",.14],["bodi",.12]]), 1));
+      ORDERS.push({no:n, name:null, src:pick([["counter",.62],["phone",.2],["app",.18]]), at:Math.min(at, mins("11:40")), lines:lines, pay:null, status:"done", ride:null});
+      var o = ORDERS[n-1];
+      o.pay = o.src==="app" ? "app" : (rnd()<.74 ? "cash" : "card");
+    }
+  })();
+
+  function add(no, name, src, at, pay, status, lines, extra){
+    var o = {no:no, name:name, src:src, at:mins(at), lines:lines, pay:pay, status:status, ride:null};
+    for (var k in extra) o[k] = extra[k];
+    ORDERS.push(o);
+  }
+  add(34,"Marsha","app","11:40","app","out",[L("chicken",2,"dhalpuri","slight"),L("sorrel",2)],{ride:{rider:"Kadeem",area:"Charlieville",due:mins("12:05")},left:mins("11:49")});
+  add(35,"Kerwin","phone","11:42",null,"out",[L("goat",1,"buss","plenty"),L("shrimp",1,"dhalpuri","slight")],{ride:{rider:"Jelani",area:"Cunupia",due:mins("12:16")},left:mins("11:52")});
+  add(36,"Anika","counter","11:47","cash","ready",[L("channa",2,"dhalpuri","slight"),L("mauby",1)],{readyAt:mins("12:02")});
+  add(37,"Josiah","app","11:48","app","ready",[L("chicken",1,"buss","none"),L("goat",1,"buss","slight")],{ride:{rider:"Shanice",area:"Endeavour",due:mins("12:18")},readyAt:mins("12:05")});
+  add(38,null,"counter","11:50","card","done",[L("chicken",1,"dhalpuri","plenty")]);
+  add(39,"Shelly","counter","11:51","cash","open",[L("goat",2,"dhalpuri","slight"),L("channa",1,"buss","none"),L("sorrel",1)]);
+  add(40,"Ravi","phone","11:53",null,"open",[L("chicken",1,"buss","plenty"),L("shrimp",1,"dhalpuri","slight")],{pickup:mins("12:10")});
+  add(41,"Nadia","app","11:55","app","open",[L("chicken",3,"dhalpuri","slight"),L("mauby",2)],{ride:{rider:"Kadeem",area:"Longdenville",due:mins("12:20")}});
+  add(42,null,"counter","11:58","cash","open",[L("goat",1,"buss","plenty"),L("pumpkin",1)]);
+  add(43,"Anil","phone","12:00",null,"open",[L("goat",2,"dhalpuri","none"),L("channa",2,"dhalpuri","slight")],{ride:{rider:"Shanice",area:"Felicity",due:mins("12:30")}});
+  add(44,"Keisha","app","12:02","app","open",[L("shrimp",1,"buss","slight"),L("sorrel",1)],{pickup:mins("12:15")});
+  add(45,"Devon","counter","12:04","card","open",[L("chicken",1,"dhalpuri","plenty"),L("chicken",1,"buss","none"),L("bodi",1)]);
+  add(46,"Tricia","app","12:06","app","open",[L("goat",2,"buss","slight"),L("bodi",1)],{ride:{rider:null,area:"Enterprise",due:mins("12:40")}});
+
+  var sold = {};
+  var bumped = [];
+
+  var total = function(o){ return o.lines.reduce(function(s,l){ return s + l.qty * ITEM[l.item].price; }, 0); };
+  var who = function(o){ return o.name || "No. " + o.no; };
+  /* A paid ticket that got dearer owes only the difference (short). got() is what is in the till. */
+  var owes = function(o){ return o.pay ? o.short || 0 : total(o); };
+  var got = function(o){ return total(o) - owes(o); };
+  var byNo = function(n){ return ORDERS.filter(function(o){ return o.no === n; })[0]; };
+  var open = function(){ return ORDERS.filter(function(o){ return o.status === "open"; }).sort(function(a,b){ return a.at - b.at; }); };
+  var outLines = function(o){ return o.lines.filter(function(l){ return sold[l.item]; }); };
+  var isOut = function(r){ return ORDERS.some(function(o){ return o.status === "out" && o.ride && o.ride.rider === r; }); };
+  var flagged = function(o){ return o.status === "open" && outLines(o).length > 0; };
+  var plural = function(n, w){ return n + " " + w + (n === 1 ? "" : "s"); };
+  var el = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return "&#" + c.charCodeAt(0) + ";"; }); };
+
+  /* The filling offered instead of one that has run out. */
+  function swapFor(o){
+    var bad = outLines(o);
+    if (!bad.every(function(l){ return ITEM[l.item].kind === "filling"; })) return null;
+    return ["chicken","channa","shrimp","goat"].filter(function(id){ return !sold[id]; })[0] || null;
+  }
+
+  function lineHTML(l){
+    var m = ITEM[l.item], out = sold[l.item];
+    var detail = "";
+    if (l.bread) detail = BREAD[l.bread] + "<br>" + (l.pepper === "plenty" ? "<strong>plenty pepper</strong>" : (l.pepper === "none" ? "no pepper" : "slight pepper"));
+    return '<li class="ln"' + (out ? " data-out" : "") + '><span class="ln-q">' + l.qty + '</span><span class="ln-n">' + m.tk + "</span>" +
+      (detail ? '<span class="ln-d">' + detail + "</span>" : "") + (out ? '<span class="ln-out">sold out</span>' : "") + "</li>";
+  }
+
+  function ticketHTML(o, i){
+    var age = NOW - o.at, band = age >= LATE ? "late" : (age >= WAIT ? "wait" : "new");
+    var flag = flagged(o), key = i < 9 ? i + 1 : null;
+    var to = "";
+    if (o.ride) to = (o.ride.rider ? "Due " + clock(o.ride.due) + ", " + o.ride.rider : "<strong>No rider</strong>, " + clock(o.ride.due)) + "<br>" + esc(o.ride.area);
+    else if (o.pickup) to = "Pickup " + clock(o.pickup);
+    var call = "";
+    if (flag) {
+      var names = outLines(o).map(function(l){ return ITEM[l.item].tk.toLowerCase(); }).filter(function(v,j,a){ return a.indexOf(v) === j; }).join(" and ");
+      var sw = swapFor(o);
+      call = '<div class="call"><p>No ' + names + ". Call " + esc(who(o)) + " first.</p><div>" +
+        (sw ? '<button type="button" data-act="swap" data-no="' + o.no + '">Swap to ' + ITEM[sw].tk.toLowerCase() + "</button>" : "") +
+        '<button type="button" data-act="drop" data-no="' + o.no + '">Take ' + names + " off</button></div></div>";
+    }
+    var pay = !o.pay ? '<span class="due">To collect</span><b class="due">' + money(owes(o)) + "</b>"
+      : owes(o) ? "<span>" + PAID[o.pay] + " " + money(got(o)) + '</span><b class="due">Collect ' + money(owes(o)) + "</b>"
+      : "<span>" + PAID[o.pay] + "</span><b>" + money(total(o)) + "</b>";
+    return '<li class="tk" data-age="' + band + '" data-no="' + o.no + '"><div class="tk-in">' +
+      '<div class="tk-head"><span class="tk-no">#' + o.no + '</span><span class="tk-age">' + age + " min" + (band === "late" ? '<span class="vh">, late</span>' : "") + "</span></div>" +
+      '<div class="tk-who"><span class="tk-name">' + esc(who(o)) + '</span><span class="tk-src"><svg class="ico" aria-hidden="true"><use href="#i-' + o.src + '"/></svg>' + SRC[o.src] + " " + clock(o.at) + "</span></div>" +
+      call +
+      '<ul class="lines">' + o.lines.map(lineHTML).join("") + "</ul>" +
+      (to ? '<p class="tk-to">' + to + "</p>" : "") +
+      '<p class="tk-pay">' + pay + "</p>" +
+      (o.back ? '<p class="note">Give back ' + money(o.back) + "</p>" : "") +
+      (o.called ? '<p class="note">Called at ' + clock(NOW) + "</p>" : "") +
+      '<div class="tk-foot"><button type="button" class="bump" data-act="bump" data-no="' + o.no + '"' + (flag ? ' aria-disabled="true"' : "") + ' aria-label="' + (flag ? "Call " + esc(who(o)) + " before ticket " + o.no + " can be marked ready" : "Mark ticket " + o.no + " for " + esc(who(o)) + " ready") + '">' +
+      (key ? "<kbd>" + key + "</kbd>" : "") + '<span class="lb">' + (flag ? "Call first" : "Ready") + "</span></button></div></div></li>";
+  }
+
+  function renderRail(){
+    var list = open();
+    el("tickets").innerHTML = list.length ? list.map(ticketHTML).join("") : '<li class="empty">Nothing on the rail. The next order lands here.</li>';
+    var calls = list.filter(flagged).length;
+    el("rail-sum").innerHTML = list.length
+      ? "<b>" + list.length + "</b> " + (list.length === 1 ? "ticket" : "tickets") + ", oldest <b>" + (NOW - list[0].at) + " min</b>" + (calls ? ', <b class="alert">' + plural(calls, "call") + " to make</b>" : "")
+      : "All caught up";
+    requestAnimationFrame(cue);
+  }
+
+  function cue(){
+    var s = el("scroller");
+    el("more").classList.toggle("on", s.scrollWidth - s.clientWidth - s.scrollLeft > 24);
+  }
+
+  function renderReady(){
+    var list = ORDERS.filter(function(o){ return o.status === "ready"; }).sort(function(a,b){ return a.readyAt - b.readyAt || a.no - b.no; });
+    el("shelf").innerHTML = list.length ? list.map(function(o){
+      var rider = o.ride && o.ride.rider;
+      var away = !!rider && isOut(rider);
+      var label = o.ride ? (rider ? (away ? rider + " is out" : "Send with " + rider) : "Needs a rider") : "Hand over";
+      var note = (o.ride ? "for " + esc(o.ride.area) : SRC[o.src].toLowerCase() + " pickup") + (owes(o) ? ", collect " + money(owes(o)) : "");
+      var mine = bumped.indexOf(o.no) > -1;
+      return '<li class="rd"><span class="n">#' + o.no + '</span><span class="w">' + esc(who(o)) + "<small>" + note + ", since " + clock(o.readyAt) + "</small></span>" +
+        '<span class="acts">' + (mine ? '<button type="button" class="btn" data-act="recall" data-no="' + o.no + '"><span class="lb">Recall</span></button> ' : "") +
+        '<button type="button" class="btn solid" data-act="hand" data-no="' + o.no + '"' + (o.ride && (!rider || away) ? ' aria-disabled="true"' : "") + '><span class="lb">' + label + "</span></button></span></li>";
+    }).join("") : '<li class="none">Nothing waiting at the counter.</li>';
+  }
+
+  function plates(id, list){
+    return list.reduce(function(s,o){ return s + o.lines.reduce(function(t,l){ return t + (l.item === id ? l.qty : 0); }, 0); }, 0);
+  }
+
+  function renderMenu(){
+    var live = open();
+    el("menu-rows").innerHTML = MENU.map(function(m){
+      var out = !!sold[m.id];
+      return "<tr" + (out ? " data-out" : "") + '><th scope="row">' + m.name + '</th><td class="num">' + m.price + '</td><td class="num rail-col">' + plates(m.id, live) + "</td>" +
+        '<td><button type="button" class="switch" role="switch" aria-checked="' + out + '" data-act="sold" data-item="' + m.id + '" aria-label="' + m.name + ' sold out"><i></i><span class="lb">' + (out ? "Sold out" : "On sale") + "</span></button></td></tr>";
+    }).join("");
+    el("cust-list").innerHTML = MENU.filter(function(m){ return !sold[m.id]; }).map(function(m){ return "<li>" + m.name + " <span>" + money(m.price) + "</span></li>"; }).join("");
+    var gone = MENU.filter(function(m){ return sold[m.id]; });
+    el("cust-off").hidden = !gone.length;
+    el("cust-off").textContent = gone.length ? "Taken off at " + clock(NOW) + ": " + gone.map(function(m){ return m.name.toLowerCase(); }).join(", ") + "." : "";
+  }
+
+  function renderRiders(){
+    var rows = ORDERS.filter(function(o){ return o.ride && (o.status === "out" || o.status === "open" || o.status === "ready"); });
+    var drop = function(o){
+      var diff = o.ride.due - NOW, out = o.status === "out";
+      var state = out ? "on the road" : (o.status === "ready" ? "packed, at the counter" : "still cooking");
+      var when = diff < 0 ? '<span class="late">' + (-diff) + " min late</span>" : "in " + diff + " min";
+      return '<div class="drop"><span class="n">#' + o.no + '</span><span>' + esc(o.ride.area) + ", " + esc(who(o)) + "<small>" + state + (owes(o) ? ", collect " + money(owes(o)) : "") + '</small></span><span class="d">' + clock(o.ride.due) + "<small>" + when + "</small></span></div>";
+    };
+    var html = RIDERS.map(function(r){
+      var mine = rows.filter(function(o){ return o.ride.rider === r; }).sort(function(a,b){ return a.ride.due - b.ride.due; });
+      var away = mine.filter(function(o){ return o.status === "out"; });
+      var status = away.length ? "Out since " + clock(Math.min.apply(null, away.map(function(o){ return o.left; }))) : "At the shop";
+      var back = away.length ? '<button type="button" class="btn" data-act="back" data-rider="' + r + '" aria-label="' + r + ' is back at the shop"><span class="lb">Back</span></button>' : "";
+      return '<li class="rider"><div class="rider-h"><b>' + r + "</b><span>" + status + "</span>" + back + "</div>" + (mine.length ? mine.map(drop).join("") : '<div class="drop"><span></span><span><small>No drop assigned</small></span></div>') + "</li>";
+    }).join("");
+    html += rows.filter(function(o){ return !o.ride.rider; }).map(function(o){
+      return '<li class="rider"><div class="rider-h"><b>No rider yet</b><span>ticket #' + o.no + "</span></div>" + drop(o) +
+        '<label class="assign">Give it to <select data-act="assign" data-no="' + o.no + '"><option value="">Choose</option>' + RIDERS.map(function(r){ return "<option>" + r + "</option>"; }).join("") + "</select></label></li>";
+    }).join("");
+    el("rider-list").innerHTML = html;
+    var out = RIDERS.filter(function(r){ return rows.some(function(o){ return o.ride.rider === r && o.status === "out"; }); }).length;
+    el("rider-sum").textContent = out + " out, " + (RIDERS.length - out) + " at the shop";
+  }
+
+  function renderTakings(){
+    var paid = ORDERS.filter(function(o){ return o.pay && total(o) > 0; });
+    var sum = paid.reduce(function(s,o){ return s + got(o); }, 0);
+    var short = paid.reduce(function(s,o){ return s + owes(o); }, 0);
+    var n = function(v){ return v.toLocaleString("en-US"); };
+    el("tk-total").textContent = money(sum);
+    el("tk-count").textContent = "from " + paid.length + " paid tickets since 9:30";
+    el("by-pay").innerHTML = Object.keys(PAY).map(function(k){
+      var of = paid.filter(function(o){ return o.pay === k; });
+      return '<tr><th scope="row">' + PAY[k] + '</th><td class="num">' + of.length + '</td><td class="num">' + n(paid.reduce(function(s,o){
+        /* A difference collected later is cash, however the ticket was first paid. */
+        return s + (o.pay === k ? got(o) - (o.topup || 0) : 0) + (k === "cash" ? o.topup || 0 : 0);
+      }, 0)) + "</td></tr>";
+    }).join("");
+    el("by-pay-total").innerHTML = '<tr><th scope="row">Total</th><td class="num">' + paid.length + '</td><td class="num">' + n(sum) + "</td></tr>";
+    var units = 0;
+    el("by-item").innerHTML = MENU.map(function(m){
+      var q = plates(m.id, paid); units += q;
+      return q ? '<tr><th scope="row">' + m.name + '</th><td class="num">' + q + '</td><td class="num">' + n(q * m.price) + "</td></tr>" : "";
+    }).join("") + (short ? '<tr><th scope="row">Less, still to collect</th><td></td><td class="num">-' + n(short) + "</td></tr>" : "");
+    el("by-item-total").innerHTML = '<tr><th scope="row">Total</th><td class="num">' + units + '</td><td class="num">' + n(sum) + "</td></tr>";
+    var owing = ORDERS.filter(function(o){ return owes(o) > 0 && o.status !== "cancelled"; });
+    var html = '<div><dt>Still to collect on ' + plural(owing.length, "ticket") + "</dt><dd>" + money(owing.reduce(function(s,o){ return s + owes(o); }, 0)) + "</dd></div>";
+    html += ORDERS.filter(function(o){ return o.back; }).map(function(o){ return '<div class="back"><dt>Give back to ' + esc(who(o)) + ", #" + o.no + "</dt><dd>" + money(o.back) + "</dd></div>"; }).join("");
+    el("owed").innerHTML = html;
+  }
+
+  function render(){ renderRail(); renderReady(); renderMenu(); renderRiders(); renderTakings(); }
+
+  var timer;
+  function say(msg){
+    var t = el("toast");
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(timer); timer = setTimeout(function(){ t.classList.remove("on"); }, 3200);
+  }
+
+  function focusSel(sel){ var f = document.querySelector(sel); if (f) f.focus({preventScroll:false}); }
+
+  function bump(no){
+    var o = byNo(no);
+    if (!o || o.status !== "open") return;
+    if (flagged(o)) { say("Call " + who(o) + " before ticket " + no + " goes out."); return; }
+    var list = open(), i = list.indexOf(o);
+    o.status = "ready"; o.readyAt = NOW; bumped.push(no);
+    render();
+    say("Ticket " + no + " is ready. Press U to bring it back.");
+    var next = open()[Math.min(i, open().length - 1)];
+    if (next) focusSel('.bump[data-no="' + next.no + '"]'); else focusSel('[data-act="recall"][data-no="' + no + '"]');
+  }
+
+  function recall(no){
+    var o = byNo(no);
+    if (!o || o.status !== "ready") return;
+    o.status = "open"; delete o.readyAt;
+    bumped = bumped.filter(function(n){ return n !== no; });
+    render();
+    say("Ticket " + no + " is back on the rail.");
+    focusSel('.bump[data-no="' + no + '"]');
+  }
+
+  /* Takes whatever is still owed. Money for an unpaid ticket, or a difference, is taken as cash. */
+  function collect(o){
+    var amount = owes(o);
+    if (!o.pay) o.pay = "cash";
+    else if (amount) { o.topup = amount; o.short = 0; }
+    return amount;
+  }
+
+  function hand(no){
+    var o = byNo(no);
+    if (!o) return;
+    if (o.ride && !o.ride.rider) { say("Choose a rider for ticket " + no + " first."); return; }
+    if (o.ride && isOut(o.ride.rider)) { say(o.ride.rider + " is still out. Mark them back under Riders first."); return; }
+    var owed = owes(o) ? " Collect " + money(owes(o)) + (o.ride ? " at the door." : " now.") : "";
+    if (o.ride) { o.status = "out"; o.left = NOW; say(o.ride.rider + " has ticket " + no + " for " + o.ride.area + "." + owed); }
+    else {
+      o.status = "done";
+      var taken = collect(o);
+      say("Ticket " + no + " handed to " + who(o) + "." + (taken ? " " + money(taken) + " taken as cash." : ""));
+    }
+    bumped = bumped.filter(function(n){ return n !== no; });
+    render();
+    focusSel(document.querySelector(".shelf button") ? ".shelf button" : "#h-ready");
+  }
+
+  /* A rider comes back: their drops are delivered and any cash due is in. */
+  function back(rider){
+    var cash = 0, done = [];
+    ORDERS.forEach(function(o){
+      if (o.status !== "out" || !o.ride || o.ride.rider !== rider) return;
+      o.status = "done"; done.push("#" + o.no);
+      cash += collect(o);
+    });
+    render();
+    say(rider + " is back, " + done.join(" and ") + " delivered." + (cash ? " " + money(cash) + " cash in." : ""));
+    focusSel("#h-riders");
+  }
+
+  function resolve(no, mode){
+    var o = byNo(no), before = total(o), sw = swapFor(o);
+    if (mode === "swap" && sw) o.lines.forEach(function(l){ if (sold[l.item]) l.item = sw; });
+    else o.lines = o.lines.filter(function(l){ return !sold[l.item]; });
+    if (o.pay) {
+      var net = (o.back || 0) - (o.short || 0) + before - total(o);
+      o.back = Math.max(net, 0);
+      o.short = Math.max(-net, 0);
+    }
+    o.called = true;
+    if (!o.lines.length) o.status = "cancelled";
+    render();
+    say((o.status === "cancelled" ? "Ticket " + no + " cancelled." : "Ticket " + no + " changed, now " + money(total(o)) + ".") + (o.back ? " Give " + who(o) + " back " + money(o.back) + "." : "") + (o.pay && o.short ? " Collect " + money(o.short) + " more at hand-over." : ""));
+    focusSel(o.status === "cancelled" ? ".bump" : '.bump[data-no="' + no + '"]');
+  }
+
+  function toggleSold(id){
+    sold[id] = !sold[id];
+    render();
+    var calls = open().filter(flagged).length;
+    say(sold[id] ? ITEM[id].name + " is off every menu." + (calls ? " " + plural(calls, "ticket") + " to call." : "") : ITEM[id].name + " is back on sale.");
+    focusSel('.switch[data-item="' + id + '"]');
+  }
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-act]");
+    if (!b || b.tagName !== "BUTTON") return;
+    var act = b.dataset.act, no = +b.dataset.no;
+    if (act === "bump") bump(no);
+    else if (act === "recall") recall(no);
+    else if (act === "hand") hand(no);
+    else if (act === "back") back(b.dataset.rider);
+    else if (act === "swap" || act === "drop") resolve(no, act);
+    else if (act === "sold") toggleSold(b.dataset.item);
+  });
+  document.addEventListener("change", function(e){
+    var s = e.target.closest('select[data-act="assign"]');
+    if (!s || !s.value) return;
+    var o = byNo(+s.dataset.no);
+    o.ride.rider = s.value;
+    render();
+    say(s.value + " takes ticket " + o.no + " to " + o.ride.area + ".");
+    focusSel("#h-riders");
+  });
+  document.addEventListener("keydown", function(e){
+    if (!el("keys-on").checked || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (/^(SELECT|TEXTAREA)$/.test(e.target.tagName) || (e.target.tagName === "INPUT" && e.target.type !== "checkbox")) return;
+    if (/^[1-9]$/.test(e.key)) {
+      var o = open()[+e.key - 1];
+      if (o) { e.preventDefault(); bump(o.no); }
+    } else if (e.key === "u" || e.key === "U") {
+      if (bumped.length) { e.preventDefault(); recall(bumped[bumped.length - 1]); }
+    }
+  });
+  el("scroller").addEventListener("scroll", cue, {passive:true});
+  window.addEventListener("resize", cue);
+
+  el("day").textContent = new Intl.DateTimeFormat("en-GB", {weekday:"long", day:"numeric", month:"long", timeZone:"UTC"}).format(new Date(Date.UTC(2026, 11, 11))).replace(",", "");
+  render();
+})();
+</script>
+</body>
+</html>

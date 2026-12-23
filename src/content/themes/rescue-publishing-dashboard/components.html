@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soft Release: components</title>
+<meta name="description" content="The parts of the Soft Release publishing dashboard, with their states.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Farro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ground:#F5F8EF; --surface:#FFFFFF; --sunk:#ECF1E2;
+  --ink:#151A12; --muted:#525C48; --line:#DCE4D0; --line-input:#7E8A70;
+  --accent:#C7EB4B; --on-accent:#151A12; --accent-text:#456100;
+  --ok-bg:#E6F5B8; --ok:#35490A;
+  --wait-bg:#FCEFC7; --wait:#6E4A00;
+  --hold-bg:#FBE9E5; --hold:#8A2415;
+  --radius:10px; --radius-s:6px; --side:340px;
+  --font:"Farro", "Avenir Next", "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 14px/1.45 var(--font);font-variant-numeric:tabular-nums lining-nums}
+h1,h2,h3,p{margin:0}
+ul,ol{list-style:none;margin:0;padding:0}
+img{display:block;max-width:100%}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:#fff;padding:8px 12px;border-radius:var(--radius-s);z-index:50}
+.skip:focus{top:8px}
+svg.i{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;text-decoration:none;white-space:nowrap}
+.mark{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--on-accent)}
+.mark svg.i{width:17px;height:17px}
+.centre{color:var(--muted);font-size:13px;border-left:1px solid var(--line);padding-left:14px;white-space:nowrap}
+.top nav{display:flex;gap:2px;margin-left:8px;align-self:stretch}
+.top nav a{display:flex;align-items:center;gap:7px;padding:0 12px;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap}
+.top nav a[aria-current="page"]{color:var(--ink);font-weight:500;border-bottom-color:var(--accent)}
+.n{min-width:19px;padding:0 5px;border-radius:10px;background:var(--wait-bg);color:var(--wait);font-size:11.5px;font-weight:500;text-align:center}
+.now{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.seg{display:inline-flex;background:var(--sunk);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:6px;padding:4px 10px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 0 0 1px var(--line)}
+
+/* library strip */
+.strip{padding:12px 20px 14px}
+.strip-head{display:flex;align-items:center;gap:14px;margin-bottom:10px;min-height:30px}
+.strip-head h2{font-size:15px;font-weight:700;white-space:nowrap}
+.hint{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.arrows{margin-left:auto;display:flex;gap:4px}
+.iconbtn{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0}
+.iconbtn:hover{border-color:var(--line-input)}
+.tiles{display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:2px}
+.tiles::-webkit-scrollbar{display:none}
+.tiles li{flex:0 0 126px}
+.tile{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+.tile .ph{position:relative;height:96px;border-radius:8px;overflow:hidden;background:#C9D2BA}
+.tile .ph img{width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.tile:hover .ph img{transform:scale(1.05)}
+.tile[draggable="true"]{cursor:grab}
+.tile .flag{position:absolute;left:5px;bottom:5px}
+/* cleared is the normal case: a quiet tick, so that the exceptions are what carry words */
+.tile .flag.f-cleared{left:auto;right:5px;padding:0;width:18px;height:18px;border-radius:50%;justify-content:center;background:var(--accent);color:var(--on-accent);font-size:0;gap:0}
+.tile.held .ph img{filter:saturate(.55) brightness(.9)}
+.tile .cap{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:12px;line-height:1.3}
+.tile .cap b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .cap span{color:var(--muted);white-space:nowrap}
+.flag,.pill{display:inline-flex;align-items:center;gap:4px;border-radius:5px;padding:1px 6px 2px;font-size:11px;font-weight:500;white-space:nowrap}
+.flag svg.i,.pill svg.i{width:11px;height:11px;stroke-width:2.4}
+.f-cleared{background:var(--ok-bg);color:var(--ok)}
+.f-check{background:var(--wait-bg);color:var(--wait)}
+.f-held{background:var(--hold);color:#fff}
+.p-sent{background:var(--sunk);color:var(--muted)}
+.p-scheduled{background:var(--ok-bg);color:var(--ok)}
+.p-waiting{background:var(--wait-bg);color:var(--wait)}
+.p-draft,.p-returned{background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-input)}
+.p-returned{color:var(--wait);box-shadow:inset 0 0 0 1px var(--wait)}
+.p-stopped{background:var(--hold-bg);color:var(--hold)}
+
+/* week and side */
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) var(--side);gap:16px;padding:0 20px 28px;align-items:start}
+.weekhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px;min-height:34px}
+.weekhead h1{font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.summary{color:var(--muted);font-size:12.5px}
+.weekhead .seg{margin-left:auto}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.day{display:flex;flex-direction:column;min-width:0;border-left:1px solid var(--line);min-height:590px}
+.day:first-child{border-left:0}
+.day.past{background:var(--sunk)}
+.day-head{padding:8px 8px 7px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.day-head b{font-size:14px;font-weight:700}
+.day-head span{color:var(--muted);font-size:12px}
+.day.today .day-head{box-shadow:inset 0 -3px 0 var(--accent)}
+.day-head em{margin-left:auto;font-style:normal;font-size:11px;color:var(--accent-text);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.cards{display:flex;flex-direction:column;gap:8px;padding:6px;flex:1}
+.day.over .cards{background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--accent-text)}
+.card{display:block;width:100%;padding:0;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.card:hover{border-color:var(--line-input)}
+.card[draggable="true"]{cursor:grab}
+.card[aria-current="true"]{border-color:var(--accent-text);box-shadow:0 0 0 2px var(--accent)}
+.card img{width:100%;height:88px;object-fit:cover;background:#C9D2BA}
+.card .body{display:block;padding:6px 7px 7px}
+.meta{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden}
+.meta b{color:var(--ink);font-weight:500}
+.words{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.35;margin:3px 0 6px;overflow-wrap:anywhere}
+.card.stopped{border-color:var(--hold)}
+.gap{margin:0;padding:12px 8px;border:1px dashed var(--line-input);border-radius:8px;font-size:12px;color:var(--muted);text-align:center;line-height:1.4}
+.gap b{display:block;color:var(--ink);font-weight:500;margin-bottom:2px}
+
+.side{display:flex;flex-direction:column;gap:12px;min-width:0;margin-top:44px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.panel-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:15px;font-weight:700}
+.panel-head .sub{margin-left:auto;color:var(--muted);font-size:12px}
+.panel-head .iconbtn{margin-left:auto}
+.role-note{padding:8px 12px;background:var(--sunk);font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.q li{padding:10px 12px;border-bottom:1px solid var(--line)}
+.q li:last-child{border-bottom:0}
+.q-row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;width:100%;border:0;background:none;padding:0;text-align:left}
+.q-row img{width:58px;height:58px;object-fit:cover;border-radius:6px;background:#C9D2BA}
+.q-row .words{margin:2px 0 3px}
+.due{font-size:11.5px;color:var(--wait);font-weight:500}
+.q-actions{display:flex;gap:6px;margin:8px 0 0 68px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid var(--line-input);border-radius:8px;background:var(--surface);font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover:not(:disabled){background:#BBE03A}
+.btn:disabled{background:var(--sunk);border-color:var(--line);color:var(--muted)}
+.btn.link{border:0;background:none;padding:0;min-height:0;color:var(--accent-text);text-decoration:underline;font-size:inherit}
+.back{margin:8px 0 0 68px;display:grid;gap:6px}
+textarea,select{width:100%;border:1px solid var(--line-input);border-radius:8px;background:var(--surface);padding:7px 9px}
+textarea{resize:vertical;line-height:1.4;font-size:13px}
+.empty{padding:16px 12px;color:var(--muted);font-size:13px}
+.sites{padding:10px 12px;font-size:12px;color:var(--muted)}
+.sites b{display:block;color:var(--ink);font-weight:500;font-size:13px;margin-bottom:3px}
+
+/* editor */
+.ed{display:grid;gap:12px;padding:12px}
+.preview{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.preview-who{display:flex;align-items:center;gap:8px;padding:7px 9px;font-size:12px}
+.preview-who b{font-weight:500}
+.preview-who span:last-child{margin-left:auto;color:var(--muted);white-space:nowrap}
+.av{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:var(--sunk);font-size:10px;font-weight:700;color:var(--ink)}
+.preview img{width:100%;height:210px;object-fit:cover;background:#C9D2BA}
+.preview p{padding:8px 9px 10px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:20px}
+.field{display:grid;gap:4px}
+.field label,.field .lbl{font-size:12px;font-weight:500}
+.count{font-size:11.5px;color:var(--muted);text-align:right}
+.count.bad{color:var(--hold);font-weight:500}
+.stop{display:flex;gap:8px;background:var(--hold-bg);color:var(--hold);border-radius:8px;padding:9px 10px;font-size:12.5px;line-height:1.4}
+.stop svg.i{width:16px;height:16px;margin-top:1px}
+.vetnote{background:var(--wait-bg);color:var(--wait);border-radius:8px;padding:9px 10px;font-size:12.5px}
+.three{display:grid;grid-template-columns:1.2fr .9fr 1.3fr;gap:6px}
+.three select{padding:6px 4px;font-size:12.5px}
+.photo-line{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;font-size:12px;color:var(--muted);align-items:start}
+.photo-line img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#C9D2BA}
+.photo-line b{color:var(--ink);font-weight:500;font-size:13px;margin-right:4px}
+.ed-actions{display:flex;flex-wrap:wrap;gap:6px}
+.status-line{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+
+/* full views */
+.view{padding:18px 20px 32px;max-width:1280px;margin:0 auto}
+#view-queue{max-width:940px}
+#view-rules{max-width:1000px}
+.view-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.view-head h2{font-size:22px;font-weight:700}
+.view-head .seg{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.item img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#C9D2BA}
+.item.held img{filter:saturate(.55) brightness(.9)}
+.item .body{display:grid;gap:6px;padding:11px 12px 12px;flex:1;align-content:start}
+.item h3{font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.item p{font-size:12.5px}
+.item .muted{color:var(--muted)}
+.item .btn{justify-self:start;margin-top:4px}
+.qfull{display:grid;gap:12px;max-width:900px}
+.qfull li{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.qfull img{width:240px;height:180px;object-fit:cover;border-radius:8px;background:#C9D2BA}
+.qfull .body{display:grid;gap:8px;align-content:start}
+.qfull .caption{font-size:15px;line-height:1.5}
+.qfull .note{font-size:12px;color:var(--muted)}
+.qfull .q-actions,.qfull .back{margin:0}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:960px}
+.rules section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.rules h3{font-size:14px;font-weight:700;margin-bottom:8px}
+.rules dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 12px;margin:0;font-size:13px}
+.rules dt{font-weight:500}
+.rules dd{margin:0;color:var(--muted)}
+.rules p{font-size:13px;color:var(--muted)}
+.rules p + p{margin-top:8px}
+
+footer{padding:14px 20px 26px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+
+dialog{border:0;padding:0;border-radius:14px;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(21,26,18,.55)}
+.dlg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.dlg > img{width:100%;height:100%;min-height:360px;max-height:560px;object-fit:cover;background:#C9D2BA}
+.dlg .body{display:grid;gap:12px;padding:16px;align-content:start}
+.dlg h2{font-size:18px;font-weight:700;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;z-index:40}
+.toast:empty{display:none}
+.undo{margin-left:12px;border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline}
+.toast .undo:focus-visible{outline-color:var(--accent)}
+.scrim{display:none}
+
+/* laptops: seven columns get narrow, so cards keep the channel's icon and drop its words */
+@media (min-width:1181px) and (max-width:1399px){
+  :root{--side:290px}
+  .day .chl,.card .more{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .card{position:relative}
+  .day:not(.today) .day-head em{display:none}
+}
+@media (max-width:1280px){
+  .now,.centre{display:none}
+  .top .seg{margin-left:auto}
+}
+@media (max-width:1180px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .side{margin-top:0}
+  .days{grid-template-columns:minmax(0,1fr)}
+  .day{min-height:0;border-left:0;border-top:1px solid var(--line)}
+  .day:first-child{border-top:0}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .card{display:grid;grid-template-columns:104px minmax(0,1fr);align-content:stretch}
+  .card img{height:100%;min-height:96px;contain:size}
+  .day.quiet .cards{display:block}
+  .gap{width:100%}
+  #editor{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);overflow:auto;border-radius:0;z-index:30}
+  #editor .panel-head{position:sticky;top:0;background:var(--surface);z-index:1}
+  .scrim.on{display:block;position:fixed;inset:0;background:rgba(21,26,18,.5);z-index:29}
+}
+@media (max-width:900px){
+  .strip-head .hint{display:none}
+  .top{flex-wrap:wrap;height:auto;padding:10px 12px 0;gap:8px 10px}
+  .top nav{order:3;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}
+}
+@media (max-width:760px){
+  .top nav a{padding:6px 6px;font-size:12.5px;gap:5px}
+  .strip{padding:10px 12px}
+  .strip-head{flex-wrap:wrap;gap:8px}
+  .strip-head .seg{order:3;width:100%;justify-content:space-between}
+  .strip-head .seg button{padding:5px 6px;font-size:12px}
+  .workspace{padding:0 12px 24px}
+  .weekhead .seg{margin-left:0;width:100%;justify-content:space-between}
+  .weekhead .seg button{padding:5px 5px;font-size:12px}
+  .view{padding:14px 12px 28px}
+  .qfull li{grid-template-columns:minmax(0,1fr)}
+  .qfull img{width:100%;height:220px}
+  .rules{grid-template-columns:minmax(0,1fr)}
+  .dlg{grid-template-columns:minmax(0,1fr)}
+  .dlg > img{min-height:0;height:220px}
+  footer{padding:14px 12px 24px}
+}
+@media (max-width:400px){
+  .brand{font-size:15px}
+  .top .seg button{padding:4px 7px;font-size:12px}
+  .cards{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* sheet layout only */
+.sheet{max-width:1000px;margin:0 auto;padding:24px 20px}
+.sheet h1{font-size:22px;margin-bottom:18px}
+.sheet > section{margin-bottom:26px}
+.sheet > section > h2{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cardrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.sheet .card{display:block}
+.sheet .card img{width:100%;height:88px;min-height:0;contain:none}
+.toast.still{position:static;transform:none;margin:14px 0 0}
+</style>
+</head>
+<body>
+<!-- Icons from Lucide (ISC License), https://lucide.dev -->
+
+<main class="sheet">
+<h1>Soft Release components</h1>
+
+<section><h2>Header parts</h2>
+<div class="row">
+  <span class="brand"><span class="mark" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01M13 4.56v16.16a1 1 0 0 1-1.24.97L5 20V5.56a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56Z"/></svg></span>Soft Release</span>
+  <div class="seg" role="group" aria-label="Signed in as"><button type="button" aria-pressed="true">Yaritza</button><button type="button" aria-pressed="false">Dr. Cedeño, vet</button></div>
+  <div class="seg" role="group" aria-label="Show channel"><button type="button" aria-pressed="true">All channels</button><button type="button" aria-pressed="false">Photo feed</button><button type="button" aria-pressed="false">Short video</button></div>
+  <span class="n">4</span>
+</div></section>
+
+<section><h2>Buttons</h2>
+<div class="row">
+  <button type="button" class="btn primary"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Approve</button>
+  <button type="button" class="btn">Send back</button>
+  <button type="button" class="btn" disabled>Send to the vet</button>
+  <button type="button" class="btn link">Sign in as Dr. Cedeño</button>
+</div></section>
+
+<section><h2>Photograph tile and flags</h2>
+<ul class="tiles">
+  <li><button type="button" class="tile " aria-label="Canela, cleared"><span class="ph" style="display:block"><img src="photo-leaf.webp" alt="A three-toed sloth eating young cecropia leaves"><span class="flag f-cleared"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Cleared</span></span><span class="cap"><b>Canela</b><span>20 Dec</span></span></button></li>
+  <li><button type="button" class="tile " aria-label="Luna, check"><span class="ph" style="display:block"><img src="photo-kinkajou.webp" alt="A kinkajou among leaves at night"><span class="flag f-check"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Vet to see</span></span><span class="cap"><b>Luna</b><span>21 Dec</span></span></button></li>
+  <li><button type="button" class="tile held" aria-label="Lucho, held"><span class="ph" style="display:block"><img src="photo-held.webp" alt="A three-toed sloth held against a grey shirt"><span class="flag f-held"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Held</span></span><span class="cap"><b>Lucho</b><span>21 Dec</span></span></button></li>
+</ul>
+<div class="row" style="margin-top:10px"><span class="flag f-cleared"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Cleared</span><span class="flag f-check"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Vet to see</span><span class="flag f-held"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Held</span></div></section>
+
+<section><h2>Post states</h2>
+<div class="row"><span class="pill p-draft">Draft</span><span class="pill p-returned">Sent back by vet</span><span class="pill p-stopped">Stopped: names a site</span><span class="pill p-waiting">Waiting for vet</span><span class="pill p-scheduled"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Scheduled</span><span class="pill p-sent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sent</span></div>
+<div class="cardrow">
+  <button type="button" class="card " ><img src="photo-climb.webp" alt="A pale two-toed sloth climbing a branch"><span class="body"><span class="meta"><b>08:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>Photo feed</span><span class="words">Nube's morning practice: three branches without stopping.</span><span class="pill p-sent"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sent</span></span></button>
+  <button type="button" class="card " ><img src="photo-algae.webp" alt="A three-toed sloth with greenish fur"><span class="body"><span class="meta"><b>10:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>Photo feed</span><span class="words">Yes, Mango is a little green.</span><span class="pill p-scheduled"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Scheduled</span></span></button>
+  <button type="button" class="card " aria-current="true"><img src="photo-mother.webp" alt="A two-toed sloth and her young asleep"><span class="body"><span class="meta"><b>18:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>Photo feed</span><span class="words">Mireya and her young one spent most of Monday asleep.</span><span class="pill p-waiting">Waiting for vet</span></span></button>
+  <button type="button" class="card " ><img src="photo-ground.webp" alt="A two-toed sloth on dry leaves"><span class="body"><span class="meta"><b>17:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.41V7.87a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>Short video</span><span class="words">Chepa was found flat on the grass at dusk.</span><span class="pill p-returned">Sent back by vet</span></span></button>
+  <button type="button" class="card stopped" ><img src="photo-panama.webp" alt="A wet two-toed sloth between two branches"><span class="body"><span class="meta"><b>16:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>Newsletter</span><span class="words">Chispa is practising on the long branches before she moves to Loma Tres Higuerones.</span><span class="pill p-stopped">Stopped: names a site</span></span></button>
+  <p class="gap" style="align-self:start"><b>Nothing for Christmas Day yet</b>Drop a photograph here.</p>
+</div></section>
+
+<section><h2>Vet queue item: writer and vet</h2>
+<div class="two">
+  <div class="panel"><div class="panel-head"><h2>Vet queue</h2><span class="sub">1 waiting</span></div><p class="role-note">Only the vet can approve.</p><ul class="q">
+    <li><button type="button" class="q-row"><img src="photo-mother.webp" alt=""><span><span class="meta"><b>Today 18:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>Photo feed</span><span class="words">Mireya and her young one spent most of Monday asleep on one branch.</span><span class="due">Due in 8 h 20 min</span></span></button></li>
+  </ul></div>
+  <div class="panel"><div class="panel-head"><h2>Vet queue</h2><span class="sub">2 waiting</span></div><ul class="q">
+    <li><button type="button" class="q-row"><img src="photo-kinkajou.webp" alt=""><span><span class="meta"><b>Wed 23, 16:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.41V7.87a.5.5 0 0 0-.75-.43L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>Short video</span><span class="words">Night shift: Luna is wide awake when everyone else has gone to bed.</span><span class="due">Due tomorrow</span></span></button><div class="q-actions"><button type="button" class="btn primary"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Approve</button><button type="button" class="btn">Send back</button></div></li>
+    <li><button type="button" class="q-row"><img src="photo-porcupine.webp" alt=""><span><span class="meta"><b>Sat 26, 10:00</b><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>Photo feed</span><span class="words">Pico arrived on Monday in the back of a pickup.</span><span class="due">Due in 4 days</span></span></button><form class="back"><label class="sr" for="why">What should change?</label><textarea id="why" rows="2" placeholder="What should change?"></textarea><div class="ed-actions"><button class="btn primary" type="button">Send back</button><button class="btn" type="button">Cancel</button></div></form></li>
+  </ul></div>
+</div></section>
+
+<section><h2>Editor fields</h2>
+<div class="two">
+  <div class="panel ed">
+    <div class="photo-line"><img src="photo-leaf.webp" alt=""><p><b>Canela</b> <span class="flag f-cleared"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Cleared</span><br>Dayana's note: Took the new guarumo leaves first and left the old ones.</p></div>
+    <div class="field"><label for="c1">Caption</label><textarea id="c1" rows="3">Canela moves to Quebrada Sombría in the spring.</textarea><span class="count">48 of 600 characters</span></div>
+    <p class="stop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16h.01M12 8v4M15.31 2a2 2 0 0 1 1.42.59l4.68 4.68A2 2 0 0 1 22 8.69v6.62a2 2 0 0 1-.59 1.42l-4.68 4.68a2 2 0 0 1-1.42.59H8.69a2 2 0 0 1-1.42-.59l-4.68-4.68A2 2 0 0 1 2 15.31V8.69a2 2 0 0 1 .59-1.42l4.68-4.68A2 2 0 0 1 8.69 2z"/></svg><span><b>Stopped.</b> The caption names Quebrada Sombría, a release site. Posting where sloths go free can bring people looking for them. Take the name out to send it to the vet.</span></p>
+    <p class="vetnote"><b>Dr. Cedeño sent it back:</b> Wait until I have examined her.</p>
+    <div class="field"><span class="lbl">When and where (Panama time)</span><div class="three"><select aria-label="Day"><option>Fri 25</option></select><select aria-label="Time"><option>08:00</option></select><select aria-label="Channel"><option>Photo feed</option></select></div></div>
+  </div>
+  <div>
+    <div class="preview panel"><div class="preview-who"><span class="av">RQ</span><b>Refugio Quebrada Honda</b><span>Fri 25, 08:00</span></div><img src="photo-leaf.webp" alt="A three-toed sloth eating young cecropia leaves"><p>Canela says happy Christmas with her mouth full.</p></div>
+    <p class="toast still">Removed the Friday photo feed post.<button type="button" class="undo">Undo</button></p>
+  </div>
+</div></section>
+</main>
+<footer>Refugio Quebrada Honda, its people and its animals' names are invented for this theme. Photographs are credited in PHOTOS.md.</footer>
+
+</body>
+</html>
